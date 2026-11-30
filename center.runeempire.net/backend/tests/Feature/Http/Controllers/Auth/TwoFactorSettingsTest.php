@@ -30,9 +30,9 @@ class TwoFactorSettingsTest extends TestCase
         return $this->postJson('/api/auth/two-factor/setup', [], self::FROM_WEBSITE);
     }
 
-    private function enable(mixed $code): TestResponse
+    private function enable(mixed $code, mixed $password = 'titkos-jelszo'): TestResponse
     {
-        return $this->postJson('/api/auth/two-factor/enable', ['code' => $code], self::FROM_WEBSITE);
+        return $this->postJson('/api/auth/two-factor/enable', ['current_password' => $password, 'code' => $code], self::FROM_WEBSITE);
     }
 
     private function disable(mixed $code): TestResponse
@@ -93,6 +93,70 @@ class TwoFactorSettingsTest extends TestCase
         $this->assertSame(0, $this->row($account)->twofa_enabled);
 
         $this->enable($this->totp(secret: $secret))->assertNoContent();
+    }
+
+    /**
+     * Review 2026-11-30, K-A2-1 (owner): an open or stolen session must not
+     * switch 2FA on with someone else's phone. A wrong password neither uses up
+     * the code nor drops the setup, so the player can retry with both.
+     */
+    public function test_a_wrong_password_keeps_it_off_and_leaves_the_code_and_the_setup_usable(): void
+    {
+        $account = $this->player();
+        $secret = $this->actingAs($account, 'web')->startSetup()->json('data.secret');
+
+        $this->enable($this->totp(secret: $secret), 'rossz-jelszo')
+            ->assertUnprocessable()
+            ->assertOnlyJsonValidationErrors(['current_password' => 'A jelenlegi jelszó hibás.']);
+        $this->assertSame(0, $this->row($account)->twofa_enabled);
+
+        $this->enable($this->totp(secret: $secret))->assertNoContent();
+    }
+
+    public function test_switching_it_on_needs_the_password(): void
+    {
+        $this->actingAs($this->player(), 'web');
+        $this->startSetup();
+
+        $this->postJson('/api/auth/two-factor/enable', ['code' => '123456'], self::FROM_WEBSITE)
+            ->assertUnprocessable()->assertJsonValidationErrors('current_password');
+        $this->enable('123456', ['titkos-jelszo'])->assertUnprocessable()->assertJsonValidationErrors('current_password');
+    }
+
+    /**
+     * The password check makes the endpoint a password oracle: it gets no
+     * more tries than the password change.
+     */
+    public function test_switching_it_on_is_limited_like_the_password_change(): void
+    {
+        config(['rate_limits.password_change.per_minute' => 2]);
+        $this->actingAs($this->player(), 'web');
+        $this->startSetup();
+
+        $this->enable('123456', 'rossz-jelszo')->assertUnprocessable();
+        $this->enable('123456', 'rossz-jelszo')->assertUnprocessable();
+        $this->enable('123456', 'rossz-jelszo')->assertTooManyRequests()->assertJsonPath('code', 'too_many_requests');
+    }
+
+    /**
+     * Review 2026-11-30, A2-3: the code that switched 2FA on works once, like
+     * every code: someone who saw it typed cannot log in with it a moment later.
+     */
+    public function test_the_code_that_switched_it_on_cannot_log_in_again(): void
+    {
+        // A few seconds into a 30-second step, so the test never crosses a step boundary.
+        $this->travelTo(now()->setTimestamp(intdiv(time(), 30) * 30 + 3));
+        $this->player();
+        $this->postJson('/api/auth/login', ['username' => 'PatrikT', 'password' => 'titkos-jelszo'], self::FROM_WEBSITE)->assertOk();
+        $secret = $this->startSetup()->json('data.secret');
+        $this->enable($this->totp(secret: $secret))->assertNoContent();
+        $this->postJson('/api/auth/logout', [], self::FROM_WEBSITE);
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/auth/login', ['username' => 'PatrikT', 'password' => 'titkos-jelszo'], self::FROM_WEBSITE)->assertAccepted();
+
+        $this->postJson('/api/auth/login/two-factor', ['code' => $this->totp(secret: $secret)], self::FROM_WEBSITE)
+            ->assertUnprocessable()->assertJsonValidationErrors(['code' => CheckTwoFactorCode::USED_CODE]);
+        $this->postJson('/api/auth/login/two-factor', ['code' => $this->totp(1, $secret)], self::FROM_WEBSITE)->assertOk();
     }
 
     public function test_enable_without_a_setup_in_this_session_says_to_start_again(): void

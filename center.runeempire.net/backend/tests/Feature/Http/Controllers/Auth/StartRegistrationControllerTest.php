@@ -564,6 +564,60 @@ class StartRegistrationControllerTest extends TestCase
     }
 
     /**
+     * Review 2026-11-30, A1-1: +tag variants of one address reach the same
+     * inbox (RFC 5233 sub-addressing), so they share one address cap.
+     */
+    public function test_plus_tag_variants_of_an_address_share_its_cap(): void
+    {
+        Notification::fake();
+        config(['rate_limits.registration_mail.per_address_per_hour' => 3]);
+
+        foreach (range(1, 4) as $index) {
+            $this->newBrowser();
+            $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.'.$index])
+                ->registerFromBrowser(['display_name' => 'Jatekos'.$index, 'email' => "patrik+{$index}@example.com"]);
+        }
+
+        Notification::assertSentOnDemandTimes(RegistrationCodeNotification::class, 3);
+    }
+
+    /**
+     * Gmail delivers the dotted variants of a local part (and googlemail.com)
+     * to the same inbox too.
+     */
+    public function test_gmail_dot_variants_of_an_address_share_its_cap(): void
+    {
+        Notification::fake();
+        config(['rate_limits.registration_mail.per_address_per_hour' => 2]);
+
+        foreach (['pa.trik@gmail.com', 'p.a.trik@gmail.com', 'patrik@googlemail.com'] as $index => $email) {
+            $this->newBrowser();
+            $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.'.($index + 1)])
+                ->registerFromBrowser(['display_name' => 'Jatekos'.$index, 'email' => $email]);
+        }
+
+        Notification::assertSentOnDemandTimes(RegistrationCodeNotification::class, 2);
+    }
+
+    /**
+     * Dots stay significant outside Gmail: two such addresses are two inboxes.
+     */
+    public function test_dotted_addresses_outside_gmail_keep_their_own_caps(): void
+    {
+        Notification::fake();
+        config(['rate_limits.registration_mail.per_address_per_hour' => 1]);
+
+        foreach (['pa.trik@example.com', 'patrik@example.com'] as $index => $email) {
+            $this->newBrowser();
+            $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.'.($index + 1)])
+                ->registerFromBrowser(['display_name' => 'Jatekos'.$index, 'email' => $email])
+                ->assertAccepted();
+        }
+
+        Notification::assertSentOnDemandTimes(RegistrationCodeNotification::class, 2);
+    }
+
+    /**
      * A client that already has a code out hears that, not the address cap:
      * only code_recently_sent offers "Már megkaptad a kódot? Írd be".
      */

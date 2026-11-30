@@ -5,6 +5,7 @@ namespace Tests\Feature\Http\Controllers\Management;
 use App\Models\Account;
 use App\Models\ManagementAction;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\SignsInToManagement;
 use Tests\TestCase;
 
@@ -65,5 +66,47 @@ class ManagementActionsTest extends TestCase
 
         $this->getJson('/api/management/actions?cursor='.$cursor, self::FROM_WEBSITE)->assertOk()
             ->assertJsonPath('data.*.id', array_reverse(array_slice($ids, 0, 5)));
+    }
+
+    /**
+     * Review 2026-11-30, A2-5: an edited cursor without an integer id made
+     * cursorPaginate throw (500); it is a 422 on the cursor now.
+     */
+    #[DataProvider('cursorsWithoutAnId')]
+    public function test_a_cursor_without_an_integer_id_is_422(string $cursorJson): void
+    {
+        $this->rows(3);
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/actions?cursor='.$this->encodeCursor($cursorJson), self::FROM_WEBSITE)
+            ->assertUnprocessable()->assertJsonValidationErrors(['cursor' => 'A lapozás hivatkozása érvénytelen.']);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function cursorsWithoutAnId(): array
+    {
+        return [
+            'no id' => ['{"_pointsToNextItems":true}'],
+            'a null id' => ['{"id":null,"_pointsToNextItems":true}'],
+        ];
+    }
+
+    public function test_a_cursor_past_the_last_row_is_an_empty_page(): void
+    {
+        $this->rows(3);
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/actions?cursor='.$this->encodeCursor('{"id":1000000,"_pointsToNextItems":true}'), self::FROM_WEBSITE)
+            ->assertOk();
+    }
+
+    /**
+     * A cursor as Laravel writes it: URL-safe Base64 of its JSON, without padding.
+     */
+    private function encodeCursor(string $json): string
+    {
+        return rtrim(strtr(base64_encode($json), '+/', '-_'), '=');
     }
 }

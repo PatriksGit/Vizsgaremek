@@ -286,4 +286,68 @@ class LoginControllerTest extends TestCase
         $response->assertTooManyRequests()
             ->assertExactJson(['message' => 'Túl sok próbálkozás. Próbáld újra 25 másodperc múlva.', 'code' => 'too_many_requests']);
     }
+
+    /**
+     * Wrong passwords to one name from many IPs (owner, 2026-11-30, OWASP: the
+     * counter of failed logins belongs to the account, not the IP).
+     */
+    private function wrongFrom(int $clients, string $username = 'PatrikT'): void
+    {
+        foreach (range(1, $clients) as $client) {
+            $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.'.$client])->login($username, 'rossz-jelszo')->assertUnprocessable();
+        }
+    }
+
+    public function test_failed_logins_from_many_ips_use_up_the_names_budget_even_for_the_right_password(): void
+    {
+        $this->freezeTime();
+        config(['rate_limits.login_failures.per_hour' => 3]);
+        $this->account();
+        $this->wrongFrom(3);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->login('patrikt')
+            ->assertTooManyRequests()
+            ->assertJsonPath('code', 'auth.login_failures_spent')
+            ->assertHeader('Retry-After', '3600');
+        $this->assertGuest('web');
+
+        $this->travel(61)->minutes();
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->login()->assertOk();
+    }
+
+    public function test_only_a_wrong_password_is_a_failed_login(): void
+    {
+        config(['rate_limits.login_failures.per_hour' => 2]);
+        $account = $this->account();
+        $this->wrongFrom(1);
+        // A locked account's right password is a refusal, not a failure.
+        $this->blockAccount($account, ['locked' => true]);
+        $this->login()->assertUnprocessable()->assertJsonPath('code', 'auth.account_locked');
+        $this->login()->assertUnprocessable()->assertJsonPath('code', 'auth.account_locked');
+
+        $this->login()->assertUnprocessable()->assertJsonPath('code', 'auth.account_locked');
+    }
+
+    public function test_a_right_password_refills_the_budget(): void
+    {
+        config(['rate_limits.login_failures.per_hour' => 2]);
+        $this->account();
+        $this->wrongFrom(1);
+        $this->login()->assertOk();
+        $this->postJson('/api/auth/logout', [], self::FROM_WEBSITE);
+        $this->app['auth']->forgetGuards();
+
+        $this->wrongFrom(1);
+        $this->login()->assertOk();
+    }
+
+    public function test_another_names_budget_is_not_touched(): void
+    {
+        config(['rate_limits.login_failures.per_hour' => 2]);
+        $this->account();
+        $this->account('Masvalaki');
+        $this->wrongFrom(2);
+
+        $this->login('Masvalaki')->assertOk();
+    }
 }

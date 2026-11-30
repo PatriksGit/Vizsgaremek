@@ -27,7 +27,8 @@ return [
     'org_id' => env('SENTRY_ORG_ID') === null ? null : (int) env('SENTRY_ORG_ID'),
 
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#sample_rate
-    'sample_rate' => env('SENTRY_SAMPLE_RATE') === null ? 1.0 : (float) env('SENTRY_SAMPLE_RATE'),
+    // An empty or mistyped value is 1.0 (every error), not (float) '' = 0.0, which would send nothing, silently.
+    'sample_rate' => is_numeric(env('SENTRY_SAMPLE_RATE')) ? min(1.0, max(0.0, (float) env('SENTRY_SAMPLE_RATE'))) : 1.0,
 
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#traces_sample_rate
     'traces_sample_rate' => env('SENTRY_TRACES_SAMPLE_RATE') === null ? null : (float) env('SENTRY_TRACES_SAMPLE_RATE'),
@@ -58,8 +59,23 @@ return [
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#max_request_body_size
     'max_request_body_size' => 'none',
 
-    // Configures which data is collected automatically, `null` keeps collecting data based on `send_default_pii`
-    'data_collection' => null,
+    // Configures which data is collected automatically, `null` keeps collecting data based on `send_default_pii`.
+    // Set explicitly: without it every request header except X-Forwarded-For / X-Real-IP / Cookie /
+    // Authorization is sent, so Cloudflare's CF-Connecting-IP carried the visitor's address, and the
+    // query string (the staff search's ?q=<e-mail start>) went in full.
+    'data_collection' => [
+        'user_info' => false,
+        'cookies' => ['mode' => 'off'],
+        // Only these headers keep their value; every other one is sent as [Filtered].
+        'http_headers' => [
+            'request' => ['mode' => 'allowList', 'terms' => ['host', 'user-agent', 'accept', 'content-type', 'content-length', 'origin']],
+            'response' => ['mode' => 'off'],
+        ],
+        'http_bodies' => [],
+        'url_query_params' => ['mode' => 'off'],
+        'database_query_data' => false,
+        'stack_frame_variables' => false,
+    ],
 
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#ignore_exceptions
     // 'ignore_exceptions' => [],
@@ -78,8 +94,9 @@ return [
         // Capture Laravel logs as breadcrumbs
         'logs' => env('SENTRY_BREADCRUMBS_LOGS_ENABLED', true),
 
-        // Capture Laravel cache events (hits, writes etc.) as breadcrumbs
-        'cache' => env('SENTRY_BREADCRUMBS_CACHE_ENABLED', true),
+        // Capture Laravel cache events (hits, writes etc.) as breadcrumbs. Off: the keys carry client IPs
+        // (the registration mail cooldown is per address and client).
+        'cache' => env('SENTRY_BREADCRUMBS_CACHE_ENABLED', false),
 
         // Capture Livewire components like routes as breadcrumbs
         'livewire' => env('SENTRY_BREADCRUMBS_LIVEWIRE_ENABLED', true),
@@ -149,8 +166,8 @@ return [
         // Define a threshold in milliseconds for HTTP client requests to resolve their origin
         'http_client_requests_origin_threshold_ms' => env('SENTRY_TRACE_HTTP_CLIENT_REQUESTS_ORIGIN_THRESHOLD_MS', 250),
 
-        // Capture Laravel cache events (hits, writes etc.) as spans
-        'cache' => env('SENTRY_TRACE_CACHE_ENABLED', true),
+        // Capture Laravel cache events (hits, writes etc.) as spans. Off, like the breadcrumbs: the keys carry client IPs.
+        'cache' => env('SENTRY_TRACE_CACHE_ENABLED', false),
 
         // Capture Redis operations as spans (this enables Redis events in Laravel)
         'redis_commands' => env('SENTRY_TRACE_REDIS_COMMANDS', false),

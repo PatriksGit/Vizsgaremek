@@ -58,6 +58,17 @@ class ConfigDefaultsTest extends TestCase
         $this->assertSame('127.0.0.1', $config['proxies']);
     }
 
+    /**
+     * The privacy notice lists the cookie by this name (owner, 2026-11-30);
+     * Laravel's own default from APP_NAME was rune_empire_center_session.
+     */
+    public function test_the_session_cookie_is_called_runecenter_unless_set(): void
+    {
+        $this->assertSame('runecenter', $this->configWith('session.php', ['SESSION_COOKIE' => null])['cookie']);
+        $this->assertSame('runecenter', $this->configWith('session.php', ['SESSION_COOKIE' => ''])['cookie']);
+        $this->assertSame('mas_nev', $this->configWith('session.php', ['SESSION_COOKIE' => 'mas_nev'])['cookie']);
+    }
+
     public function test_sessions_get_their_own_redis_index_by_default(): void
     {
         $config = $this->configWith('database.php', ['REDIS_DB' => null]);
@@ -188,6 +199,33 @@ class ConfigDefaultsTest extends TestCase
     }
 
     /**
+     * Review 2026-11-30, A4-3: (float) '' is 0.0, which would silently send no
+     * error to Sentry at all; an empty or mistyped rate sends every error.
+     */
+    public function test_a_broken_sentry_sample_rate_sends_every_error(): void
+    {
+        foreach (['', 'egy', '1,0'] as $value) {
+            $this->assertSame(1.0, $this->configWith('sentry.php', ['SENTRY_SAMPLE_RATE' => $value])['sample_rate'], "value '{$value}'");
+        }
+
+        $this->assertSame(0.25, $this->configWith('sentry.php', ['SENTRY_SAMPLE_RATE' => '0.25'])['sample_rate']);
+        $this->assertSame(1.0, $this->configWith('sentry.php', ['SENTRY_SAMPLE_RATE' => '5'])['sample_rate']);
+        $this->assertSame(1.0, $this->configWith('sentry.php', ['SENTRY_SAMPLE_RATE' => null])['sample_rate']);
+    }
+
+    public function test_a_broken_mail_cooldown_is_the_default_600_seconds(): void
+    {
+        // A cooldown is a wait, not a limit: the clamp's 1 would switch it off.
+        foreach (['0', '-5', '', 'abc'] as $value) {
+            $config = $this->configWith('rate_limits.php', ['RATE_LIMITS_REGISTRATION_MAIL_COOLDOWN_SECONDS' => $value]);
+
+            $this->assertSame(600, $config['registration_mail']['cooldown_seconds'], "value '{$value}'");
+        }
+
+        $this->assertSame(60, $this->configWith('rate_limits.php', ['RATE_LIMITS_REGISTRATION_MAIL_COOLDOWN_SECONDS' => '60'])['registration_mail']['cooldown_seconds']);
+    }
+
+    /**
      * @return array<string, array{string, string, string, string}>
      */
     public static function brokenRateLimits(): array
@@ -198,8 +236,8 @@ class ConfigDefaultsTest extends TestCase
             'RATE_LIMITS_REGISTER_VERIFY_PER_MINUTE' => ['register_verify', 'per_minute'],
             'RATE_LIMITS_LOGIN_PER_MINUTE' => ['login', 'per_minute'],
             'RATE_LIMITS_LOGIN_PER_MINUTE_PER_IP' => ['login', 'per_minute_per_ip'],
+            'RATE_LIMITS_LOGIN_FAILURES_PER_HOUR' => ['login_failures', 'per_hour'],
             'RATE_LIMITS_PASSWORD_CHANGE_PER_MINUTE' => ['password_change', 'per_minute'],
-            'RATE_LIMITS_REGISTRATION_MAIL_COOLDOWN_SECONDS' => ['registration_mail', 'cooldown_seconds'],
             'RATE_LIMITS_REGISTRATION_MAIL_PER_ADDRESS_PER_HOUR' => ['registration_mail', 'per_address_per_hour'],
             'RATE_LIMITS_PASSWORD_FORGOT_PER_MINUTE' => ['password_forgot', 'per_minute'],
             'RATE_LIMITS_PASSWORD_FORGOT_PER_HOUR' => ['password_forgot', 'per_hour'],

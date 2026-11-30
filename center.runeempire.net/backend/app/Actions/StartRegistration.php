@@ -68,7 +68,7 @@ class StartRegistration
         }
 
         $cooldownKey = 'registration-mail:'.sha1($email).'|'.$client;
-        $addressKey = 'registration-mail-address:'.sha1($email);
+        $addressKey = 'registration-mail-address:'.sha1(self::mailbox($email));
         $cooldownSeconds = config('rate_limits.registration_mail.cooldown_seconds');
 
         // This client's own code first: only code_recently_sent tells the player
@@ -119,6 +119,23 @@ class StartRegistration
         }
 
         return $this->replaceOwnRegistrations($username, $displayName, $email, $passwordHash, $code, $expiresInMinutes, $ownerHash);
+    }
+
+    /**
+     * The inbox an address delivers to, for the per-address cap: a +tag
+     * (sub-addressing, RFC 5233) and, at Gmail, the dots of the local part
+     * reach the same inbox, so they share one cap. EMAIL_PATTERN allows exactly one @.
+     */
+    private static function mailbox(string $email): string
+    {
+        [$local, $domain] = explode('@', $email, 2);
+        $local = explode('+', $local, 2)[0];
+
+        if (in_array($domain, ['gmail.com', 'googlemail.com'], true)) {
+            return str_replace('.', '', $local).'@gmail.com';
+        }
+
+        return $local.'@'.$domain;
     }
 
     /**

@@ -103,6 +103,18 @@ class ManagementPlayerSearchTest extends TestCase
         $this->search('ip', '85.66.1.x')->assertUnprocessable()->assertJsonValidationErrors('q');
     }
 
+    /**
+     * Review 2026-11-30, A2-4: by[]=name made the rules index their pattern list
+     * with an array (a TypeError, 500).
+     */
+    public function test_a_mode_sent_as_a_list_is_422(): void
+    {
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/players?by[]=name&q=ab', self::FROM_WEBSITE)
+            ->assertUnprocessable()->assertJsonValidationErrors('by');
+    }
+
     public function test_search_limit(): void
     {
         $this->signInAsManager($this->manager);

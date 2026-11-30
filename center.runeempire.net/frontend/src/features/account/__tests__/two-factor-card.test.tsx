@@ -7,7 +7,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
-import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
+import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
@@ -91,6 +91,7 @@ it('switching on goes app → QR code and key → code, and the right code turns
   expect(within(dialog).getByRole('link', { name: 'Megnyitás az alkalmazásban' }).getAttribute('href')).toBe(OTPAUTH)
   next(dialog)
 
+  fireEvent.change(within(dialog).getByLabelText('Jelenlegi jelszó'), { target: { value: 'titkos-jelszo' } })
   fireEvent.change(within(dialog).getByLabelText('Kód az alkalmazásból'), { target: { value: '123456' } })
 
   expect(await screen.findByRole('heading', { name: 'Kétlépcsős azonosítás bekapcsolva' })).toBeTruthy()
@@ -109,9 +110,75 @@ it('a wrong code keeps it off and says why', async () => {
   next(dialog)
   await within(dialog).findByText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP')
   next(dialog)
+  fireEvent.change(within(dialog).getByLabelText('Jelenlegi jelszó'), { target: { value: 'titkos-jelszo' } })
   fireEvent.change(within(dialog).getByLabelText('Kód az alkalmazásból'), { target: { value: '111111' } })
 
   expect(await within(dialog).findByText(WRONG)).toBeTruthy()
+  expect(client.getQueryData<{ two_factor_enabled: boolean }>(['account'])?.two_factor_enabled).toBe(false)
+})
+
+/** Owner, 2026-11-30 (review K-A2-1): an open session alone must not switch 2FA on. */
+async function openCodeStep() {
+  fireEvent.click(card().getByRole('button', { name: 'Bekapcsolás' }))
+  const dialog = await screen.findByRole('dialog')
+  next(dialog)
+  await within(dialog).findByText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP')
+  next(dialog)
+  return dialog
+}
+
+it('switching on sends the current password with the code', async () => {
+  const bodies: unknown[] = []
+  renderPage(false, {
+    'POST /auth/two-factor/enable': (config) => {
+      bodies.push(JSON.parse(String(config.data)))
+      return { status: 204 }
+    },
+  })
+  const dialog = await openCodeStep()
+
+  // The code step starts on the password, its first field.
+  await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText('Jelenlegi jelszó')))
+  fireEvent.change(within(dialog).getByLabelText('Jelenlegi jelszó'), { target: { value: 'titkos-jelszo' } })
+  fireEvent.change(within(dialog).getByLabelText('Kód az alkalmazásból'), { target: { value: '123456' } })
+
+  expect(await screen.findByRole('heading', { name: 'Kétlépcsős azonosítás bekapcsolva' })).toBeTruthy()
+  expect(bodies).toEqual([{ current_password: 'titkos-jelszo', code: '123456' }])
+})
+
+it('a code without the password is not sent: the password is asked for', async () => {
+  const { calls } = renderPage(false)
+  const dialog = await openCodeStep()
+
+  fireEvent.change(within(dialog).getByLabelText('Kód az alkalmazásból'), { target: { value: '123456' } })
+
+  expect(await within(dialog).findByText('Add meg a jelenlegi jelszavad.')).toBeTruthy()
+  expect(document.activeElement).toBe(within(dialog).getByLabelText('Jelenlegi jelszó'))
+  expect(calls).not.toContain('POST /auth/two-factor/enable')
+})
+
+it('a wrong password keeps it off and says so on the password field', async () => {
+  const WRONG_PASSWORD = 'A jelenlegi jelszó hibás.'
+  let release: (reply: Reply) => void = () => {}
+  const { client } = renderPage(false, {
+    'POST /auth/two-factor/enable': () => new Promise<Reply>((resolve) => (release = resolve)),
+  })
+  const dialog = await openCodeStep()
+  const passwordInput = within(dialog).getByLabelText('Jelenlegi jelszó') as HTMLInputElement
+  const code = within(dialog).getByLabelText('Kód az alkalmazásból') as HTMLInputElement
+
+  fireEvent.change(passwordInput, { target: { value: 'rossz-jelszo' } })
+  fireEvent.change(code, { target: { value: '123456' } })
+
+  // While the code is checked the password field stays enabled: the refusal gives it the keyboard, and a
+  // browser refuses focus on a disabled input (the code field's "Minor 6"; jsdom would focus it anyway).
+  await waitFor(() => expect(code.disabled).toBe(true))
+  expect(passwordInput.disabled).toBe(false)
+  release({ status: 422, data: { message: WRONG_PASSWORD, code: 'validation_failed', errors: { current_password: [WRONG_PASSWORD] } } })
+
+  expect(await within(dialog).findByText(WRONG_PASSWORD)).toBeTruthy()
+  expect(passwordInput.getAttribute('aria-invalid')).toBe('true')
+  await waitFor(() => expect(document.activeElement).toBe(passwordInput))
   expect(client.getQueryData<{ two_factor_enabled: boolean }>(['account'])?.two_factor_enabled).toBe(false)
 })
 

@@ -27,8 +27,9 @@ export async function startTwoFactorSetup(): Promise<TwoFactorSetup> {
   return { secret: response.data.data.secret, otpauthUrl: response.data.data.otpauth_url }
 }
 
-export async function enableTwoFactor(code: string): Promise<void> {
-  await http.post('/auth/two-factor/enable', { code })
+/** Switching 2FA on asks the current password too (owner, 2026-11-30): an open session alone must not do it. */
+export async function enableTwoFactor({ code, password }: { code: string; password: string }): Promise<void> {
+  await http.post('/auth/two-factor/enable', { current_password: password, code })
 }
 
 export async function disableTwoFactor(code: string): Promise<void> {

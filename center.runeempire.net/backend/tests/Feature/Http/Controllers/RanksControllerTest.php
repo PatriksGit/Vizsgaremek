@@ -81,6 +81,20 @@ class RanksControllerTest extends TestCase
     }
 
     /**
+     * Review 2026-11-30, A3-1: a colour set in another context only
+     * (`... meta set color #FF0000 gamemode=creative`) is not the shop's either.
+     */
+    public function test_a_colour_set_in_another_context_only_is_not_the_shops(): void
+    {
+        Rank::factory()->create(['group' => 'dragon']);
+        PluginDatabase::table('luckperms', 'luckperms_group_permissions')->insert([
+            'name' => 'dragon', 'permission' => 'meta.color.#FF0000', 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{"gamemode":["creative"]}',
+        ]);
+
+        $this->getJson('/api/ranks')->assertOk()->assertJsonPath('data.0.color', null);
+    }
+
+    /**
      * The shop does not need LuckPerms to sell: when it cannot be read (down, or
      * the website's user not granted it yet) the ranks come without colours.
      */

@@ -8,6 +8,7 @@ use App\Exceptions\Auth\WebsiteOnly;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ResetPasswordRequest;
 use App\Models\Account;
+use App\Support\LoginFailures;
 use App\Support\PasswordResetPermission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -50,6 +51,8 @@ class ResetPasswordController extends Controller
 
         $account->update(['password_hash' => Hash::make($request->validated('password'))]);
         PasswordResetPermission::forget($request->session());
+        // The way back in when someone used up the name's failed logins: the new password works at once.
+        LoginFailures::clear($account->username);
 
         if (Auth::guard('web')->id() === $account->id) {
             Auth::guard('web')->logout();

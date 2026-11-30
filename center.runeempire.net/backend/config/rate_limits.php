@@ -5,6 +5,9 @@
  * (int) turns a 0, an empty value or a typo into 0, and a limit of 0 lets
  * one request a minute through per key, locking everyone else out.
  */
+
+$cooldownSeconds = (int) env('RATE_LIMITS_REGISTRATION_MAIL_COOLDOWN_SECONDS', 600);
+
 return [
 
     /*
@@ -23,13 +26,23 @@ return [
     ],
 
     /*
-     * POST /api/auth/login: per username + IP (stops guessing one player's
-     * password) and per IP overall. Never per username alone: Minecraft names
-     * are public, so that would let anyone lock a player out.
+     * POST /api/auth/login: every request, per username + IP (stops one client
+     * guessing a player's password) and per IP overall.
      */
     'login' => [
         'per_minute' => max(1, (int) env('RATE_LIMITS_LOGIN_PER_MINUTE', 5)),
         'per_minute_per_ip' => max(1, (int) env('RATE_LIMITS_LOGIN_PER_MINUTE_PER_IP', 20)),
+    ],
+
+    /*
+     * Failed logins (wrong passwords only) per account name in an hour, from all
+     * IPs together (App\Support\LoginFailures, OWASP: the counter belongs to the
+     * account, not the IP; NIST allows at most 100). Minecraft names are public,
+     * so anyone can spend a name's budget and keep it out of the website login
+     * for up to an hour (not the game); the password reset refills it.
+     */
+    'login_failures' => [
+        'per_hour' => max(1, (int) env('RATE_LIMITS_LOGIN_FAILURES_PER_HOUR', 30)),
     ],
 
     /*
@@ -47,10 +60,11 @@ return [
      * together, against inbox flooding. The code stays valid longer than the
      * wait. With a 600 s cooldown one client sends at most 6 an hour, so keep
      * the cap above that. The cooldown also spaces password reset codes
-     * (per account).
+     * (per account). A cooldown is a wait, not a limit, so its clamp's 1 would
+     * be the weakest value: an empty, zero, negative or mistyped one is the default 600.
      */
     'registration_mail' => [
-        'cooldown_seconds' => max(1, (int) env('RATE_LIMITS_REGISTRATION_MAIL_COOLDOWN_SECONDS', 600)),
+        'cooldown_seconds' => $cooldownSeconds >= 1 ? $cooldownSeconds : 600,
         'per_address_per_hour' => max(1, (int) env('RATE_LIMITS_REGISTRATION_MAIL_PER_ADDRESS_PER_HOUR', 10)),
     ],
 

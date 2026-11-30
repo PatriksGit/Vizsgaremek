@@ -41,7 +41,9 @@ class SearchManagementPlayersRequest extends FormRequest
      */
     public function rules(): array
     {
-        $pattern = self::PATTERNS[$this->input('by')] ?? self::PATTERNS['name'];
+        // by[]=x must reach the `by` rule, not the offset (an array key is a TypeError).
+        $by = $this->input('by');
+        $pattern = self::PATTERNS[is_string($by) ? $by : 'name'] ?? self::PATTERNS['name'];
 
         return [
             'by' => ['required', 'string', 'in:name,ip,email'],

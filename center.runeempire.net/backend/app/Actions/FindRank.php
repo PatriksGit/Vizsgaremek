@@ -53,6 +53,8 @@ class FindRank
             ->where('value', 1)
             ->where('server', 'global')
             ->where('world', 'global')
+            // Other contexts (gamemode=..., a second server) are in this column; a node bound to one applies only there.
+            ->where('contexts', '{}')
             ->where(fn (Builder $query) => $query->where('expiry', 0)->orWhere('expiry', '>', $now))
             ->get(['uuid', 'permission', 'expiry']);
 
@@ -125,6 +127,7 @@ class FindRank
                     ->where('value', 1)
                     ->where('server', 'global')
                     ->where('world', 'global')
+                    ->where('contexts', '{}')
                     ->where(fn (Builder $expiry) => $expiry->where('expiry', 0)->orWhere('expiry', '>', now()->getTimestamp()))))
             ->get(['name', 'permission']);
 
@@ -134,7 +137,8 @@ class FindRank
             $group = (string) $node->name;
             $permission = (string) $node->permission;
             if (str_starts_with($permission, 'weight.')) {
-                $weights[$group] = (int) substr($permission, strlen('weight.'));
+                // Like LuckPerms' WeightCache: the largest of the group's weight nodes.
+                $weights[$group] = max($weights[$group] ?? PHP_INT_MIN, (int) substr($permission, strlen('weight.')));
             } elseif (preg_match('/\Ameta\.color\.#?([0-9a-f]{6})\z/i', $permission, $hex) === 1) {
                 $colors[$group] = '#'.strtoupper($hex[1]);
             }

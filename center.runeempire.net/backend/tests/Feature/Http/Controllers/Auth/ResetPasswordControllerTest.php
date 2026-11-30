@@ -103,6 +103,27 @@ class ResetPasswordControllerTest extends TestCase
     }
 
     /**
+     * Someone who spent the name's failed logins keeps the player out of the
+     * website login; the reset is the way back in (OWASP), at once.
+     */
+    public function test_a_reset_refills_the_names_failed_logins(): void
+    {
+        config(['rate_limits.login_failures.per_hour' => 2]);
+        $account = $this->account();
+        foreach (['198.51.100.1', '198.51.100.2'] as $ip) {
+            $this->withServerVariables(['REMOTE_ADDR' => $ip])
+                ->postJson('/api/auth/login', ['username' => 'PatrikT', 'password' => 'rossz-jelszo'], self::FROM_WEBSITE)
+                ->assertUnprocessable();
+        }
+        $this->postJson('/api/auth/login', ['username' => 'PatrikT', 'password' => 'regi-jelszo'], self::FROM_WEBSITE)
+            ->assertTooManyRequests()->assertJsonPath('code', 'auth.login_failures_spent');
+
+        $this->asBrowserWithSession($this->verifiedBrowser($account))->reset()->assertOk();
+
+        $this->loginAndGetSessionId(password: 'uj-titkos-jelszo');
+    }
+
+    /**
      * Staff often change an e-mail because the old address is someone else's
      * (2026-11-26): a reset verified through the old address must not finish.
      */

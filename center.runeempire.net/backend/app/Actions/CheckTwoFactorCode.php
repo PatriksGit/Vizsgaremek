@@ -52,10 +52,19 @@ class CheckTwoFactorCode
         // cannot use it again. Not counted as a guess, it was a real code;
         // its own message, because right after a password reset (which used
         // it) the app still shows the same code at the login.
-        if (! Cache::add("two-factor-used:{$account->id}:{$step}", true, self::USED_SECONDS)) {
+        if (! self::markUsed($account->id, $step)) {
             throw ValidationException::withMessages([$field => self::USED_CODE]);
         }
 
         TwoFactorGuesses::clear($account->id);
+    }
+
+    /**
+     * Marks the code's time step used for the account (also the code that
+     * switched 2FA on); false when it already was.
+     */
+    public static function markUsed(int $accountId, int $step): bool
+    {
+        return Cache::add("two-factor-used:{$accountId}:{$step}", true, self::USED_SECONDS);
     }
 }

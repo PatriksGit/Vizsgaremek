@@ -106,6 +106,7 @@ it('a 401 on the 2FA switch-on code forgets the account', async () => {
   fireEvent.click(within(dialog).getByRole('button', { name: 'Tovább' }))
   await within(dialog).findByText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Tovább' }))
+  fireEvent.change(within(dialog).getByLabelText('Jelenlegi jelszó'), { target: { value: 'titkos-jelszo' } })
   fireEvent.change(within(dialog).getByLabelText('Kód az alkalmazásból'), { target: { value: '123456' } })
 
   expect(await screen.findByRole('heading', { name: 'Belépés' })).toBeTruthy()

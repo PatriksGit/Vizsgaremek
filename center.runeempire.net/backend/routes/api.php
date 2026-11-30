@@ -148,10 +148,11 @@ Route::prefix('auth')->name('auth.')->group(function () {
             ->middleware('throttle:password-change')
             ->name('password.update');
 
-        // Switching 2FA on (a secret in the session, then a code from the app) and off (a code).
+        // Switching 2FA on (a secret in the session, then the password and a code from the app) and off (a code).
         Route::middleware('throttle:two-factor')->prefix('two-factor')->name('two-factor.')->group(function () {
             Route::post('/setup', StartTwoFactorSetupController::class)->name('setup');
-            Route::post('/enable', EnableTwoFactorController::class)->name('enable');
+            // It checks the password too: no more guesses than the password change allows.
+            Route::post('/enable', EnableTwoFactorController::class)->middleware('throttle:password-change')->name('enable');
             Route::post('/disable', DisableTwoFactorController::class)->name('disable');
         });
     });

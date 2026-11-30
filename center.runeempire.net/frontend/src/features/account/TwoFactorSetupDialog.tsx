@@ -1,7 +1,7 @@
 import { faArrowLeft, faArrowRight, faShieldHalved } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type BaseSyntheticEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -27,16 +27,27 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
   const [step, setStep] = useState<Step>(1)
   const [done, setDone] = useState(false)
   const [copied, setCopied] = useState(false)
+  // The current password, asked with the code (owner, 2026-11-30): an open session alone must not switch 2FA on.
+  const [password, setPassword] = useState('')
+  const [passwordError, setPasswordError] = useState<string>()
+  const passwordRef = useRef<HTMLInputElement>(null)
   // Closing (Mégse, Esc, X) ends this opening at once: a late answer shows nothing and asks no new secret.
   const { form: codeForm, submit: submitCode } = useCodeForm({
     active: open,
     send: async (code, isCurrent) => {
-      await enable.mutateAsync(code)
+      await enable.mutateAsync({ code, password })
       // Switched on at the server either way; the success screen only for the opening that asked.
       setTwoFactorEnabled(true)
       if (isCurrent()) setDone(true)
     },
     onRefused: (error, form) => {
+      // A wrong password: said on its own field (the code was not looked at, so it may be typed again).
+      const wrongPassword = error instanceof ApiError ? error.fieldErrors.current_password : undefined
+      if (wrongPassword) {
+        setPasswordError(wrongPassword)
+        passwordRef.current?.focus()
+        return true
+      }
       if (!(error instanceof ApiError && error.code === 'auth.two_factor_expired')) return false
       // The 15 minutes ran out: a new secret, to be scanned again.
       setup.mutate()
@@ -54,10 +65,21 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
     if (open) startSetup()
   }, [open, startSetup])
 
-  // The code step takes the keyboard at once.
+  // The code step takes the keyboard at once, on its first field: the password.
   useEffect(() => {
-    if (step === 3) codeForm.setFocus('code')
-  }, [step, codeForm])
+    if (step === 3) passwordRef.current?.focus()
+  }, [step])
+
+  // The code alone (its last digit, Enter, Bekapcsolás) is not sent without the password: that field is asked for.
+  const submitWithPassword = (event?: BaseSyntheticEvent) => {
+    if (password === '') {
+      event?.preventDefault()
+      setPasswordError('Add meg a jelenlegi jelszavad.')
+      passwordRef.current?.focus()
+      return
+    }
+    void submitCode(event)
+  }
 
   const reset = () => {
     setup.reset()
@@ -65,6 +87,8 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
     setStep(1)
     setDone(false)
     setCopied(false)
+    setPassword('')
+    setPasswordError(undefined)
   }
 
   const copyKey = async (secret: string) => {
@@ -89,7 +113,7 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
         {done ? (
           <SetupDone onClose={onClose} />
         ) : (
-          <form onSubmit={(event) => void submitCode(event)} noValidate className="flex flex-col gap-7">
+          <form onSubmit={submitWithPassword} noValidate className="flex flex-col gap-7">
             <div className="flex flex-col gap-5">
               <DialogTitle ref={titleRef} tabIndex={-1} className="pr-10 font-heading text-2xl leading-tight font-bold outline-none md:text-[28px]">
                 Kétlépcsős azonosítás bekapcsolása
@@ -116,7 +140,15 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
                   control={codeForm.control}
                   disabled={!data || isSubmitting}
                   alert={errors.root?.server?.message}
-                  onComplete={() => void submitCode()}
+                  onComplete={() => submitWithPassword()}
+                  password={password}
+                  passwordError={passwordError}
+                  passwordRef={passwordRef}
+                  passwordDisabled={!data}
+                  onPasswordChange={(value) => {
+                    setPassword(value)
+                    setPasswordError(undefined)
+                  }}
                 />
               )}
             </div>

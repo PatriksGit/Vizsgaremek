@@ -10,6 +10,11 @@ use Illuminate\Foundation\Http\FormRequest;
 class ChangePasswordRequest extends FormRequest
 {
     /**
+     * Also the answer of the 2FA switch-on's password check.
+     */
+    public const string WRONG_PASSWORD = 'A jelenlegi jelszó hibás.';
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * bail keeps a non-string current password away from the hash check. The
@@ -32,7 +37,7 @@ class ChangePasswordRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'current_password.current_password' => 'A jelenlegi jelszó hibás.',
+            'current_password.current_password' => self::WRONG_PASSWORD,
             'password.different' => 'Az új jelszó nem lehet ugyanaz, mint a jelenlegi.',
         ];
     }

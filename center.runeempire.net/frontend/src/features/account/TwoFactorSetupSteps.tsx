@@ -3,13 +3,14 @@ import { faApple, faGooglePlay } from '@fortawesome/free-brands-svg-icons'
 import { faCheck, faCopy, faMobileScreen } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import QRCode from 'qrcode'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode, type Ref } from 'react'
 import type { Control } from 'react-hook-form'
 
 import { Button, buttonVariants } from '@/components/ui/button'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CodeField } from '@/features/auth/CodeField'
+import { PasswordField } from '@/features/auth/fields'
 import { FormAlert } from '@/features/auth/FormAlert'
 import { TOTP_LENGTH, type CodeValues } from '@/features/auth/schemas'
 import { formMessage } from '@/lib/api'
@@ -219,19 +220,41 @@ export function CodeStep({
   disabled,
   alert,
   onComplete,
+  password,
+  passwordError,
+  passwordRef,
+  passwordDisabled,
+  onPasswordChange,
 }: {
   control: Control<CodeValues>
   disabled: boolean
   alert: string | undefined
   onComplete: () => void
+  password: string
+  passwordError: string | undefined
+  passwordRef: Ref<HTMLInputElement>
+  /** Not while a code is checked: a wrong password takes the keyboard there, and a browser refuses focus on a disabled input. */
+  passwordDisabled: boolean
+  onPasswordChange: (password: string) => void
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <StepHeading description={`Az app most egy ${TOTP_LENGTH} jegyű kódot mutat a RuneEmpire fióknál. Írd be, mielőtt új kódra vált.`}>
+      <StepHeading
+        description={`Add meg a jelenlegi jelszavad, majd az app ${TOTP_LENGTH} jegyű kódját a RuneEmpire fióknál, mielőtt új kódra vált.`}
+      >
         Írd be a kódot
       </StepHeading>
-      <div className="mx-auto flex w-full max-w-sm flex-col gap-3">
+      <div className="mx-auto flex w-full max-w-sm flex-col gap-4">
         <FormAlert message={alert} />
+        <PasswordField
+          ref={passwordRef}
+          label="Jelenlegi jelszó"
+          autoComplete="current-password"
+          value={password}
+          onChange={(event) => onPasswordChange(event.target.value)}
+          disabled={passwordDisabled}
+          error={passwordError}
+        />
         <CodeField
           id="two-factor-setup-code"
           label="Kód az alkalmazásból"

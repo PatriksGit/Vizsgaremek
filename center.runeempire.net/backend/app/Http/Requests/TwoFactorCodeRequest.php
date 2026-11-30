@@ -6,8 +6,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * A 6-digit authenticator code: the login's second step, switching 2FA on
- * and off.
+ * A 6-digit authenticator code: the login's second step and switching 2FA
+ * off (switching it on also asks the password: EnableTwoFactorRequest).
  */
 class TwoFactorCodeRequest extends FormRequest
 {

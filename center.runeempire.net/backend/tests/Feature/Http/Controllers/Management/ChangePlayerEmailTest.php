@@ -5,10 +5,15 @@ namespace Tests\Feature\Http\Controllers\Management;
 use App\Models\Account;
 use App\Models\ManagementAction;
 use App\Models\PasswordResetCode;
+use Illuminate\Cache\Lock;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Testing\TestResponse;
+use PDOException;
 use RuntimeException;
 use Tests\Support\SignsInToManagement;
 use Tests\TestCase;
@@ -135,5 +140,42 @@ class ChangePlayerEmailTest extends TestCase
 
         $this->assertSame(0, PasswordResetCode::query()->where('account_id', $this->player->id)->count());
         $this->postJson('/api/auth/password/forgot', ['email' => 'new@example.com'], self::FROM_WEBSITE)->assertAccepted();
+    }
+
+    /**
+     * Review 2026-11-30, A2-2: the address lock is released after the save. A
+     * release that fails (a lock wait timeout on the database store's
+     * cache_locks delete) must not take back the log row of a change that stands.
+     */
+    public function test_a_failed_lock_release_after_the_save_keeps_the_log_row(): void
+    {
+        Exceptions::fake();
+        $this->signInAsManager($this->manager);
+        $lock = new class('password-reset-address:'.$this->player->id, 10) extends Lock
+        {
+            public function acquire(): bool
+            {
+                return true;
+            }
+
+            public function release(): bool
+            {
+                throw new QueryException('mysql', 'delete from `cache_locks` where `key` = ? and `owner` = ?', [], new PDOException('SQLSTATE[HY000]: General error: 1205 Lock wait timeout exceeded'));
+            }
+
+            public function forceRelease(): void {}
+
+            protected function getCurrentOwner(): string
+            {
+                return $this->owner;
+            }
+        };
+        Cache::partialMock()->shouldReceive('lock')->with('password-reset-address:'.$this->player->id, 10)->andReturn($lock);
+
+        $this->change('new@example.com')->assertOk();
+
+        $this->assertSame('new@example.com', $this->player->fresh()->email);
+        $this->assertSame(1, ManagementAction::query()->where('target_account_id', $this->player->id)->count());
+        Exceptions::assertReported(QueryException::class);
     }
 }

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ManagementActionResource;
 use App\Models\ManagementAction;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Pagination\CursorPaginator;
+use Illuminate\Validation\ValidationException;
 
 class ManagementActionsController extends Controller
 {
@@ -22,6 +24,12 @@ class ManagementActionsController extends Controller
      */
     public function __invoke(): AnonymousResourceCollection
     {
+        // An edited cursor without an integer id (missing, null) would make cursorPaginate throw (a 500).
+        $cursor = CursorPaginator::resolveCurrentCursor();
+        if ($cursor !== null && ! is_int($cursor->toArray()['id'] ?? null)) {
+            throw ValidationException::withMessages(['cursor' => 'A lapozás hivatkozása érvénytelen.']);
+        }
+
         return ManagementActionResource::collection(
             ManagementAction::query()->orderByDesc('id')->cursorPaginate(self::PER_PAGE)
         );

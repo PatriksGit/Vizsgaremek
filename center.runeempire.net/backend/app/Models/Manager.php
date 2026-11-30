@@ -23,6 +23,10 @@ class Manager extends Model
      */
     public static function isListed(string $email): bool
     {
-        return self::query()->where('email', Account::normalizeEmail($email))->exists();
+        $email = Account::normalizeEmail($email);
+
+        // The column compares accent- and width-insensitively (bóss@ = boss@): only the very address
+        // counts. Unique under that collation, so at most one row folds to it; compared exactly here.
+        return self::query()->where('email', $email)->value('email') === $email;
     }
 }

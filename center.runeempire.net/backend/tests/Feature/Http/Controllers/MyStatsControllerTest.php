@@ -286,6 +286,66 @@ class MyStatsControllerTest extends TestCase
     }
 
     /**
+     * Review 2026-11-30, A3-1: `/lp user X parent add archmage gamemode=creative`
+     * keeps server/world global and puts the context into the contexts column;
+     * in game the group applies only there, so it is not the website's rank.
+     */
+    public function test_a_rank_given_in_another_context_only_does_not_count(): void
+    {
+        $this->groupWeight('default', 0);
+        $this->groupWeight('archmage', 11);
+        $this->userGroup('default');
+        $this->plugin('luckperms', 'luckperms_groups')->insertOrIgnore(['name' => 'archmage']);
+        $this->plugin('luckperms', 'luckperms_user_permissions')->insert([
+            'uuid' => $this->account->uuid, 'permission' => 'group.archmage', 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{"gamemode":["creative"]}',
+        ]);
+
+        $this->stats()->assertJsonPath('data.rank.group', 'default');
+    }
+
+    public function test_a_colour_set_in_another_context_only_is_not_the_websites(): void
+    {
+        $this->groupWeight('manager', 700);
+        $this->userGroup('manager');
+        $this->plugin('luckperms', 'luckperms_group_permissions')->insert([
+            'name' => 'manager', 'permission' => 'meta.color.#E5675A', 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{"gamemode":["creative"]}',
+        ]);
+
+        $this->stats()->assertJsonPath('data.rank.color', null);
+    }
+
+    /**
+     * Review 2026-11-30, A3-2: a hand-typed `permission set weight.N` can leave a
+     * group two weight nodes; like LuckPerms' WeightCache the larger one counts,
+     * whatever the row order.
+     *
+     * @param  list<int>  $archmageWeights
+     */
+    #[DataProvider('twoWeightNodes')]
+    public function test_a_group_with_two_weight_nodes_weighs_the_larger(array $archmageWeights): void
+    {
+        $this->groupWeight('helper', 20);
+        foreach ($archmageWeights as $weight) {
+            $this->groupWeight('archmage', $weight);
+        }
+        $this->userGroup('helper');
+        $this->userGroup('archmage');
+
+        $this->stats()->assertJsonPath('data.rank.group', 'archmage');
+    }
+
+    /**
+     * @return array<string, array{list<int>}>
+     */
+    public static function twoWeightNodes(): array
+    {
+        return [
+            'the larger first' => [[50, 5]],
+            'the larger last' => [[5, 50]],
+        ];
+    }
+
+    /**
      * @return array<string, array{string, string|null}>
      */
     public static function colourValues(): array

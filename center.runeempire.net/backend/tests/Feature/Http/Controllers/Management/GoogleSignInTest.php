@@ -389,6 +389,35 @@ class GoogleSignInTest extends TestCase
     }
 
     /**
+     * Review 2026-11-30, A2-1: the managers column compares accent-, width- and
+     * ß-insensitively, so an address that only folds to a listed one must not get in.
+     */
+    #[DataProvider('foldingAddresses')]
+    public function test_callback_with_an_address_that_only_folds_to_a_listed_one_is_not_allowed(string $email): void
+    {
+        $this->grantPermission();
+        Manager::create(['email' => 'boss@example.com']);
+        $this->logIn();
+        $this->googleAnswers($this->googleUser($email));
+
+        $this->backFromGoogle()->assertRedirect(self::FRONTEND.'/management?error=management.not_allowed&email='.urlencode($email));
+
+        $this->assertNull($this->grant());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function foldingAddresses(): array
+    {
+        return [
+            'an accented letter' => ['bóss@example.com'],
+            'sharp s' => ['boß@example.com'],
+            'a full-width letter' => ['ｂoss@example.com'],
+        ];
+    }
+
+    /**
      * @return array<string, array{bool|null}>
      */
     public static function unverifiedFlags(): array

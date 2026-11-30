@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Resources\AccountResource;
 use App\Models\Account;
+use App\Support\LoginFailures;
 use App\Support\TwoFactorLogin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -22,7 +23,8 @@ class LoginController extends Controller
      * else is refused instead of failing on a missing session store.
      *
      * A locked account is refused only after its password checked out, so
-     * the reason is never shown to someone guessing. A 2FA account is not
+     * the reason is never shown to someone guessing. Wrong passwords count
+     * against the name, from every IP (App\Support\LoginFailures). A 2FA account is not
      * logged in by its password: 202 asks for the authenticator code, which
      * this browser session gives to LoginTwoFactorController.
      */
@@ -32,8 +34,12 @@ class LoginController extends Controller
             throw WebsiteOnly::login();
         }
 
+        $username = Account::usernameFor($request->validated('username'));
+        // Before the password is looked at: a name out of failed logins is not checked at all.
+        LoginFailures::ensureLeft($username);
+
         $credentials = [
-            'username' => Account::usernameFor($request->validated('username')),
+            'username' => $username,
             'password' => $request->validated('password'),
         ];
 
@@ -49,14 +55,24 @@ class LoginController extends Controller
             return $refusal === null && $needsCode === null;
         });
 
+        // Only a wrong password (or an unknown name) is a failed login; a locked
+        // account or a 2FA account gave the right one.
+        if (! $loggedIn && $refusal === null && $needsCode === null) {
+            LoginFailures::count($username);
+
+            throw new InvalidCredentials;
+        }
+
+        LoginFailures::clear($username);
+
         if ($needsCode !== null) {
             TwoFactorLogin::start($request->session(), $needsCode);
 
             return response()->json(['data' => ['two_factor_required' => true]], 202);
         }
 
-        if (! $loggedIn) {
-            throw $refusal ?? new InvalidCredentials;
+        if ($refusal !== null) {
+            throw $refusal;
         }
 
         $request->session()->regenerate();
