@@ -116,19 +116,10 @@ class VerifyRegistration
             // The first verified wins: every registration of the address goes.
             PendingRegistration::query()->where('email', $email)->delete();
 
-            $taken = Account::query()
-                ->where('username', $pending->username)
-                ->orWhere('email', $pending->email)
-                ->exists();
-
-            if ($taken) {
-                return self::takenMeanwhile();
-            }
-
             try {
                 return $this->registerAccount->handle($pending->display_name, $pending->email, $pending->password_hash);
             } catch (ValidationException) {
-                // Another request took the name between the check above and the insert.
+                // The name or the email got an account while the registration was pending (the accounts table's unique keys).
                 return self::takenMeanwhile();
             }
         }, attempts: 3);

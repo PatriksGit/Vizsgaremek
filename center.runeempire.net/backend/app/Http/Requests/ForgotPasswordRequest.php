@@ -8,15 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class ForgotPasswordRequest extends FormRequest
 {
-    /**
-     * The email is looked up the way registration stored it.
-     */
-    protected function prepareForValidation(): void
-    {
-        if (is_string($this->input('email'))) {
-            $this->merge(['email' => Account::normalizeEmail($this->input('email'))]);
-        }
-    }
+    use NormalizesEmail;
 
     /**
      * Get the validation rules that apply to the request.
@@ -29,7 +21,7 @@ class ForgotPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['bail', 'required', 'string', 'max:255', 'regex:'.Account::EMAIL_PATTERN, 'email'],
+            'email' => Account::EMAIL_RULES,
         ];
     }
 }

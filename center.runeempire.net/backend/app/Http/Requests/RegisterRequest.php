@@ -11,15 +11,7 @@ use Illuminate\Validation\Rule;
 
 class RegisterRequest extends FormRequest
 {
-    /**
-     * The email is validated and stored trimmed and lowercased.
-     */
-    protected function prepareForValidation(): void
-    {
-        if (is_string($this->input('email'))) {
-            $this->merge(['email' => Account::normalizeEmail($this->input('email'))]);
-        }
-    }
+    use NormalizesEmail;
 
     /**
      * Get the validation rules that apply to the request.
@@ -36,7 +28,7 @@ class RegisterRequest extends FormRequest
     {
         return [
             'display_name' => ['bail', 'required', 'string', 'regex:'.Account::NAME_PATTERN, self::nameIsFree()],
-            'email' => ['bail', 'required', 'string', 'max:255', 'regex:'.Account::EMAIL_PATTERN, 'email', Rule::unique(Account::class, 'email')],
+            'email' => [...Account::EMAIL_RULES, Rule::unique(Account::class, 'email')],
             'password' => ['required', 'string', 'confirmed', new PlayablePassword],
             'terms' => ['accepted'],
             'age_confirmed' => ['accepted'],

@@ -64,6 +64,12 @@ class Account extends Model implements AuthenticatableContract
     public const EMAIL_PATTERN = '/\A[\x21-\x3F\x41-\x7E]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+\z/';
 
     /**
+     * The rules of every request field that takes an email (with App\Http\Requests\NormalizesEmail);
+     * bail keeps a malformed address away from the database.
+     */
+    public const EMAIL_RULES = ['bail', 'required', 'string', 'max:255', 'regex:'.self::EMAIL_PATTERN, 'email'];
+
+    /**
      * Cap on a typed password before it is checked against a hash, so oversized
      * input never reaches argon2 (well above the 64-unit policy maximum).
      */

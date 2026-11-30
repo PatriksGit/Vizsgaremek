@@ -38,8 +38,8 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\AuthenticateSession;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
-// {player} in a path is a player name (RouteBindingServiceProvider); each route also pins it to
-// Account::NAME_PATTERN, so anything else is a 404 before the database is asked.
+// {player} in a path is a player name (RouteBindingServiceProvider), pinned there to
+// Account::NAME_PATTERN for every route, so anything else is a 404 before the database is asked.
 
 // Public, like Discord's own widget; cached, so Discord is asked at most once a minute.
 Route::get('/discord-widget', DiscordWidgetController::class)->name('discord-widget');
@@ -47,7 +47,6 @@ Route::get('/discord-widget', DiscordWidgetController::class)->name('discord-wid
 // Public, like skins in game: a player's skin as a PNG, for heads and the 3D figure.
 // The name follows Account::NAME_PATTERN; anything else is a 404 before the controller.
 Route::get('/players/{player}/skin', PlayerSkinController::class)
-    ->where('player', '[A-Za-z0-9_]{3,16}')
     ->middleware('throttle:skins')
     ->name('players.skin');
 
@@ -64,8 +63,8 @@ Route::middleware('auth:sanctum')->prefix('players')->name('players.')->group(fu
     Route::get('/', PlayerSearchController::class)->middleware('throttle:player-search')->name('search');
     // One counter for both: a profile asks for its stats and its friends together.
     Route::middleware('throttle:player-profile')->group(function () {
-        Route::get('/{player}/stats', PlayerStatsController::class)->where('player', '[A-Za-z0-9_]{3,16}')->name('stats');
-        Route::get('/{player}/friends', PlayerFriendsController::class)->where('player', '[A-Za-z0-9_]{3,16}')->name('friends');
+        Route::get('/{player}/stats', PlayerStatsController::class)->name('stats');
+        Route::get('/{player}/friends', PlayerFriendsController::class)->name('friends');
     });
 });
 
@@ -100,9 +99,9 @@ Route::middleware(['auth:sanctum', 'management'])->prefix('management')->name('m
     Route::get('/players', ManagementPlayerSearchController::class)->middleware('throttle:management-search')->name('players.search');
 
     Route::middleware('throttle:management-actions')->group(function () {
-        Route::get('/players/{player}', ManagementPlayerController::class)->where('player', '[A-Za-z0-9_]{3,16}')->name('players.show');
-        Route::put('/players/{player}/email', ChangePlayerEmailController::class)->where('player', '[A-Za-z0-9_]{3,16}')->name('players.email');
-        Route::delete('/players/{player}/two-factor', DisablePlayerTwoFactorController::class)->where('player', '[A-Za-z0-9_]{3,16}')->name('players.two-factor');
+        Route::get('/players/{player}', ManagementPlayerController::class)->name('players.show');
+        Route::put('/players/{player}/email', ChangePlayerEmailController::class)->name('players.email');
+        Route::delete('/players/{player}/two-factor', DisablePlayerTwoFactorController::class)->name('players.two-factor');
         Route::get('/actions', ManagementActionsController::class)->name('actions');
     });
 });

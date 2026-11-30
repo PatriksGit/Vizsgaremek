@@ -20,6 +20,10 @@ class RouteBindingServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Every {player} follows Account::NAME_PATTERN; anything else is a 404 before the binding below.
+        // A global pattern joins each route when it is made, so route:cache keeps it.
+        Route::pattern('player', '[A-Za-z0-9_]{3,16}');
+
         // {player} is a player name, looked up the way accounts store it (lowercase); none is players.not_found.
         Route::bind('player', fn (string $name): Account => Account::query()->where('username', Account::usernameFor($name))->first()
             ?? throw new PlayerNotFound);
