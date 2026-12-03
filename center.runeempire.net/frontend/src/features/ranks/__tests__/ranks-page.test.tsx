@@ -170,6 +170,19 @@ describe('the rank cards', { timeout: 15_000 }, () => {
     expect(text(within(dialog).getByText(/^2600/))).toBe('2600 rúna')
   })
 
+  /** The price carries the server's own rune coin (owner, 2026-12-03), decorative: the text already says "rúna". */
+  it("a card's price shows the RuneEmpire rune coin", async () => {
+    backend(statsWith(null))
+    renderPage()
+    await screen.findByRole('heading', { name: 'Mage' })
+    const price = within(card('Mage')).getByText(/\d rúna$/)
+
+    const coin = price.querySelector('img')
+    expect(coin?.getAttribute('src')).toBe('/rune-coin.png')
+    expect(coin?.getAttribute('alt')).toBe('')
+    expect(price.querySelector('svg')).toBeNull()
+  })
+
   /**
    * Each card in its rank colour (owner, 2026-11-17), the site gold without one.
    * No level numbers and no "Legmagasabb rang" (owner, 2026-11-17: not needed).

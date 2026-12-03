@@ -1,9 +1,10 @@
-import { faCalendarDays, faCheck, faClock, faCoins, faHourglassEnd } from '@fortawesome/free-solid-svg-icons'
+import { faCalendarDays, faCheck, faClock, faHourglassEnd } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 import { useId, useState } from 'react'
 
 import { Pill } from '@/components/app/Pill'
+import { RuneCoin } from '@/components/app/RuneCoin'
 import { budapestDay, countFormat, DAY_MS } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
@@ -134,7 +135,7 @@ export function BuyBox({
       </fieldset>
 
       <p className="flex items-center justify-center gap-1.5 text-xl font-extrabold text-foreground tabular-nums">
-        <FontAwesomeIcon icon={faCoins} aria-hidden="true" className="size-4 text-primary" />
+        <RuneCoin className="size-6" />
         {countFormat.format(chosen.runes)} rúna
       </p>
 
