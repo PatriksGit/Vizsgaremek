@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   searchableText,
   useChangePlayerEmail,
+  useChangePlayerRunes,
   useDisablePlayerTwoFactor,
   useManagementPlayer,
   useManagementPlayers,
@@ -149,6 +150,49 @@ it('after a staff action the players table, the Áttekintés and the Napló are 
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'players', 'list'] })
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'overview'] })
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'actions'] })
+})
+
+describe('useChangePlayerRunes', () => {
+  const PLAYER = { name: 'Steve', uuid: 'u-steve', email: 'steve@example.com', protected: false, runes: 13000 }
+  const DATE = 'Thu, 03 Dec 2026 10:00:00 GMT'
+
+  it("posts the change to the player's runes like the e-mail change, and its answer becomes the page", async () => {
+    let body: unknown
+    const calls = installFakeBackend({
+      'GET /management/players/Steve': () => ({ status: 200, data: { data: { ...PLAYER, runes: 12500 } }, headers: { date: DATE } }),
+      'POST /management/players/Steve/runes': (config) => {
+        body = JSON.parse(config.data as string)
+        return { status: 200, data: { data: PLAYER }, headers: { date: DATE } }
+      },
+    })
+    const { invalidate, wrapper } = setup()
+    const page = renderHook(() => useManagementPlayer('Steve'), { wrapper })
+    await waitFor(() => expect(page.result.current.data?.runes).toBe(12500))
+
+    const change = renderHook(() => useChangePlayerRunes('Steve'), { wrapper })
+    await act(async () => {
+      await change.result.current.mutateAsync({ change: 'credit', amount: 500, reason: 'Event nyeremény' })
+    })
+
+    expect(calls).toContain('POST /management/players/Steve/runes')
+    expect(body).toEqual({ change: 'credit', amount: 500, reason: 'Event nyeremény' })
+    await waitFor(() => expect(page.result.current.data).toEqual({ ...PLAYER, answeredAt: Date.parse(DATE) }))
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'players', 'list'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'overview'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'actions'] })
+  })
+
+  it('a change refused with management.sign_in_required marks the management check stale', async () => {
+    installFakeBackend({ 'POST /management/players/Steve/runes': () => SIGN_IN_REQUIRED })
+    const { invalidate, wrapper } = setup()
+    const { result } = renderHook(() => useChangePlayerRunes('Steve'), { wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync({ change: 'debit', amount: 500, reason: 'Event nyeremény' }).catch(() => {})
+    })
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'me'] })
+  })
 })
 
 // Task 20: the pages decide "Ma" on the server's clock, so the Áttekintés and the Napló carry the answer's Date header.

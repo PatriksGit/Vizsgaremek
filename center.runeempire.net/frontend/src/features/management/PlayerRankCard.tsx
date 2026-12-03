@@ -1,11 +1,13 @@
-import { faCoins } from '@fortawesome/free-solid-svg-icons'
+import { faCoins, faPen } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { useState } from 'react'
 
 import { NoData } from '@/components/app/NoData'
 import { budapestUntil, countFormat, dateOrDash } from '@/lib/budapest'
 
 import type { ManagementPlayer } from './playersApi'
-import { RankImage, StatTile } from './ui'
+import { RuneChangeDialog } from './RuneChangeDialog'
+import { IconButton, RankImage, StatTile } from './ui'
 
 /**
  * "Vásárolt rang" (the tiles of artboards Adatlap, AdatlapAktiv, MobilAdatlap): the shop rank's in-game prefix image
@@ -33,18 +35,44 @@ export function ShopRankTile({ player }: { player: ManagementPlayer }) {
   )
 }
 
-/** "Rúna": the rune coin and the balance; null (RunePoints unreadable) is the dash. */
-export function RunesTile({ runes }: { runes: number | null }) {
-  return (
-    <StatTile size="sm" label="Rúna">
-      {runes === null ? (
+/**
+ * "Rúna": the rune coin and the balance, with the pen that opens the change popup; null (RunePoints unreadable) is the
+ * dash and no pen (a change needs a balance to check against). On a manager's account the pen is disabled, with no
+ * text (the backend refuses it too).
+ */
+export function RunesTile({ player }: { player: ManagementPlayer }) {
+  const [open, setOpen] = useState(false)
+  const runes = player.runes
+  if (runes === null) {
+    return (
+      <StatTile size="sm" label="Rúna">
         <NoData />
-      ) : (
+      </StatTile>
+    )
+  }
+  return (
+    <>
+      <StatTile
+        size="sm"
+        label="Rúna"
+        action={
+          // -my-1 as the same-IP tile's: the 32 px button does not make the tile taller than its neighbours.
+          <IconButton
+            icon={faPen}
+            size="sm"
+            label="Rúna módosítása"
+            onClick={() => setOpen(true)}
+            disabled={player.protected}
+            className="-my-1"
+          />
+        }
+      >
         <span className="inline-flex items-center gap-2 tabular-nums">
           <FontAwesomeIcon icon={faCoins} aria-hidden="true" className="size-4 text-primary" />
           {countFormat.format(runes)}
         </span>
-      )}
-    </StatTile>
+      </StatTile>
+      <RuneChangeDialog player={player} open={open} onOpenChange={setOpen} />
+    </>
   )
 }

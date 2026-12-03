@@ -74,10 +74,27 @@ return [
             'before' => 'A szezon vége legkésőbb 2037.12.31. lehet.',
             'after_or_equal' => 'A szezon vége legkorábban 2000.01.01. lehet.',
         ],
+        // A staff rune change (Management player page).
+        'change' => [
+            'required' => 'Válaszd ki, hogy jóváírás vagy levonás.',
+            'in' => 'Válaszd ki, hogy jóváírás vagy levonás.',
+        ],
+        'amount' => [
+            'required' => 'Az összeg 1 és 1 000 000 közötti egész szám legyen.',
+            'integer' => 'Az összeg 1 és 1 000 000 közötti egész szám legyen.',
+            'min' => 'Az összeg 1 és 1 000 000 közötti egész szám legyen.',
+            'max' => 'Az összeg 1 és 1 000 000 közötti egész szám legyen.',
+        ],
+        'reason' => [
+            'required' => 'Írd be az indokot.',
+            'max' => 'Az indok legfeljebb 200 karakter lehet.',
+        ],
     ],
 
     'attributes' => [
         'age_confirmed' => 'életkor',
+        'amount' => 'összeg',
+        'change' => 'művelet',
         'code' => 'kód',
         'color' => 'szín',
         'current_password' => 'jelenlegi jelszó',
@@ -91,6 +108,7 @@ return [
         'prefix' => 'prefix kép',
         'price_30' => '30 napos ár',
         'price_90' => '90 napos ár',
+        'reason' => 'indok',
         'season_ends_on' => 'szezon vége',
         'terms' => 'ÁSZF',
         'username' => 'játékosnév',

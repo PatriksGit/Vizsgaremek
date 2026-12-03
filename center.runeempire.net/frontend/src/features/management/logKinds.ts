@@ -6,7 +6,8 @@ export type LogKind = { action: string; label: string; tone: TagTone }
 
 /**
  * The Napló's action kinds in the backend's ACTIONS order: the filter's options and each row's tag (the 2026-12-03
- * canvas: the e-mail change gold, a deleted rank red, every other kind neutral).
+ * canvas: the e-mail change gold, a deleted rank red, every other kind neutral; the later rune change gold, the
+ * runes' own colour).
  */
 export const LOG_KINDS: (LogKind & { action: ManagementAction['action'] })[] = [
   { action: 'email_changed', label: 'E-mail csere', tone: 'gold' },
@@ -16,6 +17,7 @@ export const LOG_KINDS: (LogKind & { action: ManagementAction['action'] })[] = [
   { action: 'rank_gif_changed', label: 'Rang GIF', tone: 'neutral' },
   { action: 'rank_prefix_changed', label: 'Rang prefix', tone: 'neutral' },
   { action: 'rank_deleted', label: 'Rang törölve', tone: 'danger' },
+  { action: 'runes_changed', label: 'Rúna', tone: 'gold' },
 ]
 
 /** The entry of an action; one this list does not know yet (a newer backend) is neutral, labelled with its own name. */

@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Models\Account;
+use App\Support\GameRedis;
 use App\Support\Totp;
 use App\Support\TwoFactorSecret;
 use Illuminate\Database\Events\MigrationsStarted;
@@ -16,6 +17,7 @@ use PHPUnit\Framework\Assert;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\ErrorCatalogue;
+use Tests\Support\FakeGameRedis;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -312,6 +314,9 @@ abstract class TestCase extends BaseTestCase
     public function createApplication(): Application
     {
         $app = parent::createApplication();
+
+        // No test can reach a real Redis: a test reads the messages back with app(GameRedis::class).
+        $app->singleton(GameRedis::class, FakeGameRedis::class);
 
         foreach (['mysql', 'global'] as $connection) {
             $database = (string) $app['config']->get("database.connections.{$connection}.database");

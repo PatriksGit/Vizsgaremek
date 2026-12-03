@@ -185,7 +185,7 @@ class ManagementAccessTest extends TestCase
     }
 
     /**
-     * ?peek=1 (2026-11-26, the sidebar's Management group): the same answer,
+     * ?peek=1 (2026-11-26, the account menu's peek): the same answer,
      * but the grant is not slid, so a page load never keeps it alive.
      */
     public function test_peek_does_not_slide(): void

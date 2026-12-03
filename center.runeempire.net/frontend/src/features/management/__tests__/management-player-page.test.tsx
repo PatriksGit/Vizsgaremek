@@ -1,11 +1,12 @@
 /**
  * One player's page in Management (restyled to the 2026-12-03 canvas, artboards Adatlap, AdatlapAktiv, AzonosIp,
- * MobilAdatlap, MobilAzonosIp): the header card (tags, the lock banner), the four tiles (Vásárolt rang, Rúna,
- * Büntetések, Fiókok azonos IP-ről with its popup), the Fiók card (the e-mail change and switching 2FA off, each
+ * MobilAdatlap, MobilAzonosIp): the header card (tags, the lock banner), the four tiles (Vásárolt rang, Rúna with its
+ * change popup, Büntetések, Fiókok azonos IP-ről with its popup), the Fiók card (the e-mail change and switching 2FA off, each
  * confirmed first, both disabled on a manager's account), Előzmények, the Büntetések card and the page's own states.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { AxiosError } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -158,7 +159,7 @@ it('shows the header, the account, the rank and the runes', async () => {
   expect(within(head).getByText('Online')).toBeTruthy()
   expect(within(head).queryByText('Zárolva')).toBeNull()
   expect(within(head).getByRole('link', { name: 'Nyilvános profil' }).getAttribute('href')).toBe('/jatekosok/Steve')
-  // No lock button in this phase, and no rank / rune buttons yet.
+  // No lock button in this phase, and no rank buttons yet (the rune change has its own tests below).
   expect(screen.queryByRole('button', { name: /zárol/i })).toBeNull()
   expect(screen.queryByRole('button', { name: /Rang adása/ })).toBeNull()
   // No way back above the loaded page: the frame's menu leads back.
@@ -649,6 +650,362 @@ it('the runes show the dash when RunePoints gave nothing', async () => {
   await loaded()
   expect(tile('Rúna').textContent).toContain('—')
   expect(tile('Rúna').textContent).toContain('(most nem érhető el)')
+})
+
+describe('Rúna módosítása', () => {
+  const RUNES = 'POST /management/players/Steve/runes'
+
+  /** Opens the popup from the Rúna tile's pen. */
+  async function openPopup() {
+    await loaded()
+    fireEvent.click(within(tile('Rúna')).getByRole('button', { name: 'Rúna módosítása' }))
+    return screen.findByRole('dialog', { name: 'Rúna módosítása' })
+  }
+
+  /** Types the amount and the reason into the popup. */
+  function fill(popup: HTMLElement, amount: string, reason: string) {
+    fireEvent.change(within(popup).getByRole('textbox', { name: 'Összeg' }), { target: { value: amount } })
+    fireEvent.change(within(popup).getByRole('textbox', { name: 'Indok' }), { target: { value: reason } })
+  }
+
+  /** The text a field points at with aria-describedby (its error line). */
+  function describedBy(field: HTMLElement) {
+    const ids = field.getAttribute('aria-describedby')?.split(' ') ?? []
+    return ids.map((id) => document.getElementById(id)?.textContent ?? '').join(' ')
+  }
+
+  it('the Rúna tile opens the change popup', async () => {
+    renderPage()
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const popup = await openPopup()
+    expect(popup.textContent).toContain('Steve')
+    // Jóváírás is chosen first; only the two relative changes, never an absolute value.
+    expect((within(popup).getByRole('radio', { name: 'Jóváírás' }) as HTMLInputElement).checked).toBe(true)
+    expect((within(popup).getByRole('radio', { name: 'Levonás' }) as HTMLInputElement).checked).toBe(false)
+    expect(within(popup).getAllByRole('radio')).toHaveLength(2)
+    expect(within(popup).getAllByRole('textbox')).toHaveLength(2)
+    const amount = within(popup).getByRole('textbox', { name: 'Összeg' })
+    expect(amount.getAttribute('inputmode')).toBe('numeric')
+    expect(within(popup).getByText('rúna')).toBeTruthy()
+    expect(within(popup).getByText('0/200')).toBeTruthy()
+    expect(within(popup).getByRole('button', { name: 'Tovább' })).toBeTruthy()
+    expect(within(popup).getByRole('button', { name: 'Bezárás' })).toBeTruthy()
+
+    // Mégse closes it, with nothing sent.
+    fireEvent.click(within(popup).getByRole('button', { name: 'Mégse' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('a credit sends the amount and the reason and shows the new balance', async () => {
+    let body: unknown
+    const { calls, invalidate } = renderPage(STEVE, {
+      [RUNES]: (config) => {
+        body = JSON.parse(config.data as string)
+        return ok({ ...STEVE, runes: 13000 })
+      },
+    })
+
+    const popup = await openPopup()
+    fill(popup, '500', '  Event nyeremény ')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+
+    const confirm = await screen.findByRole('alertdialog')
+    expect(within(confirm).getByText('Biztosan módosítod a rúnákat?')).toBeTruthy()
+    expect(confirm.textContent).toContain('Steve: +500 rúna')
+    expect(confirm.textContent).toContain('Indok: Event nyeremény')
+    // Both lines are the confirm's description, so a screen reader reads the reason too.
+    expect(describedBy(confirm)).toContain('Steve: +500 rúna')
+    expect(describedBy(confirm)).toContain('Indok: Event nyeremény')
+    expect(calls).not.toContain(RUNES)
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Jóváírás' }))
+
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Rúnák módosítva.'))
+    expect(body).toEqual({ change: 'credit', amount: 500, reason: 'Event nyeremény' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    await waitFor(() => expect(tile('Rúna').textContent).toBe(`Rúna${countFormat.format(13000)}`))
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'actions'] })
+  })
+
+  it('a debit asks with a minus and the Levonás button', async () => {
+    let body: unknown
+    renderPage(STEVE, {
+      [RUNES]: (config) => {
+        body = JSON.parse(config.data as string)
+        return ok({ ...STEVE, runes: 500 })
+      },
+    })
+
+    const popup = await openPopup()
+    fireEvent.click(within(popup).getByRole('radio', { name: 'Levonás' }))
+    expect((within(popup).getByRole('radio', { name: 'Levonás' }) as HTMLInputElement).checked).toBe(true)
+    fill(popup, '12000', 'Visszatérítés')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+
+    const confirm = await screen.findByRole('alertdialog')
+    expect(confirm.textContent).toContain(`Steve: -${countFormat.format(12000)} rúna`)
+    expect(confirm.textContent).toContain('Indok: Visszatérítés')
+    expect(within(confirm).queryByRole('button', { name: 'Jóváírás' })).toBeNull()
+    const levonas = within(confirm).getByRole('button', { name: 'Levonás' })
+    expect(levonas.className).toContain('bg-danger')
+    fireEvent.click(levonas)
+
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Rúnák módosítva.'))
+    expect(body).toEqual({ change: 'debit', amount: 12000, reason: 'Visszatérítés' })
+    // The exact tile text: the start balance "12 500" contains "500" too.
+    await waitFor(() => expect(tile('Rúna').textContent).toBe(`Rúna${countFormat.format(500)}`))
+  })
+
+  it('a debit over the balance shows Nincs ennyi rúnája. under the amount', async () => {
+    renderPage(STEVE, {
+      [RUNES]: () => ({ status: 409, data: { message: 'Nincs ennyi rúnája.', code: 'management.not_enough_runes' } }),
+    })
+
+    const popup = await openPopup()
+    fireEvent.click(within(popup).getByRole('radio', { name: 'Levonás' }))
+    fill(popup, '20000', 'Teszt')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Levonás' }))
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    // The popup stays open with what was typed, the refusal under Összeg.
+    const amount = within(screen.getByRole('dialog', { name: 'Rúna módosítása' })).getByRole('textbox', { name: 'Összeg' })
+    await waitFor(() => expect(describedBy(amount)).toBe('Nincs ennyi rúnája.'))
+    expect(amount.getAttribute('aria-invalid')).toBe('true')
+    expect((amount as HTMLInputElement).value).toBe('20000')
+    expect(toastMock.success).not.toHaveBeenCalled()
+    expect(tile('Rúna').textContent).toContain(countFormat.format(12500))
+  })
+
+  it('a refused field shows under it and any other failure in the popup', async () => {
+    let reply: Reply = {
+      status: 422,
+      data: { message: 'Az indok túl hosszú.', code: 'validation_failed', errors: { reason: ['Az indok túl hosszú.'] } },
+    }
+    renderPage(STEVE, { [RUNES]: () => reply })
+
+    const popup = await openPopup()
+    fill(popup, '500', 'Event')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Jóváírás' }))
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    const reason = within(screen.getByRole('dialog', { name: 'Rúna módosítása' })).getByRole('textbox', { name: 'Indok' })
+    await waitFor(() => expect(describedBy(reason)).toContain('Az indok túl hosszú.'))
+    expect(reason.getAttribute('aria-invalid')).toBe('true')
+
+    // A manager's account (refused by the backend) or any other failure: the popup's own line.
+    reply = { status: 403, data: { message: 'Manager fiókja nem módosítható.', code: 'management.protected_account' } }
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Jóváírás' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(await within(screen.getByRole('dialog', { name: 'Rúna módosítása' })).findByText('Manager fiókja nem módosítható.')).toBeTruthy()
+    expect(toastMock.success).not.toHaveBeenCalled()
+  })
+
+  it('a failed change asks the player and the Napló again, so the tile shows the balance as it is', async () => {
+    let balance = 12500
+    const { invalidate } = renderPage(STEVE, {
+      'GET /management/players/Steve': () => ok({ ...STEVE, runes: balance }),
+      [RUNES]: () => {
+        // The game changed the balance meanwhile: the refusal's refetch must show it.
+        balance = 9000
+        return { status: 409, data: { message: 'Nincs ennyi rúnája.', code: 'management.not_enough_runes' } }
+      },
+    })
+
+    const popup = await openPopup()
+    fireEvent.click(within(popup).getByRole('radio', { name: 'Levonás' }))
+    fill(popup, '10000', 'Teszt')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Levonás' }))
+
+    await waitFor(() => expect(tile('Rúna').textContent).toBe(`Rúna${countFormat.format(9000)}`))
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'player', 'steve'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'actions'] })
+    // The popup stays open with what was typed.
+    expect(screen.getByRole('dialog', { name: 'Rúna módosítása' })).toBeTruthy()
+  })
+
+  /** A request that got no answer: the change may have landed, so the popup says to look before sending it again. */
+  const UNKNOWN = 'Nem biztos, hogy a módosítás megtörtént. Nézd meg az egyenleget és a Naplót, mielőtt újra próbálod.'
+
+  it.each([
+    ['a timeout', AxiosError.ETIMEDOUT],
+    ['a dropped connection', AxiosError.ERR_NETWORK],
+  ])('%s says the change may have landed and shows the fresh balance', async (_case, code) => {
+    let balance = 12500
+    renderPage(STEVE, {
+      'GET /management/players/Steve': () => ok({ ...STEVE, runes: balance }),
+      [RUNES]: (config) => {
+        // The backend committed, but the answer never arrived.
+        balance = 13000
+        throw new AxiosError('lost', code, config)
+      },
+    })
+
+    const popup = await openPopup()
+    fill(popup, '500', 'Event')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Jóváírás' }))
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(await within(screen.getByRole('dialog', { name: 'Rúna módosítása' })).findByText(UNKNOWN)).toBeTruthy()
+    await waitFor(() => expect(tile('Rúna').textContent).toBe(`Rúna${countFormat.format(13000)}`))
+    expect(toastMock.success).not.toHaveBeenCalled()
+  })
+
+  it('a lost answer keeps the popup and its text when the refetch fails too', async () => {
+    let down = false
+    let refetchFailed = false
+    renderPage(STEVE, {
+      'GET /management/players/Steve': (config) => {
+        if (!down) return ok(STEVE)
+        refetchFailed = true
+        throw new AxiosError('Network Error', AxiosError.ERR_NETWORK, config)
+      },
+      [RUNES]: (config) => {
+        down = true
+        throw new AxiosError('Network Error', AxiosError.ERR_NETWORK, config)
+      },
+    })
+
+    const popup = await openPopup()
+    fill(popup, '500', 'Event')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Jóváírás' }))
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(await within(screen.getByRole('dialog', { name: 'Rúna módosítása' })).findByText(UNKNOWN)).toBeTruthy()
+    // The page keeps its last answer: the failed refetch does not swap it for the failure view.
+    await waitFor(() => expect(refetchFailed).toBe(true))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.getByRole('dialog', { name: 'Rúna módosítása' })).toBeTruthy()
+    expect(within(screen.getByRole('dialog', { name: 'Rúna módosítása' })).getByText(UNKNOWN)).toBeTruthy()
+    expect(tile('Rúna').textContent).toBe(`Rúna${countFormat.format(12500)}`)
+  })
+
+  it('the amount is refused outside 1..1 000 000 without a request', async () => {
+    const { calls } = renderPage(STEVE, { [RUNES]: pending })
+
+    const popup = await openPopup()
+    const amount = within(popup).getByRole('textbox', { name: 'Összeg' })
+    for (const value of ['', '0', '1000001', '1 000 001', '1.5', '1,5', '-5', '1e3', '12a']) {
+      fill(popup, value, 'Event')
+      fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+      await waitFor(() => expect(describedBy(amount)).toBe('Az összeg 1 és 1 000 000 közötti egész szám legyen.'))
+      expect(amount.getAttribute('aria-invalid')).toBe('true')
+      expect(screen.queryByRole('alertdialog')).toBeNull()
+    }
+    expect(calls).not.toContain(RUNES)
+
+    // The edges are fine.
+    fill(popup, '1000000', 'Event')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+    expect((await screen.findByRole('alertdialog')).textContent).toContain(`Steve: +${countFormat.format(1000000)} rúna`)
+    expect(calls).not.toContain(RUNES)
+  })
+
+  // The site's own number format: "12 000" typed, or copied from the Rúna tile (countFormat's no-break spaces).
+  it.each([
+    ['typed with spaces', '12 000'],
+    ['copied from the tile', countFormat.format(12000)],
+    ['with a no-break space', '12\u00A0000'],
+    ['with a narrow no-break space', '12\u202F000'],
+    ['at the top edge, padded', ' 1 000 000 '],
+  ])('an amount %s is taken as a number', async (_case, typed) => {
+    let body: { amount?: unknown } = {}
+    renderPage(STEVE, {
+      [RUNES]: (config) => {
+        body = JSON.parse(config.data as string)
+        return ok({ ...STEVE, runes: 24500 })
+      },
+    })
+
+    const popup = await openPopup()
+    fill(popup, typed, 'Event')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Jóváírás' }))
+
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Rúnák módosítva.'))
+    expect(body.amount).toBe(typed.trim() === '1 000 000' ? 1_000_000 : 12000)
+  })
+
+  it('the reason is required and capped at 200', async () => {
+    const { calls } = renderPage(STEVE, { [RUNES]: pending })
+
+    const popup = await openPopup()
+    const reason = within(popup).getByRole('textbox', { name: 'Indok' })
+    fill(popup, '500', '   ')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+    await waitFor(() => expect(describedBy(reason)).toContain('Írd be az indokot.'))
+    expect(reason.getAttribute('aria-invalid')).toBe('true')
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+
+    fill(popup, '500', 'a'.repeat(201))
+    expect(within(popup).getByText('201/200')).toBeTruthy()
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+    await waitFor(() => expect(describedBy(reason)).toContain('Az indok legfeljebb 200 karakter lehet.'))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(calls).not.toContain(RUNES)
+
+    fill(popup, '500', 'a'.repeat(200))
+    expect(within(popup).getByText('200/200')).toBeTruthy()
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+    expect(await screen.findByRole('alertdialog')).toBeTruthy()
+  })
+
+  it('the confirm button sends once on a double click', async () => {
+    const { calls } = renderPage(STEVE, { [RUNES]: pending })
+
+    const popup = await openPopup()
+    fill(popup, '500', 'Event nyeremény')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+    const button = within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Jóváírás' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+
+    await waitFor(() => expect(button.textContent).toBe('Jóváírás…'))
+    expect((button as HTMLButtonElement).disabled).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(calls.filter((call) => call === RUNES)).toHaveLength(1)
+  })
+
+  it("a manager's account has the rune button disabled and no explanation", async () => {
+    renderPage({ ...STEVE, protected: true })
+
+    await loaded()
+    const button = within(tile('Rúna')).getByRole('button', { name: 'Rúna módosítása' }) as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    expect(tile('Rúna').textContent).toBe(`Rúna${countFormat.format(12500)}`)
+    expect(screen.queryByText(/manager/i)).toBeNull()
+  })
+
+  it('there is no rune button while RunePoints cannot be read', async () => {
+    renderPage({ ...STEVE, runes: null, unavailable: ['runes'] })
+
+    await loaded()
+    expect(screen.queryByRole('button', { name: 'Rúna módosítása' })).toBeNull()
+  })
+
+  it("the Előzmények card shows the change's value", async () => {
+    renderPage(STEVE, {
+      'GET /management/actions': () => ({
+        status: 200,
+        data: {
+          data: [action(1, { action: 'runes_changed', old_value: null, new_value: '+500 · Event nyeremény' })],
+          meta: { next_cursor: null },
+        },
+      }),
+    })
+
+    await loaded()
+    const list = await within(card('Előzmények')).findByRole('list', { name: 'Előzmények' })
+    const item = within(list).getByRole('listitem')
+    expect(within(item).getByText('Rúna').className).toContain('text-primary')
+    expect(within(item).getByText('+500 · Event nyeremény')).toBeTruthy()
+  })
 })
 
 it('an unreadable rank shows the dash, not Nincs aktív', async () => {

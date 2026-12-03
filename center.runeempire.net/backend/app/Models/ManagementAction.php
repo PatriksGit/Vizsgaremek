@@ -12,8 +12,11 @@ use Illuminate\Database\Eloquent\Model;
  * One entry of the staff log (Center.management_actions): which manager did
  * what to which account, and when. The names and the manager's Google
  * address are copies made at the time; old_value / new_value hold the old
- * and new e-mail of an e-mail change and stay null for the others. A rank row
- * (the Rangok tool) has no target account: target_name is the LuckPerms group.
+ * and new e-mail of an e-mail change, and a rune change's new_value is the
+ * signed amount and the reason ("+500 · Event nyeremény", no balance: the row
+ * is written before the change); the 2FA switch-off leaves both null. A rank
+ * row (the Rangok tool) has no target account: target_name is the LuckPerms
+ * group.
  *
  * @property int $id
  * @property int $manager_account_id
@@ -46,6 +49,8 @@ class ManagementAction extends Model
 
     public const string RANK_DELETED = 'rank_deleted';
 
+    public const string RUNES_CHANGED = 'runes_changed';
+
     /**
      * Every action, in the order the Napló's action filter lists them.
      */
@@ -57,6 +62,7 @@ class ManagementAction extends Model
         self::RANK_GIF_CHANGED,
         self::RANK_PREFIX_CHANGED,
         self::RANK_DELETED,
+        self::RUNES_CHANGED,
     ];
 
     /**

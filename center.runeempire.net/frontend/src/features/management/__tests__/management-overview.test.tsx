@@ -166,6 +166,30 @@ it('a row shows the manager, the kind, the target and the values', async () => {
   expect(within(card).getByRole('link', { name: 'Teljes napló' }).getAttribute('href')).toBe('/management/naplo')
 })
 
+it("a rune change's row shows its tag and value", async () => {
+  renderOverview(() =>
+    answer({
+      recent_actions: [
+        {
+          id: 4,
+          action: 'runes_changed',
+          manager: { name: 'PatrikT', email: 'boss@example.com' },
+          target: { name: 'Steve', type: 'player' },
+          old_value: null,
+          new_value: '+500 · Event nyeremény',
+          created_at: '2026-12-03T10:00:00Z',
+        },
+      ],
+    }),
+  )
+
+  await screen.findByText('1284')
+  const row = within(within(actionsCard()).getByRole('listitem'))
+  expect(row.getByText('Rúna').className).toContain('text-primary')
+  expect(row.getByRole('link', { name: 'Steve' }).getAttribute('href')).toBe('/management/jatekosok/Steve')
+  expect(row.getByText('+500 · Event nyeremény')).toBeTruthy()
+})
+
 it("today's action says Ma", async () => {
   renderOverview(() => answer())
 

@@ -15,6 +15,7 @@ use App\Http\Controllers\Auth\VerifyPasswordResetCodeController;
 use App\Http\Controllers\Auth\VerifyRegistrationController;
 use App\Http\Controllers\DiscordWidgetController;
 use App\Http\Controllers\Management\ChangePlayerEmailController;
+use App\Http\Controllers\Management\ChangePlayerRunesController;
 use App\Http\Controllers\Management\ChangeRankGifController;
 use App\Http\Controllers\Management\ChangeRankPrefixController;
 use App\Http\Controllers\Management\CreateRankController;
@@ -111,7 +112,7 @@ Route::middleware('auth:sanctum')->prefix('management')->name('management.')->gr
 });
 
 // The management tools (2026-11-26), all behind the full guard: the dashboard's numbers, the players
-// table, a player's private details and the two staff actions on them, and the staff log. The players
+// table, a player's private details and the staff actions on them, and the staff log. The players
 // table has its own limiter (its search box sends one request per letter); the rest share one.
 Route::middleware(['auth:sanctum', 'management'])->prefix('management')->name('management.')->group(function () {
     Route::get('/players', ManagementPlayersController::class)->middleware('throttle:management-search')->name('players.index');
@@ -121,6 +122,7 @@ Route::middleware(['auth:sanctum', 'management'])->prefix('management')->name('m
         Route::get('/players/{player}', ManagementPlayerController::class)->name('players.show');
         Route::put('/players/{player}/email', ChangePlayerEmailController::class)->name('players.email');
         Route::delete('/players/{player}/two-factor', DisablePlayerTwoFactorController::class)->name('players.two-factor');
+        Route::post('/players/{player}/runes', ChangePlayerRunesController::class)->name('players.runes');
         Route::get('/actions', ManagementActionsController::class)->name('actions');
         Route::get('/ranks', ManagementRanksController::class)->name('ranks.index');
         // Multipart (the GIF and the prefix image): uploads are POST only, PHP parses no multipart PUT body.

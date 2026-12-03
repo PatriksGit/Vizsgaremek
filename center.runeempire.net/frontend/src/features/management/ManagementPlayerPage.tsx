@@ -66,7 +66,7 @@ function Loaded({ player }: { player: ManagementPlayer }) {
         <PlayerHeader player={player} />
         <div className={tilesClass}>
           <ShopRankTile player={player} />
-          <RunesTile runes={player.runes} />
+          <RunesTile player={player} />
           <PunishmentsTile punishments={player.punishments} />
           <SameIpTile accounts={player.same_ip_accounts} />
         </div>

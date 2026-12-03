@@ -30,14 +30,17 @@ class RunManagementAction
 
     /**
      * Refuse a protected account, then write the log row, then run the
-     * change. The log (Center) and the account (Auth) are on two database
-     * servers, so no transaction covers both: the row comes first and is
-     * taken back if the change throws (owner, 2026-11-26) -- why: a change
-     * must never stand without its row; the worst case left is a row for a
-     * change that failed, when that delete fails too.
+     * change. The log (Center) and the change (an account in Auth, or a
+     * plugin database such as RunePoints) are on two database servers, so no
+     * transaction covers both: the row comes first and is taken back if the
+     * change throws (owner, 2026-11-26) -- why: a change must never stand
+     * without its row; the worst case left is a row for a change that failed,
+     * when that delete fails too.
      *
      * @param  string  $action  one of the ManagementAction constants
-     * @param  Closure(): void  $change  its last statement must be the account's save
+     * @param  Closure(): void  $change  its last statement must be the one that makes the change stand (the account's
+     *                                   save, or the commit of a plugin database transaction): anything after it that
+     *                                   threw would take back the row of a change that stands
      *
      * @throws ProtectedAccount
      */

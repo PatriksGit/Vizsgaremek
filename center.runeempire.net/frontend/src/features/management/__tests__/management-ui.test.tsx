@@ -295,10 +295,11 @@ it('a rank without a prefix image shows its name', async () => {
 })
 
 describe('the staff-log kinds', () => {
-  it('each kind has its tone: the e-mail change gold, a deleted rank red, the others neutral', () => {
+  it('each kind has its tone: the e-mail and rune changes gold, a deleted rank red, the others neutral', () => {
     expect(kindOf('email_changed')).toEqual({ action: 'email_changed', label: 'E-mail csere', tone: 'gold' })
+    expect(kindOf('runes_changed')).toEqual({ action: 'runes_changed', label: 'Rúna', tone: 'gold' })
     expect(kindOf('rank_deleted').tone).toBe('danger')
-    for (const kind of LOG_KINDS.filter((entry) => !['email_changed', 'rank_deleted'].includes(entry.action))) {
+    for (const kind of LOG_KINDS.filter((entry) => !['email_changed', 'runes_changed', 'rank_deleted'].includes(entry.action))) {
       expect(kind.tone).toBe('neutral')
     }
   })

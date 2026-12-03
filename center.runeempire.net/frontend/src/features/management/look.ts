@@ -103,6 +103,15 @@ export const dangerButtonClass = cn(
 )
 
 /**
+ * A confirmation's (`ui/alert-dialog`) two buttons on the site's `ui/button`: 44 px and round. The confirming one is
+ * the button's own gold, or `confirmDangerButtonClass` (red) for taking something away.
+ */
+export const confirmButtonClass = 'h-11 rounded-full px-5 font-bold'
+
+/** A confirmation's red button ("Kikapcsolás", "Levonás"). */
+export const confirmDangerButtonClass = cn(confirmButtonClass, 'bg-danger text-background hover:bg-danger/85')
+
+/**
  * The popup shell (artboards AzonosIp, RangElonezet), for `ui/dialog`'s DialogContent: 16 px corners, no padding or gap
  * of its own (its header row and body bring theirs). Pass `showCloseButton={false}` and put a DialogClose with
  * dialogCloseClass into a dialogHeaderClass row beside a DialogTitle with dialogTitleClass. No overflow class: the

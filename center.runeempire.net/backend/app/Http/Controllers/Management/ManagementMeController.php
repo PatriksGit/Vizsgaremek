@@ -18,7 +18,7 @@ class ManagementMeController extends Controller
      * slides it). The same check as the guard (ManagementAccess), but a missing
      * grant is an answer here, not an error: the management page asks this to
      * know whether to send the player to Google. Without the permission 403.
-     * With peek=1 the grant is NOT slid (the sidebar's Management group asks on
+     * With peek=1 the grant is NOT slid (the account menu's peek asks on
      * every page load and must not keep the grant alive).
      *
      * @response array{data: array{signed_in: bool, email?: string, expires_at?: string}}

@@ -128,6 +128,32 @@ return [
             'command_retries' => env('REDIS_COMMAND_RETRIES', 0),
         ],
 
+        /*
+         * The Redis the game servers listen on (App\Support\GameRedis publishes
+         * on it). Empty REDIS_GAME_* keys mean the website's own Redis, which is
+         * the game's in production; "?:" and not env()'s default, because a key
+         * that is present but empty returns ''. The prefix is empty: the default
+         * connection's prefix is put in front of a PUBLISH channel too
+         * ("runecenter-database-<channel>"), and RunePoints listens on the bare
+         * name. No `database` key: pub/sub ignores the database number, and
+         * phpredis sends SELECT only when the key is set, which a PUBLISH-only
+         * ACL user on the game's Redis would be refused.
+         */
+        'game' => [
+            'host' => env('REDIS_GAME_HOST') ?: env('REDIS_HOST', '127.0.0.1'),
+            'username' => env('REDIS_GAME_USERNAME') ?: env('REDIS_USERNAME'),
+            'password' => env('REDIS_GAME_PASSWORD') ?: env('REDIS_PASSWORD'),
+            'port' => env('REDIS_GAME_PORT') ?: env('REDIS_PORT', '6379'),
+            'timeout' => 1,
+            'read_timeout' => 1,
+            'max_retries' => 1,
+            'backoff_algorithm' => env('REDIS_BACKOFF_ALGORITHM', 'decorrelated_jitter'),
+            'backoff_base' => env('REDIS_BACKOFF_BASE', 100),
+            'backoff_cap' => env('REDIS_BACKOFF_CAP', 1000),
+            'command_retries' => env('REDIS_COMMAND_RETRIES', 0),
+            'options' => ['prefix' => ''],
+        ],
+
     ],
 
 ];

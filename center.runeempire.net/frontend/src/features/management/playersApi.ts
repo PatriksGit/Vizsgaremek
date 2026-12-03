@@ -33,7 +33,8 @@ export type PlayerRow = {
 }
 
 /**
- * One staff log entry; old_value / new_value are the e-mails of a change, null for 2FA.
+ * One staff log entry; old_value / new_value are the e-mails of a change, null for 2FA; a rune change has only
+ * new_value, the signed amount and the reason ("+500 · Event nyeremény").
  * For the rank actions target.name is the rank's group.
  */
 export type ManagementAction = {
@@ -46,6 +47,7 @@ export type ManagementAction = {
     | 'rank_gif_changed'
     | 'rank_prefix_changed'
     | 'rank_deleted'
+    | 'runes_changed'
   manager: { name: string; email: string }
   target: { name: string; type: 'player' | 'rank' }
   old_value: string | null
@@ -82,7 +84,7 @@ export type ManagementPlayer = {
   two_factor_enabled: boolean
   locked: boolean
   lock: { reason: string | null; locked_by: string; locked_at: string } | null
-  /** A manager's account (the own one too): both actions are refused on it. */
+  /** A manager's account (the own one too): every staff write (e-mail, 2FA, runes) is refused on it. */
   protected: boolean
   /** In game now (RuneAuth's active flag). */
   online: boolean
@@ -223,6 +225,34 @@ export function useChangePlayerEmail(name: string) {
         return playerAnswer(await http.put<{ data: ManagementPlayerResponse }>(`/management/players/${name}/email`, { email }))
       }),
     onSuccess,
+  })
+}
+
+/**
+ * A staff rune change: always relative (the RunePoints contract: never an absolute value), a whole number of runes
+ * and the reason that goes into the Napló.
+ */
+export type RuneChange = { change: 'credit' | 'debit'; amount: number; reason: string }
+
+/**
+ * POST /api/management/players/{name}/runes: the answer's `runes` is the new balance. A failure asks the player and
+ * the Napló again too: a refusal may come from a balance the game changed since the page loaded, and after a lost
+ * answer (a timeout, a dropped connection) the change may have landed, so the tile and Előzmények show what happened
+ * before anyone sends it again (a second send would be a second change).
+ */
+export function useChangePlayerRunes(name: string) {
+  const client = useQueryClient()
+  const onSuccess = useAfterAction(name)
+  return useMutation({
+    mutationFn: (change: RuneChange) =>
+      handingOff(client, async () => {
+        return playerAnswer(await http.post<{ data: ManagementPlayerResponse }>(`/management/players/${name}/runes`, change))
+      }),
+    onSuccess,
+    onError: () => {
+      void client.invalidateQueries({ queryKey: playerKey(name) })
+      void client.invalidateQueries({ queryKey: actionsKey })
+    },
   })
 }
 

@@ -168,9 +168,9 @@ export function RankTag({ rank }: { rank: { name: string; color: string | null }
   )
 }
 
-const DOT_TONES = { ok: 'bg-ok', off: 'bg-faint', lock: 'bg-lock' } as const
+const DOT_TONES = { ok: 'bg-ok', off: 'bg-faint' } as const
 
-/** A status dot: online / on, off, locked. Decoration: the text beside it says the same. */
+/** A status dot: online / on, or off. Decoration: the text beside it says the same. */
 export function Dot({ tone }: { tone: keyof typeof DOT_TONES }) {
   return <span aria-hidden="true" className={cn('inline-block size-2 shrink-0 rounded-full', DOT_TONES[tone])} />
 }

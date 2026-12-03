@@ -316,6 +316,47 @@ it('an unknown action shows its raw name in a neutral tag', async () => {
   expect(tag.className).not.toContain('text-primary')
 })
 
+it('runes_changed has its own gold tag and filter option', async () => {
+  renderLog(answer(action(1, { action: 'runes_changed', old_value: null, new_value: '+500 · Event nyeremény' })))
+
+  const row = (await screen.findByRole('listitem')) as HTMLElement
+  expect(within(row).getByText('Rúna').className).toContain('text-primary')
+  // The last option, in the backend's order.
+  const options = within(select()).getAllByRole('option')
+  expect(options.at(-1)?.textContent).toBe('Rúna')
+  expect((options.at(-1) as HTMLOptionElement).value).toBe('runes_changed')
+
+  fireEvent.change(select(), { target: { value: 'runes_changed' } })
+  await waitFor(() => expect(requests.at(-1)).toEqual({ kind: 'runes_changed' }))
+  expect(address()).toBe('?muvelet=runes_changed')
+})
+
+it('a rune change shows its signed amount and reason', async () => {
+  const rows = () =>
+    answer(
+      action(2, { action: 'runes_changed', old_value: null, new_value: '+500 · Event nyeremény' }),
+      action(1, { action: 'runes_changed', old_value: null, new_value: '-500 · Event nyeremény' }),
+    )
+  renderLog(rows())
+
+  const desktop = await screen.findAllByRole('listitem')
+  expect(within(desktop[0]).getByText('+500 · Event nyeremény')).toBeTruthy()
+  expect(within(desktop[1]).getByText('-500 · Event nyeremény')).toBeTruthy()
+  expect(document.querySelector('del, ins')).toBeNull()
+  cleanup()
+
+  const restore = phoneWidth()
+  try {
+    renderLog(rows())
+    const phone = await screen.findAllByRole('listitem')
+    expect(phone[0].querySelector('[data-slot="action-values"]')?.textContent).toBe('+500 · Event nyeremény')
+    expect(phone[1].querySelector('[data-slot="action-values"]')?.textContent).toBe('-500 · Event nyeremény')
+    expect(phone[0].textContent).not.toContain('→')
+  } finally {
+    restore()
+  }
+})
+
 it('renders one tree: the phone shows the shared rows with the clock last, the desktop the grid with del and ins', async () => {
   renderLog(answer(action(2), action(1)))
   await screen.findAllByRole('listitem')

@@ -10,13 +10,19 @@ import { budapestDayAndTime, budapestRecent, dateOrDash } from '@/lib/budapest'
 import { toastError } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
-import { dangerButtonClass, fieldLabelClass, goldButtonClass, inputClass, secondaryButtonClass, smallButtonClass } from './look'
+import {
+  confirmButtonClass,
+  confirmDangerButtonClass,
+  dangerButtonClass,
+  fieldLabelClass,
+  goldButtonClass,
+  inputClass,
+  secondaryButtonClass,
+  smallButtonClass,
+} from './look'
 import { None } from './None'
 import { useChangePlayerEmail, useDisablePlayerTwoFactor, type ManagementPlayer } from './playersApi'
 import { Card, IconButton } from './ui'
-
-/** The confirmation dialogs' two buttons. */
-const confirmButtonClass = 'h-11 rounded-full px-5 font-bold'
 
 /** The row's small action for taking something away (switching 2FA off): red text on a red edge, 40 px. */
 const smallDangerButtonClass = cn(dangerButtonClass, 'h-10 px-3 text-[13px] hover:border-danger/50')
@@ -268,12 +274,7 @@ function TwoFactorOff({ player }: { player: ManagementPlayer }) {
             <AlertDialogCancel variant="outline" disabled={disable.isPending} className={confirmButtonClass}>
               Mégse
             </AlertDialogCancel>
-            <Button
-              type="button"
-              onClick={save}
-              disabled={disable.isPending}
-              className={cn(confirmButtonClass, 'bg-danger text-background hover:bg-danger/85')}
-            >
+            <Button type="button" onClick={save} disabled={disable.isPending} className={confirmDangerButtonClass}>
               {disable.isPending ? 'Kikapcsolás…' : 'Kikapcsolás'}
             </Button>
           </div>
