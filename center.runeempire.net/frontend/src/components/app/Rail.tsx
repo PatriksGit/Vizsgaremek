@@ -209,7 +209,7 @@ function GroupRow({ item }: { item: NavLinkItem }) {
 
 /**
  * The menu at the bottom of the rail (the player's or the manager's), opening to the right, its foot level with the
- * trigger. `trigger` is what the button shows (a 52 px rounded head); `current` gives it the open-page look (the
+ * trigger. `trigger` is what the button shows (a 44 px head with 6 px corners); `current` gives it the open-page look (the
  * player's Beállítások). Its LinkItems take `closeOnClick` and `railMenuRow`.
  */
 export function RailMenu({

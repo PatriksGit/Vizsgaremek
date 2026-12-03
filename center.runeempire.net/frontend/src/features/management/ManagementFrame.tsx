@@ -109,7 +109,7 @@ function ManagerMenu({ email, logout }: { email: string; logout: ReturnType<type
   const account = useAccount().data
   return (
     // 52 px and round, as the player rail's head (AccountMenu).
-    <RailMenu label="Management fiók" trigger={<PlayerHead name={account?.display_name} className="size-13 rounded-full" />}>
+    <RailMenu label="Management fiók" trigger={<PlayerHead name={account?.display_name} className="size-11 rounded-[6px]" />}>
       {/* Base UI hides the label from screen readers and names the group with it, so the rows are read as the manager's. */}
       <MenuPrimitive.Group>
         <MenuPrimitive.GroupLabel className="flex min-w-0 flex-col px-3 pt-1.5 pb-2">
