@@ -32,11 +32,11 @@ class CreateRank
      * @throws ValidationException on `group`: LuckPerms does not let it be sold, or a rank sold it at the same moment
      * @throws LuckPermsUnavailable
      */
-    public function handle(Account $manager, string $managerEmail, array $data, UploadedFile $gif, ?UploadedFile $prefix): Rank
+    public function handle(Account $manager, string $managerEmail, array $data, ?UploadedFile $gif, ?UploadedFile $prefix): Rank
     {
         $this->checkSellableGroup->handle($data['group']);
 
-        $gifUrl = RankImages::store($gif, 'gif');
+        $gifUrl = $gif === null ? null : RankImages::store($gif, 'gif');
         try {
             $prefixUrl = $prefix === null ? null : RankImages::store($prefix, 'png');
         } catch (Throwable $exception) {

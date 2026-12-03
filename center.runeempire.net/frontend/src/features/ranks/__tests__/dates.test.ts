@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { addDays, ownedUntil, seasonEndText, seasonOver, timeLeft } from '@/features/ranks/dates'
+import { addDays, ownedUntil, seasonEndText, seasonLastDayText, seasonOver, timeLeft } from '@/features/ranks/dates'
 import { budapestDay } from '@/lib/budapest'
 import type { Rank } from '@/features/ranks/api'
 import type { MyStats } from '@/features/home/api'
@@ -44,6 +44,14 @@ describe('rank shop dates', () => {
     expect(seasonEndText('2026-12-26T23:00:00Z')).toBe('2026.12.26-ig')
     // 18:00 Budapest.
     expect(seasonEndText('2026-12-27T17:00:00Z')).toBe('2026.12.27. 18:00-ig')
+  })
+
+  it('writes a season last day the way the Management tag does, by the same instant rule', () => {
+    // 2026-12-31 00:00 Budapest: the 30th is the last full day.
+    expect(seasonLastDayText('2026-12-30T23:00:00Z')).toBe('2026. dec. 30-ig')
+    // 18:00 Budapest: that day itself.
+    expect(seasonLastDayText('2026-12-27T17:00:00Z')).toBe('2026. dec. 27-ig')
+    expect(seasonLastDayText('10000-01-01T00:00:00+00:00')).toBe('—')
   })
 
   // Review 2026-11-23 (like home K4): Intl threw a RangeError on it, which took the whole rank page to the error page.

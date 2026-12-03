@@ -1,20 +1,19 @@
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formMessage } from '@/lib/api'
-import { budapestDayAndTime, dateOrDash } from '@/lib/budapest'
 import { useLastError } from '@/lib/lastError'
-import { cn } from '@/lib/utils'
 
-import { actionText } from './actionText'
+import { ActionRow } from './ActionRow'
 import { useManagementActions } from './logApi'
-import { rowButtonClass } from './PlayerAccountCard'
+import { smallButtonClass } from './look'
 import { Card, CardRow } from './ui'
 
 /**
- * Előzmények (artboard Player): the staff log entries about this player, newest first, 25 at a time ("Több"). A staff
- * action on the page invalidates every Napló query, so a new entry shows here too.
+ * Előzmények (artboards Adatlap, AdatlapAktiv): the staff log entries about this player, newest first, 25 at a time
+ * ("Több"), each the Napló's row without its target (it is this player). `now` is the player answer's moment, so
+ * "Ma 12:56" is the server's day. A staff action on the page invalidates every Napló query, so a new entry shows here too.
  */
-export function PlayerHistoryCard({ name }: { name: string }) {
+export function PlayerHistoryCard({ name, now }: { name: string; now: Date }) {
   const log = useManagementActions({ player: name })
   const error = useLastError(log)
   const actions = log.data?.pages.flatMap((page) => page.data)
@@ -26,7 +25,7 @@ export function PlayerHistoryCard({ name }: { name: string }) {
           <span className="sr-only">Betöltés…</span>
           {[0, 1].map((row) => (
             <CardRow key={row} aria-hidden="true">
-              <Skeleton className="h-4 w-28" />
+              <Skeleton className="size-7 shrink-0 rounded-[5px]" />
               <Skeleton className="h-4 flex-1" />
             </CardRow>
           ))}
@@ -37,13 +36,12 @@ export function PlayerHistoryCard({ name }: { name: string }) {
           {formMessage(error, 'Az előzményeket most nem sikerült betölteni.')}
         </CardRow>
       )}
-      {actions?.length === 0 && <CardRow className="text-muted-foreground">Még nincs bejegyzés.</CardRow>}
+      {actions?.length === 0 && <CardRow className="py-4 text-muted-foreground">Még nincs előzmény.</CardRow>}
       {actions && actions.length > 0 && (
         <ul aria-label="Előzmények">
           {actions.map((action) => (
-            <li key={action.id} className="flex flex-wrap items-start gap-x-4 gap-y-1 border-t border-border px-5 py-3.25">
-              <span className="shrink-0 text-muted-foreground sm:w-40">{dateOrDash(action.created_at, budapestDayAndTime)}</span>
-              <span className="min-w-0 flex-[1_1_16rem] wrap-anywhere text-foreground">{actionText(action)}</span>
+            <li key={action.id}>
+              <ActionRow action={action} now={now} look={{ hideTarget: true }} />
             </li>
           ))}
         </ul>
@@ -56,7 +54,7 @@ export function PlayerHistoryCard({ name }: { name: string }) {
             onClick={() => void log.fetchNextPage()}
             disabled={log.isFetchingNextPage}
             aria-busy={log.isFetchingNextPage}
-            className={cn(rowButtonClass, 'px-5')}
+            className={smallButtonClass}
           >
             Több
           </Button>

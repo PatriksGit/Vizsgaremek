@@ -51,6 +51,54 @@ export function budapestDayAndTime(date: Date) {
   return dayAndTime.format(date)
 }
 
+/** Whether two moments fall on the same Budapest day: `now` is the server's moment (an answer's answeredAt). */
+export function isBudapestToday(date: Date, now: Date) {
+  return budapestDayKey(date) === budapestDayKey(now)
+}
+
+/**
+ * A Management list's short time (the 2026-12-03 canvas): "Ma 0:30" on the server's today, else the short day and
+ * time, "nov. 26. 10:48", with the year in front only when it is not `now`'s ("2025. nov. 26. 10:48"). Cut from
+ * budapestDayAndTime's own parts, so the words and the zone stay the one formatter's. It and shortDayText rely on the
+ * hu-HU part order (year, ". ", month, " ", day, ". ", hour, ":", minute): without a month or hour part findIndex is
+ * -1 and a fragment prints, with no error (the tests pin today's output).
+ */
+export function budapestRecent(date: Date, now: Date) {
+  const parts = dayAndTime.formatToParts(date)
+  const hour = parts.findIndex((part) => part.type === 'hour')
+  if (isBudapestToday(date, now)) return `Ma ${join(parts.slice(hour))}`
+  const sameYear = budapestDayKey(date).slice(0, 4) === budapestDayKey(now).slice(0, 4)
+  // From the month on (the year and its ". " left out) in the same year.
+  return sameYear ? join(parts.slice(parts.findIndex((part) => part.type === 'month'))) : dayAndTime.format(date)
+}
+
+function join(parts: Intl.DateTimeFormatPart[]) {
+  return parts.map((part) => part.value).join('')
+}
+
+/** budapestDayAndTime's parts from the year (or, with `withYear` false, from the month) to the day's number. */
+function shortDayText(date: Date, withYear: boolean) {
+  const parts = dayAndTime.formatToParts(date)
+  const from = withYear ? 0 : parts.findIndex((part) => part.type === 'month')
+  return join(parts.slice(from, parts.findIndex((part) => part.type === 'day') + 1))
+}
+
+/** The Budapest day, short: "2026. aug. 2." (a registration, a rank's season in a list). */
+export function budapestShortDay(date: Date) {
+  return `${shortDayText(date, true)}.`
+}
+
+/**
+ * The last Budapest day of something that runs until `date`: "dec. 28-ig", with the year in front when it is not
+ * `now`'s ("2027. jan. 5-ig"). An end at exactly Budapest midnight is the day before it (a stored season end is the
+ * midnight after its last day, as the shop's seasonEndText reads it), so pass the stored end as it is.
+ */
+export function budapestUntil(date: Date, now: Date) {
+  const day = budapestClock(date) === '00:00' ? new Date(date.getTime() - 1000) : date
+  const sameYear = budapestDayKey(day).slice(0, 4) === budapestDayKey(now).slice(0, 4)
+  return `${shortDayText(day, !sameYear)}-ig`
+}
+
 /** The Budapest clock, 24-hour: "18:00" (a season's end). */
 export function budapestClock(date: Date) {
   return clock.format(date)

@@ -8,7 +8,6 @@ use App\Models\ManagementAction;
 use App\Models\Rank;
 use App\Support\RankImages;
 use Illuminate\Http\UploadedFile;
-use InvalidArgumentException;
 
 class ChangeRankImage
 {
@@ -16,11 +15,11 @@ class ChangeRankImage
 
     /**
      * Replace a rank's banner GIF or prefix image with an already validated
-     * upload (RankGifRequest / RankPrefixRequest), or remove the prefix
-     * (null). The new file is written first under a new name, then the locked
+     * upload (RankGifRequest / RankPrefixRequest), or remove the GIF or the
+     * prefix (null; a rank may have no GIF, owner 2026-12-03). The new file is written first under a new name, then the locked
      * row points at it, logged as rank_gif_changed / rank_prefix_changed
      * without values; RunRankAction forgets the new file if that fails and
-     * the old one after the commit. Removing a prefix the rank does not have
+     * the old one after the commit. Removing an image the rank does not have
      * changes nothing and writes no row.
      *
      * @param  'gif_url'|'prefix_url'  $column
@@ -33,11 +32,6 @@ class ChangeRankImage
             'gif_url' => ['gif', ManagementAction::RANK_GIF_CHANGED],
             'prefix_url' => ['png', ManagementAction::RANK_PREFIX_CHANGED],
         };
-
-        if ($file === null && $column === 'gif_url') {
-            // No rank goes on sale without a GIF (owner, 2026-11-17): it is only ever replaced.
-            throw new InvalidArgumentException('A rank always keeps its GIF.');
-        }
 
         $url = $file === null ? null : RankImages::store($file, $extension);
 

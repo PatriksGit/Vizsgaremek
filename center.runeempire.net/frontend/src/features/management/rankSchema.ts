@@ -118,6 +118,15 @@ export const rankSchema = z
 
 export type RankFormValues = z.infer<typeof rankSchema>
 
+/**
+ * A typed price as a whole number of runes, or 0 while it is not one (half-typed, empty). The one reading of a typed
+ * price before the form is sent: the discount hint and the preview card must agree on it.
+ */
+export function typedRunes(typed: string): number {
+  const value = typed.trim()
+  return /^\d+$/.test(value) ? Number(value) : 0
+}
+
 /** The form's starting values: a stored rank's, or all empty for a new one (LuckPerms' colour, sold all year). */
 export function rankFormValues(rank?: ManagementRank): RankFormValues {
   const runes = (days: number) => String(rank?.prices.find((option) => option.days === days)?.runes ?? '')

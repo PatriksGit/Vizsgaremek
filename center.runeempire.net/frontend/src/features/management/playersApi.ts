@@ -1,7 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import type { AxiosResponse } from 'axios'
 
 import { forgetManagementPresence } from '@/features/management/api'
-import { ApiError, http } from '@/lib/api'
+import { ApiError, http, serverMoment } from '@/lib/api'
 
 import { actionsKey } from './logApi'
 
@@ -92,6 +93,24 @@ export type ManagementPlayer = {
   /** Other accounts whose last or registration IP is one of this account's. */
   same_ip_accounts: { name: string }[]
   unavailable: string[]
+  /**
+   * Not from the body: the server's moment of the answer (its Date header through lib/api serverMoment; the
+   * visitor's clock only without the header), epoch ms, so the page says "Ma" on the server's day.
+   */
+  answeredAt: number
+}
+
+/** The player's details as the body holds them (without answeredAt). */
+export type ManagementPlayerResponse = Omit<ManagementPlayer, 'answeredAt'>
+
+/**
+ * The answer of a player request, with the server's moment of it. A body without the player throws (the GET and a
+ * staff action alike fail, and the page shows its own failure line), never a bare `{answeredAt}`.
+ */
+function playerAnswer(response: AxiosResponse<{ data?: ManagementPlayerResponse }>): ManagementPlayer {
+  const player = response.data.data
+  if (!player) throw new Error('The player answer has no player.')
+  return { ...player, answeredAt: serverMoment(response.headers?.date) }
 }
 
 /**
@@ -173,8 +192,7 @@ export function useManagementPlayer(name: string) {
     queryKey: playerKey(name),
     queryFn: () =>
       handingOff(client, async () => {
-        const response = await http.get<{ data: ManagementPlayer }>(`/management/players/${name}`)
-        return response.data.data
+        return playerAnswer(await http.get<{ data: ManagementPlayerResponse }>(`/management/players/${name}`))
       }),
     retry: false,
   })
@@ -202,8 +220,7 @@ export function useChangePlayerEmail(name: string) {
   return useMutation({
     mutationFn: (email: string) =>
       handingOff(client, async () => {
-        const response = await http.put<{ data: ManagementPlayer }>(`/management/players/${name}/email`, { email })
-        return response.data.data
+        return playerAnswer(await http.put<{ data: ManagementPlayerResponse }>(`/management/players/${name}/email`, { email }))
       }),
     onSuccess,
   })
@@ -216,8 +233,7 @@ export function useDisablePlayerTwoFactor(name: string) {
   return useMutation({
     mutationFn: () =>
       handingOff(client, async () => {
-        const response = await http.delete<{ data: ManagementPlayer }>(`/management/players/${name}/two-factor`)
-        return response.data.data
+        return playerAnswer(await http.delete<{ data: ManagementPlayerResponse }>(`/management/players/${name}/two-factor`))
       }),
     onSuccess,
   })

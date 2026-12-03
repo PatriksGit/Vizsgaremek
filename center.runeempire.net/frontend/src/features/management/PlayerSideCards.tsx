@@ -1,192 +1,118 @@
-import { faChevronRight } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useRef, useState } from 'react'
-import { Link } from 'react-router'
-import { toast } from 'sonner'
-
-import { focusRing } from '@/components/app/interactive'
 import { NoData } from '@/components/app/NoData'
 import { PlayerHead } from '@/components/app/PlayerHead'
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
-import { managementPlayerPage } from '@/features/app/nav'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { budapestDayAndTime, dateOrDash } from '@/lib/budapest'
-import { toastError } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
-import { None } from './None'
-import { confirmButtonClass, dangerButtonClass, playerRowClass, rowButtonClass, RowLabel } from './PlayerAccountCard'
-import { useDisablePlayerTwoFactor, type ManagementPlayer, type PlayerPunishment } from './playersApi'
-import { Card, CardRow, Tag } from './ui'
-
-/** The player page's right column (artboard Player): Biztonság, Zárolás (only when locked), Büntetések, same-IP accounts. */
-export function PlayerSideCards({ player }: { player: ManagementPlayer }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <SecurityCard player={player} />
-      {player.locked && <LockCard lock={player.lock} />}
-      <PunishmentsCard punishments={player.punishments} />
-      <SameIpCard names={player.same_ip_accounts.map((account) => account.name)} />
-    </div>
-  )
-}
-
-/** Biztonság: the 2FA state and, only while it is on, Kikapcsolás (for a player who lost the phone). */
-function SecurityCard({ player }: { player: ManagementPlayer }) {
-  const on = player.two_factor_enabled
-  return (
-    <Card title="Biztonság">
-      <CardRow className={playerRowClass}>
-        <div className="min-w-0 flex-[1_1_9.5rem]">
-          <span className="font-bold text-foreground">2FA</span>
-          <span className={cn('block text-sm', on ? 'text-ok' : 'text-muted-foreground')}>{on ? 'Bekapcsolva' : 'Kikapcsolva'}</span>
-        </div>
-        {on && <TwoFactorOff player={player} />}
-      </CardRow>
-    </Card>
-  )
-}
-
-/** "Kikapcsolás" after "Biztosan?"; disabled on a manager's account, with no text. */
-function TwoFactorOff({ player }: { player: ManagementPlayer }) {
-  const disable = useDisablePlayerTwoFactor(player.name)
-  const [confirming, setConfirming] = useState(false)
-  // isPending updates only after a render: a double click must not send twice (one log row per change).
-  const sending = useRef(false)
-
-  function save() {
-    if (sending.current) return
-    sending.current = true
-    disable.mutate(undefined, {
-      onSettled: () => {
-        sending.current = false
-      },
-      onSuccess: () => {
-        setConfirming(false)
-        toast.success('2FA kikapcsolva.')
-      },
-      onError: (failure) => {
-        setConfirming(false)
-        toastError(failure)
-      },
-    })
-  }
-
-  return (
-    <>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => setConfirming(true)}
-        disabled={player.protected}
-        className={cn(rowButtonClass, dangerButtonClass)}
-      >
-        Kikapcsolás
-      </Button>
-
-      <AlertDialog open={confirming} onOpenChange={(next) => !next && !disable.isPending && setConfirming(false)}>
-        <AlertDialogContent className="gap-4 p-6 text-left sm:max-w-115">
-          <AlertDialogTitle className="font-heading text-xl font-bold wrap-anywhere">{`Biztosan kikapcsolod ${player.name} 2FA-ját?`}</AlertDialogTitle>
-          <AlertDialogDescription className="text-soft">A játékos a következő belépéskor már csak a jelszavával lép be.</AlertDialogDescription>
-          <div className="flex justify-end gap-2.5">
-            <AlertDialogCancel variant="outline" disabled={disable.isPending} className={confirmButtonClass}>
-              Mégse
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              onClick={save}
-              disabled={disable.isPending}
-              className={cn(confirmButtonClass, 'bg-danger text-background hover:bg-danger/85')}
-            >
-              {disable.isPending ? 'Kikapcsolás…' : 'Kikapcsolás'}
-            </Button>
-          </div>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
-  )
-}
-
-/** Zárolás: RuneAuth's lock (set in game by staff): why, by whom, when. */
-function LockCard({ lock }: { lock: ManagementPlayer['lock'] }) {
-  return (
-    <Card title="Zárolás">
-      <CardRow className={playerRowClass}>
-        <RowLabel>Indok</RowLabel>
-        <span className="min-w-0 flex-[1_1_9rem] wrap-anywhere text-foreground">{lock?.reason ?? <None />}</span>
-      </CardRow>
-      <CardRow className={playerRowClass}>
-        <RowLabel>Zárolta</RowLabel>
-        <span className="min-w-0 flex-[1_1_9rem] wrap-anywhere text-foreground">{lock?.locked_by ?? <None />}</span>
-      </CardRow>
-      <CardRow className={playerRowClass}>
-        <RowLabel>Időpont</RowLabel>
-        <span className="min-w-0 flex-[1_1_9rem] text-foreground">{lock ? dateOrDash(lock.locked_at, budapestDayAndTime) : <None />}</span>
-      </CardRow>
-    </Card>
-  )
-}
+import { tableClass, tdClass, thClass } from './look'
+import type { PlayerPunishment } from './playersApi'
+import { Card, StatTile, Tag } from './ui'
 
 const KIND_LABEL = { ban: 'Kitiltás', mute: 'Némítás' } as const
 
-/** Büntetések: every LiteBans ban and mute, an in-force one marked "Aktív"; null (LiteBans unreadable) is the dash. */
-function PunishmentsCard({ punishments }: { punishments: PlayerPunishment[] | null }) {
+/** LiteBans writes this name for a punishment given from the console: no player, so no head. */
+const CONSOLE = 'Konzol'
+
+/**
+ * "Büntetések" (the tile): how many bans and mutes the player ever got, and how many are in force ("1 aktív"); none
+ * -> "Nincs"; null (LiteBans unreadable) -> the dash.
+ */
+export function PunishmentsTile({ punishments }: { punishments: PlayerPunishment[] | null }) {
+  if (punishments === null) {
+    return (
+      <StatTile size="sm" label="Büntetések">
+        <NoData />
+      </StatTile>
+    )
+  }
+  if (punishments.length === 0) {
+    return (
+      <StatTile size="sm" label="Büntetések">
+        <span className="text-soft">Nincs</span>
+      </StatTile>
+    )
+  }
+  const active = punishments.filter((punishment) => punishment.active).length
   return (
-    <Card title="Büntetések">
-      {punishments === null && (
-        <CardRow className="text-muted-foreground">
-          <NoData />
-        </CardRow>
-      )}
-      {punishments?.length === 0 && <CardRow className="text-muted-foreground">Nincs aktív vagy korábbi büntetése.</CardRow>}
-      {punishments && punishments.length > 0 && (
-        <ul>
-          {punishments.map((punishment) => (
-            <li
-              key={`${punishment.kind}-${punishment.issued_at}`}
-              className="flex flex-col gap-1 border-t border-border px-5 py-3.25"
-            >
-              <span className="flex flex-wrap items-center gap-2">
-                <b className="font-bold text-foreground">{KIND_LABEL[punishment.kind]}</b>
-                {punishment.active && <Tag className="bg-danger/12 text-danger">Aktív</Tag>}
-              </span>
-              <span className="wrap-anywhere text-soft">{punishment.reason}</span>
-              <span className="text-sm text-muted-foreground">
-                {punishment.issued_by} · {dateOrDash(punishment.issued_at, budapestDayAndTime)} –{' '}
-                {punishment.until ? dateOrDash(punishment.until, budapestDayAndTime) : 'Végleges'}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+    <StatTile size="sm" label="Büntetések" aside={`${active} aktív`}>
+      {punishments.length}
+    </StatTile>
   )
 }
 
-/** Fiókok azonos IP-ről: links to the other accounts' pages (a page per player, keyed by the name, starts afresh). */
-function SameIpCard({ names }: { names: string[] }) {
+/** An in-force punishment is the red "Aktív", an ended one the neutral "Lejárt". */
+function StateTag({ active }: { active: boolean }) {
+  return active ? <Tag tone="danger">Aktív</Tag> : <Tag tone="neutral">Lejárt</Tag>
+}
+
+/** A punishment's day and time, its end "Végleges" when it has none. */
+const issuedAt = (punishment: PlayerPunishment) => dateOrDash(punishment.issued_at, budapestDayAndTime)
+const until = (punishment: PlayerPunishment) => (punishment.until ? dateOrDash(punishment.until, budapestDayAndTime) : 'Végleges')
+
+/** Each punishment its own key: two of one kind issued in the same second stay apart. */
+const keyOf = (punishment: PlayerPunishment, index: number) => `${punishment.kind}-${punishment.issued_at}-${index}`
+
+const COLUMNS = ['Típus', 'Indok', 'Kiosztotta', 'Időpont', 'Lejárat', 'Állapot']
+
+/**
+ * Büntetések (artboard AdatlapAktiv), across the full width and only when the player has any: a table from md (it
+ * scrolls sideways when narrower than drawn); below md, where no artboard draws it, one stacked row per punishment.
+ * One tree at a time (useIsMobile), never both.
+ */
+export function PunishmentsCard({ punishments }: { punishments: PlayerPunishment[] }) {
+  const phone = useIsMobile()
   return (
-    <Card title="Fiókok azonos IP-ről">
-      {names.length === 0 ? (
-        <CardRow className="text-muted-foreground">Nincs másik fiók ezekről az IP-címekről.</CardRow>
-      ) : (
+    <Card title="Büntetések">
+      {phone ? (
         <ul>
-          {names.map((name) => (
-            <li key={name} className="last:*:rounded-b-xl">
-              <Link
-                to={managementPlayerPage(name)}
-                className={cn(
-                  'flex min-h-11 items-center gap-3 border-t border-border px-5 py-3.25 font-bold text-foreground transition-colors hover:bg-raised hover:text-primary',
-                  focusRing,
-                )}
-              >
-                <PlayerHead name={name} className="size-8 shrink-0 rounded-sm" />
-                <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>
-                <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" className="size-3 text-muted-foreground" />
-              </Link>
+          {punishments.map((punishment, index) => (
+            <li key={keyOf(punishment, index)} className="flex flex-col gap-1 border-t border-border px-5 py-3.5">
+              <span className="flex flex-wrap items-center gap-2">
+                <b className="font-bold text-foreground">{KIND_LABEL[punishment.kind]}</b>
+                <StateTag active={punishment.active} />
+              </span>
+              <span className="wrap-anywhere text-soft">{punishment.reason}</span>
+              <span className="text-[13px] wrap-anywhere text-muted-foreground">
+                Kiosztotta: {punishment.issued_by} · {issuedAt(punishment)} – {until(punishment)}
+              </span>
             </li>
           ))}
         </ul>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className={cn(tableClass, 'min-w-215')}>
+            <thead>
+              <tr className="border-t border-border">
+                {COLUMNS.map((column) => (
+                  <th key={column} scope="col" className={thClass}>
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {punishments.map((punishment, index) => (
+                <tr key={keyOf(punishment, index)}>
+                  <td className={cn(tdClass, 'font-bold text-foreground')}>{KIND_LABEL[punishment.kind]}</td>
+                  <td className={cn(tdClass, 'wrap-anywhere')}>{punishment.reason}</td>
+                  <td className={tdClass}>
+                    <span className="flex min-w-0 items-center gap-2">
+                      {punishment.issued_by !== CONSOLE && (
+                        <PlayerHead name={punishment.issued_by} className="size-5.5 shrink-0 rounded-lg" />
+                      )}
+                      <span className="font-semibold wrap-anywhere text-foreground">{punishment.issued_by}</span>
+                    </span>
+                  </td>
+                  <td className={cn(tdClass, 'tabular-nums')}>{issuedAt(punishment)}</td>
+                  <td className={cn(tdClass, 'tabular-nums')}>{until(punishment)}</td>
+                  <td className={tdClass}>
+                    <StateTag active={punishment.active} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </Card>
   )

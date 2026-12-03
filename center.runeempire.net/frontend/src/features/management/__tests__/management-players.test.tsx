@@ -126,18 +126,19 @@ it('lists the players with masked e-mail, rank tag, 2FA and state', async () => 
 
   const claude = rowOf('ClaudeTeszt')
   expect(within(claude).getByText('cl•••••@example.com')).toBeTruthy()
-  expect(within(claude).getByText('Játékos')).toBeTruthy()
+  // The default group is plain muted text, not a tag.
+  expect(within(claude).getByText('Játékos').className).toContain('text-muted-foreground')
   expect(within(claude).getByText('Ki')).toBeTruthy()
   expect(within(claude).getByText('Aktív')).toBeTruthy()
-  expect(within(claude).getByText('még nem lépett be')).toBeTruthy()
-  expect(within(claude).getByText('2026.11.22.')).toBeTruthy()
+  expect(within(claude).getByText('Még nem lépett be')).toBeTruthy()
+  expect(within(claude).getByText('2026. nov. 22.')).toBeTruthy()
 
   const patrik = rowOf('PatrikT')
   expect(within(patrik).getByText('Caster').style.color).toBe('rgb(161, 63, 214)')
   expect(within(patrik).getByText('Be')).toBeTruthy()
   expect(within(patrik).getByText('Zárolva')).toBeTruthy()
-  expect(within(patrik).getByText(/10:31/)).toBeTruthy()
-  expect(within(patrik).getByText('2026.07.10.')).toBeTruthy()
+  expect(within(patrik).getByText('2026. nov. 26. 10:31')).toBeTruthy()
+  expect(within(patrik).getByText('2026. júl. 10.')).toBeTruthy()
 
   // No address and no registration date: the account has none. No rank: LuckPerms could not be read.
   const cells = within(rowOf('Fresh'))
@@ -146,6 +147,16 @@ it('lists the players with masked e-mail, rank tag, 2FA and state', async () => 
   expect(cells[1]).toBe('— (nincs)')
   expect(cells[2]).toBe('— (most nem érhető el)')
   expect(cells[6]).toBe('— (nincs)')
+})
+
+it('the search box stops at 255 characters and has no autocomplete or spellcheck', async () => {
+  renderPage(() => page([PATRIK]))
+  await screen.findByRole('link', { name: 'PatrikT' })
+
+  // jsdom's fireEvent.change ignores maxLength, so the box's attributes are asserted.
+  expect(box().maxLength).toBe(255)
+  expect(box().getAttribute('autocomplete')).toBe('off')
+  expect(box().getAttribute('spellcheck')).toBe('false')
 })
 
 it("a row links to the player's page", async () => {
@@ -336,8 +347,129 @@ it('a kept answer of another filter never moves the page by its total', async ()
 it('no match says Nincs találat', async () => {
   renderPage(() => page([], { total: 0 }), '/management/jatekosok?q=zz')
 
-  expect(await screen.findByText('Nincs találat.')).toBeTruthy()
+  // A search is set: the empty state, with the footer under it.
+  expect(await screen.findByText('Nincs találat')).toBeTruthy()
+  expect(screen.getByText('Erre a keresésre és szűrésre egy játékos sem illik.')).toBeTruthy()
+  expect(screen.getByText('0 játékos')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Következő' })).toBeNull()
+})
+
+it('no match without a search or filter keeps the plain line', async () => {
+  renderPage(() => page([], { total: 0 }))
+
+  expect(await screen.findByText('Nincs találat.')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Szűrők törlése' })).toBeNull()
+  expect(screen.getByText('0 játékos')).toBeTruthy()
+})
+
+it('Szűrők törlése clears the search and the filters', async () => {
+  renderPage(() => page([], { total: 0 }), '/management/jatekosok?q=zz&rang=caster&2fa=ki&allapot=zarolva')
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Szűrők törlése' }))
+
+  await waitFor(() => expect(address()).toBe(''))
+  await waitFor(() => expect(box().value).toBe(''))
+  expect(select('Rang').value).toBe('')
+  expect(select('2FA').value).toBe('')
+  expect(select('Állapot').value).toBe('')
+})
+
+it('the selects carry their label in every option, as the canvas draws them', async () => {
+  renderPage(() => page([PATRIK]))
+  await screen.findByRole('link', { name: 'PatrikT' })
+
+  const texts = (name: string) => Array.from(select(name).options).map((option) => option.textContent)
+  expect(texts('Rang')).toEqual(['Rang: mind', 'Rang: Játékos', 'Rang: Caster', 'Rang: Manager'])
+  expect(texts('2FA')).toEqual(['2FA: mind', '2FA: Bekapcsolva', '2FA: Kikapcsolva'])
+  expect(texts('Állapot')).toEqual(['Állapot: mind', 'Állapot: Aktív', 'Állapot: Zárolva'])
+})
+
+it('the footer counts the players', async () => {
+  renderPage(() => page([CLAUDE, PATRIK, FRESH]))
+
+  expect(await screen.findByText('3 játékos')).toBeTruthy()
+})
+
+it('the page buttons show only when there is more than one page', async () => {
+  renderPage(() => page(players(16)))
+  await screen.findByRole('link', { name: 'Player0001' })
+  expect(screen.getByText('16 játékos')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Következő' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Előző' })).toBeNull()
+  cleanup()
+
+  renderPage(paged(players(60)))
+  await screen.findByRole('link', { name: 'Player0001' })
+  expect(screen.getByText('60 játékos')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Következő' }))
+  await screen.findByRole('link', { name: 'Player0026' })
+  expect(address()).toBe('?oldal=2')
+  expect(screen.getByRole('button', { name: 'Előző' })).toBeTruthy()
+})
+
+it('renders one tree: one link per player, a table only on the desktop', async () => {
+  renderPage(() => page([CLAUDE, PATRIK]))
+  await screen.findByRole('link', { name: 'PatrikT' })
+  expect(screen.getAllByRole('link', { name: /^(ClaudeTeszt|PatrikT)$/ })).toHaveLength(2)
+  expect(screen.getByRole('table')).toBeTruthy()
+  cleanup()
+
+  const original = window.matchMedia
+  window.matchMedia = ((query: string) => ({
+    matches: query === '(max-width: 767px)',
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+  try {
+    renderPage(() => page([CLAUDE, PATRIK]))
+    await screen.findByRole('link', { name: 'PatrikT' })
+    expect(screen.getAllByRole('link', { name: /^(ClaudeTeszt|PatrikT)$/ })).toHaveLength(2)
+    expect(screen.queryByRole('table')).toBeNull()
+  } finally {
+    window.matchMedia = original
+  }
+})
+
+it('the phone card shows the name, rank, masked e-mail and last login', async () => {
+  const original = window.matchMedia
+  window.matchMedia = ((query: string) => ({
+    matches: query === '(max-width: 767px)',
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+  try {
+    renderPage(() => page([CLAUDE, PATRIK]))
+    await screen.findByRole('link', { name: 'PatrikT' })
+
+    const patrik = screen.getByRole('link', { name: 'PatrikT' }).closest('li')!
+    expect(within(patrik).getByText('Caster')).toBeTruthy()
+    expect(within(patrik).getByText('Zárolva')).toBeTruthy()
+    expect(within(patrik).getByText('pa•••••@example.com')).toBeTruthy()
+    expect(within(patrik).getByText('Utolsó belépés: 2026. nov. 26. 10:31')).toBeTruthy()
+    expect(within(patrik).queryByText('Be')).toBeNull()
+
+    // The default rank is not shown on the card; no login reads "Még nem lépett be".
+    const claude = screen.getByRole('link', { name: 'ClaudeTeszt' }).closest('li')!
+    expect(within(claude).queryByText('Játékos')).toBeNull()
+    expect(within(claude).getByText('Még nem lépett be')).toBeTruthy()
+
+    // The three "mind" options read short below md.
+    expect(Array.from(select('Rang').options)[0].textContent).toBe('Rang')
+    expect(Array.from(select('2FA').options)[0].textContent).toBe('2FA')
+    expect(Array.from(select('Állapot').options)[0].textContent).toBe('Állapot')
+  } finally {
+    window.matchMedia = original
+  }
 })
 
 it('shows the failure', async () => {

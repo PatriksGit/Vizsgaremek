@@ -1,5 +1,5 @@
 import type { MyStats } from '@/features/home/api'
-import { budapestClock, budapestDay, dateOrDash, DAY_MS } from '@/lib/budapest'
+import { budapestClock, budapestDay, budapestShortDay, dateOrDash, DAY_MS } from '@/lib/budapest'
 
 import type { Rank } from './api'
 
@@ -38,6 +38,18 @@ export function seasonEndText(endsAt: string) {
     const clock = budapestClock(end)
     if (clock === '00:00') return `${budapestDay(new Date(end.getTime() - 1000)).slice(0, -1)}-ig`
     return `${budapestDay(end)} ${clock}-ig`
+  })
+}
+
+/**
+ * The season's last day the way the Management's tag writes it: "2026. dec. 30-ig". The same instant rule as
+ * seasonEndText: an end at exactly Budapest midnight is the day before (the stored end is the midnight after the last
+ * day); any other end names its own day. Unreadable -> the dash.
+ */
+export function seasonLastDayText(endsAt: string) {
+  return dateOrDash(endsAt, (end) => {
+    const last = budapestClock(end) === '00:00' ? new Date(end.getTime() - 1000) : end
+    return `${budapestShortDay(last).slice(0, -1)}-ig`
   })
 }
 

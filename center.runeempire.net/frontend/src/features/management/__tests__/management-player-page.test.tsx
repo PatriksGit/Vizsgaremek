@@ -1,7 +1,8 @@
 /**
- * One player's page in Management (redesign 2026-12-01, artboard Player): the header, the read cards (Fiók, Rang és
- * rúna, Előzmények, Biztonság, Zárolás, Büntetések, Fiókok azonos IP-ről), the two staff actions (the e-mail change and
- * switching 2FA off, each confirmed first, both disabled on a manager's account) and the page's own states.
+ * One player's page in Management (restyled to the 2026-12-03 canvas, artboards Adatlap, AdatlapAktiv, AzonosIp,
+ * MobilAdatlap, MobilAzonosIp): the header card (tags, the lock banner), the four tiles (Vásárolt rang, Rúna,
+ * Büntetések, Fiókok azonos IP-ről with its popup), the Fiók card (the e-mail change and switching 2FA off, each
+ * confirmed first, both disabled on a manager's account), Előzmények, the Büntetések card and the page's own states.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -10,9 +11,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { managementPlayerPage } from '@/features/app/nav'
 import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
-import type { ManagementAction, ManagementPlayer } from '@/features/management/playersApi'
+import type { ManagementAction, ManagementPlayerResponse } from '@/features/management/playersApi'
 import { GENERIC_ERROR, http } from '@/lib/api'
-import { countFormat } from '@/lib/budapest'
+import { budapestDayAndTime, countFormat } from '@/lib/budapest'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
@@ -26,7 +27,10 @@ afterEach(() => {
   http.defaults.adapter = originalAdapter
 })
 
-const STEVE: ManagementPlayer = {
+/** The server's moment of every player answer (its Date header): "Ma" and the year are decided by it. */
+const SERVER_NOW = 'Thu, 26 Nov 2026 12:00:00 GMT'
+
+const STEVE: ManagementPlayerResponse = {
   name: 'Steve',
   uuid: '1a2b3c4d-0000-0000-0000-000000000000',
   email: 'steve@example.com',
@@ -47,7 +51,7 @@ const STEVE: ManagementPlayer = {
   unavailable: [],
 }
 
-const BARE: ManagementPlayer = {
+const BARE: ManagementPlayerResponse = {
   ...STEVE,
   name: 'Fresh',
   email: null,
@@ -58,14 +62,21 @@ const BARE: ManagementPlayer = {
   online: false,
 }
 
-const ok = (player: ManagementPlayer): Reply => ({ status: 200, data: { data: player } })
+const ok = (player: ManagementPlayerResponse): Reply => ({ status: 200, data: { data: player }, headers: { date: SERVER_NOW } })
 const pending = () => new Promise<Reply>(() => {})
 const noActions: Handler = () => ({ status: 200, data: { data: [], meta: { next_cursor: null } } })
 
-function renderPage(player: ManagementPlayer = STEVE, routes: Record<string, Handler> = {}) {
+/** The shop's list (GET /ranks), which RankImage reads the prefix images from. */
+function shopRank(group: string, name: string, prefixUrl: string | null) {
+  return { group, name, details: '', gif_url: null, prefix_url: prefixUrl, prices: [], season_ends_at: null, color: null }
+}
+const noShopRanks: Handler = () => ({ status: 200, data: { data: [] } })
+
+function renderPage(player: ManagementPlayerResponse = STEVE, routes: Record<string, Handler> = {}) {
   const calls = installFakeBackend({
     [`GET /management/players/${player.name}`]: () => ok(player),
     'GET /management/actions': noActions,
+    'GET /ranks': noShopRanks,
     ...routes,
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -99,8 +110,33 @@ function card(title: string) {
 /** The text of one row of a card, found by its label. */
 const row = (title: string, label: string) => within(card(title)).getByText(label).closest('div')?.textContent ?? ''
 
+/** A stat tile by its label: the label is the tile's own span (a card or the popup may carry the same words). */
+function tile(label: string) {
+  const span = screen.getAllByText(label).find((element) => element.tagName === 'SPAN' && element.parentElement?.tagName === 'DIV')
+  if (!span?.parentElement) throw new Error(`no tile ${label}`)
+  return span.parentElement
+}
+
 /** The header card: the section around the h1. */
 const header = () => screen.getByRole('heading', { level: 1 }).closest('section') as HTMLElement
+
+/** Pretends to be a phone (below md): jsdom's own stub answers "not matching". */
+function asPhone() {
+  const original = window.matchMedia
+  window.matchMedia = ((query: string) => ({
+    matches: query === '(max-width: 767px)',
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+  return () => {
+    window.matchMedia = original
+  }
+}
 
 const action = (id: number, overrides: Partial<ManagementAction> = {}): ManagementAction => ({
   id,
@@ -125,32 +161,72 @@ it('shows the header, the account, the rank and the runes', async () => {
   // No lock button in this phase, and no rank / rune buttons yet.
   expect(screen.queryByRole('button', { name: /zárol/i })).toBeNull()
   expect(screen.queryByRole('button', { name: /Rang adása/ })).toBeNull()
+  // No way back above the loaded page: the frame's menu leads back.
+  expect(screen.queryByRole('link', { name: 'Vissza a játékosokhoz' })).toBeNull()
 
   expect(row('Fiók', 'UUID')).toContain(STEVE.uuid)
   expect(row('Fiók', 'E-mail')).toContain('steve@example.com')
-  expect(row('Fiók', 'Regisztrált')).toContain('1.2.3.4')
-  expect(row('Fiók', 'Utolsó belépés')).toContain('5.6.7.8')
+  expect(row('Fiók', 'Regisztrált')).toContain('IP: 1.2.3.4')
+  expect(row('Fiók', 'Regisztrált')).toContain(budapestDayAndTime(new Date(STEVE.registered_at!)))
+  expect(row('Fiók', 'Regisztrált')).not.toContain('·')
+  // Yesterday on the server's day: the short day and time, no year (the same year).
+  expect(row('Fiók', 'Utolsó belépés')).toContain('nov. 25. 19:30')
+  expect(row('Fiók', 'Utolsó belépés')).toContain('IP: 5.6.7.8')
 
-  const shopRank = within(card('Rang és rúna')).getByText('Caster')
-  expect(shopRank.style.color).toBeTruthy()
-  expect(row('Rang és rúna', 'Vásárolt rang')).toContain('Lejár: 2026.12.26.')
-  expect(row('Rang és rúna', 'Rúna')).toContain(countFormat.format(12500))
+  // The shop rank without its image (the shop sells no such rank here): the group, then until when.
+  expect(tile('Vásárolt rang').textContent).toContain('caster')
+  expect(tile('Vásárolt rang').textContent).toContain('dec. 26-ig')
+  expect(tile('Rúna').textContent).toContain(countFormat.format(12500))
 
-  expect(row('Biztonság', '2FA')).toContain('Bekapcsolva')
+  expect(row('Fiók', '2FA')).toContain('Bekapcsolva')
   // Előzmények asks the Napló on its own.
-  expect(await within(card('Előzmények')).findByText('Még nincs bejegyzés.')).toBeTruthy()
+  expect(await within(card('Előzmények')).findByText('Még nincs előzmény.')).toBeTruthy()
   cleanup()
 
   // A permanent shop rank, and no shop rank at all.
   renderPage({ ...STEVE, online: false, shop_rank: { ...STEVE.shop_rank!, expires_at: null } })
   await loaded()
   expect(within(header()).getByText('Offline')).toBeTruthy()
-  expect(row('Rang és rúna', 'Vásárolt rang')).toContain('Végleges')
+  expect(tile('Vásárolt rang').textContent).toContain('Végleges')
   cleanup()
 
   renderPage({ ...STEVE, shop_rank: null })
   await loaded()
-  expect(row('Rang és rúna', 'Vásárolt rang')).toContain('Nincs aktív')
+  expect(tile('Vásárolt rang').textContent).toContain('Nincs aktív')
+})
+
+it('an online player shows the Online tag', async () => {
+  renderPage()
+
+  await loaded()
+  const online = within(header()).getByText('Online')
+  expect(online.className).toContain('text-ok')
+  expect(online.querySelector('[aria-hidden="true"]')?.className).toContain('bg-ok')
+  cleanup()
+
+  renderPage({ ...STEVE, online: false })
+  await loaded()
+  const offline = within(header()).getByText('Offline')
+  expect(offline.className).toContain('text-soft')
+  expect(offline.querySelector('[aria-hidden="true"]')).toBeTruthy()
+  expect(within(header()).queryByText('Online')).toBeNull()
+})
+
+it("the default group is the neutral Játékos tag", async () => {
+  renderPage({ ...STEVE, rank: { group: 'default', name: 'Játékos', color: '#AAAAAA', expires_at: null } })
+
+  await loaded()
+  const tag = within(header()).getByText('Játékos')
+  expect(tag.className).toContain('text-soft')
+  expect(tag.getAttribute('style')).toBeNull()
+})
+
+it("today's last login says Ma", async () => {
+  renderPage({ ...STEVE, last_login_at: '2026-11-26T11:41:00Z' })
+
+  await loaded()
+  expect(row('Fiók', 'Utolsó belépés')).toContain('Ma 12:41')
+  expect(row('Fiók', 'Utolsó belépés')).toContain('IP: 5.6.7.8')
 })
 
 it('a missing e-mail, IP or login shows the dash', async () => {
@@ -159,24 +235,24 @@ it('a missing e-mail, IP or login shows the dash', async () => {
   await loaded('Fresh')
   expect(row('Fiók', 'E-mail')).toContain('—')
   expect(row('Fiók', 'E-mail')).toContain('(nincs)')
-  expect(row('Fiók', 'Regisztrált')).toContain('—')
+  expect(row('Fiók', 'Regisztrált')).toContain('IP: —')
   expect(row('Fiók', 'Utolsó belépés')).not.toMatch(/\d/)
-  expect(row('Fiók', 'Utolsó belépés')).toContain('—')
+  expect(row('Fiók', 'Utolsó belépés')).toContain('Még nem lépett be')
 })
 
-it('Másolás copies the uuid', async () => {
+it('the copy button copies the uuid', async () => {
   const writeText = vi.fn().mockResolvedValue(undefined)
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
   renderPage()
 
   await loaded()
-  fireEvent.click(within(card('Fiók')).getByRole('button', { name: 'Másolás' }))
+  fireEvent.click(within(card('Fiók')).getByRole('button', { name: 'UUID másolása' }))
   await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('UUID kimásolva.'))
   expect(writeText).toHaveBeenCalledWith(STEVE.uuid)
 
   // A refusal (no permission, no clipboard) says so.
   writeText.mockRejectedValueOnce(new Error('denied'))
-  fireEvent.click(within(card('Fiók')).getByRole('button', { name: 'Másolás' }))
+  fireEvent.click(within(card('Fiók')).getByRole('button', { name: 'UUID másolása' }))
   await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('A másolás nem sikerült.'))
 })
 
@@ -263,7 +339,7 @@ it('switching 2FA off asks first', async () => {
   })
 
   await loaded()
-  fireEvent.click(within(card('Biztonság')).getByRole('button', { name: 'Kikapcsolás' }))
+  fireEvent.click(within(card('Fiók')).getByRole('button', { name: 'Kikapcsolás' }))
   const confirm = await screen.findByRole('alertdialog')
   expect(within(confirm).getByText('Biztosan kikapcsolod Steve 2FA-ját?')).toBeTruthy()
   expect(calls).not.toContain('DELETE /management/players/Steve/two-factor')
@@ -271,15 +347,32 @@ it('switching 2FA off asks first', async () => {
 
   await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('2FA kikapcsolva.'))
   expect(calls).toContain('DELETE /management/players/Steve/two-factor')
-  await waitFor(() => expect(row('Biztonság', '2FA')).toContain('Kikapcsolva'))
+  await waitFor(() => expect(row('Fiók', '2FA')).toContain('Kikapcsolva'))
   // Off: there is nothing to switch off.
-  expect(within(card('Biztonság')).queryByRole('button', { name: 'Kikapcsolás' })).toBeNull()
+  expect(within(card('Fiók')).queryByRole('button', { name: 'Kikapcsolás' })).toBeNull()
   cleanup()
 
   renderPage(BARE)
   await loaded('Fresh')
-  expect(row('Biztonság', '2FA')).toContain('Kikapcsolva')
+  expect(row('Fiók', '2FA')).toContain('Kikapcsolva')
   expect(screen.queryByRole('button', { name: 'Kikapcsolás' })).toBeNull()
+})
+
+it('the 2FA row keeps Kikapcsolás when 2FA is on', async () => {
+  const { calls } = renderPage(STEVE, { 'DELETE /management/players/Steve/two-factor': pending })
+
+  await loaded()
+  const status = within(card('Fiók')).getByText('Bekapcsolva')
+  expect(status.className).toContain('text-ok')
+  fireEvent.click(within(card('Fiók')).getByRole('button', { name: 'Kikapcsolás' }))
+  const button = within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Kikapcsolás' })
+  fireEvent.click(button)
+  fireEvent.click(button)
+
+  await waitFor(() => expect(button.textContent).toBe('Kikapcsolás…'))
+  expect((button as HTMLButtonElement).disabled).toBe(true)
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(calls.filter((call) => call === 'DELETE /management/players/Steve/two-factor')).toHaveLength(1)
 })
 
 it("a manager's account has both buttons disabled and no explanation", async () => {
@@ -287,16 +380,17 @@ it("a manager's account has both buttons disabled and no explanation", async () 
 
   await loaded()
   expect((screen.getByRole('button', { name: 'Módosítás: e-mail' }) as HTMLButtonElement).disabled).toBe(true)
-  expect((within(card('Biztonság')).getByRole('button', { name: 'Kikapcsolás' }) as HTMLButtonElement).disabled).toBe(true)
+  expect((within(card('Fiók')).getByRole('button', { name: 'Kikapcsolás' }) as HTMLButtonElement).disabled).toBe(true)
   expect(screen.queryByText(/manager fiók/i)).toBeNull()
   // Reading stays open: the uuid can still be copied.
-  expect((screen.getByRole('button', { name: 'Másolás' }) as HTMLButtonElement).disabled).toBe(false)
+  expect((screen.getByRole('button', { name: 'UUID másolása' }) as HTMLButtonElement).disabled).toBe(false)
 })
 
-it('the lock card shows only for a locked account', async () => {
+it('the lock banner shows only for a locked account', async () => {
   renderPage()
 
   await loaded()
+  expect(header().textContent).not.toContain('Zárolta')
   expect(screen.queryByRole('heading', { name: 'Zárolás' })).toBeNull()
   cleanup()
 
@@ -307,77 +401,188 @@ it('the lock card shows only for a locked account', async () => {
   })
   await loaded()
   expect(within(header()).getByText('Zárolva')).toBeTruthy()
-  const lock = card('Zárolás')
-  expect(lock.textContent).toContain('Csalás')
-  expect(lock.textContent).toContain('Admin')
-  expect(lock.textContent).toContain('2026')
+  // The lock lives in the header now: no Zárolás card.
+  expect(screen.queryByRole('heading', { name: 'Zárolás' })).toBeNull()
+  expect(header().textContent).toContain('Csalás')
+  expect(header().textContent).toContain('Admin')
+  expect(header().textContent).toContain('2026')
+})
+
+it('the lock banner shows the reason, who and when', async () => {
+  renderPage({
+    ...STEVE,
+    locked: true,
+    lock: { reason: 'Csalás', locked_by: 'Admin', locked_at: '2026-11-20T10:00:00Z' },
+  })
+
+  await loaded()
+  const zarolva = within(header()).getByText('Zárolva')
+  expect(zarolva.className).toContain('text-danger')
+  expect(within(header()).getByText('Csalás')).toBeTruthy()
+  expect(within(header()).getByText(`Zárolta: Admin · ${budapestDayAndTime(new Date('2026-11-20T10:00:00Z'))}`)).toBeTruthy()
+  cleanup()
+
+  // A lock without a reason: "Zárolva" is the banner's first line.
+  renderPage({ ...STEVE, locked: true, lock: { reason: null, locked_by: 'Admin', locked_at: '2026-11-20T10:00:00Z' } })
+  await loaded()
+  expect(within(header()).getAllByText('Zárolva')).toHaveLength(2)
+  expect(header().textContent).toContain('Zárolta: Admin')
 })
 
 describe('Büntetések', () => {
+  const PUNISHMENTS: ManagementPlayerResponse['punishments'] = [
+    { kind: 'ban', active: true, reason: 'Hack kliens', issued_by: 'Admin', issued_at: '2026-11-20T10:00:00Z', until: null },
+    {
+      kind: 'mute',
+      active: false,
+      reason: 'Káromkodás',
+      issued_by: 'Konzol',
+      issued_at: '2026-10-01T10:00:00Z',
+      until: '2026-10-02T10:00:00Z',
+    },
+  ]
+
   it('lists punishments with the active one marked', async () => {
-    renderPage({
-      ...STEVE,
-      punishments: [
-        { kind: 'ban', active: true, reason: 'Hack kliens', issued_by: 'Admin', issued_at: '2026-11-20T10:00:00Z', until: null },
-        {
-          kind: 'mute',
-          active: false,
-          reason: 'Káromkodás',
-          issued_by: 'Konzol',
-          issued_at: '2026-10-01T10:00:00Z',
-          until: '2026-10-02T10:00:00Z',
-        },
-      ],
-    })
+    renderPage({ ...STEVE, punishments: PUNISHMENTS })
 
     await loaded()
-    const items = within(within(card('Büntetések')).getByRole('list')).getAllByRole('listitem')
-    expect(items).toHaveLength(2)
-    expect(items[0].textContent).toContain('Kitiltás')
-    expect(items[0].textContent).toContain('Aktív')
-    expect(items[0].textContent).toContain('Hack kliens')
-    expect(items[0].textContent).toContain('Admin')
-    expect(items[0].textContent).toContain('Végleges')
-    expect(items[1].textContent).toContain('Némítás')
-    expect(items[1].textContent).not.toContain('Aktív')
-    expect(items[1].textContent).toContain('Káromkodás')
-    expect(items[1].textContent).toContain('Konzol')
-    expect(items[1].textContent).not.toContain('Végleges')
+    const punishments = card('Büntetések')
+    const [head, ...rows] = within(punishments).getAllByRole('row')
+    expect(within(head).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+      'Típus',
+      'Indok',
+      'Kiosztotta',
+      'Időpont',
+      'Lejárat',
+      'Állapot',
+    ])
+    expect(rows).toHaveLength(2)
+    expect(rows[0].textContent).toContain('Kitiltás')
+    expect(rows[0].textContent).toContain('Aktív')
+    expect(rows[0].textContent).toContain('Hack kliens')
+    expect(rows[0].textContent).toContain('Admin')
+    expect(rows[0].textContent).toContain('Végleges')
+    expect(rows[0].textContent).toContain(budapestDayAndTime(new Date('2026-11-20T10:00:00Z')))
+    expect(within(rows[0]).getByText('Aktív').className).toContain('text-danger')
+    expect(rows[1].textContent).toContain('Némítás')
+    expect(rows[1].textContent).not.toContain('Aktív')
+    expect(within(rows[1]).getByText('Lejárt').className).toContain('text-soft')
+    expect(rows[1].textContent).toContain('Káromkodás')
+    expect(rows[1].textContent).toContain('Konzol')
+    expect(rows[1].textContent).not.toContain('Végleges')
+    expect(rows[1].textContent).toContain(budapestDayAndTime(new Date('2026-10-02T10:00:00Z')))
+    // The issuer's head before the name; the console has none.
+    expect(within(rows[0]).getAllByRole('cell')[2].querySelector('img')).toBeTruthy()
+    expect(within(rows[1]).getAllByRole('cell')[2].querySelector('img')).toBeNull()
+
+    // The tile: the count and how many are in force.
+    expect(tile('Büntetések').textContent).toContain('2')
+    expect(tile('Büntetések').textContent).toContain('1 aktív')
   })
 
-  it('says when there is none', async () => {
+  it('a phone gets stacked rows instead of the table', async () => {
+    const restore = asPhone()
+    try {
+      renderPage({ ...STEVE, punishments: PUNISHMENTS })
+
+      await loaded()
+      const punishments = card('Büntetések')
+      expect(within(punishments).queryByRole('table')).toBeNull()
+      const items = within(within(punishments).getByRole('list')).getAllByRole('listitem')
+      expect(items).toHaveLength(2)
+      expect(items[0].textContent).toContain('Kitiltás')
+      expect(items[0].textContent).toContain('Aktív')
+      expect(items[0].textContent).toContain('Hack kliens')
+      expect(items[0].textContent).toContain('Kiosztotta: Admin · ')
+      expect(items[0].textContent).toContain('Végleges')
+      expect(items[1].textContent).toContain('Némítás')
+      expect(items[1].textContent).not.toContain('Aktív')
+      expect(items[1].textContent).toContain('Lejárt')
+      expect(items[1].textContent).toContain('Káromkodás')
+      expect(items[1].textContent).toContain('Konzol')
+      expect(items[1].textContent).not.toContain('Végleges')
+    } finally {
+      restore()
+    }
+  })
+
+  it('the punishments card is absent without punishments and the tile says Nincs', async () => {
     renderPage()
 
     await loaded()
-    expect(within(card('Büntetések')).getByText('Nincs aktív vagy korábbi büntetése.')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Büntetések' })).toBeNull()
+    expect(tile('Büntetések').textContent).toBe('BüntetésekNincs')
     cleanup()
 
     // LiteBans could not be read: missing, not none.
     renderPage({ ...STEVE, punishments: null, unavailable: ['punishments'] })
     await loaded()
-    const punishments = card('Büntetések')
+    expect(screen.queryByRole('heading', { name: 'Büntetések' })).toBeNull()
+    const punishments = tile('Büntetések')
     expect(punishments.textContent).toContain('—')
     expect(punishments.textContent).toContain('(most nem érhető el)')
-    expect(punishments.textContent).not.toContain('Nincs aktív vagy korábbi büntetése.')
+    expect(punishments.textContent).not.toContain('Nincs')
   })
 })
 
 describe('Fiókok azonos IP-ről', () => {
-  it('links the accounts from the same IP', async () => {
+  it('the same-IP tile opens the popup and its rows link to the players', async () => {
     renderPage({ ...STEVE, same_ip_accounts: [{ name: 'Alex' }, { name: 'Notch' }] })
 
     await loaded()
-    const links = within(card('Fiókok azonos IP-ről')).getAllByRole('link')
+    expect(tile('Fiókok azonos IP-ről').textContent).toContain('2 fiók')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Azonos IP-ről használt fiókok megnyitása' }))
+
+    const popup = await screen.findByRole('dialog', { name: 'Fiókok azonos IP-ről' })
+    expect(within(popup).getByText('2')).toBeTruthy()
+    const links = within(popup).getAllByRole('link')
     expect(links.map((link) => link.textContent)).toEqual(['Alex', 'Notch'])
     expect(links[0].getAttribute('href')).toBe(managementPlayerPage('Alex'))
+    expect(within(popup).getByRole('button', { name: 'Bezárás' })).toBeTruthy()
+
+    // Following a row closes the popup.
+    fireEvent.click(links[0])
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('twenty same-IP accounts read 20+', async () => {
+    const accounts = Array.from({ length: 20 }, (_, index) => ({ name: `Alt${index}` }))
+    renderPage({ ...STEVE, same_ip_accounts: accounts })
+
+    await loaded()
+    expect(tile('Fiókok azonos IP-ről').textContent).toContain('20+ fiók')
+    fireEvent.click(screen.getByRole('button', { name: 'Azonos IP-ről használt fiókok megnyitása' }))
+    const popup = await screen.findByRole('dialog', { name: 'Fiókok azonos IP-ről' })
+    expect(within(popup).getAllByRole('link')).toHaveLength(20)
+    expect(within(popup).getByText('20+')).toBeTruthy()
   })
 
   it('says when there is none', async () => {
     renderPage()
 
     await loaded()
-    expect(within(card('Fiókok azonos IP-ről')).getByText('Nincs másik fiók ezekről az IP-címekről.')).toBeTruthy()
+    expect(tile('Fiókok azonos IP-ről').textContent).toBe('Fiókok azonos IP-rőlNincs')
+    expect(screen.queryByRole('button', { name: 'Azonos IP-ről használt fiókok megnyitása' })).toBeNull()
   })
+})
+
+it('the rank tile shows the rank\'s image and until when', async () => {
+  renderPage(STEVE, {
+    'GET /ranks': () => ({ status: 200, data: { data: [shopRank('caster', 'Caster', '/rank_icons/caster.png')] } }),
+  })
+
+  await loaded()
+  const rank = tile('Vásárolt rang')
+  const image = await within(rank).findByRole('img', { name: 'Caster' })
+  expect(image.getAttribute('src')).toBe('/rank_icons/caster.png')
+  expect(rank.textContent).toContain('dec. 26-ig')
+  cleanup()
+
+  // Another year than the server's: the year in front.
+  renderPage({ ...STEVE, shop_rank: { ...STEVE.shop_rank!, expires_at: '2027-01-05T12:00:00Z' } })
+  await loaded()
+  expect(tile('Vásárolt rang').textContent).toContain('2027. jan. 5-ig')
 })
 
 it('Előzmények loads more with Több', async () => {
@@ -400,10 +605,15 @@ it('Előzmények loads more with Több', async () => {
   await loaded()
   const history = card('Előzmények')
   const list = await within(history).findByRole('list', { name: 'Előzmények' })
-  expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-    expect.stringContaining('Boss kikapcsolta Steve 2FA-ját'),
-    expect.stringContaining('Boss átírta Steve e-mail címét: old2@example.com → new2@example.com'),
-  ])
+  const items = within(list).getAllByRole('listitem')
+  expect(items).toHaveLength(2)
+  expect(items[0].textContent).toContain('Boss')
+  expect(items[0].textContent).toContain('2FA kikapcsolás')
+  // Today on the server's day; the player's own page leaves the target out.
+  expect(items[0].textContent).toContain('Ma 10:00')
+  expect(within(items[0]).queryByRole('link', { name: 'Steve' })).toBeNull()
+  expect(items[1].textContent).toContain('E-mail csere')
+  expect(items[1].textContent).toContain('old2@example.com → new2@example.com')
 
   fireEvent.click(within(history).getByRole('button', { name: 'Több' }))
   await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(3))
@@ -437,16 +647,16 @@ it('the runes show the dash when RunePoints gave nothing', async () => {
   renderPage({ ...STEVE, runes: null, unavailable: ['runes'] })
 
   await loaded()
-  expect(row('Rang és rúna', 'Rúna')).toContain('—')
-  expect(row('Rang és rúna', 'Rúna')).toContain('(most nem érhető el)')
+  expect(tile('Rúna').textContent).toContain('—')
+  expect(tile('Rúna').textContent).toContain('(most nem érhető el)')
 })
 
 it('an unreadable rank shows the dash, not Nincs aktív', async () => {
   renderPage({ ...STEVE, rank: null, shop_rank: null, unavailable: ['rank'] })
 
   await loaded()
-  expect(row('Rang és rúna', 'Vásárolt rang')).toContain('—')
-  expect(row('Rang és rúna', 'Vásárolt rang')).not.toContain('Nincs aktív')
+  expect(tile('Vásárolt rang').textContent).toContain('—')
+  expect(tile('Vásárolt rang').textContent).not.toContain('Nincs aktív')
   expect(header().textContent).toContain('—')
   expect(header().textContent).toContain('(most nem érhető el)')
 })

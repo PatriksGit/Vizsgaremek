@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { http } from '@/lib/api'
+import { http, serverMoment } from '@/lib/api'
 
 import { handingOff, type ManagementAction } from './playersApi'
 
@@ -16,17 +16,28 @@ export type ManagementOverview = {
     holders_total: number | null
     items: { group: string; name: string; color: string | null; holders: number | null }[]
   }
-  /** The names of the managers whose account has no 2FA. */
-  managers_without_two_factor: string[]
   recent_actions: ManagementAction[]
 }
+
+/**
+ * The answer and the server's moment of it (its Date header through lib/api serverMoment; the visitor's clock only
+ * without the header), so the page says "Ma" on the server's day, like the overview's StatsAnswer.
+ */
+export type ManagementOverviewAnswer = ManagementOverview & { answeredAt: number }
 
 /** The Áttekintés' one answer; asked once per arrival, no retry (a failure shows at once). */
 export function useManagementOverview() {
   const client = useQueryClient()
   return useQuery({
     queryKey: ['management', 'overview'],
-    queryFn: () => handingOff(client, async () => (await http.get<{ data: ManagementOverview }>('/management/overview')).data.data),
+    queryFn: () =>
+      handingOff(client, async (): Promise<ManagementOverviewAnswer> => {
+        const response = await http.get<{ data?: ManagementOverview }>('/management/overview')
+        const overview = response.data.data
+        // A body without the overview fails the query, never a bare `{answeredAt}`.
+        if (!overview) throw new Error('The overview answer has no overview.')
+        return { ...overview, answeredAt: serverMoment(response.headers?.date) }
+      }),
     retry: false,
   })
 }

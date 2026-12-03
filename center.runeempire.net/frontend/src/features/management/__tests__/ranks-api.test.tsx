@@ -16,6 +16,7 @@ import {
   useDeleteRank,
   useManagementRank,
   useManagementRanks,
+  useRemoveRankGif,
   useRemoveRankPrefix,
   useUpdateRank,
 } from '@/features/management/ranksApi'
@@ -91,6 +92,7 @@ describe('the rank editor API', () => {
       [`POST /management/ranks/${ENCODED}/gif`]: () => ({ status: 200, data: { data: WIRE } }),
       [`POST /management/ranks/${ENCODED}/prefix`]: () => ({ status: 200, data: { data: WIRE } }),
       [`DELETE /management/ranks/${ENCODED}/prefix`]: () => ({ status: 200, data: { data: WIRE } }),
+      [`DELETE /management/ranks/${ENCODED}/gif`]: () => ({ status: 200, data: { data: WIRE } }),
       [`DELETE /management/ranks/${ENCODED}`]: () => ({ status: 204 }),
     })
     const { wrapper } = setup()
@@ -100,12 +102,14 @@ describe('the rank editor API', () => {
     const changeGif = renderHook(() => useChangeRankGif('vip+.x'), { wrapper })
     const changePrefix = renderHook(() => useChangeRankPrefix('vip+.x'), { wrapper })
     const removePrefix = renderHook(() => useRemoveRankPrefix('vip+.x'), { wrapper })
+    const removeGif = renderHook(() => useRemoveRankGif('vip+.x'), { wrapper })
     const remove = renderHook(() => useDeleteRank('vip+.x'), { wrapper })
     await act(async () => {
       await update.result.current.mutateAsync(text)
       await changeGif.result.current.mutateAsync(gif)
       await changePrefix.result.current.mutateAsync(png)
       await removePrefix.result.current.mutateAsync()
+      await removeGif.result.current.mutateAsync()
       await remove.result.current.mutateAsync()
     })
     expect(calls.filter((call) => call.includes('/management/ranks/'))).toEqual([
@@ -114,8 +118,27 @@ describe('the rank editor API', () => {
       `POST /management/ranks/${ENCODED}/gif`,
       `POST /management/ranks/${ENCODED}/prefix`,
       `DELETE /management/ranks/${ENCODED}/prefix`,
+      `DELETE /management/ranks/${ENCODED}/gif`,
       `DELETE /management/ranks/${ENCODED}`,
     ])
+  })
+
+  it('removing the GIF answers the rank and does what every write does', async () => {
+    installFakeBackend({
+      [`DELETE /management/ranks/${ENCODED}/gif`]: () => ({ status: 200, data: { data: { ...WIRE, gif_url: null } } }),
+    })
+    const { client, invalidate, wrapper } = setup()
+    const { result } = renderHook(() => useRemoveRankGif('vip+.x'), { wrapper })
+    let answer: { gifUrl: string | null } | undefined
+    await act(async () => {
+      answer = await result.current.mutateAsync()
+    })
+    expect(answer?.gifUrl).toBeNull()
+    // Its own query gets the answer at once; the shop, the list and the Napló are asked again.
+    expect(client.getQueryData<{ gifUrl: string | null }>(['management', 'rank', 'vip+.x'])?.gifUrl).toBeNull()
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['ranks'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'ranks'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'actions'] })
   })
 
   it('sends the text as the backend names it', async () => {
@@ -173,6 +196,24 @@ describe('the rank editor API', () => {
     expect(second.get('prefix')).toBeInstanceOf(File)
   })
 
+  it('create leaves the GIF out when there is none', async () => {
+    let sent: FormData | undefined
+    installFakeBackend({
+      'POST /management/ranks': (config) => {
+        sent = config.data as FormData
+        return { status: 201, data: { data: { ...WIRE, gif_url: null } } }
+      },
+    })
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useCreateRank(), { wrapper })
+    await act(async () => {
+      await result.current.mutateAsync({ ...text, group: 'vip', gif: null, prefix: png })
+    })
+    // A rank may have no GIF (owner, 2026-12-03): no empty `gif` part, the backend's field is optional.
+    expect(sent?.has('gif')).toBe(false)
+    expect(sent?.get('prefix')).toBeInstanceOf(File)
+  })
+
   it('uploads get the long timeout', async () => {
     const timeouts: Record<string, number | undefined> = {}
     const reply = (name: string) => (config: InternalAxiosRequestConfig) => {
@@ -185,6 +226,7 @@ describe('the rank editor API', () => {
       [`POST /management/ranks/${ENCODED}/prefix`]: reply('prefix'),
       [`PUT /management/ranks/${ENCODED}`]: reply('update'),
       [`DELETE /management/ranks/${ENCODED}/prefix`]: reply('removePrefix'),
+      [`DELETE /management/ranks/${ENCODED}/gif`]: reply('removeGif'),
       [`DELETE /management/ranks/${ENCODED}`]: reply('delete'),
     })
     const { wrapper } = setup()
@@ -193,6 +235,7 @@ describe('the rank editor API', () => {
     const changePrefix = renderHook(() => useChangeRankPrefix('vip+.x'), { wrapper })
     const update = renderHook(() => useUpdateRank('vip+.x'), { wrapper })
     const removePrefix = renderHook(() => useRemoveRankPrefix('vip+.x'), { wrapper })
+    const removeGif = renderHook(() => useRemoveRankGif('vip+.x'), { wrapper })
     const remove = renderHook(() => useDeleteRank('vip+.x'), { wrapper })
     await act(async () => {
       await create.result.current.mutateAsync({ ...text, group: 'vip', gif, prefix: null })
@@ -200,6 +243,7 @@ describe('the rank editor API', () => {
       await changePrefix.result.current.mutateAsync(png)
       await update.result.current.mutateAsync(text)
       await removePrefix.result.current.mutateAsync()
+      await removeGif.result.current.mutateAsync()
       await remove.result.current.mutateAsync()
     })
     expect(UPLOAD_TIMEOUT_MS).toBe(120_000)
@@ -209,6 +253,7 @@ describe('the rank editor API', () => {
       prefix: 120_000,
       update: 15_000,
       removePrefix: 15_000,
+      removeGif: 15_000,
       delete: 15_000,
     })
   })

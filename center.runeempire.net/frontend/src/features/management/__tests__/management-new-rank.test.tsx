@@ -1,10 +1,11 @@
 /**
- * The create page (Rangok tool, 2026-11-30): the form with an editable group, the required GIF and the optional
- * prefix picked before one multipart POST, the refusals that keep the picked files, and the way to the new page;
- * the colour choice and the live preview (Task 14 of the 2026-12-01 Management redesign).
+ * The create page (Rangok tool, 2026-11-30): the form with an editable group, the optional GIF and prefix picked
+ * before one multipart POST, the refusals that keep the picked files, and the way to the new page; the colour choice
+ * and the preview (Task 14 of the 2026-12-01 Management redesign; a popup since the 2026-12-03 restyle, Task 26, when
+ * the GIF became optional and Elvetés the way back to the list).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
@@ -101,14 +102,13 @@ const type = (label: string, value: string) => fireEvent.change(input(label), { 
 const gif = () => new File([new Uint8Array(1024)], 'banner.gif', { type: 'image/gif' })
 const png = () => new File([new Uint8Array([...PNG_SIGNATURE, 0, 0, 0, 13])], 'prefix.png', { type: 'image/png' })
 const pick = (label: string, file: File) => fireEvent.change(input(label), { target: { files: [file] } })
-const fieldAlert = (text: string) => screen.findByText(text, { selector: '[role="alert"]' })
 const submit = () => fireEvent.click(screen.getByRole('button', { name: /^Létrehozás/ }))
 
 function fillText(group = 'vip') {
   type('Név', 'Vip')
   type('LuckPerms csoport', group)
-  type('30 nap (rúna)', '500')
-  type('90 nap (rúna)', '1300')
+  type('30 napos ár rúnában', '500')
+  type('90 napos ár rúnában', '1300')
   type('Leírás', 'Repülés')
 }
 
@@ -144,13 +144,74 @@ it('creates the rank and opens its page', async () => {
   expect(toastMock.success).toHaveBeenCalledWith('Rang létrehozva.')
 })
 
-it('a missing GIF is asked for without a request', async () => {
-  const calls = renderPage(() => created('vip'))
+it('a rank can be created without a GIF', async () => {
+  let body: FormData | undefined
+  renderPage((config) => {
+    body = config.data as FormData
+    return created('vip')
+  })
   fillText()
+  // Nothing picked: the tile offers the pick, and nothing asks for it (a rank may have no GIF, owner 2026-12-03).
+  const tile = screen.getByRole('button', { name: 'GIF kiválasztása' })
+  expect(tile).toBeTruthy()
+  // The name is the aria-label, not the visible text (below md that reads "Kiválasztás").
+  expect(tile.getAttribute('aria-label')).toBe('GIF kiválasztása')
   submit()
 
-  expect(await fieldAlert('Válassz egy GIF-et.')).toBeTruthy()
-  expect(calls).not.toContain('POST /management/ranks')
+  expect(await screen.findByText('at /management/rangok/vip')).toBeTruthy()
+  expect(body?.has('gif')).toBe(false)
+  expect(body?.has('prefix')).toBe(false)
+  expect(screen.queryByText('Válassz egy GIF-et.')).toBeNull()
+})
+
+it('on the create page the X clears the picked file', async () => {
+  let body: FormData | undefined
+  trimMock.mockResolvedValue(png())
+  renderPage((config) => {
+    body = config.data as FormData
+    return created('vip')
+  })
+  fillText()
+  pick('GIF fájl', gif())
+  pick('Prefix kép fájl', png())
+  await screen.findByText('banner.gif')
+  await screen.findByText('prefix.png')
+  const gifTile = screen.getByRole('region', { name: 'GIF' })
+  // A filled tile shows the picked image under the typed name, and is the replace target.
+  expect(within(gifTile).getByRole('img', { name: 'Vip GIF' }).getAttribute('src')).toBe('blob:preview-banner.gif')
+  expect(within(gifTile).getByRole('button', { name: 'Csere: GIF' })).toBeTruthy()
+
+  fireEvent.click(within(gifTile).getByRole('button', { name: 'GIF törlése' }))
+  expect(await within(gifTile).findByRole('button', { name: 'GIF kiválasztása' })).toBeTruthy()
+  expect(within(gifTile).queryByRole('img')).toBeNull()
+  expect(screen.queryByText('banner.gif')).toBeNull()
+  expect(revokeUrl).toHaveBeenCalledWith('blob:preview-banner.gif')
+  // The prefix stays picked.
+  expect(screen.getByText('prefix.png')).toBeTruthy()
+  submit()
+
+  await screen.findByText('at /management/rangok/vip')
+  expect(body?.has('gif')).toBe(false)
+  expect((body?.get('prefix') as File).name).toBe('prefix.png')
+})
+
+it('a slow prefix check cannot bring back a pick the X cleared', async () => {
+  let finish: (file: File) => void = () => {}
+  trimMock.mockImplementation(() => new Promise<File>((resolve) => (finish = resolve)))
+  renderPage(() => created('vip'))
+  pick('Prefix kép fájl', png())
+  // A first pick is in, then a second one is still being checked when the X clears the tile.
+  await waitFor(() => expect(trimMock).toHaveBeenCalledTimes(1))
+  await act(async () => finish(png()))
+  await screen.findByText('prefix.png')
+  pick('Prefix kép fájl', png())
+  await waitFor(() => expect(trimMock).toHaveBeenCalledTimes(2))
+  fireEvent.click(screen.getByRole('button', { name: 'Prefix kép törlése' }))
+  await act(async () => finish(png()))
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+
+  expect(screen.queryByText('prefix.png')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Prefix kép kiválasztása' })).toBeTruthy()
 })
 
 it('a refused group shows the backend reason and the next try sends the same files', async () => {
@@ -202,7 +263,7 @@ it('a refused prefix shows under its picker, not in the form error line', async 
   await screen.findByText('prefix.png')
   submit()
 
-  const picker = screen.getByRole('region', { name: 'Prefix kép (nem kötelező)' })
+  const picker = screen.getByRole('region', { name: 'Prefix kép' })
   expect(await within(picker).findByText('A prefix nem olvasható.')).toBeTruthy()
   expect(screen.getAllByText('A prefix nem olvasható.')).toHaveLength(1)
   expect(screen.queryByText('A prefix hibás.')).toBeNull()
@@ -283,7 +344,16 @@ it('a double click creates once', async () => {
   expect(posts).toBe(1)
 })
 
-const preview = () => screen.getByRole('region', { name: 'Előnézet' })
+/** The preview is a popup now (2026-12-03 restyle): "Előnézet" in the bottom bar opens it. */
+async function openPreview() {
+  fireEvent.click(screen.getByRole('button', { name: 'Előnézet' }))
+  return screen.findByRole('dialog', { name: 'Előnézet' })
+}
+/** The modal popup hides the page from the role queries, so a test closes it before it picks on. */
+async function closePreview() {
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Előnézet' })).getByRole('button', { name: 'Bezárás' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+}
 
 it('the create form sends the colour', async () => {
   const bodies: FormData[] = []
@@ -296,7 +366,7 @@ it('the create form sends the colour', async () => {
   expect((screen.getByRole('radio', { name: 'LuckPerms színe' }) as HTMLInputElement).checked).toBe(true)
   fillText()
   fireEvent.click(screen.getByRole('radio', { name: 'Saját szín' }))
-  type('Színkód', '#aabbcc')
+  type('Saját szín hex kódja', '#aabbcc')
   pick('GIF fájl', gif())
   await screen.findByText('banner.gif')
   submit()
@@ -308,7 +378,7 @@ it('the create form sends the colour', async () => {
   fillText()
   // A colour typed and then left for LuckPerms' own is not sent.
   fireEvent.click(screen.getByRole('radio', { name: 'Saját szín' }))
-  type('Színkód', '#aabbcc')
+  type('Saját szín hex kódja', '#aabbcc')
   fireEvent.click(screen.getByRole('radio', { name: 'LuckPerms színe' }))
   pick('GIF fájl', gif())
   await screen.findByText('banner.gif')
@@ -322,16 +392,18 @@ it('the preview shows the picked GIF and prefix', async () => {
   renderPage(() => created('vip'))
   type('Név', 'Vip')
   // Nothing picked yet: the banner strip stays empty.
-  expect(within(preview()).queryByRole('img', { name: 'Vip rang animációja' })).toBeNull()
+  expect(within(await openPreview()).queryByRole('img', { name: 'Vip rang animációja' })).toBeNull()
+  await closePreview()
 
   pick('GIF fájl', gif())
   pick('Prefix kép fájl', png())
   await screen.findByText('prefix.png')
 
-  expect(within(preview()).getByRole('img', { name: 'Vip rang animációja' }).getAttribute('src')).toBe('blob:preview-banner.gif')
-  expect(within(preview()).getByRole('img', { name: 'Vip' }).getAttribute('src')).toBe('blob:preview-prefix.png')
+  const dialog = await openPreview()
+  expect(within(dialog).getByRole('img', { name: 'Vip rang animációja' }).getAttribute('src')).toBe('blob:preview-banner.gif')
+  expect(within(dialog).getByRole('img', { name: 'Vip' }).getAttribute('src')).toBe('blob:preview-prefix.png')
   // In LuckPerms mode without a rank the preview wears the site gold.
-  expect(within(preview()).getByRole('article').style.getPropertyValue('--c')).toBe('var(--primary)')
+  expect(within(dialog).getByRole('article').style.getPropertyValue('--c')).toBe('var(--primary)')
 })
 
 it('a late answer does not navigate after the manager left', async () => {
@@ -353,9 +425,17 @@ it('a late answer does not navigate after the manager left', async () => {
   expect(screen.getByText(/^at /).textContent).toBe('at /management/naplo')
 })
 
-it('the page has its title and the way back to the list', () => {
-  renderPage(() => created('vip'))
+it('Elvetés on the create page leads back to the list', async () => {
+  const calls = renderPage(() => created('vip'))
 
   expect(screen.getByRole('heading', { level: 1, name: 'Új rang' })).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Vissza a rangokhoz' }).getAttribute('href')).toBe(MANAGEMENT_PAGES.ranks)
+  // The link above the form went (the canvas has none): Elvetés is the way back, and it sends nothing.
+  expect(screen.queryByRole('link', { name: 'Vissza a rangokhoz' })).toBeNull()
+  fillText()
+  const discard = screen.getByRole('link', { name: 'Elvetés' })
+  expect(discard.getAttribute('href')).toBe(MANAGEMENT_PAGES.ranks)
+  fireEvent.click(discard)
+
+  expect(await screen.findByRole('heading', { name: 'Rangok listája' })).toBeTruthy()
+  expect(calls).not.toContain('POST /management/ranks')
 })

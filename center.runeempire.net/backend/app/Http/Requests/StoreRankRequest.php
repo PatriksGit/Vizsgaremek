@@ -31,8 +31,8 @@ class StoreRankRequest extends FormRequest
      * group is the LuckPerms group the rank sells, fixed after creation; a
      * group of only dots is refused, as browsers resolve such a path segment
      * away. Whether LuckPerms lets it be sold is CreateRank's check (it reads
-     * LuckPerms). The GIF is required: no rank goes on sale without one
-     * (owner, 2026-11-17); the prefix image is optional.
+     * LuckPerms). The GIF and the prefix image are both optional (owner,
+     * 2026-12-03: a rank may have no GIF).
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -41,7 +41,7 @@ class StoreRankRequest extends FormRequest
         return [
             'group' => ['bail', 'required', 'string', 'regex:/\A[a-z0-9_+.\-]{1,64}\z/', 'not_regex:/\A\.+\z/', Rule::unique(Rank::class, 'group')],
             ...$this->textRules(),
-            'gif' => ['required', ...$this->gifRules()],
+            'gif' => ['nullable', ...$this->gifRules()],
             'prefix' => ['nullable', ...$this->prefixRules()],
         ];
     }

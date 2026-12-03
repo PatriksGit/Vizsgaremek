@@ -27,8 +27,8 @@ export type RankText = {
   color: string | null
 }
 
-/** What the create form sends: the text, the group and the images. */
-export type NewRank = RankText & { group: string; gif: File; prefix: File | null }
+/** What the create form sends: the text, the group and the images (both optional: a rank may have no GIF). */
+export type NewRank = RankText & { group: string; gif: File | null; prefix: File | null }
 
 type ManagementRankResponse = RankResponse & {
   weight: number | null
@@ -122,7 +122,7 @@ function textBody(rank: RankText) {
   }
 }
 
-/** POST /api/management/ranks (multipart). A null season or colour is sent empty, a null prefix is left out. */
+/** POST /api/management/ranks (multipart). A null season or colour is sent empty, a null GIF or prefix is left out. */
 export function useCreateRank() {
   const client = useQueryClient()
   const onSuccess = useAfterSave()
@@ -137,7 +137,7 @@ export function useCreateRank() {
         form.append('price_90', String(rank.price90))
         form.append('season_ends_on', rank.seasonEndsOn ?? '')
         form.append('color', rank.color ?? '')
-        form.append('gif', rank.gif)
+        if (rank.gif) form.append('gif', rank.gif)
         if (rank.prefix) form.append('prefix', rank.prefix)
         const response = await http.post<{ data: ManagementRankResponse }>('/management/ranks', form, uploadConfig)
         return toManagementRank(response.data.data)
@@ -188,19 +188,29 @@ export function useChangeRankPrefix(group: string) {
   return useImageUpload(group, 'prefix')
 }
 
-/** DELETE /api/management/ranks/{rank}/prefix. */
-export function useRemoveRankPrefix(group: string) {
+/** A removal of one image; the answer is the rank without it, the same after-write steps as an upload. */
+function useImageRemoval(group: string, part: 'gif' | 'prefix') {
   const client = useQueryClient()
   const onSuccess = useAfterSave()
   return useMutation({
     mutationFn: () =>
       handingOff(client, async () => {
-        const response = await http.delete<{ data: ManagementRankResponse }>(`${path(group)}/prefix`)
+        const response = await http.delete<{ data: ManagementRankResponse }>(`${path(group)}/${part}`)
         return toManagementRank(response.data.data)
       }),
     onSuccess,
     retry: false,
   })
+}
+
+/** DELETE /api/management/ranks/{rank}/gif (a rank may have no GIF, owner 2026-12-03). */
+export function useRemoveRankGif(group: string) {
+  return useImageRemoval(group, 'gif')
+}
+
+/** DELETE /api/management/ranks/{rank}/prefix. */
+export function useRemoveRankPrefix(group: string) {
+  return useImageRemoval(group, 'prefix')
 }
 
 /**

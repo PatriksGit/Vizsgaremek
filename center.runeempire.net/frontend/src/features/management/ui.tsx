@@ -1,39 +1,166 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
+import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { useState, type ComponentProps, type ReactNode } from 'react'
+import { Link } from 'react-router'
 
+import { focusRing } from '@/components/app/interactive'
 import { Pill } from '@/components/app/Pill'
 import { rankColor } from '@/components/app/rankColor'
 import { site } from '@/config/site'
 import { MANAGEMENT_NAV } from '@/features/app/nav'
 import { cn } from '@/lib/utils'
 
-/** The Management canvas's shared parts (owner, 2026-12-01), in the site's tokens. Components only: no hooks here. */
+import { tagToneClass, type TagTone } from './look'
+import { useRankLooks } from './rankLooks'
 
-/** A card: a section with an optional serif title; the rows or the content go below it. */
-export function Card({ title, children, className }: { title?: string; children?: ReactNode; className?: string }) {
+/**
+ * The Management canvas's shared parts (owner, 2026-12-01; restyled from the 2026-12-03 canvas), in the site's tokens.
+ * Components only: the class constants live in look.ts, the hook in rankLooks.ts (the react-refresh lint rule).
+ * The canvas's corners (5, 7, 8, 10, 12, 14 px) are not on the site's radius scale (--radius 4 px), so they are written out.
+ */
+
+/** The card surface: the card colour, a 1 px edge, 14 px corners; rows reach its edges, so it clips them. */
+const cardLook = 'min-w-0 overflow-hidden rounded-[14px] border border-border bg-card'
+
+/**
+ * A card: no padding of its own (its header, rows and footer bring theirs). `title` gives it the canvas's header row.
+ */
+export function Card({ title, children, className, ...props }: Omit<ComponentProps<'section'>, 'title'> & { title?: string }) {
   return (
-    <section className={cn('min-w-0 rounded-xl border border-border bg-card', className)}>
-      {title && <h2 className="px-5 py-4.5 font-heading text-xl text-foreground">{title}</h2>}
+    <section className={cn(cardLook, className)} {...props}>
+      {title && <CardHeader title={title} />}
       {children}
     </section>
   )
 }
 
-/** One row of a card, with the hairline above it. */
-export function CardRow({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('flex items-center gap-3.5 border-t border-border px-5 py-3.25', className)} {...props} />
+/**
+ * A list-like card's header row (the Áttekintés, the player page, the Napló): 56 px, the title in Manrope 15 px bold, an
+ * optional action (a link, a button) on the right. A form's card is FormCard.
+ */
+export function CardHeader({ title, action }: { title: ReactNode; action?: ReactNode }) {
+  return (
+    <div className={cn('flex min-h-14 items-center justify-between gap-3 pl-5', action ? 'pr-3' : 'pr-5')}>
+      <h2 className="text-[15px] font-bold text-foreground">{title}</h2>
+      {action}
+    </div>
+  )
 }
 
-/** A small label with the canvas's squarer corners; Pill stays the one small label. */
-export function Tag({ className, ...props }: ComponentProps<typeof Pill>) {
-  return <Pill className={cn('rounded-md px-2.5 py-0.5', className)} {...props} />
+/** One row of a card, with the hairline above it. */
+export function CardRow({ className, ...props }: ComponentProps<'div'>) {
+  return <div className={cn('flex items-center gap-3 border-t border-border px-5 py-3.5', className)} {...props} />
+}
+
+/** The quiet count line under a table ("16 játékos"). */
+export function CardFooter({ children }: { children: ReactNode }) {
+  return <div className="flex min-h-12 items-center border-t border-border px-5 text-[13px] text-muted-foreground">{children}</div>
 }
 
 /**
- * A rank as a label: its own colour on a 14% tint of it (like a friend's rank label); without a colour the quiet
- * neutral. The players table and the player page's header.
+ * A stat card. `lg` (the Áttekintés): 20 px padding, the value 36 px bold and tight, an optional quiet line under it
+ * (13 px; its room is kept when empty, so tiles side by side line up). `sm` (the player page's four tiles): 16/20 px
+ * padding, the value 17 px bold with an optional muted side text beside it (`aside`: "dec. 28-ig"). Both: the label
+ * 13 px medium muted (a node, so it may carry a status dot) and an optional icon button right of the value.
+ */
+export function StatTile({
+  size,
+  label,
+  children,
+  hint,
+  aside,
+  action,
+  className,
+}: {
+  size: 'lg' | 'sm'
+  label: ReactNode
+  children: ReactNode
+  hint?: ReactNode
+  aside?: ReactNode
+  action?: ReactNode
+  className?: string
+}) {
+  const large = size === 'lg'
+  return (
+    <div
+      className={cn(
+        cardLook,
+        'flex flex-col',
+        large ? 'p-5' : cn('gap-1.5 py-4 pl-5', action ? 'pr-3.5' : 'pr-5'),
+        className,
+      )}
+    >
+      <span className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">{label}</span>
+      <div className={cn('flex min-w-0 items-center justify-between gap-2', large && 'mt-2')}>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+          <div
+            className={cn(
+              'min-w-0 font-bold text-foreground',
+              large ? '-ml-px text-4xl leading-[1.1] tracking-tight' : 'text-[17px] leading-tight',
+            )}
+          >
+            {children}
+          </div>
+          {aside && <span className="text-[13px] font-medium text-muted-foreground">{aside}</span>}
+        </div>
+        {action}
+      </div>
+      {large ? (
+        <div className="mt-1.5 min-h-4.75 text-[13px] text-muted-foreground">{hint}</div>
+      ) : (
+        hint && <div className="text-[13px] text-muted-foreground">{hint}</div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * A form's card (the rank editor's "Alapadatok", "Ár és elérhetőség", "Képek", "Mit kap a játékos?"): 20 px padding,
+ * 18 px between its parts, the title an h2 inside it (no 56 px header row). It grows to its grid cell (flex-1 parts).
+ */
+export function FormCard({ title, children, className }: { title: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={cn(cardLook, 'flex flex-col', className)}>
+      <div className="flex flex-1 flex-col gap-4.5 p-5">
+        <h2 className="text-[15px] font-bold text-foreground">{title}</h2>
+        {children}
+      </div>
+    </section>
+  )
+}
+
+/**
+ * The canvas's bordered 24 px label (Pill stays the one small label underneath). ok: "Online", the "-13%" badge;
+ * danger: "Zárolva", an in-force punishment's "Aktív"; neutral: "Offline", "Lejárt", counts, the staff-log kinds;
+ * gold: "E-mail csere", a season date. A rank ("Manager", "Admin+") is a RankTag. Without a tone the caller colours it
+ * (the edge stays transparent unless the caller sets one).
+ */
+export function Tag({ tone, className, ...props }: ComponentProps<'span'> & { tone?: TagTone }) {
+  return (
+    <Pill
+      className={cn(
+        'min-h-6 rounded-[7px] border border-transparent px-2.25 whitespace-nowrap',
+        tone && tagToneClass[tone],
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+/**
+ * A rank as a label ("Manager", "Admin+", "Caster"): its own colour on a 14% tint of it, with a 1 px edge in a stronger
+ * (30%) tint of it; without a colour the neutral tag. The players table and the player page's header.
  */
 export function RankTag({ rank }: { rank: { name: string; color: string | null } }) {
-  const tint = rank.color ? { ...rankColor(rank.color), backgroundColor: `color-mix(in srgb, ${rank.color} 14%, transparent)` } : undefined
+  const tint = rank.color
+    ? {
+        ...rankColor(rank.color),
+        backgroundColor: `color-mix(in srgb, ${rank.color} 14%, transparent)`,
+        borderColor: `color-mix(in srgb, ${rank.color} 30%, transparent)`,
+      }
+    : undefined
   return (
     <Tag tone={tint ? undefined : 'neutral'} style={tint}>
       {rank.name}
@@ -55,5 +182,178 @@ export function PageTitle({ title }: { title: string }) {
       <title>{`${title} | ${MANAGEMENT_NAV.label} | ${site.name}`}</title>
       <h1 className="sr-only">{title}</h1>
     </>
+  )
+}
+
+/**
+ * The canvas's two-part switch, kept a real radio group (the site's rule: radios stay radios): a fieldset named by its
+ * visually hidden legend, one radio per part, the chosen part gold-tinted. The keys are the browser's own radio-group
+ * keys (no handler here). A label may hold more than text (a colour swatch). The parts wrap into rows when narrow
+ * (each grows from a 190 px basis). `disabled` goes on each radio too: a radio under a disabled fieldset still
+ * reports `disabled` false.
+ */
+export function Segmented<T extends string>({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+  disabled,
+}: {
+  legend: string
+  name: string
+  options: { value: T; label: ReactNode }[]
+  value: T
+  onChange: (value: T) => void
+  disabled?: boolean
+}) {
+  return (
+    <fieldset disabled={disabled} className="min-w-0">
+      <legend className="sr-only">{legend}</legend>
+      <div className="flex flex-wrap gap-1 rounded-[12px] border border-line bg-background p-1">
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className="flex min-h-10 grow basis-47.5 cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-transparent px-3 py-1.5 text-center text-[13.5px] leading-tight font-bold text-soft transition-colors select-none hover:text-foreground has-checked:border-primary/30 has-checked:bg-primary/10 has-checked:text-primary has-focus-visible:ring-2 has-focus-visible:ring-primary/60 has-disabled:cursor-default has-disabled:opacity-60 max-md:min-h-11"
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={option.value === value}
+              onChange={() => onChange(option.value)}
+              disabled={disabled}
+              className="sr-only"
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+/** The centred block of an empty list (artboard JatekosokUres): the icon tile, the title, one line, an optional action. */
+export function EmptyState({ icon, title, text, children }: { icon: IconDefinition; title: string; text?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-5 py-12 text-center">
+      <span className="grid size-12 place-items-center rounded-[12px] border border-line bg-raised text-muted-foreground">
+        <FontAwesomeIcon icon={icon} className="size-5" aria-hidden="true" />
+      </span>
+      <p className="text-base font-bold text-foreground">{title}</p>
+      {text && <p className="max-w-85 text-muted-foreground">{text}</p>}
+      {children && <div className="mt-1.5">{children}</div>}
+    </div>
+  )
+}
+
+/** The icon button's drawn squares: 32 px (a tile's "Fiókok megnyitása"), 40 px (a row's copy), 44 px; always 44 below md. */
+const ICON_BUTTON_SIZES = { sm: 'size-8', md: 'size-10', lg: 'size-11' } as const
+
+function iconButtonLook(size: keyof typeof ICON_BUTTON_SIZES) {
+  return cn(
+    'grid shrink-0 cursor-pointer place-items-center rounded-[8px] border border-line bg-raised text-foreground transition-colors hover:text-primary disabled:cursor-default disabled:opacity-60 max-md:size-11',
+    ICON_BUTTON_SIZES[size],
+    focusRing,
+  )
+}
+
+/**
+ * A square icon-only button, named by `label` (aria-label) and shown as its tooltip (title). `size` sm / md / lg is
+ * 32 / 40 / 44 px from md (md by default); below md always 44 px. The caller may change its surface (the frame's
+ * logout is transparent).
+ */
+export function IconButton({
+  icon,
+  label,
+  size = 'md',
+  className,
+  type = 'button',
+  ...props
+}: Omit<ComponentProps<'button'>, 'children'> & { icon: IconDefinition; label: string; size?: keyof typeof ICON_BUTTON_SIZES }) {
+  return (
+    <button type={type} aria-label={label} title={label} className={cn(iconButtonLook(size), className)} {...props}>
+      <FontAwesomeIcon icon={icon} className="size-4.5" aria-hidden="true" />
+    </button>
+  )
+}
+
+/** IconButton's link twin (a router link, e.g. the ranks list's pencil): the same look, sizes and naming. */
+export function IconLink({
+  icon,
+  label,
+  to,
+  size = 'md',
+  className,
+}: {
+  icon: IconDefinition
+  label: string
+  to: string
+  size?: keyof typeof ICON_BUTTON_SIZES
+  className?: string
+}) {
+  return (
+    <Link to={to} aria-label={label} title={label} className={cn(iconButtonLook(size), className)}>
+      <FontAwesomeIcon icon={icon} className="size-4.5" aria-hidden="true" />
+    </Link>
+  )
+}
+
+/**
+ * A rank's in-game prefix image (the shop's, through useRankLooks) at a fixed 23 px height, its width following the
+ * image, pixelated, named by the rank's name (so a link around it is named by the rank). Without one -- the shop sells
+ * no rank for the group, the rank has no prefix image, it did not load, or the shop's list is still loading -- the
+ * group's name as plain bold text (the restyle plan's interface).
+ */
+export function RankImage({ group, className }: { group: string; className?: string }) {
+  const look = useRankLooks()(group)
+  // The address that failed to load: a corrected address is tried again.
+  const [broken, setBroken] = useState<string | null>(null)
+  const url = look?.prefixUrl
+  if (look && url && url !== broken) {
+    return (
+      <img
+        src={url}
+        alt={look.name}
+        onError={() => setBroken(url)}
+        className={cn('h-5.75 w-auto max-w-full shrink-0 object-contain [image-rendering:pixelated]', className)}
+      />
+    )
+  }
+  return <span className={cn('font-bold', className)}>{group}</span>
+}
+
+/** The search field of the players page and the Napló: the magnifier inside, 44 px, 16 px text on phones. */
+export function SearchBox({
+  label,
+  placeholder,
+  value,
+  onChange,
+  describedBy,
+  maxLength,
+}: {
+  label: string
+  placeholder: string
+  value: string
+  onChange: (value: string) => void
+  describedBy?: string
+  maxLength?: number
+}) {
+  return (
+    <label className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-[10px] border border-line bg-card px-3.5 text-muted-foreground transition-colors focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/20">
+      <FontAwesomeIcon icon={faMagnifyingGlass} className="size-4 shrink-0" aria-hidden="true" />
+      <input
+        type="search"
+        aria-label={label}
+        aria-describedby={describedBy}
+        maxLength={maxLength}
+        autoComplete="off"
+        spellCheck={false}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-10.5 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm"
+      />
+    </label>
   )
 }

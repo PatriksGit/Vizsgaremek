@@ -157,6 +157,20 @@ class CreateRankTest extends TestCase
         $this->assertCount(1, Storage::disk(RankImages::DISK)->allFiles());
     }
 
+    public function test_a_rank_can_be_created_without_a_gif(): void
+    {
+        $this->luckPermsGroup('caster');
+        $this->signInAsManager($this->manager);
+
+        $this->send($this->body(except: ['gif']))->assertCreated()
+            ->assertJsonPath('data.group', 'caster')
+            ->assertJsonPath('data.gif_url', null);
+
+        $this->assertNull(Rank::query()->where('group', 'caster')->value('gif_url'));
+        $this->assertDiskEmpty();
+        $this->assertDatabaseCount('management_actions', 1);
+    }
+
     public function test_a_summer_season_end_follows_daylight_saving(): void
     {
         $this->luckPermsGroup('caster');
@@ -201,7 +215,6 @@ class CreateRankTest extends TestCase
             'group of 65 characters' => ['group', fn (self $t): array => $t->body(['group' => str_repeat('a', 65)]), 'A csoport neve csak kisbetűt, számot és _ + . - jelet tartalmazhat, legfeljebb 64 karaktert.'],
             'group with an accent' => ['group', fn (self $t): array => $t->body(['group' => 'é']), 'A csoport neve csak kisbetűt, számot és _ + . - jelet tartalmazhat, legfeljebb 64 karaktert.'],
             'group of only dots' => ['group', fn (self $t): array => $t->body(['group' => '..']), 'A csoport neve nem állhat csak pontokból.'],
-            'gif missing' => ['gif', fn (self $t): array => $t->body(except: ['gif']), 'GIF megadása kötelező.'],
             'gif with PNG bytes' => ['gif', fn (self $t): array => $t->body(['gif' => $t->pngFile(name: 'x.gif')]), 'A banner csak GIF fájl lehet.'],
             'gif 63 px wide' => ['gif', fn (self $t): array => $t->body(['gif' => $t->gifFile(63, 256)]), 'A GIF oldalai 64 és 2048 képpont közöttiek lehetnek.'],
             'gif 2049 px high' => ['gif', fn (self $t): array => $t->body(['gif' => $t->gifFile(640, 2049)]), 'A GIF oldalai 64 és 2048 képpont közöttiek lehetnek.'],

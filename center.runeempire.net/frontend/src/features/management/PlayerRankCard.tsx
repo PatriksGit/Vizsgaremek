@@ -1,46 +1,50 @@
+import { faCoins } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+
 import { NoData } from '@/components/app/NoData'
-import { rankColor } from '@/components/app/rankColor'
-import { countFormat, shortDate } from '@/lib/budapest'
+import { budapestUntil, countFormat, dateOrDash } from '@/lib/budapest'
 
-import { playerRowClass, RowLabel } from './PlayerAccountCard'
 import type { ManagementPlayer } from './playersApi'
-import { Card, CardRow } from './ui'
-
-/** The shop rank the player holds, with its end; none -> "Nincs aktív"; LuckPerms unreadable -> the dash (missing, not none). */
-function ShopRank({ player }: { player: ManagementPlayer }) {
-  const rank = player.shop_rank
-  if (rank) {
-    return (
-      <>
-        <span style={rankColor(rank.color)}>{rank.name}</span>{' '}
-        <span className="font-normal text-muted-foreground">
-          · {rank.expires_at ? `Lejár: ${shortDate(rank.expires_at)}` : 'Végleges'}
-        </span>
-      </>
-    )
-  }
-  return player.unavailable.includes('rank') ? <NoData /> : 'Nincs aktív'
-}
+import { RankImage, StatTile } from './ui'
 
 /**
- * Rang és rúna (artboard Player): the bought rank and the rune balance. Read only in this phase: the rank give / take
- * and the rune change come later (Task 18).
+ * "Vásárolt rang" (the tiles of artboards Adatlap, AdatlapAktiv, MobilAdatlap): the shop rank's in-game prefix image
+ * and until when ("dec. 28-ig", on the server's year: `now` is the player answer's moment) or "Végleges"; none ->
+ * "Nincs aktív"; LuckPerms unreadable -> the dash (missing, not none).
  */
-export function PlayerRankCard({ player }: { player: ManagementPlayer }) {
+export function ShopRankTile({ player }: { player: ManagementPlayer }) {
+  const rank = player.shop_rank
+  const now = new Date(player.answeredAt)
+  if (rank) {
+    return (
+      <StatTile
+        size="sm"
+        label="Vásárolt rang"
+        aside={rank.expires_at ? dateOrDash(rank.expires_at, (date) => budapestUntil(date, now)) : 'Végleges'}
+      >
+        <RankImage group={rank.group} />
+      </StatTile>
+    )
+  }
   return (
-    <Card title="Rang és rúna">
-      <CardRow className={playerRowClass}>
-        <RowLabel>Vásárolt rang</RowLabel>
-        <span className="min-w-0 flex-[1_1_9rem] font-semibold wrap-anywhere text-foreground">
-          <ShopRank player={player} />
+    <StatTile size="sm" label="Vásárolt rang">
+      {player.unavailable.includes('rank') ? <NoData /> : <span className="text-soft">Nincs aktív</span>}
+    </StatTile>
+  )
+}
+
+/** "Rúna": the rune coin and the balance; null (RunePoints unreadable) is the dash. */
+export function RunesTile({ runes }: { runes: number | null }) {
+  return (
+    <StatTile size="sm" label="Rúna">
+      {runes === null ? (
+        <NoData />
+      ) : (
+        <span className="inline-flex items-center gap-2 tabular-nums">
+          <FontAwesomeIcon icon={faCoins} aria-hidden="true" className="size-4 text-primary" />
+          {countFormat.format(runes)}
         </span>
-      </CardRow>
-      <CardRow className={playerRowClass}>
-        <RowLabel>Rúna</RowLabel>
-        <span className="min-w-0 flex-[1_1_9rem] font-semibold text-foreground">
-          {player.runes === null ? <NoData /> : countFormat.format(player.runes)}
-        </span>
-      </CardRow>
-    </Card>
+      )}
+    </StatTile>
   )
 }

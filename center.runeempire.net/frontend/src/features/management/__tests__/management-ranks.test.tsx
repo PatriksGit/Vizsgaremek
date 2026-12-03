@@ -14,11 +14,30 @@ import { countFormat } from '@/lib/budapest'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
 
 const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
+let originalMatchMedia: typeof window.matchMedia
+beforeAll(() => {
+  stubBrowserApis()
+  originalMatchMedia = window.matchMedia
+})
 afterEach(() => {
   cleanup()
   http.defaults.adapter = originalAdapter
+  window.matchMedia = originalMatchMedia
 })
+
+/** jsdom applies no media rule: a phone is a matchMedia that answers "matches" (useIsMobile's query). */
+function stubPhone() {
+  window.matchMedia = ((query: string) => ({
+    matches: true,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+}
 
 const prices = (p30: number, p90: number) => [
   { days: 30, runes: p30 },
@@ -81,24 +100,24 @@ it('lists every rank in the given order with group, weight, prices and holders',
   )
 
   const rows = await bodyRows()
-  expect(rows.map((row) => cellsOf(row)[1].textContent)).toEqual(['zed', 'alpha', 'mid'])
+  // The group sits in mono beside the rank (the canvas has no LuckPerms column of its own).
+  expect(rows.map((row) => within(row).getByText(/^(zed|alpha|mid)$/).textContent)).toEqual(['zed', 'alpha', 'mid'])
   expect(rows.map((row) => within(row).getByText(/^(Zed|Alpha|Mid)$/).textContent)).toEqual(['Zed', 'Alpha', 'Mid'])
   const zed = cellsOf(rows[0])
-  expect(zed[2].textContent).toBe('12')
-  expect(zed[3].textContent).toBe('1000 rúna')
-  expect(zed[4].textContent).toContain('2600 rúna')
-  expect(zed[6].textContent).toBe('5 játékos')
-  expect(cellsOf(rows[1])[6].textContent).toBe('1284 játékos')
-  expect(cellsOf(rows[2])[3].textContent).toBe(`${countFormat.format(10000)} rúna`)
-  expect(cellsOf(rows[2])[6].textContent).toBe('0 játékos')
+  expect(zed[1].textContent).toBe('12')
+  expect(zed[2].textContent).toBe('1000 rúna')
+  expect(zed[3].textContent).toContain('2600 rúna')
+  expect(zed[5].textContent).toBe('5')
+  expect(cellsOf(rows[1])[5].textContent).toBe('1284')
+  expect(cellsOf(rows[2])[2].textContent).toBe(`${countFormat.format(10000)} rúna`)
+  expect(cellsOf(rows[2])[5].textContent).toBe('0')
   expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
     'Rang',
-    'LuckPerms',
     'Súly',
     '30 nap',
     '90 nap',
     'Kapható',
-    'Aktív',
+    'Aktív játékos',
     'Szerkesztés',
   ])
 })
@@ -118,8 +137,12 @@ it('shows the real discount on the 90-day price and none without one', async () 
   renderPage(ok(wire('a', 'A', { prices: prices(1000, 2600) }), wire('b', 'B', { prices: prices(1000, 3000) })))
 
   const [first, second] = await bodyRows()
-  expect(cellsOf(first)[4].textContent).toBe('2600 rúna−13%')
-  expect(cellsOf(second)[4].textContent).toBe('3000 rúna')
+  expect(cellsOf(first)[3].textContent).toBe('2600 rúna−13%')
+  expect(cellsOf(second)[3].textContent).toBe('3000 rúna')
+  // The real minus sign (U+2212), as the green tag.
+  const badge = within(first).getByText('−13%')
+  expect(badge.textContent?.charCodeAt(0)).toBe(0x2212)
+  expect(badge.className).toContain('text-ok')
 })
 
 it('a year-round rank says Egész évben, a seasonal one its last day, an ended one Lejárt', async () => {
@@ -132,14 +155,89 @@ it('a year-round rank says Egész évben, a seasonal one its last day, an ended 
   )
 
   const rows = await bodyRows()
-  expect(rows.map((row) => cellsOf(row)[5].textContent)).toEqual(['Egész évben', '2037.12.26-ig', 'Lejárt'])
+  // The canvas's format ("2037. dec. 26-ig"), not the shop's "2037.12.26-ig".
+  expect(rows.map((row) => cellsOf(row)[4].textContent)).toEqual(['Egész évben', '2037. dec. 26-ig', 'Lejárt'])
+})
+
+it('a seasonal rank shows its last day as a gold tag, an ended one Lejárt in danger', async () => {
+  renderPage(
+    ok(
+      wire('season', 'Season', { season_ends_at: '2037-12-30T23:00:00Z', season_ends_on: '2037-12-30' }),
+      wire('ended', 'Ended', { season_ends_at: '2020-01-01T23:00:00Z', season_ends_on: '2020-01-01' }),
+      wire('year', 'Year'),
+    ),
+  )
+
+  const [season, ended, year] = await bodyRows()
+  const tag = within(season).getByText('2037. dec. 30-ig')
+  expect(tag.className).toContain('text-primary')
+  expect(tag.className).toContain('border-primary/30')
+  expect(within(ended).getByText('Lejárt').className).toContain('text-danger')
+  expect(within(year).getByText('Egész évben').className).not.toContain('text-primary')
+})
+
+it('writes a price as a bold number in the foreground colour and the active players by their count', async () => {
+  renderPage(ok(wire('a', 'A', { holders: 0 }), wire('b', 'B', { holders: 4 })))
+
+  const [zero, some] = await bodyRows()
+  const number = within(cellsOf(zero)[2]).getByText('1000')
+  expect(number.tagName).toBe('B')
+  expect(number.className).toContain('text-foreground')
+  expect(number.parentElement?.className).toContain('text-muted-foreground')
+  expect(within(zero).getByText('0').className).toContain('text-muted-foreground')
+  const four = within(some).getByText('4')
+  expect(four.className).toContain('text-foreground')
+  expect(four.className).toContain('font-bold')
+})
+
+it('the footer counts the ranks', async () => {
+  renderPage(ok(wire('a', 'A'), wire('b', 'B'), wire('c', 'C')))
+
+  await bodyRows()
+  expect(screen.getByText('3 rang a boltban')).toBeTruthy()
+})
+
+it('renders one tree: the table on desktop with one pencil link per rank', async () => {
+  renderPage(ok(wire('a', 'Alpha'), wire('b', 'Beta')))
+
+  const rows = await bodyRows()
+  expect(screen.getAllByRole('table')).toHaveLength(1)
+  expect(screen.getAllByRole('link', { name: /^Szerkesztés:/ })).toHaveLength(2)
+  for (const [index, name] of ['Alpha', 'Beta'].entries()) {
+    expect(within(rows[index]).getAllByRole('link')).toHaveLength(1)
+    expect(within(rows[index]).getByRole('link', { name: `Szerkesztés: ${name}` })).toBeTruthy()
+  }
+})
+
+it('renders one tree: one card per rank on a phone, no table, one pencil link each', async () => {
+  stubPhone()
+  renderPage(
+    ok(
+      wire('caster', 'Caster', { weight: 10, holders: 0 }),
+      wire('season', 'Season', { season_ends_at: '2037-12-30T23:00:00Z', season_ends_on: '2037-12-30' }),
+    ),
+  )
+
+  const caster = (await screen.findByRole('link', { name: 'Szerkesztés: Caster' })).closest('div.relative') as HTMLElement
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.getAllByRole('link', { name: /^Szerkesztés:/ })).toHaveLength(2)
+  expect(within(caster).getAllByRole('link')).toHaveLength(1)
+  expect(within(caster).getByText('caster')).toBeTruthy()
+  // The two prices are two separate pieces, no "·" between them; the sale line has its own dots.
+  expect(caster.textContent).toContain('30 nap: 1000 rúna')
+  expect(caster.textContent).toContain('90 nap: 2600 rúna−13%')
+  expect(caster.textContent).not.toContain('rúna · 90')
+  expect(caster.textContent).toContain('Egész évben · 0 aktív játékos · súly 10')
+  expect(screen.getByText('2037. dec. 30-ig').className).toContain('text-primary')
+  expect(screen.getByText('2 rang a boltban')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Új rang' }).className).toContain('max-md:w-full')
 })
 
 it('links each row to its encoded page', async () => {
   renderPage(ok(wire('vip+.x', 'Vip')))
 
   const [row] = await bodyRows()
-  expect(within(row).getByRole('link', { name: /Szerkesztés/ }).getAttribute('href')).toBe('/management/rangok/vip%2B.x')
+  expect(within(row).getByRole('link', { name: 'Szerkesztés: Vip' }).getAttribute('href')).toBe('/management/rangok/vip%2B.x')
 })
 
 it('Új rang leads to the create page', async () => {
@@ -154,10 +252,10 @@ it('a rank without a weight or holders shows the dash', async () => {
 
   const [row] = await bodyRows()
   const cells = cellsOf(row)
-  expect(cells[2].textContent).toContain('—')
-  expect(cells[2].textContent).toContain('(nincs)')
-  expect(cells[6].textContent).toContain('—')
-  expect(cells[6].textContent).toContain('(most nem érhető el)')
+  expect(cells[1].textContent).toContain('—')
+  expect(cells[1].textContent).toContain('(nincs)')
+  expect(cells[5].textContent).toContain('—')
+  expect(cells[5].textContent).toContain('(most nem érhető el)')
 })
 
 it('says Még nincs rang', async () => {

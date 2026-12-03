@@ -1,8 +1,9 @@
 /**
  * One rank's edit page (Rangok tool, 2026-11-30; the cards and the live preview of the 2026-12-01 Management
- * redesign, Task 14): the form filled from this visit's answer, the save (the colour included, text typed meanwhile
- * kept), Elvetés, the live preview, the two image fields that upload at once (the browser's checks first, the prefix
- * trimmed), the confirmed delete, and the way back to the list when the rank is gone (not once the manager left).
+ * redesign, Task 14; the 2026-12-03 restyle, Task 26: the preview as a popup, the image tiles, a deletable GIF): the
+ * form filled from this visit's answer, the save (the colour included, text typed meanwhile kept), Elvetés, the
+ * preview, the two image tiles that upload and remove at once (the browser's checks first, the prefix trimmed), the
+ * confirmed delete, and the way back to the list when the rank is gone (not once the manager left).
  */
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -129,7 +130,17 @@ function renderPage(
 
 const input = (label: string) => screen.getByLabelText(label) as HTMLInputElement
 const radio = (name: string | RegExp) => screen.getByRole('radio', { name }) as HTMLInputElement
-const preview = () => screen.getByRole('region', { name: 'Előnézet' })
+/** The preview is a popup now (2026-12-03 restyle): "Előnézet" in the bottom bar opens it. */
+const preview = () => screen.getByRole('dialog', { name: 'Előnézet' })
+async function openPreview() {
+  fireEvent.click(screen.getByRole('button', { name: 'Előnézet' }))
+  return screen.findByRole('dialog', { name: 'Előnézet' })
+}
+/** The modal popup hides the page from the role queries, so a test closes it before it types on. */
+async function closePreview() {
+  fireEvent.click(within(preview()).getByRole('button', { name: 'Bezárás' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+}
 const loaded = async () => (await screen.findByLabelText('Név')) as HTMLInputElement
 const gif = (size = 1024, type = 'image/gif') => new File([new Uint8Array(size)], 'banner.gif', { type })
 const png = (bytes: number[] = PNG_SIGNATURE, type = 'image/png') =>
@@ -146,13 +157,13 @@ it('fills the form with the stored rank', async () => {
   const group = input('LuckPerms csoport')
   expect(group.value).toBe('archmage')
   expect(group.readOnly).toBe(true)
-  expect(input('30 nap (rúna)').value).toBe('500')
-  expect(input('90 nap (rúna)').value).toBe('1300')
+  expect(input('30 napos ár rúnában').value).toBe('500')
+  expect(input('90 napos ár rúnában').value).toBe('1300')
   expect(radio('Szezonális, lejárati dátummal').checked).toBe(true)
   expect(input('Szezon vége').value).toBe('2026-12-26')
   expect(input('Leírás').value).toBe('## Globális\n- Repülés')
   // No colour of its own: LuckPerms' is the choice, and the cards stand under their titles.
-  expect(radio('LuckPerms színe (#9B7BFF)').checked).toBe(true)
+  expect(radio('LuckPerms színe #9B7BFF').checked).toBe(true)
   for (const title of ['Alapadatok', 'Ár és elérhetőség', 'Mit kap a játékos?', 'Képek']) {
     expect(screen.getByRole('heading', { level: 2, name: title })).toBeTruthy()
   }
@@ -196,7 +207,7 @@ it('saves the text and toasts', async () => {
   })
 
   fireEvent.change(await loaded(), { target: { value: '  Archmage II ' } })
-  fireEvent.change(input('30 nap (rúna)'), { target: { value: '600' } })
+  fireEvent.change(input('30 napos ár rúnában'), { target: { value: '600' } })
   // The season goes with the year-round choice (an emptied date of a seasonal rank is refused now).
   fireEvent.click(radio('Egész évben kapható'))
   fireEvent.click(saveButton())
@@ -234,7 +245,7 @@ it('shows a refused field under it', async () => {
 
   expect(await fieldAlert('A 90 napos ár hibás.')).toBeTruthy()
   expect(await fieldAlert('A szezon vége hibás.')).toBeTruthy()
-  expect(input('90 nap (rúna)').getAttribute('aria-invalid')).toBe('true')
+  expect(input('90 napos ár rúnában').getAttribute('aria-invalid')).toBe('true')
   expect(input('Szezon vége').getAttribute('aria-invalid')).toBe('true')
   expect(toastMock.success).not.toHaveBeenCalled()
 })
@@ -272,8 +283,8 @@ it('a negative price gets the minimum line', async () => {
   const calls = renderPage()
 
   await loaded()
-  fireEvent.change(input('30 nap (rúna)'), { target: { value: '-5' } })
-  fireEvent.change(input('90 nap (rúna)'), { target: { value: '1.5' } })
+  fireEvent.change(input('30 napos ár rúnában'), { target: { value: '-5' } })
+  fireEvent.change(input('90 napos ár rúnában'), { target: { value: '1.5' } })
   fireEvent.click(saveButton())
 
   expect(await fieldAlert('30 napos ár legalább 1 legyen.')).toBeTruthy()
@@ -297,10 +308,11 @@ it('the preview follows the typed Markdown', async () => {
   renderPage()
 
   await loaded()
-  expect(within(preview()).getByRole('heading', { name: 'Globális' })).toBeTruthy()
+  expect(within(await openPreview()).getByRole('heading', { name: 'Globális' })).toBeTruthy()
+  await closePreview()
   fireEvent.change(input('Leírás'), { target: { value: '## Új' } })
 
-  expect(await within(preview()).findByRole('heading', { name: 'Új' })).toBeTruthy()
+  expect(await within(await openPreview()).findByRole('heading', { name: 'Új' })).toBeTruthy()
   expect(screen.queryByRole('heading', { name: 'Globális' })).toBeNull()
 })
 
@@ -429,6 +441,19 @@ it('the upload button is busy while it uploads', async () => {
   expect(button.disabled).toBe(true)
 })
 
+it('the empty tile keeps its name while its first image uploads', async () => {
+  renderPage({ 'POST /management/ranks/archmage/gif': pending }, { ...ARCHMAGE, gif_url: null })
+
+  await loaded()
+  pick('GIF fájl', gif())
+
+  // The text says what happens, the name stays the tile's (like the filled tile's "Csere: GIF").
+  const button = screen.getByRole('button', { name: 'GIF kiválasztása' }) as HTMLButtonElement
+  await waitFor(() => expect(button.textContent).toBe('Feltöltés…'))
+  expect(button.disabled).toBe(true)
+  expect(screen.getByRole('button', { name: 'GIF kiválasztása' })).toBe(button)
+})
+
 it('an upload keeps the typed text', async () => {
   renderPage({ 'POST /management/ranks/archmage/gif': () => ok({ ...ARCHMAGE, gif_url: '/storage/ranks/archmage-2.gif' }) })
 
@@ -436,29 +461,65 @@ it('an upload keeps the typed text', async () => {
   pick('GIF fájl', gif())
 
   await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('GIF lecserélve.'))
-  // The GIF field's own banner (the stored name); the live preview's carries the typed one.
+  // The GIF tile shows the stored image under the stored name; the preview's banner carries the typed one.
   const gifField = screen.getByRole('region', { name: 'GIF' })
   await waitFor(() =>
-    expect(within(gifField).getByRole('img', { name: 'Archmage rang animációja' }).getAttribute('src')).toBe('/storage/ranks/archmage-2.gif'),
+    expect(within(gifField).getByRole('img', { name: 'Archmage GIF' }).getAttribute('src')).toBe('/storage/ranks/archmage-2.gif'),
   )
-  expect(within(preview()).getByRole('img', { name: 'Gépelt név rang animációja' }).getAttribute('src')).toBe('/storage/ranks/archmage-2.gif')
   expect(input('Név').value).toBe('Gépelt név')
+  expect(within(await openPreview()).getByRole('img', { name: 'Gépelt név rang animációja' }).getAttribute('src')).toBe(
+    '/storage/ranks/archmage-2.gif',
+  )
 })
 
 it('removes the prefix', async () => {
   renderPage({ 'DELETE /management/ranks/archmage/prefix': () => ok({ ...ARCHMAGE, prefix_url: null }) })
 
   await loaded()
-  fireEvent.click(screen.getByRole('button', { name: 'Eltávolítás: prefix kép' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Prefix kép törlése' }))
 
   await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Prefix kép eltávolítva.'))
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Eltávolítás: prefix kép' })).toBeNull())
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Prefix kép törlése' })).toBeNull())
   cleanup()
 
+  // A rank without a prefix: the empty tile is the upload target, with nothing to remove.
   renderPage({}, { ...ARCHMAGE, prefix_url: null })
   await loaded()
-  expect(screen.getByRole('button', { name: 'Csere: prefix kép' })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Eltávolítás: prefix kép' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Prefix kép kiválasztása' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Csere: prefix kép' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Prefix kép törlése' })).toBeNull()
+})
+
+it('an existing rank\'s GIF can be removed and then the tile offers GIF kiválasztása', async () => {
+  let release: () => void = () => {}
+  const calls = renderPage({
+    'DELETE /management/ranks/archmage/gif': () =>
+      new Promise<Reply>((resolve) => {
+        release = () => resolve(ok({ ...ARCHMAGE, gif_url: null }))
+      }),
+  })
+
+  await loaded()
+  const gifField = screen.getByRole('region', { name: 'GIF' })
+  expect(within(gifField).getByRole('img', { name: 'Archmage GIF' })).toBeTruthy()
+  const remove = within(gifField).getByRole('button', { name: 'GIF törlése' })
+  // Two clicks before any render (one act: React renders the disabled X only after both), so only the lock can stop
+  // the second DELETE.
+  act(() => {
+    fireEvent.click(remove)
+    fireEvent.click(remove)
+  })
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  expect(calls.filter((call) => call === 'DELETE /management/ranks/archmage/gif')).toHaveLength(1)
+
+  await act(async () => release())
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('GIF eltávolítva.'))
+  expect(await within(gifField).findByRole('button', { name: 'GIF kiválasztása' })).toBeTruthy()
+  expect(within(gifField).queryByRole('img')).toBeNull()
+  expect(within(gifField).queryByRole('button', { name: 'GIF törlése' })).toBeNull()
+  expect(calls.filter((call) => call === 'DELETE /management/ranks/archmage/gif')).toHaveLength(1)
+  // The preview's banner strip stays empty: no GIF to show.
+  expect(within(await openPreview()).queryByRole('img', { name: 'Archmage rang animációja' })).toBeNull()
 })
 
 it('deletes after the confirmation and returns to the list', async () => {
@@ -539,75 +600,165 @@ it('a write on a deleted rank returns to the list', async () => {
   expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.')
 })
 
-it('the back link leads to the list on every width', async () => {
-  renderPage()
-
-  const link = await screen.findByRole('link', { name: 'Vissza a rangokhoz' })
-  expect(link.getAttribute('href')).toBe(MANAGEMENT_PAGES.ranks)
-  // Above the form on every width now (the old tool frame's link was phones only).
-  expect(link.className).not.toContain('md:hidden')
-})
-
-it('the preview follows the name, the colour, the prices and the text as typed', async () => {
-  renderPage()
-
-  fireEvent.change(await loaded(), { target: { value: 'Főmágus' } })
-  const heading = within(preview()).getByRole('heading', { level: 3, name: 'Főmágus' })
-
-  fireEvent.click(radio('Saját szín'))
-  fireEvent.change(input('Színkód'), { target: { value: '#112233' } })
-  expect(heading.style.color).toBe('rgb(17, 34, 51)')
-  expect(within(preview()).getByRole('article').style.getPropertyValue('--c')).toBe('#112233')
-
-  // The picker is bound to the same field: a pick shows in the hex box and in the preview.
-  fireEvent.input(input('Színválasztó'), { target: { value: '#445566' } })
-  expect(input('Színkód').value).toBe('#445566')
-  expect(heading.style.color).toBe('rgb(68, 85, 102)')
-
-  fireEvent.change(input('90 nap (rúna)'), { target: { value: '1400' } })
-  fireEvent.click(within(preview()).getByRole('radio', { name: /^90 nap/ }))
-  expect(within(preview()).getByText('1400 rúna')).toBeTruthy()
-
-  fireEvent.change(input('Leírás'), { target: { value: '## Globális\n- Repülés\n- Kit minden nap' } })
-  expect(within(preview()).getByText('Kit minden nap', { selector: 'li' })).toBeTruthy()
-
-  // A half-typed value never breaks it: the colour falls back, a price that is not a whole number counts as 0.
-  fireEvent.change(input('Színkód'), { target: { value: '#12' } })
-  fireEvent.change(input('90 nap (rúna)'), { target: { value: '1.' } })
-  expect(heading.style.color).toBe('rgb(155, 123, 255)')
-  expect(within(preview()).getByText('0 rúna')).toBeTruthy()
-})
-
-it('LuckPerms mode previews the LuckPerms colour and says its hex', async () => {
+it('no back link stands above the form: the frame\'s menu leads back', async () => {
   renderPage()
 
   await loaded()
-  expect(radio('LuckPerms színe (#9B7BFF)').checked).toBe(true)
-  expect(within(preview()).getByRole('heading', { level: 3, name: 'Archmage' }).style.color).toBe('rgb(155, 123, 255)')
+  // The 2026-12-03 canvas draws none, so it went (the restyle brief's corrections): Rangok in the frame's menu
+  // leads to the list, the create page's Elvetés too.
+  expect(screen.queryByRole('link', { name: 'Vissza a rangokhoz' })).toBeNull()
+  // Nothing on the loaded page links to the list, whatever its text (only the 404 card has such a link).
+  expect(screen.queryAllByRole('link').map((link) => link.getAttribute('href'))).not.toContain(MANAGEMENT_PAGES.ranks)
+})
+
+it('Előnézet opens the shop card built from the typed values', async () => {
+  renderPage()
+
+  fireEvent.change(await loaded(), { target: { value: 'Főmágus' } })
+  fireEvent.click(radio('Saját szín'))
+  fireEvent.change(input('Saját szín hex kódja'), { target: { value: '#112233' } })
+  fireEvent.change(input('90 napos ár rúnában'), { target: { value: '1400' } })
+  fireEvent.change(input('Leírás'), { target: { value: '## Globális\n- Repülés\n- Kit minden nap' } })
+
+  const dialog = await openPreview()
+  expect(within(dialog).getByRole('heading', { level: 3, name: 'Főmágus' }).style.color).toBe('rgb(17, 34, 51)')
+  expect(within(dialog).getByRole('article').style.getPropertyValue('--c')).toBe('#112233')
+  fireEvent.click(within(dialog).getByRole('radio', { name: /^90 nap/ }))
+  expect(within(dialog).getByText('1400 rúna')).toBeTruthy()
+  expect(within(dialog).getByText('Kit minden nap', { selector: 'li' })).toBeTruthy()
+  await closePreview()
+
+  // The picker is bound to the same field: a pick shows in the hex box and in the preview.
+  fireEvent.input(input('Színválasztó'), { target: { value: '#445566' } })
+  expect(input('Saját szín hex kódja').value).toBe('#445566')
+  expect(within(await openPreview()).getByRole('heading', { level: 3, name: 'Főmágus' }).style.color).toBe('rgb(68, 85, 102)')
+  await closePreview()
+
+  // A half-typed value never breaks it: the colour falls back, a price that is not a whole number counts as 0.
+  fireEvent.change(input('Saját szín hex kódja'), { target: { value: '#12' } })
+  fireEvent.change(input('90 napos ár rúnában'), { target: { value: '1.' } })
+  const again = await openPreview()
+  expect(within(again).getByRole('heading', { level: 3, name: 'Főmágus' }).style.color).toBe('rgb(155, 123, 255)')
+  fireEvent.click(within(again).getByRole('radio', { name: /^90 nap/ }))
+  expect(within(again).getByText('0 rúna')).toBeTruthy()
+})
+
+it('the preview closes and the typed values are still in the form', async () => {
+  const calls = renderPage()
+
+  fireEvent.change(await loaded(), { target: { value: 'Gépelt név' } })
+  fireEvent.change(input('30 napos ár rúnában'), { target: { value: '777' } })
+  const dialog = await openPreview()
+  // Only the popup's own heading and the shop card: no second "Előnézet" heading inside it.
+  expect(within(dialog).getAllByRole('heading', { name: 'Előnézet' })).toHaveLength(1)
+  await closePreview()
+
+  expect(input('Név').value).toBe('Gépelt név')
+  expect(input('30 napos ár rúnában').value).toBe('777')
+  // Opening and closing it saves nothing.
+  expect(calls.some((call) => call.startsWith('PUT'))).toBe(false)
+  expect((screen.getByRole('button', { name: 'Elvetés' }) as HTMLButtonElement).disabled).toBe(false)
+})
+
+it('LuckPerms mode previews the LuckPerms colour', async () => {
+  renderPage()
+
+  await loaded()
+  expect(radio('LuckPerms színe #9B7BFF').checked).toBe(true)
   // No picker while LuckPerms' own colour is chosen.
-  expect(screen.queryByLabelText('Színkód')).toBeNull()
+  expect(screen.queryByLabelText('Saját szín hex kódja')).toBeNull()
+  expect(within(await openPreview()).getByRole('heading', { level: 3, name: 'Archmage' }).style.color).toBe('rgb(155, 123, 255)')
   cleanup()
 
   // LuckPerms without a colour: "(nincs)", and the preview wears the site gold.
   renderPage({}, { ...ARCHMAGE, color: null, luckperms_color: null })
   await loaded()
   expect(radio('LuckPerms színe (nincs)').checked).toBe(true)
-  expect(within(preview()).getByRole('article').style.getPropertyValue('--c')).toBe('var(--primary)')
+  expect(within(await openPreview()).getByRole('article').style.getPropertyValue('--c')).toBe('var(--primary)')
   cleanup()
 
   // A rank with its own colour starts on "Saját szín" with that hex.
   renderPage({}, { ...ARCHMAGE, color: '#AA0011', own_color: '#AA0011' })
   await loaded()
   expect(radio('Saját szín').checked).toBe(true)
-  expect(input('Színkód').value).toBe('#AA0011')
+  expect(input('Saját szín hex kódja').value).toBe('#AA0011')
   expect(input('Színválasztó').value).toBe('#aa0011')
+})
+
+it('the colour and the availability are radio groups', async () => {
+  renderPage()
+
+  await loaded()
+  const color = screen.getByRole('group', { name: 'Szín' })
+  const lp = within(color).getByRole('radio', { name: 'LuckPerms színe #9B7BFF' }) as HTMLInputElement
+  const own = within(color).getByRole('radio', { name: 'Saját szín' }) as HTMLInputElement
+  expect(lp.checked).toBe(true)
+  // The LuckPerms colour's swatch stands before its text.
+  const swatch = lp.closest('label')!.querySelector('[aria-hidden="true"]') as HTMLElement
+  expect(swatch.style.backgroundColor).toBe('rgb(155, 123, 255)')
+  fireEvent.click(own)
+  expect(own.checked).toBe(true)
+  expect(lp.checked).toBe(false)
+  expect(input('Saját szín hex kódja').value).toBe('#9B7BFF')
+
+  const availability = screen.getByRole('group', { name: 'Elérhetőség' })
+  const year = within(availability).getByRole('radio', { name: 'Egész évben kapható' }) as HTMLInputElement
+  const season = within(availability).getByRole('radio', { name: 'Szezonális, lejárati dátummal' }) as HTMLInputElement
+  expect(season.checked).toBe(true)
+  fireEvent.click(year)
+  expect(year.checked).toBe(true)
+  expect(season.checked).toBe(false)
+})
+
+it('the season date shows only in seasonal mode', async () => {
+  renderPage({}, { ...ARCHMAGE, season_ends_at: null, season_ends_on: null })
+
+  await loaded()
+  expect(screen.queryByLabelText('Szezon vége')).toBeNull()
+  expect(screen.queryByText('Eddig a napig vásárolható meg a rang.')).toBeNull()
+
+  fireEvent.click(radio('Szezonális, lejárati dátummal'))
+  const date = input('Szezon vége')
+  expect(date.type).toBe('date')
+  expect(screen.getByText('Eddig a napig vásárolható meg a rang.').id).toBe(date.getAttribute('aria-describedby'))
+
+  fireEvent.click(radio('Egész évben kapható'))
+  expect(screen.queryByLabelText('Szezon vége')).toBeNull()
+})
+
+it('the discount hint follows the two prices', async () => {
+  renderPage()
+
+  await loaded()
+  const price90 = input('90 napos ár rúnában')
+  const hint = () => {
+    const ids = price90.getAttribute('aria-describedby')?.split(' ') ?? []
+    return ids.map((id) => document.getElementById(id)).find((element) => element?.textContent?.includes('naphoz')) ?? null
+  }
+
+  // 500 / 30 nap and 1300 / 90 nap: 13% cheaper a day than three times 30 days.
+  expect(hint()?.textContent).toBe('−13% a 3 × 30 naphoz képest')
+  const badge = within(hint()!).getByText('−13%')
+  expect(badge.className).toContain('font-bold')
+  expect(badge.className).toContain('text-ok')
+
+  fireEvent.change(price90, { target: { value: '1200' } })
+  expect(hint()?.textContent).toBe('−20% a 3 × 30 naphoz képest')
+  // No saving, or a price not yet a whole number: no hint.
+  fireEvent.change(price90, { target: { value: '1500' } })
+  expect(hint()).toBeNull()
+  fireEvent.change(price90, { target: { value: '12.' } })
+  expect(hint()).toBeNull()
+  fireEvent.change(price90, { target: { value: '1300' } })
+  fireEvent.change(input('30 napos ár rúnában'), { target: { value: '' } })
+  expect(hint()).toBeNull()
 })
 
 it('Megveszem in the preview is disabled', async () => {
   renderPage()
 
   await loaded()
-  const buy = within(preview()).getByRole('button', { name: 'Megveszem: Archmage, 30 nap' }) as HTMLButtonElement
+  const buy = within(await openPreview()).getByRole('button', { name: 'Megveszem: Archmage, 30 nap' }) as HTMLButtonElement
   expect(buy.disabled).toBe(true)
   fireEvent.click(buy)
   expect(screen.queryByRole('alertdialog')).toBeNull()
@@ -621,15 +772,15 @@ it('Elvetés brings the saved values back', async () => {
   expect(discard.disabled).toBe(true)
 
   fireEvent.change(name, { target: { value: 'Valami más' } })
-  fireEvent.change(input('30 nap (rúna)'), { target: { value: '999' } })
+  fireEvent.change(input('30 napos ár rúnában'), { target: { value: '999' } })
   fireEvent.click(radio('Saját szín'))
   fireEvent.click(radio('Egész évben kapható'))
   expect(discard.disabled).toBe(false)
   fireEvent.click(discard)
 
   expect(input('Név').value).toBe('Archmage')
-  expect(input('30 nap (rúna)').value).toBe('500')
-  expect(radio('LuckPerms színe (#9B7BFF)').checked).toBe(true)
+  expect(input('30 napos ár rúnában').value).toBe('500')
+  expect(radio('LuckPerms színe #9B7BFF').checked).toBe(true)
   expect(input('Szezon vége').value).toBe('2026-12-26')
   await waitFor(() => expect(discard.disabled).toBe(true))
   expect(calls.some((call) => call.startsWith('PUT'))).toBe(false)
@@ -646,7 +797,7 @@ it('Mentés sends the colour', async () => {
 
   await loaded()
   fireEvent.click(radio('Saját szín'))
-  fireEvent.change(input('Színkód'), { target: { value: '#112233' } })
+  fireEvent.change(input('Saját szín hex kódja'), { target: { value: '#112233' } })
   fireEvent.click(saveButton())
 
   await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Rang elmentve.'))
@@ -659,7 +810,7 @@ it('an own colour that is not a full hex is refused in the form', async () => {
 
   await loaded()
   fireEvent.click(radio('Saját szín'))
-  fireEvent.change(input('Színkód'), { target: { value: '#1234' } })
+  fireEvent.change(input('Saját szín hex kódja'), { target: { value: '#1234' } })
   fireEvent.click(saveButton())
 
   expect(await fieldAlert('A szín #RRGGBB formátumú legyen.')).toBeTruthy()
@@ -720,7 +871,7 @@ it('the form waits for this visit\'s answer', async () => {
 
   await act(async () => release())
   await loaded()
-  expect(input('30 nap (rúna)').value).toBe('900')
+  expect(input('30 napos ár rúnában').value).toBe('900')
 })
 
 /** An earlier visit leaves the rank in the client's cache; a few ms pass, so this visit starts after that answer. */

@@ -3,13 +3,10 @@
 namespace Tests\Feature\Http\Controllers\Management;
 
 use App\Actions\FindGroupHolders;
-use App\Actions\FindManagementAccounts;
-use App\Actions\FindManagementPermission;
 use App\Models\Account;
 use App\Models\ManagementAction;
 use App\Models\Rank;
 use App\Support\PluginDatabase;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Exceptions;
 use RuntimeException;
@@ -85,7 +82,8 @@ class ManagementOverviewTest extends TestCase
         $this->signInAsManager($this->manager);
 
         $this->getJson('/api/management/overview', self::FROM_WEBSITE)->assertOk()
-            ->assertJsonPath('data.online', 1);
+            ->assertJsonPath('data.online', 1)
+            ->assertJsonMissingPath('data.managers_without_two_factor');
     }
 
     public function test_the_shop_ranks_come_in_shop_order_with_colour_and_holders(): void
@@ -124,18 +122,6 @@ class ManagementOverviewTest extends TestCase
             ->assertJsonPath('data.ranks.holders_total', 2);
     }
 
-    public function test_managers_without_two_factor_are_named(): void
-    {
-        $second = Account::factory()->create(['display_name' => 'Second']);
-        $this->grantManagementPermission($second);
-        $this->enableTwoFactor($second);
-        Account::factory()->create(['display_name' => 'Player']);
-        $this->signInAsManager($this->manager);
-
-        $this->getJson('/api/management/overview', self::FROM_WEBSITE)->assertOk()
-            ->assertJsonPath('data.managers_without_two_factor', ['Boss']);
-    }
-
     public function test_the_newest_five_actions(): void
     {
         $ids = ManagementAction::factory()->count(7)->create()->pluck('id')->all();
@@ -162,13 +148,6 @@ class ManagementOverviewTest extends TestCase
                 throw new RuntimeException('LuckPerms down');
             }
         });
-        $this->app->instance(FindManagementAccounts::class, new class(app(FindManagementPermission::class)) extends FindManagementAccounts
-        {
-            public function handle(): Collection
-            {
-                throw new RuntimeException('LuckPerms down');
-            }
-        });
         $this->signInAsManager($this->manager);
         Exceptions::fake();
 
@@ -176,8 +155,7 @@ class ManagementOverviewTest extends TestCase
             ->assertJsonPath('data.players.total', 1)
             ->assertJsonPath('data.ranks.in_shop', 1)
             ->assertJsonPath('data.ranks.items.0.holders', null)
-            ->assertJsonPath('data.ranks.holders_total', null)
-            ->assertJsonPath('data.managers_without_two_factor', []);
+            ->assertJsonPath('data.ranks.holders_total', null);
         Exceptions::assertReported(RuntimeException::class);
     }
 }

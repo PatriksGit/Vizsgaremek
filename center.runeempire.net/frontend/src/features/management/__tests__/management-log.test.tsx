@@ -34,13 +34,14 @@ const action = (id: number, overrides: Partial<ManagementAction> = {}): Manageme
 
 const requests: Record<string, unknown>[] = []
 
-function renderLog(actions: Handler, path = '/management/naplo') {
+function renderLog(actions: Handler, path = '/management/naplo', ranks: unknown[] = []) {
   requests.length = 0
   installFakeBackend({
     'GET /management/actions': (config: InternalAxiosRequestConfig) => {
       requests.push({ ...config.params })
       return actions(config)
     },
+    'GET /ranks': () => ({ status: 200, data: { data: ranks } }),
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
@@ -63,6 +64,35 @@ const box = () => screen.getByRole('searchbox', { name: 'Keresés a naplóban' }
 const select = () => screen.getByRole('combobox', { name: 'Művelet' }) as HTMLSelectElement
 const pause = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)))
 const answer = (...rows: ManagementAction[]) => () => ({ status: 200, data: { data: rows, meta: { next_cursor: null } } })
+const NOW_HEADER = { date: 'Thu, 03 Dec 2026 12:00:00 GMT' }
+const shopRank = (group: string, name: string) => ({
+  group,
+  name,
+  details: '',
+  gif_url: null,
+  prefix_url: `/rank_icons/${group}.png`,
+  prices: [],
+  season_ends_at: null,
+  color: null,
+})
+
+/** The phone tree: jsdom's matchMedia stub answers "not matching", so the phone width needs its own answer. */
+function phoneWidth() {
+  const original = window.matchMedia
+  window.matchMedia = ((query: string) => ({
+    matches: true,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+  return () => {
+    window.matchMedia = original
+  }
+}
 
 it('groups the rows by Budapest day', async () => {
   vi.stubEnv('TZ', 'America/New_York')
@@ -157,6 +187,16 @@ it('searches the typed text as it is', async () => {
   expect(address()).toBe('?q=a_b%25')
 })
 
+it('the search box stops at 64 characters and has no autocomplete or spellcheck', async () => {
+  renderLog(answer(action(1)))
+  await screen.findByRole('listitem')
+
+  // jsdom's fireEvent.change ignores maxLength, so the box's attributes are asserted.
+  expect(box().maxLength).toBe(64)
+  expect(box().getAttribute('autocomplete')).toBe('off')
+  expect(box().getAttribute('spellcheck')).toBe('false')
+})
+
 it('a one-letter text asks without q', async () => {
   renderLog(answer(action(1)), '/management/naplo?q=a')
   await screen.findByRole('listitem')
@@ -222,4 +262,79 @@ it('shows the failure', async () => {
 
   expect((await screen.findByRole('alert')).textContent).toBeTruthy()
   expect(screen.queryByRole('listitem')).toBeNull()
+})
+
+it("today's group says MA, decided by the answer's own Date header", async () => {
+  renderLog(() => ({
+    status: 200,
+    headers: NOW_HEADER,
+    data: {
+      data: [action(2, { created_at: '2026-12-03T09:00:00Z' }), action(1, { created_at: '2026-11-26T09:00:00Z' })],
+      meta: { next_cursor: null },
+    },
+  }))
+
+  const headings = await screen.findAllByRole('heading', { level: 3 })
+  expect(headings.map((heading) => heading.textContent)).toEqual(['MA · 2026. DECEMBER 3.', '2026. NOVEMBER 26.'])
+})
+
+it("a rank target shows the rank's image inside its link, a deleted rank its name", async () => {
+  renderLog(
+    answer(
+      action(2, { action: 'rank_updated', target: { name: 'caster', type: 'rank' }, old_value: '900', new_value: '1000' }),
+      action(1, { action: 'rank_deleted', target: { name: 'sage', type: 'rank' }, old_value: 'Sage', new_value: null }),
+    ),
+    '/management/naplo',
+    [shopRank('caster', 'Caster'), shopRank('sage', 'Sage')],
+  )
+
+  const link = await screen.findByRole('link', { name: 'Caster' })
+  expect(link.getAttribute('href')).toBe('/management/rangok/caster')
+  expect(within(link).getByRole('img', { name: 'Caster' }).getAttribute('src')).toBe('/rank_icons/caster.png')
+  const rows = screen.getAllByRole('listitem')
+  expect(within(rows[1]).getByText('sage')).toBeTruthy()
+  expect(within(rows[1]).queryByRole('img')).toBeNull()
+  expect(within(rows[1]).queryByRole('link')).toBeNull()
+})
+
+it('the footer counts the entries only when all are loaded', async () => {
+  renderLog(() => ({ status: 200, data: { data: [action(2), action(1)], meta: { next_cursor: 'more' } } }))
+  expect(await screen.findByRole('button', { name: 'Régebbiek betöltése' })).toBeTruthy()
+  expect(screen.queryByText(/bejegyzés/)).toBeNull()
+  cleanup()
+
+  renderLog(answer(action(4), action(3), action(2), action(1)))
+  expect(await screen.findByText('4 bejegyzés')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Régebbiek betöltése' })).toBeNull()
+})
+
+it('an unknown action shows its raw name in a neutral tag', async () => {
+  renderLog(answer(action(1, { action: 'something_new' as ManagementAction['action'], old_value: null, new_value: null })))
+
+  const tag = await screen.findByText('something_new')
+  expect(tag.className).toContain('border-line')
+  expect(tag.className).not.toContain('text-primary')
+})
+
+it('renders one tree: the phone shows the shared rows with the clock last, the desktop the grid with del and ins', async () => {
+  renderLog(answer(action(2), action(1)))
+  await screen.findAllByRole('listitem')
+  expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  expect(screen.getAllByRole('time')).toHaveLength(2)
+  expect(document.querySelectorAll('del')).toHaveLength(2)
+  expect(document.querySelectorAll('[data-slot="action-values"]')).toHaveLength(0)
+  cleanup()
+
+  const restore = phoneWidth()
+  try {
+    renderLog(answer(action(2), action(1)))
+    await screen.findAllByRole('listitem')
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getAllByRole('time')).toHaveLength(2)
+    expect(document.querySelectorAll('del')).toHaveLength(0)
+    expect(document.querySelectorAll('[data-slot="action-values"]')).toHaveLength(2)
+    expect(screen.getAllByText('10:00')).toHaveLength(2)
+  } finally {
+    restore()
+  }
 })

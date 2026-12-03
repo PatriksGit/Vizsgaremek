@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 
-import { http } from '@/lib/api'
+import { http, serverMoment } from '@/lib/api'
 
 import { handingOff, type ManagementAction } from './playersApi'
 
@@ -10,7 +10,11 @@ export type ActionsFilters = { q?: string; kind?: string; player?: string }
 /** Every Napló query starts with it: a staff action invalidates them all (the Napló, a player's Előzmények). */
 export const actionsKey = ['management', 'actions'] as const
 
-type ActionsPage = { data: ManagementAction[]; meta: { next_cursor: string | null } }
+/**
+ * One page as it comes, plus the server's moment of it (its Date header through lib/api serverMoment; the visitor's
+ * clock only without the header): the Napló says "Ma" on the server's day.
+ */
+export type ActionsPage = { data: ManagementAction[]; meta: { next_cursor: string | null }; answeredAt: number }
 
 /** The query string: only the filters that are set, then the next page's cursor. */
 function actionsParams({ q, kind, player }: ActionsFilters, cursor: string | null) {
@@ -28,9 +32,11 @@ export function useManagementActions(filters: ActionsFilters = {}) {
   return useInfiniteQuery({
     queryKey: [...actionsKey, filters],
     queryFn: ({ pageParam }) =>
-      handingOff(client, async () => {
-        const response = await http.get<ActionsPage>('/management/actions', { params: actionsParams(filters, pageParam) })
-        return response.data
+      handingOff(client, async (): Promise<ActionsPage> => {
+        const response = await http.get<Omit<ActionsPage, 'answeredAt'>>('/management/actions', {
+          params: actionsParams(filters, pageParam),
+        })
+        return { ...response.data, answeredAt: serverMoment(response.headers?.date) }
       }),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.meta.next_cursor ?? undefined,

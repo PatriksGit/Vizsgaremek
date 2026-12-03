@@ -10,10 +10,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   searchableText,
   useChangePlayerEmail,
+  useDisablePlayerTwoFactor,
   useManagementPlayer,
   useManagementPlayers,
   type PlayersFilters,
 } from '@/features/management/playersApi'
+import { useManagementActions } from '@/features/management/logApi'
+import { useManagementOverview } from '@/features/management/overviewApi'
 import { http } from '@/lib/api'
 import { installFakeBackend } from '@/test/fakeBackend'
 
@@ -146,4 +149,94 @@ it('after a staff action the players table, the Áttekintés and the Napló are 
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'players', 'list'] })
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'overview'] })
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'actions'] })
+})
+
+// Task 20: the pages decide "Ma" on the server's clock, so the Áttekintés and the Napló carry the answer's Date header.
+describe('answeredAt', () => {
+  const DATE = 'Thu, 03 Dec 2026 10:00:00 GMT'
+  const OVERVIEW = {
+    players: { total: 16, new_last_7_days: 0 },
+    online: 0,
+    ranks: { in_shop: 5, holders_total: 0, items: [] },
+    recent_actions: [],
+  }
+
+  it("the Áttekintés carries the server's moment of its answer", async () => {
+    installFakeBackend({ 'GET /management/overview': () => ({ status: 200, data: { data: OVERVIEW }, headers: { date: DATE } }) })
+    const { result } = renderHook(() => useManagementOverview(), { wrapper: setup().wrapper })
+
+    await waitFor(() => expect(result.current.data).toBeDefined())
+    expect(result.current.data).toEqual({ ...OVERVIEW, answeredAt: Date.parse(DATE) })
+  })
+
+  it("each Napló page carries the server's moment of its answer", async () => {
+    const page = { data: [], meta: { next_cursor: null } }
+    installFakeBackend({ 'GET /management/actions': () => ({ status: 200, data: page, headers: { date: DATE } }) })
+    const { result } = renderHook(() => useManagementActions(), { wrapper: setup().wrapper })
+
+    await waitFor(() => expect(result.current.data).toBeDefined())
+    expect(result.current.data?.pages).toEqual([{ ...page, answeredAt: Date.parse(DATE) }])
+  })
+
+  it("the player's page and both staff actions carry the server's moment of their answer", async () => {
+    const player = { name: 'Steve', uuid: 'u-steve', email: 'new@example.com', protected: false }
+    const LATER = 'Thu, 03 Dec 2026 10:05:00 GMT'
+    installFakeBackend({
+      'GET /management/players/Steve': () => ({ status: 200, data: { data: player }, headers: { date: DATE } }),
+      'PUT /management/players/Steve/email': () => ({ status: 200, data: { data: player }, headers: { date: LATER } }),
+      'DELETE /management/players/Steve/two-factor': () => ({ status: 200, data: { data: player }, headers: { date: LATER } }),
+    })
+    const { wrapper } = setup()
+
+    const page = renderHook(() => useManagementPlayer('Steve'), { wrapper })
+    await waitFor(() => expect(page.result.current.data).toBeDefined())
+    expect(page.result.current.data).toEqual({ ...player, answeredAt: Date.parse(DATE) })
+
+    // A staff action's answer becomes the page's answer, its own moment with it.
+    const change = renderHook(() => useChangePlayerEmail('Steve'), { wrapper })
+    await act(async () => {
+      expect(await change.result.current.mutateAsync('new@example.com')).toEqual({ ...player, answeredAt: Date.parse(LATER) })
+    })
+    await waitFor(() => expect(page.result.current.data?.answeredAt).toBe(Date.parse(LATER)))
+
+    const off = renderHook(() => useDisablePlayerTwoFactor('Steve'), { wrapper })
+    await act(async () => {
+      expect((await off.result.current.mutateAsync()).answeredAt).toBe(Date.parse(LATER))
+    })
+  })
+
+  it('a body without the overview or the player fails, never a bare answeredAt (a staff action too)', async () => {
+    installFakeBackend({
+      'GET /management/overview': () => ({ status: 200, data: {}, headers: { date: DATE } }),
+      'GET /management/players/Steve': () => ({ status: 200, data: {}, headers: { date: DATE } }),
+    })
+    const { wrapper } = setup()
+
+    const overview = renderHook(() => useManagementOverview(), { wrapper })
+    const player = renderHook(() => useManagementPlayer('Steve'), { wrapper })
+    await waitFor(() => expect(overview.result.current.isError).toBe(true))
+    await waitFor(() => expect(player.result.current.isError).toBe(true))
+    expect(overview.result.current.data).toBeUndefined()
+    expect(player.result.current.data).toBeUndefined()
+
+    // A staff action answered without the player fails too (it does not put a bare answeredAt into the page).
+    installFakeBackend({ 'PUT /management/players/Steve/email': () => ({ status: 200, data: {}, headers: { date: DATE } }) })
+    const change = renderHook(() => useChangePlayerEmail('Steve'), { wrapper })
+    await act(async () => {
+      await expect(change.result.current.mutateAsync('new@example.com')).rejects.toThrow()
+    })
+  })
+
+  it("without a Date header it is the visitor's clock", async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-03T09:00:00Z') })
+    try {
+      installFakeBackend({ 'GET /management/overview': () => ({ status: 200, data: { data: OVERVIEW } }) })
+      const { result } = renderHook(() => useManagementOverview(), { wrapper: setup().wrapper })
+
+      await waitFor(() => expect(result.current.data).toBeDefined())
+      expect(result.current.data?.answeredAt).toBe(Date.parse('2026-12-03T09:00:00Z'))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

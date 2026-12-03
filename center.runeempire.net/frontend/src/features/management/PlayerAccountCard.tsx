@@ -1,51 +1,65 @@
+import { faCopy, faPen } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { ApiError, formMessage } from '@/lib/api'
-import { budapestDayAndTime, dateOrDash } from '@/lib/budapest'
+import { budapestDayAndTime, budapestRecent, dateOrDash } from '@/lib/budapest'
+import { toastError } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
+import { dangerButtonClass, fieldLabelClass, goldButtonClass, inputClass, secondaryButtonClass, smallButtonClass } from './look'
 import { None } from './None'
-import { useChangePlayerEmail, type ManagementPlayer } from './playersApi'
-import { Card, CardRow } from './ui'
-
-/** A row of the player page's cards: label, value, action; on a narrow screen the parts wrap (the canvas's .row). */
-export const playerRowClass = 'flex-wrap gap-x-4 gap-y-2'
-
-/** A row's small action button (the canvas's .btn), at least 44 px tall on phones like every Button. */
-export const rowButtonClass = 'h-10 rounded-lg border-line bg-raised px-3.5 text-sm font-bold text-foreground hover:bg-sunken'
-
-/** The same button for an action that takes something away (switching 2FA off). */
-export const dangerButtonClass = 'border-danger/50 bg-transparent text-danger hover:bg-danger/10 hover:text-danger'
+import { useChangePlayerEmail, useDisablePlayerTwoFactor, type ManagementPlayer } from './playersApi'
+import { Card, IconButton } from './ui'
 
 /** The confirmation dialogs' two buttons. */
-export const confirmButtonClass = 'h-11 rounded-full px-5 font-bold'
+const confirmButtonClass = 'h-11 rounded-full px-5 font-bold'
 
-/** A row's label (the canvas's 130 px .lab column). */
-export function RowLabel({ children }: { children: ReactNode }) {
-  return <span className="w-32.5 shrink-0 font-semibold text-muted-foreground">{children}</span>
+/** The row's small action for taking something away (switching 2FA off): red text on a red edge, 40 px. */
+const smallDangerButtonClass = cn(dangerButtonClass, 'h-10 px-3 text-[13px] hover:border-danger/50')
+
+/**
+ * One row of the Fiók card (the canvas's 56 px row): the label in a 120 px column from md, on its own line above the
+ * value on phones (MobilAdatlap); then the value, then an optional action on the right.
+ */
+function AccountRow({ label, children, action }: { label: string; children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-5 py-2">
+      <span className="text-[13.5px] text-muted-foreground max-md:basis-full md:w-30 md:shrink-0">{label}</span>
+      <div className="flex min-w-0 flex-[1_1_9.5rem] flex-wrap items-baseline gap-x-3 gap-y-1">{children}</div>
+      {action}
+    </div>
+  )
 }
 
-/** A date and an IP on one line ("2026. nov. 25. 19:30 · IP: 5.6.7.8"), each a dash when the account has none. */
-function DateAndIp({ at, ip }: { at: string | null; ip: string | null }) {
+/** A row's value: semibold in the foreground colour; `quiet` (none, off) in the soft tone. */
+function Value({ quiet, className, children }: { quiet?: boolean; className?: string; children: ReactNode }) {
+  return <span className={cn('font-semibold wrap-anywhere', quiet ? 'text-soft' : 'text-foreground', className)}>{children}</span>
+}
+
+/** The IP beside a date: muted "IP: ", the address in mono; the dash (`None`) when the account has none. */
+function Ip({ ip }: { ip: string | null }) {
   return (
-    <span className="min-w-0 flex-[1_1_9rem] wrap-anywhere">
-      <b className="font-bold text-foreground">{at ? dateOrDash(at, budapestDayAndTime) : <None />}</b>{' '}
-      <span className="text-muted-foreground">· IP: {ip ?? <None />}</span>
+    <span className="text-[13px] text-muted-foreground">
+      IP: {ip ? <span className="font-mono text-[12.5px] wrap-anywhere">{ip}</span> : <None />}
     </span>
   )
 }
 
 /**
- * Fiók (artboard Player): the UUID with Másolás, the e-mail with Módosítás (an inline field, then the confirmation),
- * the registration and the last login with their IPs. Módosítás is disabled on a manager's account, with no text.
+ * Fiók (artboards Adatlap, AdatlapAktiv, MobilAdatlap): the UUID with its copy button, the e-mail with Módosítás (an
+ * inline field, then the confirmation), 2FA with Kikapcsolás while it is on (the canvas leaves the button out; the
+ * owner keeps it), the registration and the last login with their IPs. `now` is the player answer's moment, so
+ * "Ma" is the server's day. On a manager's account Módosítás and Kikapcsolás are disabled, with no text.
  */
 export function PlayerAccountCard({ player }: { player: ManagementPlayer }) {
   const [editing, setEditing] = useState(false)
   const formId = useId()
   const editButton = useRef<HTMLButtonElement>(null)
+  const now = new Date(player.answeredAt)
 
   /** Mégse or a saved address: the field goes, and the keyboard goes back to Módosítás (not to the page's top). */
   function closeForm() {
@@ -65,40 +79,49 @@ export function PlayerAccountCard({ player }: { player: ManagementPlayer }) {
 
   return (
     <Card title="Fiók">
-      <CardRow className={playerRowClass}>
-        <RowLabel>UUID</RowLabel>
-        <span className="min-w-0 flex-[1_1_9rem] font-mono text-sm wrap-anywhere text-foreground">{player.uuid}</span>
-        <Button type="button" variant="outline" onClick={() => void copy()} className={rowButtonClass}>
-          Másolás
-        </Button>
-      </CardRow>
-      <CardRow className={playerRowClass}>
-        <RowLabel>E-mail</RowLabel>
-        <span className="min-w-0 flex-[1_1_9rem] font-semibold wrap-anywhere text-foreground">{player.email ?? <None />}</span>
-        <Button
-          ref={editButton}
-          type="button"
-          variant="outline"
-          // Task 18 adds the rune row's own "Módosítás": the name says which one.
-          aria-label="Módosítás: e-mail"
-          aria-expanded={editing}
-          aria-controls={editing ? formId : undefined}
-          onClick={() => setEditing((open) => !open)}
-          disabled={player.protected}
-          className={rowButtonClass}
-        >
-          Módosítás
-        </Button>
-      </CardRow>
+      <AccountRow label="UUID" action={<IconButton icon={faCopy} label="UUID másolása" onClick={() => void copy()} />}>
+        <Value className="font-mono text-[12.5px] font-medium max-md:text-[11px]">{player.uuid}</Value>
+      </AccountRow>
+      <AccountRow
+        label="E-mail"
+        action={
+          <Button
+            ref={editButton}
+            type="button"
+            variant="outline"
+            // The row may get other actions later: the name says which one.
+            aria-label="Módosítás: e-mail"
+            aria-expanded={editing}
+            aria-controls={editing ? formId : undefined}
+            onClick={() => setEditing((open) => !open)}
+            disabled={player.protected}
+            className={smallButtonClass}
+          >
+            <FontAwesomeIcon icon={faPen} aria-hidden="true" />
+            Módosítás
+          </Button>
+        }
+      >
+        <Value>{player.email ?? <None />}</Value>
+      </AccountRow>
       {editing && <EmailForm id={formId} player={player} onDone={closeForm} />}
-      <CardRow className={playerRowClass}>
-        <RowLabel>Regisztrált</RowLabel>
-        <DateAndIp at={player.registered_at} ip={player.registered_ip} />
-      </CardRow>
-      <CardRow className={playerRowClass}>
-        <RowLabel>Utolsó belépés</RowLabel>
-        <DateAndIp at={player.last_login_at} ip={player.last_ip} />
-      </CardRow>
+      <AccountRow label="2FA" action={player.two_factor_enabled && <TwoFactorOff player={player} />}>
+        {player.two_factor_enabled ? <Value className="text-ok">Bekapcsolva</Value> : <Value quiet>Kikapcsolva</Value>}
+      </AccountRow>
+      <AccountRow label="Regisztrált">
+        <Value>{player.registered_at ? dateOrDash(player.registered_at, budapestDayAndTime) : <None />}</Value>
+        <Ip ip={player.registered_ip} />
+      </AccountRow>
+      <AccountRow label="Utolsó belépés">
+        {player.last_login_at ? (
+          <>
+            <Value>{dateOrDash(player.last_login_at, (date) => budapestRecent(date, now))}</Value>
+            <Ip ip={player.last_ip} />
+          </>
+        ) : (
+          <Value quiet>Még nem lépett be</Value>
+        )}
+      </AccountRow>
     </Card>
   )
 }
@@ -148,7 +171,7 @@ function EmailForm({ id, player, onDone }: EmailFormProps) {
 
   return (
     <form id={id} onSubmit={ask} noValidate className="flex flex-col gap-2 px-5 pb-3.5">
-      <label htmlFor={fieldId} className="text-sm font-bold text-foreground">
+      <label htmlFor={fieldId} className={fieldLabelClass}>
         Új e-mail cím
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -163,13 +186,13 @@ function EmailForm({ id, player, onDone }: EmailFormProps) {
           placeholder="pl. peldaemail@gmail.com"
           aria-invalid={error !== null}
           aria-describedby={error ? errorId : undefined}
-          className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-sunken px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-primary/60 focus-visible:ring-3 focus-visible:ring-primary/20 disabled:opacity-50 md:h-10"
+          className={cn(inputClass, 'flex-1')}
         />
         <div className="flex gap-2">
-          <Button type="submit" disabled={player.protected} className="h-11 flex-1 rounded-lg px-4 font-bold md:h-10">
+          <Button type="submit" disabled={player.protected} className={cn(goldButtonClass, 'flex-1')}>
             Mentés
           </Button>
-          <Button type="button" variant="outline" onClick={onDone} className={cn(rowButtonClass, 'h-11 flex-1 md:h-10')}>
+          <Button type="button" variant="outline" onClick={onDone} className={cn(secondaryButtonClass, 'flex-1')}>
             Mégse
           </Button>
         </div>
@@ -197,5 +220,65 @@ function EmailForm({ id, player, onDone }: EmailFormProps) {
         </AlertDialogContent>
       </AlertDialog>
     </form>
+  )
+}
+
+/** "Kikapcsolás" after "Biztosan?" (for a player who lost the phone); disabled on a manager's account, with no text. */
+function TwoFactorOff({ player }: { player: ManagementPlayer }) {
+  const disable = useDisablePlayerTwoFactor(player.name)
+  const [confirming, setConfirming] = useState(false)
+  // isPending updates only after a render: a double click must not send twice (one log row per change).
+  const sending = useRef(false)
+
+  function save() {
+    if (sending.current) return
+    sending.current = true
+    disable.mutate(undefined, {
+      onSettled: () => {
+        sending.current = false
+      },
+      onSuccess: () => {
+        setConfirming(false)
+        toast.success('2FA kikapcsolva.')
+      },
+      onError: (failure) => {
+        setConfirming(false)
+        toastError(failure)
+      },
+    })
+  }
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => setConfirming(true)}
+        disabled={player.protected}
+        className={smallDangerButtonClass}
+      >
+        Kikapcsolás
+      </Button>
+
+      <AlertDialog open={confirming} onOpenChange={(next) => !next && !disable.isPending && setConfirming(false)}>
+        <AlertDialogContent className="gap-4 p-6 text-left sm:max-w-115">
+          <AlertDialogTitle className="font-heading text-xl font-bold wrap-anywhere">{`Biztosan kikapcsolod ${player.name} 2FA-ját?`}</AlertDialogTitle>
+          <AlertDialogDescription className="text-soft">A játékos a következő belépéskor már csak a jelszavával lép be.</AlertDialogDescription>
+          <div className="flex justify-end gap-2.5">
+            <AlertDialogCancel variant="outline" disabled={disable.isPending} className={confirmButtonClass}>
+              Mégse
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              onClick={save}
+              disabled={disable.isPending}
+              className={cn(confirmButtonClass, 'bg-danger text-background hover:bg-danger/85')}
+            >
+              {disable.isPending ? 'Kikapcsolás…' : 'Kikapcsolás'}
+            </Button>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   )
 }

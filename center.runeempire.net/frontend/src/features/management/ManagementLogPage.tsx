@@ -1,4 +1,4 @@
-import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { faChevronDown } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
@@ -8,10 +8,13 @@ import { useAddressText } from '@/lib/addressText'
 import { ManagementLog } from './ManagementLog'
 import { LOG_KINDS } from './logKinds'
 import type { ActionsFilters } from './logApi'
-import { PageTitle } from './ui'
+import { selectClass } from './look'
+import { PageTitle, SearchBox } from './ui'
 
 /** The shortest text the backend searches for; a one-letter text asks without it. */
 const MIN_SEARCH = 2
+/** The longest text the backend accepts (q is max:64); the box stops there. */
+const MAX_SEARCH = 64
 
 /** The address's parameters (?q=&muvelet=): the text and the action kind. */
 function nextAddress(current: URLSearchParams, changes: { q?: string; muvelet?: string }) {
@@ -41,29 +44,14 @@ export function ManagementLogPage() {
   return (
     <>
       <PageTitle title="Napló" />
-      <div className="flex flex-col gap-4">
-        <section aria-label="Keresés és szűrő" className="flex flex-wrap gap-3">
-          <label className="flex min-h-11.5 min-w-0 flex-[3_1_18rem] items-center gap-2.5 rounded-xl border border-line bg-card px-3.5 text-muted-foreground transition-colors focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/20">
-            <FontAwesomeIcon icon={faMagnifyingGlass} aria-hidden="true" className="size-4 shrink-0" />
-            <input
-              type="search"
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              aria-label="Keresés a naplóban"
-              placeholder="Játékos, staff vagy érték"
-              maxLength={64}
-              autoComplete="off"
-              spellCheck={false}
-              className="h-11 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
-            />
-          </label>
-          <label className="flex min-w-0 flex-[1_1_10rem]">
+      <div className="flex flex-col gap-4 md:gap-5">
+        <section aria-label="Keresés és szűrő" className="flex flex-col gap-3 md:flex-row md:flex-wrap">
+          <div className="flex min-w-0 flex-col md:flex-[1_1_17.5rem]">
+            <SearchBox label="Keresés a naplóban" placeholder="Játékos, staff vagy érték" value={text} onChange={setText} maxLength={MAX_SEARCH} />
+          </div>
+          <label className="relative flex min-w-0 md:min-w-37.5 md:flex-[0_1_11.875rem]">
             <span className="sr-only">Művelet</span>
-            <select
-              value={kind}
-              onChange={(event) => setParams((current) => nextAddress(current, { muvelet: event.target.value }))}
-              className="min-h-11.5 w-full min-w-0 cursor-pointer rounded-xl border border-line bg-card px-3 font-semibold text-foreground transition-colors outline-none focus-visible:border-primary/60 focus-visible:ring-3 focus-visible:ring-primary/20"
-            >
+            <select value={kind} onChange={(event) => setParams((current) => nextAddress(current, { muvelet: event.target.value }))} className={selectClass}>
               <option value="">Művelet: mind</option>
               {LOG_KINDS.map((entry) => (
                 <option key={entry.action} value={entry.action}>
@@ -71,6 +59,7 @@ export function ManagementLogPage() {
                 </option>
               ))}
             </select>
+            <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
           </label>
         </section>
 

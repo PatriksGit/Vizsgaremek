@@ -1,22 +1,20 @@
-import { faChevronRight } from '@fortawesome/free-solid-svg-icons'
+import { faArrowRight } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
 import { NoData } from '@/components/app/NoData'
-import { PlayerHead } from '@/components/app/PlayerHead'
 import { Skeleton } from '@/components/ui/skeleton'
-import { MANAGEMENT_PAGES, managementPlayerPage } from '@/features/app/nav'
-import { accentVars } from '@/features/ranks/shop'
+import { MANAGEMENT_PAGES } from '@/features/app/nav'
 import { formMessage } from '@/lib/api'
-import { budapestDayAndTime, countFormat, dateOrDash } from '@/lib/budapest'
+import { countFormat } from '@/lib/budapest'
 import { useLastError } from '@/lib/lastError'
 import { cn } from '@/lib/utils'
 
-import { actionText } from './actionText'
+import { ActionRow } from './ActionRow'
 import { useManagementOverview, type ManagementOverview } from './overviewApi'
-import { Card, CardRow, Dot, PageTitle } from './ui'
+import { Card, CardHeader, Dot, PageTitle, RankImage, StatTile } from './ui'
 
 const FAILED = 'Az áttekintést most nem sikerült betölteni.'
 
@@ -25,124 +23,55 @@ function count(value: number | null) {
   return value === null ? <NoData /> : countFormat.format(value)
 }
 
-/** One of the three numbers: its label, the big value and a line under it. `undefined` data = still loading. */
-function StatCard({ label, dot, value, note }: { label: string; dot?: boolean; value?: ReactNode; note?: ReactNode }) {
+/** The "+N az elmúlt 7 napban" line: green only above zero, muted at zero. */
+function NewPlayers({ count: joined }: { count: number }) {
   return (
-    <Card className="p-5">
-      <p className="flex items-center gap-2 font-semibold text-muted-foreground">
-        {dot && <Dot tone="ok" />}
-        {label}
-      </p>
-      {value === undefined ? (
-        <>
-          <Skeleton className="mt-2 h-9 w-24" />
-          <Skeleton className="mt-3 h-4 w-36" />
-        </>
-      ) : (
-        <>
-          <p className="mt-1.5 text-3xl leading-tight font-extrabold text-foreground">{value}</p>
-          {note && <p className="mt-2 text-sm text-muted-foreground">{note}</p>}
-        </>
-      )}
-    </Card>
+    <span className={cn(joined > 0 && 'font-semibold text-ok')}>+{countFormat.format(joined)} az elmúlt 7 napban</span>
   )
 }
 
-/** The gold strip: shown only while a manager has no 2FA; every name leads to that player's page. */
-function TwoFactorWarning({ names }: { names: string[] }) {
-  return (
-    <div className="flex min-h-14 items-center gap-3.5 rounded-xl border border-primary/30 bg-primary/10 px-5 py-3">
-      <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-primary" />
-      <p className="min-w-0 flex-1 text-soft">
-        <b className="text-foreground">{names.length} management fiókon nincs bekapcsolva a 2FA</b>
-        {' · '}
-        {names.map((name, index) => (
-          <span key={name}>
-            {index > 0 && ', '}
-            <Link
-              to={managementPlayerPage(name)}
-              className={cn(
-                'rounded-sm text-primary hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center',
-                focusRing,
-              )}
-            >
-              {name}
-            </Link>
-          </span>
-        ))}
-      </p>
-    </div>
-  )
+/** A stat tile's value while the answer is on its way. */
+function ValueSkeleton() {
+  return <Skeleton className="h-9 w-24" />
 }
 
-function RecentActions({ actions }: { actions: ManagementOverview['recent_actions'] | undefined }) {
+/** "Friss staff műveletek": the newest staff-log rows (Task 20's ActionRow), "Teljes napló" in the header. */
+function RecentActions({ actions, now }: { actions: ManagementOverview['recent_actions'] | undefined; now: Date | undefined }) {
   return (
-    <Card title="Friss staff műveletek" className="flex-[2_1_32rem]">
-      {actions === undefined &&
+    <Card
+      aria-label="Friss staff műveletek"
+      className="flex-1"
+    >
+      <CardHeader
+        title="Friss staff műveletek"
+        action={
+          <Link
+            to={MANAGEMENT_PAGES.log}
+            className={cn(
+              'inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 text-[13.5px] font-bold text-primary hover:text-primary/80',
+              focusRing,
+            )}
+          >
+            Teljes napló
+            <FontAwesomeIcon icon={faArrowRight} className="size-3.5" aria-hidden="true" />
+          </Link>
+        }
+      />
+      {(actions === undefined || now === undefined) &&
         [0, 1, 2].map((row) => (
-          <CardRow key={row} aria-hidden="true">
-            <Skeleton className="size-8 shrink-0" />
+          <div key={row} aria-hidden="true" className="flex items-center gap-3 border-t border-border px-5 py-3.5">
+            <Skeleton className="size-7 shrink-0 rounded-[5px]" />
             <Skeleton className="h-4 flex-1" />
-          </CardRow>
+          </div>
         ))}
-      {actions?.length === 0 && <CardRow className="text-muted-foreground">Még nincs bejegyzés.</CardRow>}
-      {actions?.map((action) => (
-        <CardRow key={action.id}>
-          <PlayerHead name={action.manager.name} className="size-8 rounded-sm" />
-          <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-foreground">{actionText(action)}</span>
-          <span className="shrink-0 text-sm text-muted-foreground">{dateOrDash(action.created_at, budapestDayAndTime)}</span>
-        </CardRow>
-      ))}
-      <CardRow className="justify-end">
-        <Link
-          to={MANAGEMENT_PAGES.log}
-          className={cn(
-            'inline-flex items-center gap-2 rounded-sm font-bold text-primary hover:underline max-md:min-h-11',
-            focusRing,
-          )}
-        >
-          Teljes napló
-          <FontAwesomeIcon icon={faChevronRight} className="size-3" aria-hidden="true" />
-        </Link>
-      </CardRow>
-    </Card>
-  )
-}
-
-/** One bar per shop rank, in the API's order; the widest is the largest count, in the rank's colour or the site gold. */
-function RankBars({ items }: { items: ManagementOverview['ranks']['items'] | undefined }) {
-  const widest = Math.max(0, ...(items ?? []).map((item) => item.holders ?? 0))
-  return (
-    <Card title="Aktív rangok" className="flex-[1_1_20rem]">
-      {items === undefined && (
-        <div aria-hidden="true" className="flex flex-col gap-4 px-5 pb-5">
-          {[0, 1, 2, 3].map((row) => (
-            <Skeleton key={row} className="h-3 w-full" />
-          ))}
-        </div>
+      {actions?.length === 0 && (
+        <div className="border-t border-border px-5 py-3.5 text-muted-foreground">Még nincs bejegyzés.</div>
       )}
-      {items?.length === 0 && <p className="px-5 pb-5 text-muted-foreground">Most nincs rang a boltban.</p>}
-      {items && items.length > 0 && (
-        <ul className="grid grid-cols-[5.25rem_minmax(0,1fr)_2rem] items-center gap-x-3 gap-y-4 px-5 pb-5">
-          {items.map((item) => (
-            // A row of the grid: display: contents keeps the three cells on the list's columns.
-            <li key={item.group} className="contents">
-              <span className="truncate font-bold text-foreground">{item.name}</span>
-              <span
-                role="img"
-                aria-label={item.holders === null ? `${item.name}: nincs adat` : `${item.name}: ${item.holders} játékos`}
-                className="h-3 rounded-md bg-sunken"
-                style={accentVars(item.color)}
-              >
-                <span
-                  className="block h-3 rounded-md"
-                  style={{
-                    width: widest > 0 && item.holders ? `${(item.holders / widest) * 100}%` : '0%',
-                    backgroundColor: 'var(--c)',
-                  }}
-                />
-              </span>
-              <span className="text-right font-bold text-foreground">{count(item.holders)}</span>
+      {now && actions && actions.length > 0 && (
+        <ul>
+          {actions.map((action) => (
+            <li key={action.id}>
+              <ActionRow action={action} now={now} />
             </li>
           ))}
         </ul>
@@ -151,7 +80,57 @@ function RankBars({ items }: { items: ManagementOverview['ranks']['items'] | und
   )
 }
 
-/** /management: the dashboard (artboard Main). Its own parts only: the frame gives the <main>. */
+/** One row of the rank card: the rank's image and its holder count (muted at zero, bold foreground above). */
+function RankRow({ item }: { item: ManagementOverview['ranks']['items'][number] }) {
+  return (
+    <li className="flex min-h-14 items-center justify-between gap-3 border-t border-border px-5">
+      <RankImage group={item.group} />
+      <span
+        className={cn(
+          'font-bold tabular-nums',
+          item.holders !== null && item.holders > 0 ? 'text-foreground' : 'text-muted-foreground',
+        )}
+      >
+        {count(item.holders)}
+      </span>
+    </li>
+  )
+}
+
+/** ONE tall card: the active holders' count, "N rang a boltban", then a row per shop rank (no bars). */
+function ActiveRanks({ ranks }: { ranks: ManagementOverview['ranks'] | undefined }) {
+  return (
+    <Card aria-label="Aktív rang" className="flex flex-col">
+      <div className="p-5">
+        <p className="text-[13px] font-medium text-muted-foreground">Aktív rang</p>
+        <div className="mt-2 -ml-px text-4xl leading-[1.1] font-bold tracking-tight text-foreground">
+          {ranks ? count(ranks.holders_total) : <ValueSkeleton />}
+        </div>
+        <div className="mt-1.5 min-h-4.75 text-[13px] text-muted-foreground">
+          {ranks ? `${countFormat.format(ranks.in_shop)} rang a boltban` : <Skeleton className="h-4 w-32" />}
+        </div>
+      </div>
+      {ranks === undefined &&
+        [0, 1, 2, 3].map((row) => (
+          <div key={row} aria-hidden="true" className="flex min-h-14 items-center border-t border-border px-5">
+            <Skeleton className="h-4 w-full" />
+          </div>
+        ))}
+      {ranks?.items.length === 0 && (
+        <p className="border-t border-border px-5 py-3.5 text-muted-foreground">Most nincs rang a boltban.</p>
+      )}
+      {ranks && ranks.items.length > 0 && (
+        <ul>
+          {ranks.items.map((item) => (
+            <RankRow key={item.group} item={item} />
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+/** /management: the dashboard (artboards Main, MainAdatokkal, MobilMain). The frame gives the <main>. */
 export function ManagementOverviewPage() {
   const overview = useManagementOverview()
   const error = useLastError(overview)
@@ -168,30 +147,36 @@ export function ManagementOverviewPage() {
     )
   }
 
+  const tile = (label: ReactNode, value: ReactNode | undefined, hint?: ReactNode) => (
+    <StatTile size="lg" label={label} hint={data ? hint : <Skeleton className="h-4 w-36" />}>
+      {data ? value : <ValueSkeleton />}
+    </StatTile>
+  )
+
   return (
     <>
       <PageTitle title="Áttekintés" />
       {!overview.isFetched && <p className="sr-only">Betöltés…</p>}
 
-      {data && data.managers_without_two_factor.length > 0 && <TwoFactorWarning names={data.managers_without_two_factor} />}
-
-      <section aria-label="Számok" className="grid gap-4 sm:grid-cols-3">
-        <StatCard
-          label="Regisztrált játékos"
-          value={data && countFormat.format(data.players.total)}
-          note={data && <span className="text-ok">+{countFormat.format(data.players.new_last_7_days)} az elmúlt 7 napban</span>}
-        />
-        <StatCard label="Most online" dot value={data && countFormat.format(data.online)} />
-        <StatCard
-          label="Aktív rang"
-          value={data && count(data.ranks.holders_total)}
-          note={data && `${countFormat.format(data.ranks.in_shop)} rang a boltban`}
-        />
-      </section>
-
-      <div className="flex flex-wrap items-start gap-4">
-        <RecentActions actions={data?.recent_actions} />
-        <RankBars items={data?.ranks.items} />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-5">
+        <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          <section aria-label="Számok" className="grid grid-cols-2 gap-4 lg:gap-5">
+            {tile(
+              'Regisztrált játékos',
+              data && countFormat.format(data.players.total),
+              data && <NewPlayers count={data.players.new_last_7_days} />,
+            )}
+            {tile(
+              <>
+                <Dot tone="ok" />
+                Most online
+              </>,
+              data && countFormat.format(data.online),
+            )}
+          </section>
+          <RecentActions actions={data?.recent_actions} now={data ? new Date(data.answeredAt) : undefined} />
+        </div>
+        <ActiveRanks ranks={data?.ranks} />
       </div>
     </>
   )

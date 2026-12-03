@@ -1,10 +1,12 @@
+import { faEye, faTrashCan } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useRef, useState } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MANAGEMENT_PAGES } from '@/features/app/nav'
 import { applyApiError } from '@/features/auth/errors'
@@ -14,9 +16,9 @@ import { useLastError } from '@/lib/lastError'
 import { toastError } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
-import { BackToRanks, RankForm } from './RankForm'
+import { dangerButtonClass, ghostButtonClass, goldButtonClass, secondaryButtonClass } from './look'
+import { barActionsClass, RankForm } from './RankForm'
 import { GifField, PrefixField } from './RankImageFields'
-import { RankLivePreview } from './RankLivePreview'
 import { rankFormValues, rankText, type RankFormValues } from './rankSchema'
 import { useDeleteRank, useManagementRank, useUpdateRank, type ManagementRank } from './ranksApi'
 import { Card, PageTitle } from './ui'
@@ -31,9 +33,6 @@ const fieldFor = {
   season_ends_on: 'seasonEndsOn',
   color: 'color',
 } as const
-
-/** The bottom row's buttons (the canvas's 44 px row; 40 px from md like the site's other form buttons). */
-const rowButton = 'h-11 rounded-full px-5 font-bold md:h-10'
 
 /** /management/rangok/:group: one rank's edit page. Keyed by the group, so another rank's page starts afresh. */
 export function ManagementRankPage() {
@@ -52,7 +51,6 @@ function RankPage({ group }: { group: string }) {
   return (
     <>
       <PageTitle title={rank.data?.name ?? 'Rang'} />
-      <BackToRanks />
       {/* Only an answer received on THIS arrival fills the form (it is filled once): a cached one from an earlier
           visit may be another manager's edit behind, and saving it would write the old values back (review A2-2).
           Not isFetchedAfterMount alone: it also counts a failed fetch, which would open the cached copy. A later
@@ -68,24 +66,27 @@ function RankPage({ group }: { group: string }) {
   )
 }
 
-/** The cards' outlines while the rank loads: the form's column and the preview's. */
+/** The cards' outlines while the rank loads: the left column's three cards and the tall "Mit kap a játékos?". */
 function Loading() {
   return (
     <div aria-busy="true">
       <span className="sr-only">Betöltés…</span>
-      <div aria-hidden="true" className="grid items-start gap-4 lg:grid-cols-5">
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-3">
+      <div aria-hidden="true" className="grid items-stretch gap-4 md:gap-5 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
           {[0, 1, 2].map((card) => (
-            <Card key={card} className="flex flex-col gap-4 p-5">
-              <Skeleton className="h-6 w-36" />
-              <div className="grid gap-4 md:grid-cols-2 md:gap-x-5">
-                <Skeleton className="h-11 rounded-lg md:h-10" />
-                <Skeleton className="h-11 rounded-lg md:h-10" />
+            <Card key={card} className="flex flex-col gap-4.5 p-5">
+              <Skeleton className="h-5 w-32" />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Skeleton className="h-11 rounded-[10px]" />
+                <Skeleton className="h-11 rounded-[10px]" />
               </div>
             </Card>
           ))}
         </div>
-        <Skeleton className="h-120 rounded-2xl lg:col-span-2" />
+        <Card className="flex min-h-80 flex-col gap-4.5 p-5">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="min-h-65 flex-1 rounded-[10px]" />
+        </Card>
       </div>
     </div>
   )
@@ -97,7 +98,7 @@ function LoadFailed({ error }: { error: unknown }) {
     return (
       <Card className="flex flex-col items-center gap-4 p-8 text-center">
         <p className="text-muted-foreground">Nincs ilyen rang.</p>
-        <Link to={MANAGEMENT_PAGES.ranks} onClick={blurAfterPointerClick} className={cn(buttonVariants({ variant: 'outline' }), rowButton)}>
+        <Link to={MANAGEMENT_PAGES.ranks} onClick={blurAfterPointerClick} className={secondaryButtonClass}>
           Vissza a rangok listájához
         </Link>
       </Card>
@@ -112,9 +113,10 @@ function LoadFailed({ error }: { error: unknown }) {
 }
 
 /**
- * The stored rank (artboard RankEdit): the cards with the live preview, the two images in the Képek card, which upload
- * at once through their own endpoints, and the bottom row "Rang törlése" | "Elvetés" "Mentés". The form is filled once:
- * an upload's answer refreshes the previews, never the typed text.
+ * The stored rank (artboards RangSzerkeszto, RangSzerkesztoSzezon, MobilRangSzerkeszto): the cards, the two image tiles
+ * in the Képek card, which upload and remove at once through their own endpoints, and the bottom bar "Rang törlése" |
+ * "Elvetés" "Előnézet" "Mentés". The form is filled once: an upload's answer refreshes the tiles and the preview, never
+ * the typed text.
  */
 function Editor({ rank }: { rank: ManagementRank }) {
   const update = useUpdateRank(rank.group)
@@ -144,35 +146,40 @@ function Editor({ rank }: { rank: ManagementRank }) {
       defaults={rankFormValues(rank)}
       group={{ editable: false }}
       luckpermsColor={rank.luckpermsColor}
+      previewImages={{ gifUrl: rank.gifUrl, prefixUrl: rank.prefixUrl }}
       onSubmit={save}
-      preview={(values) => (
-        <RankLivePreview
-          values={values}
-          group={rank.group}
-          luckpermsColor={rank.luckpermsColor}
-          gifUrl={rank.gifUrl}
-          prefixUrl={rank.prefixUrl}
-        />
-      )}
-      footer={(form, busy) => (
+      footer={(form, busy, openPreview) => (
         <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* First in the DOM (left on desktop); on phones CSS order puts it last, on a full-width row of its own. */}
           <DeleteRank rank={rank} />
-          <div className="flex flex-wrap items-center gap-2.5 max-sm:w-full max-sm:*:flex-1">
+          <div className={barActionsClass}>
             {/* Back to the saved values (the last answer); nothing to take back while nothing changed. */}
-            <Button type="button" variant="outline" onClick={() => form.reset()} disabled={busy || !form.formState.isDirty} className={rowButton}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => form.reset()}
+              disabled={busy || !form.formState.isDirty}
+              className={ghostButtonClass}
+            >
               Elvetés
             </Button>
-            <Button type="submit" disabled={busy} className={cn(rowButton, 'px-6 font-extrabold')}>
+            <Button type="button" variant="ghost" onClick={openPreview} className={secondaryButtonClass}>
+              <FontAwesomeIcon icon={faEye} aria-hidden="true" />
+              Előnézet
+            </Button>
+            <Button type="submit" disabled={busy} className={goldButtonClass}>
               {busy ? 'Mentés…' : 'Mentés'}
             </Button>
           </div>
         </div>
       )}
     >
-      <div className="grid gap-6 md:grid-cols-2 md:gap-x-5">
-        <GifField rank={rank} />
-        <PrefixField rank={rank} />
-      </div>
+      {() => (
+        <div className="grid flex-1 grid-cols-2 gap-4">
+          <GifField rank={rank} />
+          <PrefixField rank={rank} />
+        </div>
+      )}
     </RankForm>
   )
 }
@@ -210,10 +217,11 @@ function DeleteRank({ rank }: { rank: ManagementRank }) {
     <>
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         onClick={() => setConfirming(true)}
-        className={cn(rowButton, 'border-danger/50 text-danger hover:bg-danger/10 hover:text-danger max-sm:w-full')}
+        className={cn(dangerButtonClass, 'max-md:order-last max-md:w-full')}
       >
+        <FontAwesomeIcon icon={faTrashCan} aria-hidden="true" />
         Rang törlése
       </Button>
 

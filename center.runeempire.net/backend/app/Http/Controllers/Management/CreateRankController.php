@@ -17,7 +17,7 @@ class CreateRankController extends Controller
 {
     /**
      * Staff create a rank for a LuckPerms group that may be sold, with its
-     * banner GIF and optional prefix image (multipart; logged). Answers 201
+     * optional banner GIF and optional prefix image (multipart; logged). Answers 201
      * with the new rank as the editor shows it.
      */
     public function __invoke(StoreRankRequest $request, CreateRank $createRank, FindShopRanks $findShopRanks): JsonResponse
@@ -26,7 +26,7 @@ class CreateRankController extends Controller
         $manager = $request->user();
         $grant = ManagementSession::current($request->session(), $manager) ?? throw new SignInRequired;
 
-        /** @var UploadedFile $gif */
+        /** @var UploadedFile|null $gif */
         $gif = $request->validated('gif');
         /** @var UploadedFile|null $prefix */
         $prefix = $request->validated('prefix');

@@ -30,6 +30,7 @@ use App\Http\Controllers\Management\ManagementPlayerController;
 use App\Http\Controllers\Management\ManagementPlayersController;
 use App\Http\Controllers\Management\ManagementRankController;
 use App\Http\Controllers\Management\ManagementRanksController;
+use App\Http\Controllers\Management\RemoveRankGifController;
 use App\Http\Controllers\Management\RemoveRankPrefixController;
 use App\Http\Controllers\Management\UpdateRankController;
 use App\Http\Controllers\MyFriendsController;
@@ -126,8 +127,9 @@ Route::middleware(['auth:sanctum', 'management'])->prefix('management')->name('m
         Route::post('/ranks', CreateRankController::class)->name('ranks.store');
         Route::get('/ranks/{rank}', ManagementRankController::class)->name('ranks.show');
         Route::put('/ranks/{rank}', UpdateRankController::class)->name('ranks.update');
-        // A new GIF or prefix image is a POST multipart too (a PUT answers 405); removing the prefix has no body.
+        // A new GIF or prefix image is a POST multipart too (a PUT answers 405); removing the GIF or the prefix has no body.
         Route::post('/ranks/{rank}/gif', ChangeRankGifController::class)->name('ranks.gif');
+        Route::delete('/ranks/{rank}/gif', RemoveRankGifController::class)->name('ranks.gif.remove');
         Route::post('/ranks/{rank}/prefix', ChangeRankPrefixController::class)->name('ranks.prefix');
         Route::delete('/ranks/{rank}/prefix', RemoveRankPrefixController::class)->name('ranks.prefix.remove');
         Route::delete('/ranks/{rank}', DeleteRankController::class)->name('ranks.destroy');

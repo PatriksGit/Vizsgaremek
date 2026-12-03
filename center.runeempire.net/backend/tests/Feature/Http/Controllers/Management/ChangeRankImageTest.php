@@ -58,6 +58,11 @@ class ChangeRankImageTest extends TestCase
         return $this->deleteJson("/api/management/ranks/{$group}/prefix", [], self::FROM_WEBSITE);
     }
 
+    private function removeGif(string $group = 'archmage'): TestResponse
+    {
+        return $this->deleteJson("/api/management/ranks/{$group}/gif", [], self::FROM_WEBSITE);
+    }
+
     /**
      * @param  array<string, mixed>  $attributes
      */
@@ -108,6 +113,7 @@ class ChangeRankImageTest extends TestCase
             fn (): TestResponse => $this->send('gif', ['gif' => $this->gifFile()]),
             fn (): TestResponse => $this->send('prefix', ['prefix' => $this->pngFile()]),
             fn (): TestResponse => $this->removePrefix(),
+            fn (): TestResponse => $this->removeGif(),
         ];
 
         foreach ($routes as $route) {
@@ -225,6 +231,57 @@ class ChangeRankImageTest extends TestCase
             'action' => 'rank_prefix_changed', 'target_account_id' => null, 'target_name' => 'archmage', 'old_value' => null, 'new_value' => null,
         ])->count());
         $this->assertSame(2, ManagementAction::count());
+    }
+
+    public function test_the_gif_can_be_removed(): void
+    {
+        $oldUrl = $this->storedGif();
+        $this->archmage(['gif_url' => $oldUrl, 'prefix_url' => '/rank_icons/archmage.png']);
+        $this->signInAsManager($this->manager);
+
+        $this->removeGif()->assertOk()
+            ->assertJsonPath('data.gif_url', null)
+            ->assertJsonPath('data.prefix_url', '/rank_icons/archmage.png');
+
+        $this->assertNull(Rank::query()->value('gif_url'));
+        $this->assertDiskHolds([]);
+        $this->assertSame(1, ManagementAction::count());
+        $this->assertDatabaseHas('management_actions', [
+            'action' => 'rank_gif_changed', 'manager_account_id' => $this->manager->id, 'manager_name' => 'Boss', 'manager_email' => 'boss@example.com',
+            'target_account_id' => null, 'target_name' => 'archmage', 'old_value' => null, 'new_value' => null,
+        ]);
+    }
+
+    public function test_removing_a_seeded_gif_deletes_no_file(): void
+    {
+        Exceptions::fake();
+        $this->disk()->put('caster.gif', 'decoy');
+        $this->archmage(['group' => 'caster', 'gif_url' => '/ranks/caster.gif']);
+        $this->signInAsManager($this->manager);
+
+        $this->removeGif('caster')->assertOk()->assertJsonPath('data.gif_url', null);
+
+        $this->assertNull(Rank::query()->value('gif_url'));
+        $this->assertDiskHolds(['caster.gif']);
+        $this->assertSame(1, ManagementAction::count());
+        Exceptions::assertNothingReported();
+    }
+
+    public function test_removing_a_gif_the_rank_does_not_have_changes_nothing(): void
+    {
+        $this->archmage(['gif_url' => null]);
+        $this->signInAsManager($this->manager);
+
+        $this->removeGif()->assertOk()->assertJsonPath('data.gif_url', null);
+
+        $this->assertSame(0, ManagementAction::count());
+    }
+
+    public function test_removing_the_gif_of_an_unknown_rank_is_not_found(): void
+    {
+        $this->signInAsManager($this->manager);
+
+        $this->removeGif('nincs')->assertNotFound()->assertJsonPath('code', 'ranks.not_found');
     }
 
     public function test_removing_a_missing_prefix_writes_no_row(): void

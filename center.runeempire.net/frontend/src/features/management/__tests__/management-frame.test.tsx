@@ -91,6 +91,37 @@ describe('the Management frame', { timeout: 15_000 }, () => {
     expect(screen.getByRole('button', { name: 'Management kilépés' })).toBeTruthy()
   })
 
+  // The 2026-12-03 restyle: the way back moved from above the menu to the bottom, over the manager's card.
+  it('Vissza a Centerbe sits under the menu, above the manager', async () => {
+    await openApp('/management')
+
+    const nav = await frameNav()
+    const back = screen.getByRole('link', { name: 'Vissza a Centerbe' })
+    const manager = screen.getByText('boss@example.com')
+    const logout = screen.getByRole('button', { name: 'Management kilépés' })
+
+    const follows = (first: Node, second: Node) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(nav, back)).toBe(true)
+    expect(follows(back, manager)).toBe(true)
+    expect(follows(manager, logout)).toBe(true)
+    // The logout is an icon: its name is its label, said again by the tooltip.
+    expect(logout.getAttribute('title')).toBe('Management kilépés')
+    expect(logout.textContent).toBe('')
+  })
+
+  it('the kicker belongs to the logo', async () => {
+    await openApp('/management')
+    await frameNav()
+
+    // "RuneEmpire" with "Management" right under it, in the sidebar and in the phone bar alike; no separate kicker
+    // line above the menu.
+    const names = screen.getAllByText('RuneEmpire')
+    expect(names).toHaveLength(2)
+    for (const name of names) expect(name.nextElementSibling?.textContent).toBe('Management')
+    const nav = await frameNav()
+    expect(nav.previousElementSibling?.textContent).not.toBe('Management')
+  })
+
   it('marks the open page', async () => {
     const current = async () =>
       within(await frameNav())
@@ -172,6 +203,31 @@ describe('the Management frame', { timeout: 15_000 }, () => {
     await waitFor(() => expect(button.getAttribute('aria-expanded')).toBe('false'))
     expect(screen.queryByRole('navigation', { name: 'Management menü' })).toBeNull()
     expect(address()).toBe('/management/naplo')
+  })
+
+  it('Escape closes the phone menu and returns the focus to the Menü button', async () => {
+    await openApp('/management')
+    await frameNav()
+
+    const button = screen.getByRole('button', { name: 'Menü' })
+    fireEvent.click(button)
+    const panel = screen.getByRole('navigation', { name: 'Management menü' })
+    within(panel).getAllByRole('link')[0].focus()
+
+    fireEvent.keyDown(within(panel).getAllByRole('link')[0], { key: 'Escape' })
+
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('navigation', { name: 'Management menü' })).toBeNull()
+    expect(document.activeElement).toBe(button)
+  })
+
+  it('the manager card keeps the whole Google address: one line, the full address in its title', async () => {
+    await openApp('/management')
+    await frameNav()
+
+    const address = screen.getByText('boss@example.com')
+    expect(address.getAttribute('title')).toBe('boss@example.com')
+    expect(address.className).toContain('truncate')
   })
 
   // Moved from the removed hub test (2026-12-01): the sign-in flow on a tool path, and the tool pages inside the frame.
