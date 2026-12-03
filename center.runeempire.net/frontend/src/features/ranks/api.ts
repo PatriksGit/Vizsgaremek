@@ -23,7 +23,8 @@ export type Rank = {
   color: string | null
 }
 
-type RankResponse = {
+/** One rank as the API sends it (RankResource). */
+export type RankResponse = {
   group: string
   name: string
   details: string
@@ -34,9 +35,9 @@ type RankResponse = {
   color: string | null
 }
 
-async function fetchRanks(): Promise<Rank[]> {
-  const response = await http.get<{ data: RankResponse[] }>('/ranks')
-  return response.data.data.map((rank) => ({
+/** The wire shape to the app's: shared with the management rank editor. */
+export function toRank(rank: RankResponse): Rank {
+  return {
     group: rank.group,
     name: rank.name,
     details: rank.details,
@@ -45,7 +46,12 @@ async function fetchRanks(): Promise<Rank[]> {
     prices: rank.prices,
     seasonEndsAt: rank.season_ends_at,
     color: rank.color,
-  }))
+  }
+}
+
+async function fetchRanks(): Promise<Rank[]> {
+  const response = await http.get<{ data: RankResponse[] }>('/ranks')
+  return response.data.data.map(toRank)
 }
 
 /** The ranks on sale, in shop order. */

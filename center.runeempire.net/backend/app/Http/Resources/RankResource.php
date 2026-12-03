@@ -16,8 +16,8 @@ class RankResource extends JsonResource
      * rank sells for, shortest first (a list, so a later duration needs no
      * new field; the frontend takes prices[0] as the shortest and does not
      * re-sort);
-     * season_ends_at is null for a year-round rank; color is the in-game
-     * #RRGGBB from LuckPerms, or null.
+     * season_ends_at is null for a year-round rank; color is the rank's own
+     * #RRGGBB, else the group's LuckPerms one, or null.
      *
      * @return array{group: string, name: string, details: string, gif_url: string|null, prefix_url: string|null, prices: list<array{days: int, runes: int}>, season_ends_at: string|null, color: string|null}
      */
@@ -34,7 +34,7 @@ class RankResource extends JsonResource
                 ['days' => 90, 'runes' => $this->price_90],
             ],
             'season_ends_at' => $this->season_ends_at?->toIso8601ZuluString(),
-            'color' => $this->color,
+            'color' => $this->shown_color,
         ];
     }
 }

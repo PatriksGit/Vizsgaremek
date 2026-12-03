@@ -28,4 +28,18 @@ class ManagementActionFactory extends Factory
             'new_value' => fake()->safeEmail(),
         ];
     }
+
+    /**
+     * A rank row of the Rangok tool: no target account, the group as target.
+     */
+    public function forRank(string $group = 'caster'): static
+    {
+        return $this->state([
+            'action' => ManagementAction::RANK_CREATED,
+            'target_account_id' => null,
+            'target_name' => $group,
+            'old_value' => null,
+            'new_value' => 'Caster',
+        ]);
+    }
 }

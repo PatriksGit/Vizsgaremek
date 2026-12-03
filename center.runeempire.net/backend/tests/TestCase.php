@@ -155,16 +155,29 @@ abstract class TestCase extends BaseTestCase
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
                 SQL,
         ],
-        // PlayerPoints: the rune balance.
-        'playerpoints' => [
+        // RunePoints: the rune balance and its transactions (RunePoints' own Schema.java).
+        'runepoints' => [
             <<<'SQL'
-                CREATE TABLE playerpoints_points (
-                  id int NOT NULL AUTO_INCREMENT,
-                  uuid varchar(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-                  points int NOT NULL,
-                  PRIMARY KEY (id),
-                  UNIQUE KEY uuid (uuid)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                CREATE TABLE balances (
+                  uuid VARCHAR(36) NOT NULL PRIMARY KEY,
+                  name VARCHAR(16) NULL,
+                  points BIGINT NOT NULL DEFAULT 0,
+                  CONSTRAINT points_not_negative CHECK (points >= 0),
+                  INDEX by_name (name)
+                )
+                SQL,
+            <<<'SQL'
+                CREATE TABLE transactions (
+                  id VARCHAR(36) NOT NULL PRIMARY KEY,
+                  uuid VARCHAR(36) NOT NULL,
+                  kind VARCHAR(16) NOT NULL,
+                  amount BIGINT NOT NULL,
+                  balance_after BIGINT NOT NULL,
+                  actor VARCHAR(64) NOT NULL,
+                  source VARCHAR(64) NOT NULL,
+                  created_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+                  INDEX by_player (uuid, created_at)
+                )
                 SQL,
         ],
         // LuckPerms: the player's groups (primary, and by permission, maybe expiring) and each group's weight.

@@ -44,7 +44,7 @@ class DisablePlayerTwoFactorTest extends TestCase
         $this->enableTwoFactor($this->player);
         $this->signInAsManager($this->manager);
 
-        $this->disable()->assertOk()->assertJsonPath('data.two_factor_enabled', false)->assertJsonPath('data.recent_actions.0.action', 'two_factor_disabled');
+        $this->disable()->assertOk()->assertJsonPath('data.two_factor_enabled', false)->assertJsonPath('data.online', false)->assertJsonMissingPath('data.recent_actions');
 
         $player = $this->player->fresh();
         $this->assertFalse($player->twofa_enabled);

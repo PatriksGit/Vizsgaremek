@@ -36,6 +36,7 @@ class RanksControllerTest extends TestCase
 
         $this->getJson('/api/ranks')
             ->assertOk()
+            ->assertJsonMissingPath('data.0.weight')
             ->assertExactJson(['data' => [
                 [
                     'group' => 'dragon',
@@ -78,6 +79,51 @@ class RanksControllerTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.color', '#E5675A')
             ->assertJsonPath('data.1.color', null);
+    }
+
+    private function luckPermsColour(string $group, string $value): void
+    {
+        PluginDatabase::table('luckperms', 'luckperms_group_permissions')->insert([
+            'name' => $group, 'permission' => 'meta.color.'.$value, 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{}',
+        ]);
+    }
+
+    public function test_an_own_colour_wins_over_luckperms(): void
+    {
+        Rank::factory()->create(['group' => 'caster', 'color' => '#112233']);
+        $this->luckPermsColour('caster', '#aabbcc');
+
+        $this->getJson('/api/ranks')->assertOk()
+            ->assertJsonPath('data.0.color', '#112233')
+            ->assertJsonMissingPath('data.0.own_color')
+            ->assertJsonMissingPath('data.0.luckperms_color')
+            ->assertJsonMissingPath('data.0.holders');
+    }
+
+    public function test_without_an_own_colour_the_luckperms_colour_shows(): void
+    {
+        Rank::factory()->create(['group' => 'caster']);
+        $this->luckPermsColour('caster', '#aabbcc');
+
+        $this->getJson('/api/ranks')->assertOk()->assertJsonPath('data.0.color', '#AABBCC');
+    }
+
+    public function test_without_either_the_colour_is_null(): void
+    {
+        Rank::factory()->create(['group' => 'caster']);
+
+        $this->getJson('/api/ranks')->assertOk()->assertJsonPath('data.0.color', null);
+    }
+
+    public function test_a_saved_own_colour_shows_at_once(): void
+    {
+        $rank = Rank::factory()->create(['group' => 'caster']);
+        $this->luckPermsColour('caster', '#aabbcc');
+        $this->getJson('/api/ranks')->assertJsonPath('data.0.color', '#AABBCC');
+
+        $rank->forceFill(['color' => '#112233'])->save();
+
+        $this->getJson('/api/ranks')->assertJsonPath('data.0.color', '#112233');
     }
 
     /**
@@ -206,14 +252,11 @@ class RanksControllerTest extends TestCase
      * The shop's ranks (owner, 2026-11-17): the network's five buyable groups,
      * their sort_order following the LuckPerms weights (the fallback order),
      * each with its prefix image (public/rank_icons/, later uploaded in the
-     * management section). Running it again must not duplicate them, and it
-     * clears the earlier placeholders.
+     * management section). It fills only an empty shop, so running it again
+     * must not duplicate them.
      */
-    public function test_the_seeder_fills_the_shop_with_the_five_ranks_once(): void
+    public function test_the_seeder_fills_an_empty_shop_with_the_five_ranks(): void
     {
-        Rank::factory()->create(['group' => 'rang1']);
-        Rank::factory()->create(['group' => 'karacsony']);
-
         $this->seed(RankSeeder::class);
         $this->seed(RankSeeder::class);
 
@@ -233,5 +276,16 @@ class RanksControllerTest extends TestCase
         $this->assertStringContainsString('## Globális', $dragon->details);
         $this->assertSame(0, Rank::query()->whereNotNull('season_ends_at')->count());
         $this->assertTrue(Rank::query()->orderBy('sort_order')->pluck('price_30')->sliding(2)->every(fn ($pair): bool => $pair->first() < $pair->last()));
+    }
+
+    public function test_the_seeder_leaves_a_shop_that_has_ranks_alone(): void
+    {
+        Rank::factory()->create(['group' => 'dragon', 'name' => 'Sárkány', 'price_30' => 5]);
+
+        $this->seed(RankSeeder::class);
+
+        $rank = Rank::query()->sole();
+        $this->assertSame('Sárkány', $rank->name);
+        $this->assertSame(5, $rank->price_30);
     }
 }

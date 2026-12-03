@@ -1,0 +1,862 @@
+/**
+ * One rank's edit page (Rangok tool, 2026-11-30; the cards and the live preview of the 2026-12-01 Management
+ * redesign, Task 14): the form filled from this visit's answer, the save (the colour included, text typed meanwhile
+ * kept), Elvetés, the live preview, the two image fields that upload at once (the browser's checks first, the prefix
+ * trimmed), the confirmed delete, and the way back to the list when the rank is gone (not once the manager left).
+ */
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+
+import { MANAGEMENT_PAGES } from '@/features/app/nav'
+import { ManagementRankPage } from '@/features/management/ManagementRankPage'
+import {
+  GIF_MAX_BYTES,
+  GIF_NOT_GIF,
+  GIF_TOO_BIG,
+  PREFIX_EMPTY,
+  PREFIX_MAX_BYTES,
+  PREFIX_NOT_PNG,
+  PREFIX_TOO_BIG,
+  PREFIX_UNREADABLE,
+} from '@/features/management/ranksApi'
+import { GENERIC_ERROR, http } from '@/lib/api'
+import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
+
+// jsdom has no canvas: only the canvas half of the trim is faked, the pure trimTransparent stays real.
+const trimMock = vi.hoisted(() => vi.fn())
+vi.mock('../trimTransparent', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../trimTransparent')>()),
+  trimmedPng: trimMock,
+}))
+
+const originalAdapter = http.defaults.adapter
+beforeAll(stubBrowserApis)
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+  trimMock.mockReset()
+  http.defaults.adapter = originalAdapter
+})
+
+/** One rank as GET /management/ranks/{rank} sends it. */
+type Wire = {
+  group: string
+  name: string
+  details: string
+  gif_url: string | null
+  prefix_url: string | null
+  prices: Array<{ days: number; runes: number }>
+  season_ends_at: string | null
+  color: string | null
+  weight: number | null
+  season_ends_on: string | null
+  own_color: string | null
+  luckperms_color: string | null
+  holders: number | null
+}
+
+const ARCHMAGE: Wire = {
+  group: 'archmage',
+  name: 'Archmage',
+  details: '## Globális\n- Repülés',
+  gif_url: '/storage/ranks/archmage.gif',
+  prefix_url: '/storage/ranks/archmage.png',
+  prices: [
+    { days: 30, runes: 500 },
+    { days: 90, runes: 1300 },
+  ],
+  season_ends_at: '2026-12-26T22:59:59Z',
+  color: '#9B7BFF',
+  weight: 20,
+  season_ends_on: '2026-12-26',
+  own_color: null,
+  luckperms_color: '#9B7BFF',
+  holders: 3,
+}
+
+const ACCOUNT = {
+  uuid: '00000000-0000-0000-0000-000000000042',
+  username: 'tester',
+  display_name: 'Tester',
+  email: null,
+  two_factor_enabled: false,
+  can_manage: true,
+  registered_at: null,
+}
+
+const ok = (rank: Wire): Reply => ({ status: 200, data: { data: rank } })
+const pending = () => new Promise<Reply>(() => {})
+const gone: Reply = { status: 404, data: { message: 'A rang már nem létezik.', code: 'ranks.not_found' } }
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+
+function Where() {
+  const location = useLocation()
+  return <p>{`at ${location.pathname}`}</p>
+}
+
+const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+function renderPage(
+  routes: Record<string, Handler> = {},
+  rank: Wire = ARCHMAGE,
+  entry = `/management/rangok/${rank.group}`,
+  client = newClient(),
+) {
+  const calls = installFakeBackend({ [`GET /management/ranks/${encodeURIComponent(rank.group)}`]: () => ok(rank), ...routes })
+  // RankPreview shows the player's own head and name.
+  client.setQueryData(['account'], ACCOUNT)
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[entry]}>
+        {/* The frame's menu and the address, so a test can leave the page while a request is on its way. */}
+        <Link to="/management/naplo">Ugrás a Naplóra</Link>
+        <Where />
+        <Routes>
+          <Route path="management/rangok/:group" element={<ManagementRankPage />} />
+          <Route path="management/rangok" element={<h1>Rangok listája</h1>} />
+          <Route path="management/naplo" element={<h1>Napló oldal</h1>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  return calls
+}
+
+const input = (label: string) => screen.getByLabelText(label) as HTMLInputElement
+const radio = (name: string | RegExp) => screen.getByRole('radio', { name }) as HTMLInputElement
+const preview = () => screen.getByRole('region', { name: 'Előnézet' })
+const loaded = async () => (await screen.findByLabelText('Név')) as HTMLInputElement
+const gif = (size = 1024, type = 'image/gif') => new File([new Uint8Array(size)], 'banner.gif', { type })
+const png = (bytes: number[] = PNG_SIGNATURE, type = 'image/png') =>
+  new File([new Uint8Array([...bytes, 0, 0, 0, 13])], 'prefix.png', { type })
+const pick = (label: string, file: File) => fireEvent.change(input(label), { target: { files: [file] } })
+const fieldAlert = (text: string) => screen.findByText(text, { selector: '[role="alert"]' })
+const saveButton = () => screen.getByRole('button', { name: /^Mentés/ })
+
+it('fills the form with the stored rank', async () => {
+  renderPage()
+
+  expect((await loaded()).value).toBe('Archmage')
+  expect(await screen.findByRole('heading', { level: 1, name: 'Archmage' })).toBeTruthy()
+  const group = input('LuckPerms csoport')
+  expect(group.value).toBe('archmage')
+  expect(group.readOnly).toBe(true)
+  expect(input('30 nap (rúna)').value).toBe('500')
+  expect(input('90 nap (rúna)').value).toBe('1300')
+  expect(radio('Szezonális, lejárati dátummal').checked).toBe(true)
+  expect(input('Szezon vége').value).toBe('2026-12-26')
+  expect(input('Leírás').value).toBe('## Globális\n- Repülés')
+  // No colour of its own: LuckPerms' is the choice, and the cards stand under their titles.
+  expect(radio('LuckPerms színe (#9B7BFF)').checked).toBe(true)
+  for (const title of ['Alapadatok', 'Ár és elérhetőség', 'Mit kap a játékos?', 'Képek']) {
+    expect(screen.getByRole('heading', { level: 2, name: title })).toBeTruthy()
+  }
+})
+
+it('opens a group with + and . from its encoded address', async () => {
+  const calls = renderPage({}, { ...ARCHMAGE, group: 'vip+.x', name: 'Vip' }, '/management/rangok/vip%2B.x')
+
+  expect((await loaded()).value).toBe('Vip')
+  expect(calls).toContain('GET /management/ranks/vip%2B.x')
+})
+
+it('shows the load failure', async () => {
+  renderPage({ 'GET /management/ranks/archmage': () => ({ status: 500 }) })
+
+  expect((await screen.findByRole('alert')).textContent).toBe(GENERIC_ERROR)
+  expect(screen.queryByLabelText('Név')).toBeNull()
+  cleanup()
+
+  // An answer the page cannot read is no ApiError: the page's own line.
+  renderPage({ 'GET /management/ranks/archmage': () => ({ status: 200, data: {} }) })
+  expect((await screen.findByRole('alert')).textContent).toBe('A rangot most nem sikerült betölteni.')
+  expect(screen.queryByLabelText('Név')).toBeNull()
+})
+
+it.each(['ranks.not_found', 'not_found'])('an unknown group says so (404 %s)', async (code) => {
+  renderPage({ 'GET /management/ranks/archmage': () => ({ status: 404, data: { message: 'Nem található.', code } }) })
+
+  expect(await screen.findByText('Nincs ilyen rang.')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Vissza a rangok listájához' }).getAttribute('href')).toBe(MANAGEMENT_PAGES.ranks)
+  expect(screen.queryByLabelText('Név')).toBeNull()
+})
+
+it('saves the text and toasts', async () => {
+  let body: unknown
+  renderPage({
+    'PUT /management/ranks/archmage': (config) => {
+      body = JSON.parse(config.data as string)
+      return ok({ ...ARCHMAGE, name: 'Archmage II', season_ends_at: null, season_ends_on: null })
+    },
+  })
+
+  fireEvent.change(await loaded(), { target: { value: '  Archmage II ' } })
+  fireEvent.change(input('30 nap (rúna)'), { target: { value: '600' } })
+  // The season goes with the year-round choice (an emptied date of a seasonal rank is refused now).
+  fireEvent.click(radio('Egész évben kapható'))
+  fireEvent.click(saveButton())
+
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Rang elmentve.'))
+  expect(body).toEqual({
+    name: 'Archmage II',
+    details: '## Globális\n- Repülés',
+    price_30: 600,
+    price_90: 1300,
+    season_ends_on: null,
+    color: null,
+  })
+  expect(input('Név').value).toBe('Archmage II')
+  // The answer has no season: the form shows the year-round choice and no date field.
+  expect(radio('Egész évben kapható').checked).toBe(true)
+  expect(screen.queryByLabelText('Szezon vége')).toBeNull()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Archmage II' })).toBeTruthy()
+})
+
+it('shows a refused field under it', async () => {
+  renderPage({
+    'PUT /management/ranks/archmage': () => ({
+      status: 422,
+      data: {
+        message: 'A 90 napos ár hibás.',
+        code: 'validation_failed',
+        errors: { price_90: ['A 90 napos ár hibás.'], season_ends_on: ['A szezon vége hibás.'] },
+      },
+    }),
+  })
+
+  await loaded()
+  fireEvent.click(saveButton())
+
+  expect(await fieldAlert('A 90 napos ár hibás.')).toBeTruthy()
+  expect(await fieldAlert('A szezon vége hibás.')).toBeTruthy()
+  expect(input('90 nap (rúna)').getAttribute('aria-invalid')).toBe('true')
+  expect(input('Szezon vége').getAttribute('aria-invalid')).toBe('true')
+  expect(toastMock.success).not.toHaveBeenCalled()
+})
+
+it('a season end after 2037 is refused in the form', async () => {
+  const calls = renderPage()
+
+  await loaded()
+  fireEvent.change(input('Szezon vége'), { target: { value: '2038-01-01' } })
+  fireEvent.click(saveButton())
+  expect(await fieldAlert('A szezon vége legkésőbb 2037.12.31. lehet.')).toBeTruthy()
+
+  fireEvent.change(input('Szezon vége'), { target: { value: '1999-12-31' } })
+  fireEvent.click(saveButton())
+  expect(await fieldAlert('A szezon vége legkorábban 2000.01.01. lehet.')).toBeTruthy()
+  expect(calls.some((call) => call.startsWith('PUT'))).toBe(false)
+})
+
+it('a half-typed season end is refused, not sent as an empty season', async () => {
+  const calls = renderPage({ 'PUT /management/ranks/archmage': () => ok(ARCHMAGE) })
+
+  await loaded()
+  const date = input('Szezon vége')
+  // A real browser reads a half-typed date as '' with validity.badInput; jsdom never sets it itself.
+  fireEvent.change(date, { target: { value: '' } })
+  Object.defineProperty(date, 'validity', { configurable: true, value: { badInput: true } })
+  fireEvent.click(saveButton())
+
+  expect(await fieldAlert('Szezon vége formátuma érvénytelen.')).toBeTruthy()
+  expect(calls.some((call) => call.startsWith('PUT'))).toBe(false)
+  expect(saveButton().textContent).toBe('Mentés')
+})
+
+it('a negative price gets the minimum line', async () => {
+  const calls = renderPage()
+
+  await loaded()
+  fireEvent.change(input('30 nap (rúna)'), { target: { value: '-5' } })
+  fireEvent.change(input('90 nap (rúna)'), { target: { value: '1.5' } })
+  fireEvent.click(saveButton())
+
+  expect(await fieldAlert('30 napos ár legalább 1 legyen.')).toBeTruthy()
+  expect(await fieldAlert('90 napos ár egész szám legyen.')).toBeTruthy()
+  expect(calls.some((call) => call.startsWith('PUT'))).toBe(false)
+})
+
+it('a failed save without a field shows the form\'s error line', async () => {
+  renderPage({
+    'PUT /management/ranks/archmage': () => ({ status: 429, data: { message: 'Túl sok kérés.', code: 'too_many_requests' } }),
+  })
+
+  await loaded()
+  fireEvent.click(saveButton())
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Túl sok kérés.')
+  expect(screen.getAllByRole('alert')).toHaveLength(1)
+})
+
+it('the preview follows the typed Markdown', async () => {
+  renderPage()
+
+  await loaded()
+  expect(within(preview()).getByRole('heading', { name: 'Globális' })).toBeTruthy()
+  fireEvent.change(input('Leírás'), { target: { value: '## Új' } })
+
+  expect(await within(preview()).findByRole('heading', { name: 'Új' })).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'Globális' })).toBeNull()
+})
+
+it('a GIF over 5 MB is refused without a request', async () => {
+  const calls = renderPage()
+
+  await loaded()
+  pick('GIF fájl', gif(GIF_MAX_BYTES + 1))
+
+  expect(await fieldAlert(GIF_TOO_BIG)).toBeTruthy()
+  expect(calls.some((call) => call.startsWith('POST'))).toBe(false)
+})
+
+it('a file that is not a GIF is refused', async () => {
+  const calls = renderPage()
+
+  await loaded()
+  pick('GIF fájl', gif(1024, 'image/png'))
+
+  expect(await fieldAlert(GIF_NOT_GIF)).toBeTruthy()
+  expect(calls.some((call) => call.startsWith('POST'))).toBe(false)
+})
+
+it('a prefix that is not a PNG is refused', async () => {
+  const calls = renderPage()
+
+  await loaded()
+  pick('Prefix kép fájl', png([0xff, 0xd8, 0xff, 0xe0], 'image/jpeg'))
+
+  expect(await fieldAlert(PREFIX_NOT_PNG)).toBeTruthy()
+  expect(trimMock).not.toHaveBeenCalled()
+  expect(calls.some((call) => call.startsWith('POST'))).toBe(false)
+})
+
+it('a JPEG renamed to .png is refused', async () => {
+  const calls = renderPage()
+
+  await loaded()
+  pick('Prefix kép fájl', png([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46]))
+
+  expect(await fieldAlert(PREFIX_NOT_PNG)).toBeTruthy()
+  expect(trimMock).not.toHaveBeenCalled()
+  expect(calls.some((call) => call.startsWith('POST'))).toBe(false)
+})
+
+it('uploads the trimmed prefix', async () => {
+  const picked = png()
+  const trimmed = new File([new Uint8Array(PNG_SIGNATURE)], 'prefix.png', { type: 'image/png' })
+  trimMock.mockResolvedValue(trimmed)
+  let sent: unknown
+  renderPage({
+    'POST /management/ranks/archmage/prefix': (config) => {
+      sent = (config.data as FormData).get('prefix')
+      return ok({ ...ARCHMAGE, prefix_url: '/storage/ranks/archmage-2.png' })
+    },
+  })
+
+  await loaded()
+  pick('Prefix kép fájl', picked)
+
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Prefix kép lecserélve.'))
+  expect(trimMock).toHaveBeenCalledWith(picked)
+  expect(sent).toBe(trimmed)
+})
+
+it('a fully transparent prefix is refused', async () => {
+  trimMock.mockResolvedValue(null)
+  const calls = renderPage()
+
+  await loaded()
+  pick('Prefix kép fájl', png())
+
+  expect(await fieldAlert(PREFIX_EMPTY)).toBeTruthy()
+  expect(calls.some((call) => call.startsWith('POST'))).toBe(false)
+})
+
+it('a prefix that cannot be read says so', async () => {
+  trimMock.mockRejectedValue(new Error('boom'))
+  renderPage()
+
+  await loaded()
+  pick('Prefix kép fájl', png())
+
+  expect(await fieldAlert(PREFIX_UNREADABLE)).toBeTruthy()
+  expect(screen.queryByText(/boom/)).toBeNull()
+})
+
+it('a prefix still over 64 KB after the trim is refused', async () => {
+  trimMock.mockResolvedValue(new File([new Uint8Array(PREFIX_MAX_BYTES + 1)], 'prefix.png', { type: 'image/png' }))
+  const calls = renderPage()
+
+  await loaded()
+  pick('Prefix kép fájl', png())
+
+  expect(await fieldAlert(PREFIX_TOO_BIG)).toBeTruthy()
+  expect(calls.some((call) => call.startsWith('POST'))).toBe(false)
+})
+
+it('the file input is emptied after every pick', async () => {
+  renderPage({ 'POST /management/ranks/archmage/gif': () => ok(ARCHMAGE) })
+
+  await loaded()
+  const element = input('GIF fájl')
+  const set = vi.fn()
+  Object.defineProperty(element, 'value', { configurable: true, get: () => '', set })
+
+  pick('GIF fájl', gif(1024, 'image/png'))
+  await fieldAlert(GIF_NOT_GIF)
+  expect(set).toHaveBeenCalledTimes(1)
+  expect(set).toHaveBeenLastCalledWith('')
+
+  pick('GIF fájl', gif())
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('GIF lecserélve.'))
+  expect(set).toHaveBeenCalledTimes(2)
+  expect(set).toHaveBeenLastCalledWith('')
+})
+
+it('the upload button is busy while it uploads', async () => {
+  renderPage({ 'POST /management/ranks/archmage/gif': pending })
+
+  await loaded()
+  pick('GIF fájl', gif())
+
+  const button = screen.getByRole('button', { name: 'Csere: GIF' }) as HTMLButtonElement
+  await waitFor(() => expect(button.textContent).toBe('Feltöltés…'))
+  expect(button.disabled).toBe(true)
+})
+
+it('an upload keeps the typed text', async () => {
+  renderPage({ 'POST /management/ranks/archmage/gif': () => ok({ ...ARCHMAGE, gif_url: '/storage/ranks/archmage-2.gif' }) })
+
+  fireEvent.change(await loaded(), { target: { value: 'Gépelt név' } })
+  pick('GIF fájl', gif())
+
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('GIF lecserélve.'))
+  // The GIF field's own banner (the stored name); the live preview's carries the typed one.
+  const gifField = screen.getByRole('region', { name: 'GIF' })
+  await waitFor(() =>
+    expect(within(gifField).getByRole('img', { name: 'Archmage rang animációja' }).getAttribute('src')).toBe('/storage/ranks/archmage-2.gif'),
+  )
+  expect(within(preview()).getByRole('img', { name: 'Gépelt név rang animációja' }).getAttribute('src')).toBe('/storage/ranks/archmage-2.gif')
+  expect(input('Név').value).toBe('Gépelt név')
+})
+
+it('removes the prefix', async () => {
+  renderPage({ 'DELETE /management/ranks/archmage/prefix': () => ok({ ...ARCHMAGE, prefix_url: null }) })
+
+  await loaded()
+  fireEvent.click(screen.getByRole('button', { name: 'Eltávolítás: prefix kép' }))
+
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Prefix kép eltávolítva.'))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Eltávolítás: prefix kép' })).toBeNull())
+  cleanup()
+
+  renderPage({}, { ...ARCHMAGE, prefix_url: null })
+  await loaded()
+  expect(screen.getByRole('button', { name: 'Csere: prefix kép' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Eltávolítás: prefix kép' })).toBeNull()
+})
+
+it('deletes after the confirmation and returns to the list', async () => {
+  const calls = renderPage({ 'DELETE /management/ranks/archmage': () => ({ status: 204 }) })
+
+  await loaded()
+  fireEvent.click(screen.getByRole('button', { name: 'Rang törlése' }))
+  const confirm = await screen.findByRole('alertdialog')
+  expect(within(confirm).getByText('Biztosan törlöd a(z) Archmage rangot?')).toBeTruthy()
+  expect(within(confirm).getByText('Ez nem vonható vissza.')).toBeTruthy()
+  fireEvent.click(within(confirm).getByRole('button', { name: 'Törlés' }))
+
+  expect(await screen.findByRole('heading', { name: 'Rangok listája' })).toBeTruthy()
+  expect(toastMock.success).toHaveBeenCalledWith('Rang törölve.')
+  const deleted = calls.indexOf('DELETE /management/ranks/archmage')
+  expect(deleted).toBeGreaterThan(-1)
+  expect(calls.slice(deleted)).not.toContain('GET /management/ranks/archmage')
+})
+
+it('Mégse sends nothing', async () => {
+  const calls = renderPage()
+
+  await loaded()
+  fireEvent.click(screen.getByRole('button', { name: 'Rang törlése' }))
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Mégse' }))
+
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  expect(calls.some((call) => call.startsWith('DELETE'))).toBe(false)
+})
+
+it('a double click saves once', async () => {
+  const calls = renderPage({ 'PUT /management/ranks/archmage': pending })
+
+  await loaded()
+  const button = saveButton()
+  fireEvent.click(button)
+  fireEvent.click(button)
+
+  await waitFor(() => expect(button.textContent).toBe('Mentés…'))
+  expect((button as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.click(button)
+  await waitFor(() => expect(calls.filter((call) => call === 'PUT /management/ranks/archmage')).toHaveLength(1))
+  // Validation is async: give a second submit every chance to get through.
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(calls.filter((call) => call === 'PUT /management/ranks/archmage')).toHaveLength(1)
+})
+
+it('a double click deletes once', async () => {
+  const calls = renderPage({ 'DELETE /management/ranks/archmage': pending })
+
+  await loaded()
+  fireEvent.click(screen.getByRole('button', { name: 'Rang törlése' }))
+  const button = within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Törlés' })
+  fireEvent.click(button)
+  fireEvent.click(button)
+
+  await waitFor(() => expect(button.textContent).toBe('Törlés…'))
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(calls.filter((call) => call === 'DELETE /management/ranks/archmage')).toHaveLength(1)
+})
+
+it('a write on a deleted rank returns to the list', async () => {
+  renderPage({ 'PUT /management/ranks/archmage': () => gone })
+
+  await loaded()
+  fireEvent.click(saveButton())
+
+  expect(await screen.findByRole('heading', { name: 'Rangok listája' })).toBeTruthy()
+  expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.')
+  cleanup()
+  vi.clearAllMocks()
+
+  renderPage({ 'POST /management/ranks/archmage/gif': () => gone })
+  await loaded()
+  pick('GIF fájl', gif())
+
+  expect(await screen.findByRole('heading', { name: 'Rangok listája' })).toBeTruthy()
+  expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.')
+})
+
+it('the back link leads to the list on every width', async () => {
+  renderPage()
+
+  const link = await screen.findByRole('link', { name: 'Vissza a rangokhoz' })
+  expect(link.getAttribute('href')).toBe(MANAGEMENT_PAGES.ranks)
+  // Above the form on every width now (the old tool frame's link was phones only).
+  expect(link.className).not.toContain('md:hidden')
+})
+
+it('the preview follows the name, the colour, the prices and the text as typed', async () => {
+  renderPage()
+
+  fireEvent.change(await loaded(), { target: { value: 'Főmágus' } })
+  const heading = within(preview()).getByRole('heading', { level: 3, name: 'Főmágus' })
+
+  fireEvent.click(radio('Saját szín'))
+  fireEvent.change(input('Színkód'), { target: { value: '#112233' } })
+  expect(heading.style.color).toBe('rgb(17, 34, 51)')
+  expect(within(preview()).getByRole('article').style.getPropertyValue('--c')).toBe('#112233')
+
+  // The picker is bound to the same field: a pick shows in the hex box and in the preview.
+  fireEvent.input(input('Színválasztó'), { target: { value: '#445566' } })
+  expect(input('Színkód').value).toBe('#445566')
+  expect(heading.style.color).toBe('rgb(68, 85, 102)')
+
+  fireEvent.change(input('90 nap (rúna)'), { target: { value: '1400' } })
+  fireEvent.click(within(preview()).getByRole('radio', { name: /^90 nap/ }))
+  expect(within(preview()).getByText('1400 rúna')).toBeTruthy()
+
+  fireEvent.change(input('Leírás'), { target: { value: '## Globális\n- Repülés\n- Kit minden nap' } })
+  expect(within(preview()).getByText('Kit minden nap', { selector: 'li' })).toBeTruthy()
+
+  // A half-typed value never breaks it: the colour falls back, a price that is not a whole number counts as 0.
+  fireEvent.change(input('Színkód'), { target: { value: '#12' } })
+  fireEvent.change(input('90 nap (rúna)'), { target: { value: '1.' } })
+  expect(heading.style.color).toBe('rgb(155, 123, 255)')
+  expect(within(preview()).getByText('0 rúna')).toBeTruthy()
+})
+
+it('LuckPerms mode previews the LuckPerms colour and says its hex', async () => {
+  renderPage()
+
+  await loaded()
+  expect(radio('LuckPerms színe (#9B7BFF)').checked).toBe(true)
+  expect(within(preview()).getByRole('heading', { level: 3, name: 'Archmage' }).style.color).toBe('rgb(155, 123, 255)')
+  // No picker while LuckPerms' own colour is chosen.
+  expect(screen.queryByLabelText('Színkód')).toBeNull()
+  cleanup()
+
+  // LuckPerms without a colour: "(nincs)", and the preview wears the site gold.
+  renderPage({}, { ...ARCHMAGE, color: null, luckperms_color: null })
+  await loaded()
+  expect(radio('LuckPerms színe (nincs)').checked).toBe(true)
+  expect(within(preview()).getByRole('article').style.getPropertyValue('--c')).toBe('var(--primary)')
+  cleanup()
+
+  // A rank with its own colour starts on "Saját szín" with that hex.
+  renderPage({}, { ...ARCHMAGE, color: '#AA0011', own_color: '#AA0011' })
+  await loaded()
+  expect(radio('Saját szín').checked).toBe(true)
+  expect(input('Színkód').value).toBe('#AA0011')
+  expect(input('Színválasztó').value).toBe('#aa0011')
+})
+
+it('Megveszem in the preview is disabled', async () => {
+  renderPage()
+
+  await loaded()
+  const buy = within(preview()).getByRole('button', { name: 'Megveszem: Archmage, 30 nap' }) as HTMLButtonElement
+  expect(buy.disabled).toBe(true)
+  fireEvent.click(buy)
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+})
+
+it('Elvetés brings the saved values back', async () => {
+  const calls = renderPage()
+
+  const name = await loaded()
+  const discard = screen.getByRole('button', { name: 'Elvetés' }) as HTMLButtonElement
+  expect(discard.disabled).toBe(true)
+
+  fireEvent.change(name, { target: { value: 'Valami más' } })
+  fireEvent.change(input('30 nap (rúna)'), { target: { value: '999' } })
+  fireEvent.click(radio('Saját szín'))
+  fireEvent.click(radio('Egész évben kapható'))
+  expect(discard.disabled).toBe(false)
+  fireEvent.click(discard)
+
+  expect(input('Név').value).toBe('Archmage')
+  expect(input('30 nap (rúna)').value).toBe('500')
+  expect(radio('LuckPerms színe (#9B7BFF)').checked).toBe(true)
+  expect(input('Szezon vége').value).toBe('2026-12-26')
+  await waitFor(() => expect(discard.disabled).toBe(true))
+  expect(calls.some((call) => call.startsWith('PUT'))).toBe(false)
+})
+
+it('Mentés sends the colour', async () => {
+  let body: Record<string, unknown> | undefined
+  renderPage({
+    'PUT /management/ranks/archmage': (config) => {
+      body = JSON.parse(config.data as string) as Record<string, unknown>
+      return ok({ ...ARCHMAGE, color: '#112233', own_color: '#112233' })
+    },
+  })
+
+  await loaded()
+  fireEvent.click(radio('Saját szín'))
+  fireEvent.change(input('Színkód'), { target: { value: '#112233' } })
+  fireEvent.click(saveButton())
+
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Rang elmentve.'))
+  expect(body?.color).toBe('#112233')
+  expect(radio('Saját szín').checked).toBe(true)
+})
+
+it('an own colour that is not a full hex is refused in the form', async () => {
+  const calls = renderPage()
+
+  await loaded()
+  fireEvent.click(radio('Saját szín'))
+  fireEvent.change(input('Színkód'), { target: { value: '#1234' } })
+  fireEvent.click(saveButton())
+
+  expect(await fieldAlert('A szín #RRGGBB formátumú legyen.')).toBeTruthy()
+  expect(calls.some((call) => call.startsWith('PUT'))).toBe(false)
+})
+
+it('switching to Egész évben clears the season in the request', async () => {
+  let body: Record<string, unknown> | undefined
+  renderPage({
+    'PUT /management/ranks/archmage': (config) => {
+      body = JSON.parse(config.data as string) as Record<string, unknown>
+      return ok({ ...ARCHMAGE, season_ends_at: null, season_ends_on: null })
+    },
+  })
+
+  await loaded()
+  fireEvent.click(radio('Egész évben kapható'))
+  expect(screen.queryByLabelText('Szezon vége')).toBeNull()
+  fireEvent.click(saveButton())
+
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Rang elmentve.'))
+  expect(body?.season_ends_on).toBeNull()
+})
+
+it('a seasonal rank without its last day is refused in the form', async () => {
+  const calls = renderPage({}, { ...ARCHMAGE, season_ends_at: null, season_ends_on: null })
+
+  await loaded()
+  fireEvent.click(radio('Szezonális, lejárati dátummal'))
+  fireEvent.click(saveButton())
+
+  expect(await fieldAlert('Add meg a szezon utolsó napját.')).toBeTruthy()
+  expect(calls.some((call) => call.startsWith('PUT'))).toBe(false)
+})
+
+it('the form waits for this visit\'s answer', async () => {
+  const client = newClient()
+  // An earlier visit left the rank in the cache at 500.
+  renderPage({}, ARCHMAGE, undefined, client)
+  await loaded()
+  cleanup()
+
+  // Meanwhile another manager raised it to 900: the cached 500 must not fill the form.
+  let release: () => void = () => {}
+  renderPage(
+    {
+      'GET /management/ranks/archmage': () =>
+        new Promise<Reply>((resolve) => {
+          release = () => resolve(ok({ ...ARCHMAGE, prices: [{ days: 30, runes: 900 }, ARCHMAGE.prices[1]] }))
+        }),
+    },
+    ARCHMAGE,
+    undefined,
+    client,
+  )
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+  expect(screen.queryByLabelText('Név')).toBeNull()
+
+  await act(async () => release())
+  await loaded()
+  expect(input('30 nap (rúna)').value).toBe('900')
+})
+
+/** An earlier visit leaves the rank in the client's cache; a few ms pass, so this visit starts after that answer. */
+async function visitEarlier(client: QueryClient) {
+  renderPage({}, ARCHMAGE, undefined, client)
+  await loaded()
+  cleanup()
+  await act(() => new Promise((resolve) => setTimeout(resolve, 5)))
+}
+
+it('a failed answer on this visit does not fill the form from an earlier visit', async () => {
+  const client = newClient()
+  await visitEarlier(client)
+
+  renderPage({ 'GET /management/ranks/archmage': () => ({ status: 500 }) }, ARCHMAGE, undefined, client)
+
+  expect((await screen.findByRole('alert')).textContent).toBe(GENERIC_ERROR)
+  expect(screen.queryByLabelText('Név')).toBeNull()
+})
+
+it('a rank deleted since an earlier visit says so instead of opening its cached form', async () => {
+  const client = newClient()
+  await visitEarlier(client)
+
+  renderPage({ 'GET /management/ranks/archmage': () => gone }, ARCHMAGE, undefined, client)
+
+  expect(await screen.findByText('Nincs ilyen rang.')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Vissza a rangok listájához' })).toBeTruthy()
+  expect(screen.queryByLabelText('Név')).toBeNull()
+})
+
+it('a later failed refetch keeps the open form and its typed text', async () => {
+  let gets = 0
+  renderPage({
+    'GET /management/ranks/archmage': () => {
+      gets += 1
+      return gets === 1 ? ok(ARCHMAGE) : { status: 500 }
+    },
+  })
+  fireEvent.change(await loaded(), { target: { value: 'Gépelt név' } })
+
+  // The manager comes back to the tab: the rank is asked again and the answer fails.
+  act(() => {
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+  })
+  await waitFor(() => expect(gets).toBe(2))
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  focusManager.setFocused(undefined)
+
+  expect(input('Név').value).toBe('Gépelt név')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('text typed while saving survives the answer', async () => {
+  let release: () => void = () => {}
+  renderPage({
+    'PUT /management/ranks/archmage': (config) => {
+      const body = JSON.parse(config.data as string) as { name: string; details: string }
+      return new Promise<Reply>((resolve) => {
+        release = () => resolve(ok({ ...ARCHMAGE, name: body.name, details: body.details }))
+      })
+    },
+  })
+
+  fireEvent.change(await loaded(), { target: { value: 'Archmage II' } })
+  fireEvent.click(saveButton())
+  await screen.findByRole('button', { name: 'Mentés…' })
+
+  // The save is slow: the manager goes on writing the text.
+  fireEvent.change(input('Leírás'), { target: { value: '## Globális\n- Repülés\n- Kit minden nap' } })
+  await act(async () => release())
+  await screen.findByRole('button', { name: 'Mentés' })
+
+  expect(input('Leírás').value).toBe('## Globális\n- Repülés\n- Kit minden nap')
+  expect(input('Név').value).toBe('Archmage II')
+  // What was typed meanwhile is not saved yet: Elvetés can still take it back.
+  expect((screen.getByRole('button', { name: 'Elvetés' }) as HTMLButtonElement).disabled).toBe(false)
+})
+
+it('a late not-found answer does not pull the manager back', async () => {
+  let release: (reply: Reply) => void = () => {}
+  const held = () => new Promise<Reply>((resolve) => (release = resolve))
+
+  async function leaveThenAnswerGone() {
+    fireEvent.click(screen.getByRole('link', { name: 'Ugrás a Naplóra' }))
+    expect(await screen.findByRole('heading', { name: 'Napló oldal' })).toBeTruthy()
+    // Another manager deleted the rank meanwhile: the late write answers ranks.not_found.
+    await act(async () => release(gone))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  }
+
+  // Mentés.
+  renderPage({ 'PUT /management/ranks/archmage': held })
+  await loaded()
+  fireEvent.click(saveButton())
+  await screen.findByRole('button', { name: 'Mentés…' })
+  await leaveThenAnswerGone()
+
+  expect(screen.getByText(/^at /).textContent).toBe('at /management/naplo')
+  // The toast still says what happened.
+  expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.')
+  cleanup()
+  vi.clearAllMocks()
+
+  // A GIF upload.
+  renderPage({ 'POST /management/ranks/archmage/gif': held })
+  await loaded()
+  pick('GIF fájl', gif())
+  await screen.findByText('Feltöltés…')
+  await leaveThenAnswerGone()
+
+  expect(screen.getByText(/^at /).textContent).toBe('at /management/naplo')
+  expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.')
+})
+
+it('a failed page keeps its failure while it asks again', async () => {
+  let gets = 0
+  renderPage({
+    'GET /management/ranks/archmage': () => {
+      gets += 1
+      // The second ask (after the focus) is slow.
+      return gets === 1 ? gone : new Promise<Reply>((resolve) => setTimeout(() => resolve(gone), 300))
+    },
+  })
+  expect(await screen.findByText('Nincs ilyen rang.')).toBeTruthy()
+
+  // The manager comes back to the tab: the failed query is asked again, and TanStack clears its error meanwhile.
+  act(() => {
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+  })
+  await waitFor(() => expect(gets).toBe(2))
+
+  expect(screen.queryByText('A rangot most nem sikerült betölteni.')).toBeNull()
+  expect(screen.getByText('Nincs ilyen rang.')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Vissza a rangok listájához' })).toBeTruthy()
+  focusManager.setFocused(undefined)
+})

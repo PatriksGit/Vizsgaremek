@@ -4,24 +4,24 @@
  * The cached signed_in: true answer was still fresh, so freshOnArrival trusted it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
-import { ManagementHome } from '@/features/management/ManagementHome'
 import { ManagementPage } from '@/features/management/ManagementPage'
-import { ManagementPlayersPage } from '@/features/management/ManagementPlayersPage'
 import { RequireManager } from '@/features/management/RequireManager'
 import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
 
-/** The logout moved into the account menu (owner, 2026-11-26). */
+/** On a management page the frame's own "Management kilépés" (owner, 2026-12-01: no app menu there). */
 async function logOutOfManagement() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Fiók menü' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Management kilépés' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Management kilépés' }))
 }
 
+/** The Management frame's own menu: there while signed in. */
+const frameNav = () => screen.findByRole('navigation', { name: 'Management' })
+const frame = () => screen.queryByRole('navigation', { name: 'Management' })
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -76,17 +76,18 @@ function renderApp() {
         <Routes>
           <Route element={<AppLayout />}>
             <Route index element={<Home />} />
-            <Route
-              path="management"
-              element={
-                <RequireManager>
-                  <ManagementPage />
-                </RequireManager>
-              }
-            >
-              <Route index element={<ManagementHome />} />
-              <Route path="jatekosok" element={<ManagementPlayersPage />} />
-            </Route>
+          </Route>
+          {/* Management beside the app's layout, as in App.tsx: its own frame. */}
+          <Route
+            path="management"
+            element={
+              <RequireManager>
+                <ManagementPage />
+              </RequireManager>
+            }
+          >
+            <Route index element={<p>Áttekintés oldal</p>} />
+            <Route path="jatekosok" element={<p>Játékosok oldal</p>} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -98,19 +99,20 @@ function renderApp() {
 async function openFromMenu() {
   fireEvent.click(await screen.findByRole('button', { name: 'Fiók menü' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Management' }))
-  await screen.findByRole('link', { name: /Játékosok.*Keresés/ })
+  await screen.findByText('Áttekintés oldal')
 }
 
 /**
- * Home -> Management (menu) -> Játékosok (card) -> the hub again (back link: a second hub entry) -> Kilépés -> home.
- * (2026-11-26: while the grant is live the menu offers Kilépés, not Management, so the second entry comes from the
- * hub's own links; the frame stays mounted there, so it asks /me once, not twice.)
+ * Home -> Management (menu) -> Játékosok (frame link) -> the Áttekintés again (frame link: a second entry) -> Kilépés
+ * -> home. (The second entry comes from the frame's own links; the frame stays mounted there, so it asks /me once,
+ * not twice.)
  */
 async function openTwiceThenLogOut() {
   await openFromMenu()
-  fireEvent.click(screen.getByRole('link', { name: /Játékosok.*Keresés/ }))
-  fireEvent.click(await screen.findByRole('link', { name: 'Vissza a Managementhez' }))
-  await screen.findByRole('link', { name: /Játékosok.*Keresés/ })
+  fireEvent.click(within(await frameNav()).getByRole('link', { name: 'Játékosok' }))
+  await screen.findByText('Játékosok oldal')
+  fireEvent.click(within(await frameNav()).getByRole('link', { name: 'Áttekintés' }))
+  await screen.findByText('Áttekintés oldal')
   await logOutOfManagement()
   await screen.findByRole('heading', { name: 'Főoldal' })
 }
@@ -126,7 +128,7 @@ it('Back right after Kilépés does not show the ended management dashboard', as
   await wait(50)
 
   // The grant was dropped at the server: the page must ask again (and go to Google), not show the old answer.
-  expect(screen.queryByRole('link', { name: /Játékosok.*Keresés/ })).toBeNull()
+  expect(frame()).toBeNull()
   expect(calls.filter((call) => call === 'GET /management/me')).toHaveLength(2)
 })
 
@@ -138,6 +140,6 @@ it('control: Back after the 5 s fresh window asks again and goes to Google', { t
   fireEvent.click(screen.getByRole('button', { name: 'Böngésző Vissza' }))
 
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/api/management/google/redirect'))
-  expect(screen.queryByRole('link', { name: /Játékosok.*Keresés/ })).toBeNull()
+  expect(frame()).toBeNull()
   expect(calls.filter((call) => call === 'GET /management/me')).toHaveLength(2)
 })

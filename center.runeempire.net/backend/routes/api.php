@@ -15,20 +15,30 @@ use App\Http\Controllers\Auth\VerifyPasswordResetCodeController;
 use App\Http\Controllers\Auth\VerifyRegistrationController;
 use App\Http\Controllers\DiscordWidgetController;
 use App\Http\Controllers\Management\ChangePlayerEmailController;
+use App\Http\Controllers\Management\ChangeRankGifController;
+use App\Http\Controllers\Management\ChangeRankPrefixController;
+use App\Http\Controllers\Management\CreateRankController;
+use App\Http\Controllers\Management\DeleteRankController;
 use App\Http\Controllers\Management\DisablePlayerTwoFactorController;
 use App\Http\Controllers\Management\GoogleCallbackController;
 use App\Http\Controllers\Management\GoogleRedirectController;
 use App\Http\Controllers\Management\ManagementActionsController;
 use App\Http\Controllers\Management\ManagementLogoutController;
 use App\Http\Controllers\Management\ManagementMeController;
+use App\Http\Controllers\Management\ManagementOverviewController;
 use App\Http\Controllers\Management\ManagementPlayerController;
-use App\Http\Controllers\Management\ManagementPlayerSearchController;
+use App\Http\Controllers\Management\ManagementPlayersController;
+use App\Http\Controllers\Management\ManagementRankController;
+use App\Http\Controllers\Management\ManagementRanksController;
+use App\Http\Controllers\Management\RemoveRankPrefixController;
+use App\Http\Controllers\Management\UpdateRankController;
 use App\Http\Controllers\MyFriendsController;
 use App\Http\Controllers\MyStatsController;
 use App\Http\Controllers\PlayerFriendsController;
 use App\Http\Controllers\PlayerSearchController;
 use App\Http\Controllers\PlayerSkinController;
 use App\Http\Controllers\PlayerStatsController;
+use App\Http\Controllers\RankImageController;
 use App\Http\Controllers\RanksController;
 use App\Http\Middleware\ManagementPageErrors;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -49,6 +59,13 @@ Route::get('/discord-widget', DiscordWidgetController::class)->name('discord-wid
 Route::get('/players/{player}/skin', PlayerSkinController::class)
     ->middleware('throttle:skins')
     ->name('players.skin');
+
+// Public: an uploaded rank image (banner GIF or prefix PNG), served from the private rank-images disk.
+// Left out of the stateful middleware so no session cookie rides on a file that is cached for a year.
+Route::get('/rank-images/{rankImage}', RankImageController::class)
+    ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)
+    ->middleware('throttle:rank-images')
+    ->name('rank-images');
 
 // Public: the ranks the shop sells (the management section will edit them later).
 Route::get('/ranks', RanksController::class)->name('ranks');
@@ -92,17 +109,28 @@ Route::middleware('auth:sanctum')->prefix('management')->name('management.')->gr
     Route::post('/logout', ManagementLogoutController::class)->name('logout');
 });
 
-// The management tools (2026-11-26), all behind the full guard: the staff search, a player's private
-// details and the two staff actions on them, and the staff log. The search has its own limiter (one
-// request per letter); the rest share one.
+// The management tools (2026-11-26), all behind the full guard: the dashboard's numbers, the players
+// table, a player's private details and the two staff actions on them, and the staff log. The players
+// table has its own limiter (its search box sends one request per letter); the rest share one.
 Route::middleware(['auth:sanctum', 'management'])->prefix('management')->name('management.')->group(function () {
-    Route::get('/players', ManagementPlayerSearchController::class)->middleware('throttle:management-search')->name('players.search');
+    Route::get('/players', ManagementPlayersController::class)->middleware('throttle:management-search')->name('players.index');
 
     Route::middleware('throttle:management-actions')->group(function () {
+        Route::get('/overview', ManagementOverviewController::class)->name('overview');
         Route::get('/players/{player}', ManagementPlayerController::class)->name('players.show');
         Route::put('/players/{player}/email', ChangePlayerEmailController::class)->name('players.email');
         Route::delete('/players/{player}/two-factor', DisablePlayerTwoFactorController::class)->name('players.two-factor');
         Route::get('/actions', ManagementActionsController::class)->name('actions');
+        Route::get('/ranks', ManagementRanksController::class)->name('ranks.index');
+        // Multipart (the GIF and the prefix image): uploads are POST only, PHP parses no multipart PUT body.
+        Route::post('/ranks', CreateRankController::class)->name('ranks.store');
+        Route::get('/ranks/{rank}', ManagementRankController::class)->name('ranks.show');
+        Route::put('/ranks/{rank}', UpdateRankController::class)->name('ranks.update');
+        // A new GIF or prefix image is a POST multipart too (a PUT answers 405); removing the prefix has no body.
+        Route::post('/ranks/{rank}/gif', ChangeRankGifController::class)->name('ranks.gif');
+        Route::post('/ranks/{rank}/prefix', ChangeRankPrefixController::class)->name('ranks.prefix');
+        Route::delete('/ranks/{rank}/prefix', RemoveRankPrefixController::class)->name('ranks.prefix.remove');
+        Route::delete('/ranks/{rank}', DeleteRankController::class)->name('ranks.destroy');
     });
 });
 

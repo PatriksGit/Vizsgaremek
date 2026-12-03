@@ -42,6 +42,34 @@ class FindRank
      */
     public function forPlayers(array $uuids): array
     {
+        $groups = array_map(fn (array $has): array => $has ?: ['default' => null], $this->groupsFor($uuids));
+        [$weights, $colors] = $this->groupDetails(array_unique(array_merge(...array_map(array_keys(...), array_values($groups)))));
+
+        return array_map(function (array $has) use ($weights, $colors): array {
+            $rank = collect(array_keys($has))->sortByDesc(fn (string $group): int => $weights[$group] ?? 0)->first();
+            $ends = $has[$rank];
+
+            return [
+                'group' => $rank,
+                // LuckPerms' default group is every player's starting rank.
+                'name' => $rank === 'default' ? 'Játékos' : ucfirst($rank),
+                'expires_at' => $ends === null ? null : CarbonImmutable::createFromTimestamp($ends)->utc()->toIso8601String(),
+                'color' => $colors[$rank] ?? null,
+            ];
+        }, $groups);
+    }
+
+    /**
+     * Each player's live LuckPerms groups (the rules of forPlayers(): global,
+     * context-free, not expired, the group still exists) with when each runs
+     * out (epoch seconds, null for good). A player without one has an empty
+     * list: `default` is not filled in here.
+     *
+     * @param  list<string>  $uuids
+     * @return array<string, array<string, int|null>>
+     */
+    public function groupsFor(array $uuids): array
+    {
         $now = now()->getTimestamp();
 
         /** @var array<string, array<string, int|null>> $groups uuid => group => when it runs out (null: for good) */
@@ -78,21 +106,7 @@ class FindRank
             };
         }
 
-        $groups = array_map(fn (array $has): array => $has ?: ['default' => null], $groups);
-        [$weights, $colors] = $this->groupDetails(array_unique(array_merge(...array_map(array_keys(...), array_values($groups)))));
-
-        return array_map(function (array $has) use ($weights, $colors): array {
-            $rank = collect(array_keys($has))->sortByDesc(fn (string $group): int => $weights[$group] ?? 0)->first();
-            $ends = $has[$rank];
-
-            return [
-                'group' => $rank,
-                // LuckPerms' default group is every player's starting rank.
-                'name' => $rank === 'default' ? 'Játékos' : ucfirst($rank),
-                'expires_at' => $ends === null ? null : CarbonImmutable::createFromTimestamp($ends)->utc()->toIso8601String(),
-                'color' => $colors[$rank] ?? null,
-            ];
-        }, $groups);
+        return $groups;
     }
 
     /**

@@ -1,7 +1,8 @@
 <?php
 
 /*
- * The management area (MANAGEMENT_SESSION_MINUTES and FRONTEND_URL in .env).
+ * The management area (MANAGEMENT_SESSION_MINUTES, FRONTEND_URL and
+ * RANKS_MAX_SELLABLE_WEIGHT in .env).
  */
 
 // The website session's own lifetime, read the way config/session.php reads it
@@ -24,5 +25,17 @@ return [
      * means APP_URL; in development the Vite server (http://localhost:5173).
      */
     'frontend_url' => rtrim((string) (env('FRONTEND_URL') ?: env('APP_URL')), '/'),
+
+    'ranks' => [
+
+        /*
+         * The heaviest LuckPerms weight a group may have to be sold as a rank
+         * (the Rangok tool); a group or an inherited group above it counts as
+         * staff. At least 1: an empty, zero, negative or mistyped value is the
+         * default 50, since 0 would make every group unsellable.
+         */
+        'max_weight' => max(0, (int) env('RANKS_MAX_SELLABLE_WEIGHT', 50)) ?: 50,
+
+    ],
 
 ];

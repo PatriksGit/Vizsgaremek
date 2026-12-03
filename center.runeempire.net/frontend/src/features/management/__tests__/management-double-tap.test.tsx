@@ -8,13 +8,12 @@
  * Uses a data router (createMemoryRouter) like the app's createBrowserRouter.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import type { Account } from '@/features/auth/api'
-import { ManagementHome } from '@/features/management/ManagementHome'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
@@ -30,6 +29,12 @@ const ACCOUNT: Account = {
 }
 const SIGNED_IN: Reply = { status: 200, data: { data: { signed_in: true, email: 'admin@example.com', expires_at: '2026-11-23T12:30:00Z' } } }
 const SIGNED_OUT: Reply = { status: 200, data: { data: { signed_in: false } } }
+
+/** Signed in: the Management frame with its own menu. */
+async function frameShown() {
+  const nav = await screen.findByRole('navigation', { name: 'Management' })
+  expect(within(nav).getByRole('link', { name: 'Áttekintés' })).toBeTruthy()
+}
 
 const assign = vi.fn()
 beforeAll(stubBrowserApis)
@@ -59,7 +64,8 @@ function renderSettings(me: Reply) {
         element: <Outlet />,
         children: [
           { path: 'beallitasok', element: <AccountPage /> },
-          { path: 'management', element: <RequireManager><ManagementPage /></RequireManager>, children: [{ index: true, element: <ManagementHome /> }] },
+          // Without the app's layout, as in App.tsx: Management has its own frame.
+          { path: 'management', element: <RequireManager><ManagementPage /></RequireManager>, children: [{ index: true, element: <p>Áttekintés oldal</p> }] },
         ],
       },
     ],
@@ -89,7 +95,7 @@ async function tap(times: number, me: Reply) {
 
 it('repro: two taps while the check runs still leave one /management entry: Back returns to the settings', async () => {
   const router = await tap(2, SIGNED_IN)
-  expect(await screen.findByRole('link', { name: /Játékosok.*Keresés/ })).toBeTruthy()
+  await frameShown()
 
   await act(() => router.navigate(-1))
 
@@ -104,7 +110,7 @@ it('repro path2: two taps while the check runs start one navigation to Google, n
 
 it('control: one tap, then Back returns to the settings', async () => {
   const router = await tap(1, SIGNED_IN)
-  expect(await screen.findByRole('link', { name: /Játékosok.*Keresés/ })).toBeTruthy()
+  await frameShown()
 
   await act(() => router.navigate(-1))
 

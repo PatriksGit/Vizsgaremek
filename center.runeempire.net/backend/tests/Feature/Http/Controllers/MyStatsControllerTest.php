@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers;
 
 use App\Models\Account;
+use App\Models\Rank;
 use App\Support\PluginDatabase;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -124,7 +125,7 @@ class MyStatsControllerTest extends TestCase
     public static function unreadablePlugins(): array
     {
         return [
-            'PlayerPoints' => ['playerpoints', ['runes']],
+            'RunePoints' => ['runepoints', ['runes']],
             'RuneActivity' => ['runeactivity', ['playtime', 'streak']],
             'LuckPerms' => ['luckperms', ['rank']],
             'LiteBans' => ['litebans', ['punishment']],
@@ -137,7 +138,7 @@ class MyStatsControllerTest extends TestCase
     #[DataProvider('unreadablePlugins')]
     public function test_a_plugin_that_cannot_be_read_leaves_only_its_own_numbers_out(string $plugin, array $parts): void
     {
-        $this->plugin('playerpoints', 'playerpoints_points')->insert(['uuid' => $this->account->uuid, 'points' => 1250]);
+        $this->plugin('runepoints', 'balances')->insert(['uuid' => $this->account->uuid, 'name' => null, 'points' => 1250]);
         // As on a server where the website's user was not granted that database yet.
         config(["database.plugins.{$plugin}" => 'center_missing_test']);
 
@@ -150,16 +151,21 @@ class MyStatsControllerTest extends TestCase
                 $this->assertNotNull($response->json("data.{$part}"), "{$part} should still be there");
             }
         }
-        if ($plugin !== 'playerpoints') {
+        if ($plugin !== 'runepoints') {
             $response->assertJsonPath('data.runes', 1250);
         }
     }
 
-    public function test_the_rune_balance_comes_from_playerpoints(): void
+    public function test_the_rune_balance_comes_from_runepoints(): void
     {
-        $this->plugin('playerpoints', 'playerpoints_points')->insert(['uuid' => $this->account->uuid, 'points' => 1250]);
+        $this->plugin('runepoints', 'balances')->insert(['uuid' => $this->account->uuid, 'name' => null, 'points' => 1250]);
 
         $this->stats()->assertJsonPath('data.runes', 1250);
+    }
+
+    public function test_an_account_without_a_balance_row_has_zero_runes(): void
+    {
+        $this->stats()->assertJsonPath('data.runes', 0);
     }
 
     public function test_playtime_and_this_weeks_seconds_per_day(): void
@@ -272,6 +278,16 @@ class MyStatsControllerTest extends TestCase
         $this->userGroup('manager');
 
         $this->stats()->assertJsonPath('data.rank.color', '#E5675A');
+    }
+
+    public function test_the_stats_keep_the_luckperms_colour_of_a_shop_rank(): void
+    {
+        Rank::factory()->create(['group' => 'caster', 'color' => '#112233']);
+        $this->groupWeight('caster', 10);
+        $this->groupColor('caster', '#AABBCC');
+        $this->userGroup('caster');
+
+        $this->stats()->assertJsonPath('data.rank.color', '#AABBCC');
     }
 
     public function test_a_colour_set_for_one_server_only_is_not_the_websites(): void

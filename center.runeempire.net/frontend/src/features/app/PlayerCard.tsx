@@ -22,13 +22,11 @@ export function PlayerCard() {
   const { pathname } = useLocation()
   const logout = useLogout()
   const openManagement = useOpenManagement()
-  // A live grant: the sidebar's Management group navigates, so this menu offers only the way out (owner, 2026-11-26).
+  // A live grant (a peek that never slides it): the way out shows under the way in (owner, 2026-12-01).
   const managementSignedIn = useManagementPresence()
   const managementLogout = useManagementLogout()
-  // The gear is gold on every page of this menu (Management too, review 2026-11-23 app-shell K3);
-  // each row in it marks only its own page.
-  // With the Management group shown, /management/* marks that group, not this menu.
-  const inAccountArea = managementSignedIn ? isPage(ACCOUNT_NAV.to, pathname) : isAccountArea(pathname)
+  // The gear is gold on Beállítások (review 2026-11-23 app-shell K3); Management has its own frame without this menu.
+  const inAccountArea = isAccountArea(pathname)
 
   return (
     <DropdownMenu>
@@ -64,20 +62,20 @@ export function PlayerCard() {
         sideOffset={8}
         className={cn('w-(--anchor-width) rounded-xl p-1.5 ring-0', popupLook)}
       >
-        {account?.can_manage && !managementSignedIn && (
+        {account?.can_manage && (
           <MenuPrimitive.LinkItem
             closeOnClick
             // The router's link, like every other page (owner, 2026-11-23: no full reload); the click
             // asks first (useOpenManagement) and goes to Google only when there is no live grant.
             onClick={openManagement}
-            render={<Link to={MANAGEMENT_NAV.to} aria-current={isPage(MANAGEMENT_NAV.to, pathname) ? 'page' : undefined} />}
+            render={<Link to={MANAGEMENT_NAV.to} />}
             className={cn(menuRow, 'text-foreground data-highlighted:bg-sunken')}
           >
             <FontAwesomeIcon icon={MANAGEMENT_NAV.icon} className="size-3.75 text-muted-foreground" aria-hidden="true" />
             {MANAGEMENT_NAV.label}
           </MenuPrimitive.LinkItem>
         )}
-        {/* Only while the cached answer says signed in (owner, 2026-11-26: the logout left the management page). */}
+        {/* Only while signed in to Management, under its row (owner, 2026-11-26; 2026-12-01 beside it, not instead). */}
         {managementSignedIn && (
           <MenuPrimitive.Item
             onClick={() => managementLogout.mutate()}

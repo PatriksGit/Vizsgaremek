@@ -13,16 +13,12 @@ use Illuminate\Database\Seeder;
  * be read. Their prefix images are in the frontend's public/rank_icons/ and
  * their GIFs in public/ranks/ until the management section uploads them.
  * Prices and texts are placeholders until the owner decides them (later in the
- * management section). Keyed by group, so running it again updates instead of
- * duplicating; it also clears the first placeholders.
+ * management section). It fills an EMPTY shop only (2026-11-30): once the
+ * management section edits the ranks, running it again must never overwrite or
+ * bring back a rank.
  */
 class RankSeeder extends Seeder
 {
-    /**
-     * The groups the very first seeder version created as placeholders.
-     */
-    private const OLD_PLACEHOLDERS = ['karacsony', 'rang1', 'rang2', 'rang3', 'rang4'];
-
     private const DETAILS = <<<'MD'
         [Rövid bemutatás – mit ad ez a rang.]
 
@@ -38,7 +34,9 @@ class RankSeeder extends Seeder
 
     public function run(): void
     {
-        Rank::query()->whereIn('group', self::OLD_PLACEHOLDERS)->delete();
+        if (Rank::query()->exists()) {
+            return;
+        }
 
         $ranks = [
             ['group' => 'caster', 'name' => 'Caster', 'price_30' => 1000, 'price_90' => 2600],
@@ -49,16 +47,13 @@ class RankSeeder extends Seeder
         ];
 
         foreach ($ranks as $order => $rank) {
-            Rank::query()->updateOrCreate(
-                ['group' => $rank['group']],
-                $rank + [
-                    'details' => self::DETAILS,
-                    'gif_url' => '/ranks/'.$rank['group'].'.gif',
-                    'prefix_url' => '/rank_icons/'.$rank['group'].'.png',
-                    'season_ends_at' => null,
-                    'sort_order' => $order + 1,
-                ],
-            );
+            Rank::query()->create($rank + [
+                'details' => self::DETAILS,
+                'gif_url' => '/ranks/'.$rank['group'].'.gif',
+                'prefix_url' => '/rank_icons/'.$rank['group'].'.png',
+                'season_ends_at' => null,
+                'sort_order' => $order + 1,
+            ]);
         }
     }
 }

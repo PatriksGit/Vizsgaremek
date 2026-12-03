@@ -14,7 +14,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class ManagementActionResource extends JsonResource
 {
     /**
-     * @return array{id: int, action: string, manager: array{name: string, email: string}, target: array{name: string}, old_value: string|null, new_value: string|null, created_at: string}
+     * @return array{id: int, action: string, manager: array{name: string, email: string}, target: array{name: string, type: string}, old_value: string|null, new_value: string|null, created_at: string}
      */
     public function toArray(Request $request): array
     {
@@ -22,7 +22,7 @@ class ManagementActionResource extends JsonResource
             'id' => $this->id,
             'action' => $this->action,
             'manager' => ['name' => $this->manager_name, 'email' => $this->manager_email],
-            'target' => ['name' => $this->target_name],
+            'target' => ['name' => $this->target_name, 'type' => $this->target_account_id === null ? 'rank' : 'player'],
             'old_value' => $this->old_value,
             'new_value' => $this->new_value,
             'created_at' => $this->created_at->toIso8601ZuluString(),

@@ -7,13 +7,12 @@
  * asks again, although the server answers now.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
-import { ManagementHome } from '@/features/management/ManagementHome'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
@@ -29,6 +28,12 @@ const ACCOUNT: Account = {
 }
 const SIGNED_IN: Reply = { status: 200, data: { data: { signed_in: true, email: 'admin@example.com', expires_at: '2026-11-23T12:30:00Z' } } }
 const DOWN: Reply = { status: 500, data: { message: 'Server Error' } }
+
+/** Signed in: the Management frame with its own menu. */
+async function frameShown() {
+  const nav = await screen.findByRole('navigation', { name: 'Management' })
+  expect(within(nav).getByRole('link', { name: 'Áttekintés' })).toBeTruthy()
+}
 
 const replace = vi.fn()
 beforeAll(stubBrowserApis)
@@ -70,16 +75,17 @@ function renderManagementThenHome(second: Reply) {
         <Routes>
           <Route element={<AppLayout />}>
             <Route index element={<Home />} />
-            <Route
-              path="management"
-              element={
-                <RequireManager>
-                  <ManagementPage />
-                </RequireManager>
-              }
-            >
-              <Route index element={<ManagementHome />} />
-            </Route>
+          </Route>
+          {/* Management beside the app's layout, as in App.tsx: its own frame. */}
+          <Route
+            path="management"
+            element={
+              <RequireManager>
+                <ManagementPage />
+              </RequireManager>
+            }
+          >
+            <Route index element={<p>Áttekintés oldal</p>} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -94,7 +100,8 @@ function renderManagementThenHome(second: Reply) {
 
 async function failThenHomeAndBack(next: () => void) {
   expect(await screen.findByRole('alert')).toBeTruthy()
-  fireEvent.click(screen.getAllByRole('link', { name: /Főoldal/ })[0])
+  // The failed page stands alone (no app menu, no frame): its one link leads back to the Center.
+  fireEvent.click(screen.getByRole('link', { name: 'Vissza a Centerbe' }))
   expect(await screen.findByRole('heading', { name: 'Főoldal' })).toBeTruthy()
   next()
   fireEvent.click(screen.getByRole('button', { name: 'Vissza (böngésző)' }))
@@ -105,7 +112,7 @@ it('repro path2: coming back after a failed first load asks again and shows the 
   const { next } = renderManagementThenHome(SIGNED_IN)
   await failThenHomeAndBack(next)
 
-  expect(await screen.findByRole('link', { name: /Játékosok.*Keresés/ })).toBeTruthy()
+  await frameShown()
 })
 
 it('control path2: a failed first load shows the reason, not a blank page', async () => {

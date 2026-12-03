@@ -6,24 +6,29 @@
  * toasts the reason and goes home.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
-import { ManagementHome } from '@/features/management/ManagementHome'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
 
-/** The logout moved into the account menu (owner, 2026-11-26). */
+/** On a management page the frame's own "Management kilépés" (owner, 2026-12-01: no app menu there). */
 async function logOutOfManagement() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Fiók menü' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Management kilépés' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Management kilépés' }))
 }
 
+/** Signed in: the Management frame with its own menu. */
+async function frameShown() {
+  const nav = await screen.findByRole('navigation', { name: 'Management' })
+  expect(within(nav).getByRole('link', { name: 'Áttekintés' })).toBeTruthy()
+}
+
+const frame = () => screen.queryByRole('navigation', { name: 'Management' })
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
@@ -78,16 +83,17 @@ function renderAt(path: string, account: Account, me: Handler = () => SIGNED_OUT
           <Route element={<AppLayout />}>
             <Route index element={<h1>Főoldal</h1>} />
             <Route path="beallitasok" element={<AccountPage />} />
-            <Route
-              path="management"
-              element={
-                <RequireManager>
-                  <ManagementPage />
-                </RequireManager>
-              }
-            >
-              <Route index element={<ManagementHome />} />
-            </Route>
+          </Route>
+          {/* Management beside the app's layout, as in App.tsx: its own frame. */}
+          <Route
+            path="management"
+            element={
+              <RequireManager>
+                <ManagementPage />
+              </RequireManager>
+            }
+          >
+            <Route index element={<p>Áttekintés oldal</p>} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -102,7 +108,7 @@ it('the Management menu item checks first: a live grant opens the dashboard insi
   const item = await screen.findByRole('menuitem', { name: 'Management' })
   expect(item.getAttribute('href')).toBe('/management')
   fireEvent.click(item)
-  expect(await screen.findByRole('link', { name: /Játékosok.*Keresés/ })).toBeTruthy()
+  await frameShown()
   expect(assign).not.toHaveBeenCalled()
   expect(replace).not.toHaveBeenCalled()
   cleanup()
@@ -210,9 +216,9 @@ it('not_allowed names the address Google returned, but only when it is an addres
   await expectToastAndHome('Ez az e-mail cím nem jogosult a belépésre.')
 })
 
-it('signed in shows the tool cards; Kilépés in the account menu calls the logout and goes home, not to Google', async () => {
+it("signed in shows the Management frame; the frame's Kilépés calls the logout and goes home, not to Google", async () => {
   const calls = renderAt('/management', ACCOUNT, () => SIGNED_IN)
-  expect(await screen.findByRole('link', { name: /Játékosok.*Keresés/ })).toBeTruthy()
+  await frameShown()
 
   await logOutOfManagement()
 
@@ -234,9 +240,9 @@ it('after Kilépés, opening Management again never shows the old dashboard befo
   fireEvent.click(await screen.findByRole('button', { name: 'Fiók menü' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Management' }))
   // The cached signed-in answer is not shown: the menu asks first and goes straight to Google.
-  expect(screen.queryByRole('link', { name: /Játékosok.*Keresés/ })).toBeNull()
+  expect(frame()).toBeNull()
   await waitFor(() => expect(assign).toHaveBeenCalledWith(GOOGLE))
-  expect(screen.queryByRole('link', { name: /Játékosok.*Keresés/ })).toBeNull()
+  expect(frame()).toBeNull()
   expect(screen.getByRole('heading', { name: 'Főoldal' })).toBeTruthy()
 })
 
@@ -244,5 +250,5 @@ it('a failed logout toasts the error and stays signed in', async () => {
   renderAt('/management', ACCOUNT, () => SIGNED_IN, () => ({ status: 500, data: { message: 'Hiba történt.' } }))
   await logOutOfManagement()
   await waitFor(() => expect(toastMock.error).toHaveBeenCalled())
-  expect(screen.getByRole('link', { name: /Játékosok.*Keresés/ })).toBeTruthy()
+  expect(frame()).not.toBeNull()
 })

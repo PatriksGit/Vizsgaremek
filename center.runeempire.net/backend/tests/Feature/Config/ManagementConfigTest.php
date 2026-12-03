@@ -8,7 +8,8 @@ use Tests\TestCase;
  * config/management.php (2026-11-23): an empty, zero or mistyped
  * MANAGEMENT_SESSION_MINUTES is the default 30 minutes, any other value is
  * clamped to 1..120 and never outlasts the website session; FRONTEND_URL
- * left out means the site itself (APP_URL, production's one origin).
+ * left out means the site itself (APP_URL, production's one origin); an
+ * empty, zero, negative or mistyped RANKS_MAX_SELLABLE_WEIGHT is 50.
  */
 class ManagementConfigTest extends TestCase
 {
@@ -83,5 +84,19 @@ class ManagementConfigTest extends TestCase
     public function test_a_set_frontend_url_wins_without_its_trailing_slash(): void
     {
         $this->assertSame('http://localhost:5173', $this->managementConfigWith(['FRONTEND_URL' => 'http://localhost:5173/', 'APP_URL' => 'http://localhost:8000'])['frontend_url']);
+    }
+
+    public function test_an_empty_zero_negative_or_mistyped_max_sellable_weight_is_the_default_50(): void
+    {
+        foreach (['', '0', '-3', 'abc'] as $value) {
+            $this->assertSame(50, $this->managementConfigWith(['RANKS_MAX_SELLABLE_WEIGHT' => $value])['ranks']['max_weight'], "value '{$value}'");
+        }
+        $this->assertSame(50, $this->managementConfigWith(['RANKS_MAX_SELLABLE_WEIGHT' => null])['ranks']['max_weight']);
+    }
+
+    public function test_a_set_max_sellable_weight_is_kept(): void
+    {
+        $this->assertSame(20, $this->managementConfigWith(['RANKS_MAX_SELLABLE_WEIGHT' => '20'])['ranks']['max_weight']);
+        $this->assertSame(1, $this->managementConfigWith(['RANKS_MAX_SELLABLE_WEIGHT' => '1'])['ranks']['max_weight']);
     }
 }

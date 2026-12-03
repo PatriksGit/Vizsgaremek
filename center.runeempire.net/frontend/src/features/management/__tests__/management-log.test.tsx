@@ -1,12 +1,14 @@
 /**
- * The Napló tab (2026-11-26): every staff action, newest first, 25 at a
- * time; "Több betöltése" asks for the next page by its cursor.
+ * The Management Napló (owner, 2026-12-01, artboard Log): the rows of the staff log in one card, grouped by Budapest
+ * day, with a search box and an action filter held in the address (?q=&muvelet=); 25 at a time by cursor.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { InternalAxiosRequestConfig } from 'axios'
+import { Link, MemoryRouter, useLocation } from 'react-router'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
-import { ManagementLog } from '@/features/management/ManagementLog'
+import { ManagementLogPage } from '@/features/management/ManagementLogPage'
 import type { ManagementAction } from '@/features/management/playersApi'
 import { http } from '@/lib/api'
 import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
@@ -15,6 +17,7 @@ const originalAdapter = http.defaults.adapter
 beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
+  vi.unstubAllEnvs()
   http.defaults.adapter = originalAdapter
 })
 
@@ -22,53 +25,201 @@ const action = (id: number, overrides: Partial<ManagementAction> = {}): Manageme
   id,
   action: 'email_changed',
   manager: { name: 'Boss', email: 'boss@example.com' },
-  target: { name: `Player${id}` },
+  target: { name: `Player${id}`, type: 'player' },
   old_value: 'old@example.com',
   new_value: 'new@example.com',
   created_at: '2026-11-26T09:00:00Z',
   ...overrides,
 })
 
-function renderLog(actions: Handler) {
-  installFakeBackend({ 'GET /management/actions': actions })
+const requests: Record<string, unknown>[] = []
+
+function renderLog(actions: Handler, path = '/management/naplo') {
+  requests.length = 0
+  installFakeBackend({
+    'GET /management/actions': (config: InternalAxiosRequestConfig) => {
+      requests.push({ ...config.params })
+      return actions(config)
+    },
+  })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <ManagementLog />
+      <MemoryRouter initialEntries={[path]}>
+        <ManagementLogPage />
+        <AddressProbe />
+        <Link to="/management/naplo">Napló menü</Link>
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
 
-it('renders both kinds of entries as sentences with the manager address', async () => {
-  renderLog(() => ({
-    status: 200,
-    data: { data: [action(2, { action: 'two_factor_disabled', old_value: null, new_value: null }), action(1)], meta: { next_cursor: null } },
-  }))
+function AddressProbe() {
+  return <output data-testid="address">{useLocation().search}</output>
+}
 
-  const items = within(await screen.findByRole('list', { name: 'Napló' })).getAllByRole('listitem')
-  expect(items[0].textContent).toContain('Boss kikapcsolta Player2 2FA-ját')
-  expect(items[1].textContent).toContain('Boss átírta Player1 e-mail címét: old@example.com → new@example.com')
-  expect(items[1].textContent).toContain('boss@example.com')
+const address = () => screen.getByTestId('address').textContent
+const box = () => screen.getByRole('searchbox', { name: 'Keresés a naplóban' }) as HTMLInputElement
+const select = () => screen.getByRole('combobox', { name: 'Művelet' }) as HTMLSelectElement
+const pause = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)))
+const answer = (...rows: ManagementAction[]) => () => ({ status: 200, data: { data: rows, meta: { next_cursor: null } } })
+
+it('groups the rows by Budapest day', async () => {
+  vi.stubEnv('TZ', 'America/New_York')
+  renderLog(
+    answer(
+      action(2, { created_at: '2026-11-26T08:00:00Z' }),
+      action(1, { created_at: '2026-11-25T23:30:00Z' }),
+      action(0, { created_at: '2026-11-24T10:00:00Z' }),
+    ),
+  )
+
+  const headings = await screen.findAllByRole('heading', { level: 3 })
+  expect(headings.map((heading) => heading.textContent)).toEqual(['2026. NOVEMBER 26.', '2026. NOVEMBER 24.'])
+  expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  // 08:00 UTC and 23:30 UTC the day before are 09:00 and 00:30 in Budapest.
+  expect(screen.getByText('09:00')).toBeTruthy()
+  expect(screen.getByText('00:30')).toBeTruthy()
 })
 
-it('Több betöltése asks with the cursor and appends, and is gone on the last page', async () => {
-  const cursors: unknown[] = []
-  renderLog((config) => {
-    cursors.push(config.params?.cursor)
-    return config.params?.cursor === 'next-1'
+it('a row shows the time, the manager, the kind and the target', async () => {
+  renderLog(answer(action(1, { action: 'two_factor_disabled', old_value: null, new_value: null })))
+
+  const row = (await screen.findByRole('listitem')) as HTMLElement
+  expect(within(row).getByText('10:00')).toBeTruthy()
+  expect(within(row).getByText('Boss')).toBeTruthy()
+  expect(within(row).getByText('2FA kikapcsolás')).toBeTruthy()
+  expect(within(row).getByRole('link', { name: 'Player1' })).toBeTruthy()
+  expect(row.querySelector('del, ins')).toBeNull()
+})
+
+it('a player target links to the player page and a rank target to the rank page', async () => {
+  renderLog(
+    answer(
+      action(2, { action: 'rank_updated', target: { name: 'caster+', type: 'rank' }, old_value: '900', new_value: '1000' }),
+      action(1),
+    ),
+  )
+
+  expect(((await screen.findByRole('link', { name: 'Player1' })) as HTMLAnchorElement).getAttribute('href')).toBe(
+    '/management/jatekosok/Player1',
+  )
+  expect((screen.getByRole('link', { name: 'caster+' }) as HTMLAnchorElement).getAttribute('href')).toBe('/management/rangok/caster%2B')
+})
+
+it('a deleted rank is plain text', async () => {
+  renderLog(answer(action(1, { action: 'rank_deleted', target: { name: 'gone', type: 'rank' }, old_value: 'Gone', new_value: null })))
+
+  const row = (await screen.findByRole('listitem')) as HTMLElement
+  expect(within(row).getByText('gone')).toBeTruthy()
+  expect(within(row).queryByRole('link', { name: 'gone' })).toBeNull()
+  expect(within(row).getByText('Gone')).toBeTruthy()
+})
+
+it('old and new values show struck and highlighted, a single value plainly', async () => {
+  renderLog(
+    answer(
+      action(2, { action: 'rank_created', target: { name: 'new', type: 'rank' }, old_value: null, new_value: 'New' }),
+      action(1),
+    ),
+  )
+
+  const rows = await screen.findAllByRole('listitem')
+  const both = rows[1]
+  expect(both.querySelector('del')?.textContent).toBe('old@example.com')
+  expect(both.querySelector('ins')?.textContent).toBe('new@example.com')
+  expect(both.textContent).toContain('→')
+
+  const single = rows[0]
+  expect(within(single).getByText('New')).toBeTruthy()
+  expect(single.querySelector('del, ins')).toBeNull()
+  expect(single.textContent).not.toContain('→')
+})
+
+it('the action filter writes the address and asks with kind', async () => {
+  renderLog(answer(action(1)))
+  await screen.findByRole('listitem')
+
+  fireEvent.change(select(), { target: { value: 'rank_deleted' } })
+
+  await waitFor(() => expect(requests.at(-1)).toEqual({ kind: 'rank_deleted' }))
+  expect(address()).toBe('?muvelet=rank_deleted')
+})
+
+it('searches the typed text as it is', async () => {
+  renderLog(answer(action(1)))
+  await screen.findByRole('listitem')
+
+  fireEvent.change(box(), { target: { value: 'a_b%' } })
+  await pause(300)
+
+  await waitFor(() => expect(requests.at(-1)).toEqual({ q: 'a_b%' }))
+  expect(address()).toBe('?q=a_b%25')
+})
+
+it('a one-letter text asks without q', async () => {
+  renderLog(answer(action(1)), '/management/naplo?q=a')
+  await screen.findByRole('listitem')
+
+  expect(requests).toEqual([{}])
+  expect(box().value).toBe('a')
+})
+
+it('the search and the filter come from the address', async () => {
+  renderLog(answer(action(1)), '/management/naplo?q=Boss&muvelet=email_changed')
+  await screen.findByRole('listitem')
+
+  expect(box().value).toBe('Boss')
+  expect(select().value).toBe('email_changed')
+  expect(requests).toEqual([{ q: 'Boss', kind: 'email_changed' }])
+})
+
+it('follows an address change it did not write', async () => {
+  renderLog(answer(action(1)), '/management/naplo?q=Boss')
+  await screen.findByRole('listitem')
+
+  fireEvent.click(screen.getByRole('link', { name: 'Napló menü' }))
+
+  await waitFor(() => expect(box().value).toBe(''))
+})
+
+it('an unknown filter value in the address is "mind"', async () => {
+  renderLog(answer(action(1)), '/management/naplo?muvelet=nonsense')
+  await screen.findByRole('listitem')
+
+  expect(select().value).toBe('')
+  expect(requests).toEqual([{}])
+})
+
+it('Régebbiek betöltése keeps the filter', async () => {
+  renderLog((config) =>
+    config.params?.cursor === 'next-1'
       ? { status: 200, data: { data: [action(1)], meta: { next_cursor: null } } }
-      : { status: 200, data: { data: [action(3), action(2)], meta: { next_cursor: 'next-1' } } }
-  })
+      : { status: 200, data: { data: [action(3), action(2)], meta: { next_cursor: 'next-1' } } },
+  '/management/naplo?muvelet=email_changed')
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Több betöltése' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Régebbiek betöltése' }))
 
-  await waitFor(() => expect(within(screen.getByRole('list', { name: 'Napló' })).getAllByRole('listitem')).toHaveLength(3))
-  expect(cursors).toEqual([undefined, 'next-1'])
-  expect(screen.queryByRole('button', { name: 'Több betöltése' })).toBeNull()
+  await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(3))
+  expect(requests).toEqual([
+    { kind: 'email_changed' },
+    { kind: 'email_changed', cursor: 'next-1' },
+  ])
+  expect(screen.queryByRole('button', { name: 'Régebbiek betöltése' })).toBeNull()
 })
 
-it('an empty log says so', async () => {
-  renderLog(() => ({ status: 200, data: { data: [], meta: { next_cursor: null } } }))
+it('says Nincs találat with a filter and Még nincs bejegyzés without', async () => {
+  renderLog(answer(), '/management/naplo?muvelet=rank_deleted')
+  expect(await screen.findByText('Nincs találat.')).toBeTruthy()
+  cleanup()
 
+  renderLog(answer())
   expect(await screen.findByText('Még nincs bejegyzés.')).toBeTruthy()
+})
+
+it('shows the failure', async () => {
+  renderLog(() => ({ status: 500, data: { message: 'Boom', code: 'server_error' } }))
+
+  expect((await screen.findByRole('alert')).textContent).toBeTruthy()
+  expect(screen.queryByRole('listitem')).toBeNull()
 })

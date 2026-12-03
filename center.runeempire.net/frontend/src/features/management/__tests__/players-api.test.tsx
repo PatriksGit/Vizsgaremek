@@ -1,13 +1,19 @@
 /**
- * The staff tools' API layer (2026-11-26): what each search mode may send,
- * and the hand-off when the 30-minute management grant ran out meanwhile.
+ * The staff tools' API layer: what the players table's search may send, the hand-off when the 30-minute management
+ * grant ran out meanwhile, and what a staff action asks again.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { searchableFor, useChangePlayerEmail, useManagementPlayer } from '@/features/management/playersApi'
+import {
+  searchableText,
+  useChangePlayerEmail,
+  useManagementPlayer,
+  useManagementPlayers,
+  type PlayersFilters,
+} from '@/features/management/playersApi'
 import { http } from '@/lib/api'
 import { installFakeBackend } from '@/test/fakeBackend'
 
@@ -21,6 +27,8 @@ const SIGN_IN_REQUIRED = {
   data: { message: 'Jelentkezz be újra a managementbe.', code: 'management.sign_in_required' },
 }
 
+const NO_FILTERS: PlayersFilters = { q: '', rang: '', twoFactor: '', allapot: '', oldal: 1 }
+
 function setup() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const invalidate = vi.spyOn(client, 'invalidateQueries')
@@ -28,22 +36,47 @@ function setup() {
   return { invalidate, wrapper }
 }
 
-describe('searchableFor', () => {
-  it('takes a name start of 2-16 name characters', () => {
-    expect(searchableFor('name', 'St')).toBe(true)
-    expect(searchableFor('name', 'S')).toBe(false)
-    expect(searchableFor('name', 'St-1')).toBe(false)
+describe('searchableText', () => {
+  it('takes 2-255 printable ASCII characters, trimmed', () => {
+    expect(searchableText('St')).toBe(true)
+    expect(searchableText(' Steve@Ex ')).toBe(true)
+    expect(searchableText('85.66.')).toBe(true)
+    expect(searchableText(' s ')).toBe(false)
+    expect(searchableText('pátrik')).toBe(false)
+    expect(searchableText('a'.repeat(256))).toBe(false)
   })
+})
 
-  it('takes an IP start of digits, dots and colons', () => {
-    expect(searchableFor('ip', '85.66.')).toBe(true)
-    expect(searchableFor('ip', '85.66.x')).toBe(false)
-  })
+describe('useManagementPlayers', () => {
+  it('sends only the filters that are set and reads data and meta', async () => {
+    const asked: unknown[] = []
+    installFakeBackend({
+      'GET /management/players': (config) => {
+        asked.push(config.params)
+        return {
+          status: 200,
+          data: {
+            data: [],
+            meta: { page: 2, per_page: 25, total: 30, ranks: [{ group: 'caster', name: 'Caster' }] },
+          },
+        }
+      },
+    })
+    const { wrapper } = setup()
 
-  it('takes an ASCII e-mail start, trimmed', () => {
-    expect(searchableFor('email', ' Steve@Ex ')).toBe(true)
-    expect(searchableFor('email', 'pátrik')).toBe(false)
-    expect(searchableFor('email', ' s ')).toBe(false)
+    const { result } = renderHook(() => useManagementPlayers({ ...NO_FILTERS, rang: 'default', twoFactor: 'be', oldal: 2 }), {
+      wrapper,
+    })
+
+    await waitFor(() => expect(result.current.data).toBeTruthy())
+    expect(asked).toEqual([{ rang: 'default', '2fa': 'be', oldal: 2 }])
+    expect(result.current.data).toEqual({
+      rows: [],
+      page: 2,
+      perPage: 25,
+      total: 30,
+      rankOptions: [{ group: 'caster', name: 'Caster' }],
+    })
   })
 })
 
@@ -75,4 +108,42 @@ describe('the hand-off to the Google sign-in', () => {
     await waitFor(() => expect(alex.result.current.isError).toBe(true))
     expect(invalidate).toHaveBeenCalledTimes(1)
   })
+
+  it('the players table refused that way does it too', async () => {
+    installFakeBackend({ 'GET /management/players': () => SIGN_IN_REQUIRED })
+    const { invalidate, wrapper } = setup()
+
+    const { result } = renderHook(() => useManagementPlayers(NO_FILTERS), { wrapper })
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'me'] })
+  })
+})
+
+it('after a staff action the players table, the Áttekintés and the Napló are asked again', async () => {
+  const player = {
+    name: 'Steve',
+    uuid: 'u-steve',
+    email: 'new@example.com',
+    registered_at: null,
+    registered_ip: null,
+    last_login_at: null,
+    last_ip: null,
+    two_factor_enabled: false,
+    locked: false,
+    lock: null,
+    protected: false,
+    recent_actions: [],
+  }
+  installFakeBackend({ 'PUT /management/players/Steve/email': () => ({ status: 200, data: { data: player } }) })
+  const { invalidate, wrapper } = setup()
+  const { result } = renderHook(() => useChangePlayerEmail('Steve'), { wrapper })
+
+  await act(async () => {
+    await result.current.mutateAsync('new@example.com')
+  })
+
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'players', 'list'] })
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'overview'] })
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'actions'] })
 })

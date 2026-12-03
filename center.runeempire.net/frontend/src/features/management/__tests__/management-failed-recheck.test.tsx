@@ -6,13 +6,12 @@
  * turns true, so the earlier visit's "signed in" dashboard is shown although nothing confirmed it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
-import { ManagementHome } from '@/features/management/ManagementHome'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
@@ -29,6 +28,14 @@ const ACCOUNT: Account = {
 const SIGNED_IN: Reply = { status: 200, data: { data: { signed_in: true, email: 'admin@example.com', expires_at: '2026-11-23T12:30:00Z' } } }
 const SIGNED_OUT: Reply = { status: 200, data: { data: { signed_in: false } } }
 const DOWN: Reply = { status: 500, data: { message: 'Server Error' } }
+
+/** Signed in: the Management frame with its own menu. */
+async function frameShown() {
+  const nav = await screen.findByRole('navigation', { name: 'Management' })
+  expect(within(nav).getByRole('link', { name: 'Áttekintés' })).toBeTruthy()
+}
+
+const frame = () => screen.queryByRole('navigation', { name: 'Management' })
 
 const replace = vi.fn()
 beforeAll(stubBrowserApis)
@@ -70,16 +77,17 @@ function renderManagementThenHome(second: Reply) {
         <Routes>
           <Route element={<AppLayout />}>
             <Route index element={<Home />} />
-            <Route
-              path="management"
-              element={
-                <RequireManager>
-                  <ManagementPage />
-                </RequireManager>
-              }
-            >
-              <Route index element={<ManagementHome />} />
-            </Route>
+          </Route>
+          {/* Management beside the app's layout, as in App.tsx: its own frame. */}
+          <Route
+            path="management"
+            element={
+              <RequireManager>
+                <ManagementPage />
+              </RequireManager>
+            }
+          >
+            <Route index element={<p>Áttekintés oldal</p>} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -95,9 +103,9 @@ function renderManagementThenHome(second: Reply) {
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function visitHomeAndComeBack(next: () => void) {
-  expect(await screen.findByRole('link', { name: /Játékosok.*Keresés/ })).toBeTruthy()
-  // Away to the overview through the menu, then Back after the 5 s fresh window.
-  fireEvent.click(screen.getAllByRole('link', { name: /Főoldal/ })[0])
+  await frameShown()
+  // Away to the overview through the frame's way back, then Back after the 5 s fresh window.
+  fireEvent.click(screen.getByRole('link', { name: 'Vissza a Centerbe' }))
   expect(await screen.findByRole('heading', { name: 'Főoldal' })).toBeTruthy()
   await wait(5_500)
   next()
@@ -110,7 +118,7 @@ it('repro: a failed re-check never shows the earlier visit\'s dashboard', { time
 
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'Főoldal' })).toBeNull())
   await wait(300)
-  expect(screen.queryByRole('link', { name: /Játékosok.*Keresés/ })).toBeNull()
+  expect(frame()).toBeNull()
 })
 
 it('control: a re-check that answers "signed out" does not show the old dashboard and goes to Google', { timeout: 15_000 }, async () => {
@@ -118,5 +126,5 @@ it('control: a re-check that answers "signed out" does not show the old dashboar
   await visitHomeAndComeBack(next)
 
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/api/management/google/redirect'))
-  expect(screen.queryByRole('link', { name: /Játékosok.*Keresés/ })).toBeNull()
+  expect(frame()).toBeNull()
 })

@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $twofa_secret the RuneAuth contract form (App\Support\TwoFactorSecret)
  * @property string|null $last_ip written by RuneAuth on every game login; null before the first join
  * @property string|null $registered_ip written by RuneAuth on the first join
+ * @property bool $active online in game: RuneAuth sets it on join and clears it on leave
  * @property-read CarbonImmutable|null $last_login_at
  * @property-read bool $locked
  * @property-read AccountLock|null $lock
@@ -150,6 +151,7 @@ class Account extends Model implements AuthenticatableContract
         return [
             'password_hash' => 'hashed',
             'twofa_enabled' => 'boolean',
+            'active' => 'boolean',
         ];
     }
 

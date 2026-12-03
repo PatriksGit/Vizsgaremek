@@ -64,7 +64,8 @@ class GoogleCallbackController extends Controller
         // A new id, the old one destroyed (not invalidate: the attributes, so the website login, stay).
         $request->session()->regenerate(true);
 
-        // Home, not the tool hub (owner, 2026-11-26): the sidebar's Management group appears there and leads on.
-        return redirect()->away(config('management.frontend_url').'/');
+        // The Management overview (owner, 2026-12-01, the redesign): Management has its own frame now, so the sign-in
+        // lands inside it. Refusals still go to /management?error=<code> (ManagementPageErrors).
+        return redirect()->away(config('management.frontend_url').'/management');
     }
 }

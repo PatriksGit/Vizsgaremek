@@ -1,6 +1,6 @@
 import { isCancelledError, queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useSyncExternalStore, type MouseEvent } from 'react'
-import { matchPath, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { MANAGEMENT_NAV } from '@/features/app/nav'
 import { useAccount } from '@/features/auth/queries'
@@ -12,7 +12,7 @@ type ManagementMe = { signed_in: false } | { signed_in: true; email: string; exp
 
 /**
  * Where the sign-in starts: a full-page navigation (a plain link or location.replace), never an XHR.
- * The backend sends a session with a live grant straight back to /management, anyone else to Google.
+ * The backend sends a session with a live grant straight back to /management (the Áttekintés), anyone else to Google.
  */
 export const GOOGLE_REDIRECT_URL = '/api/management/google/redirect'
 
@@ -55,7 +55,7 @@ export function useManagementMe({ enabled = true }: { enabled?: boolean } = {}) 
   })
 }
 
-/** The sidebar group's own query: the peek answers, never the frame's sliding ones. */
+/** The presence's own query: the peek answers, never the frame's sliding ones. */
 export const managementPresenceKey = (uuid: string | undefined) => ['management', 'presence', uuid] as const
 
 async function peekManagementMe(): Promise<ManagementMe> {
@@ -65,12 +65,12 @@ async function peekManagementMe(): Promise<ManagementMe> {
 }
 
 /**
- * Whether this tab has a live management grant (owner, 2026-11-26): the sidebar's Management group and the
- * account menu's "Management kilépés". Asked once per page load with /management/me?peek=1, which never
- * slides the 30-minute grant (a sliding ask would keep it alive while the manager only browses the site), and
- * again by peek when the grant runs out -- still alive (the tools slid it) keeps the group, lapsed hides it.
- * The frame's own /me answer counts too, read from the cache (enabled: false, never a fetch): the group shows
- * right after the Google sign-in. An INVALIDATED frame answer counts as no: the logout and a lapsed grant's
+ * Whether this tab has a live management grant (owner, 2026-11-26): the account menu's and the Beállítások page's
+ * "Management kilépés". Asked once per page load with /management/me?peek=1, which never slides the 30-minute
+ * grant (a sliding ask would keep it alive while the manager only browses the site), and again by peek when the
+ * grant runs out -- still alive (the tools slid it) keeps the row, lapsed hides it.
+ * The frame's own /me answer counts too, read from the cache (enabled: false, never a fetch): the row shows
+ * right after leaving the frame. An INVALIDATED frame answer counts as no: the logout and a lapsed grant's
  * hand-off only invalidate it (a signed-out entry there would make a mounted frame forward to Google); they also
  * set the presence to signed out.
  */
@@ -113,7 +113,7 @@ export function useManagementPresence() {
   return canManage && latest?.signed_in === true
 }
 
-/** The grant is gone (the logout, a lapsed grant's answer): the sidebar group and the menu's Kilépés go too. */
+/** The grant is gone (the logout, a lapsed grant's answer): the menu's Kilépés goes too. */
 export function forgetManagementPresence(client: QueryClient) {
   client.setQueriesData({ queryKey: ['management', 'presence'] }, { signed_in: false })
 }
@@ -151,12 +151,8 @@ export function useManagementLogout() {
  * page. A live grant opens /management inside the app (no reload, the answer is already there); without
  * one the browser goes straight to Google, so the management page never starts loading. A click with a
  * modifier key (new tab) keeps the link's own behaviour.
+ * Its callers (the account menu, Beállítások) are never on a management page: those have their own frame.
  */
-/** Whether the page is the management frame (the hub or a tool), which forwards to Google by itself. */
-function isUnderManagement(pathname: string) {
-  return matchPath({ path: MANAGEMENT_NAV.to, end: false }, pathname) !== null
-}
-
 export function useOpenManagement() {
   const client = useQueryClient()
   const navigate = useNavigate()
@@ -164,7 +160,7 @@ export function useOpenManagement() {
   // One check at a time: a second tap while the first is on its way does nothing.
   const checking = useRef(false)
   // The page the player is on: an answer that arrives after they moved on (or this menu unmounted) is dropped.
-  const { key, pathname } = useLocation()
+  const { key } = useLocation()
   const here = useRef<string | null>(key)
   useEffect(() => {
     here.current = key
@@ -183,9 +179,7 @@ export function useOpenManagement() {
       const me = await client.fetchQuery({ ...managementMeQuery(account?.uuid), staleTime: 0, retry: false })
       if (here.current !== from) return
       if (me.signed_in) navigate(MANAGEMENT_NAV.to)
-      // On a management page the frame got this answer too and forwards to Google itself (location.replace):
-      // a second navigation would race over Socialite's state (final review 2026-11-26).
-      else if (!isUnderManagement(pathname)) window.location.assign(GOOGLE_REDIRECT_URL)
+      else window.location.assign(GOOGLE_REDIRECT_URL)
     } catch (error) {
       // Cancelled by a login or logout meanwhile (setAccount cancels every query): nothing to say.
       if (isCancelledError(error)) return

@@ -6,6 +6,7 @@ import {
   faHatWizard,
   faHouse,
   faRightLeft,
+  faTableCellsLarge,
   faUsers,
   faUserTie,
 } from '@fortawesome/free-solid-svg-icons'
@@ -34,16 +35,30 @@ export type NavItem = NavLinkItem & {
 export const ACCOUNT_NAV: NavLinkItem = { label: 'Fiók', icon: faGear, to: '/beallitasok' }
 
 /**
- * The management page (owner, 2026-11-23: faUserTie): only for can_manage, in the sidebar's account menu
+ * The way into Management (owner, 2026-11-23: faUserTie): only for can_manage, in the sidebar's account menu
  * above Beállítások, on phones a row on Beállítások. Both links ask first (management/api.ts useOpenManagement).
+ * Its pages have their own frame (ManagementFrame), not the app's layout.
  */
 export const MANAGEMENT_NAV: NavLinkItem = { label: 'Management', icon: faUserTie, to: '/management' }
 
-/** The management tools' own pages under the hub (owner, 2026-11-26): App.tsx's routes and the hub's cards. */
+/** The management pages (owner, 2026-11-26; 2026-12-01 the Áttekintés): App.tsx's routes and the frame's menu. */
 export const MANAGEMENT_PAGES = {
+  overview: MANAGEMENT_NAV.to,
   players: `${MANAGEMENT_NAV.to}/jatekosok`,
   log: `${MANAGEMENT_NAV.to}/naplo`,
+  ranks: `${MANAGEMENT_NAV.to}/rangok`,
+  newRank: `${MANAGEMENT_NAV.to}/uj-rang`,
 } as const
+
+/** One player's page in Management; a name is only [A-Za-z0-9_], so it needs no encoding. */
+export function managementPlayerPage(name: string) {
+  return `${MANAGEMENT_PAGES.players}/${name}`
+}
+
+/** One rank's edit page; the group may hold + or ., so it is encoded. */
+export function managementRankPage(group: string) {
+  return `${MANAGEMENT_PAGES.ranks}/${encodeURIComponent(group)}`
+}
 
 /**
  * The logged-in pages: the one list the sidebar and the phone tab bar are
@@ -74,6 +89,17 @@ export const NAV: NavItem[] = [
   { label: 'Játékosok', icon: faUsers, to: '/jatekosok' },
 ]
 
+/**
+ * The Management frame's menu (owner, 2026-12-01, the redesign's canvas order): the desktop sidebar and the phone
+ * top bar's panel are both built from it.
+ */
+export const MANAGEMENT_FRAME_NAV: NavLinkItem[] = [
+  { label: 'Áttekintés', icon: faTableCellsLarge, to: MANAGEMENT_PAGES.overview },
+  { label: 'Játékosok', icon: faUsers, to: MANAGEMENT_PAGES.players },
+  { label: 'Rangok', icon: faHatWizard, to: MANAGEMENT_PAGES.ranks },
+  { label: 'Napló', icon: faClockRotateLeft, to: MANAGEMENT_PAGES.log },
+]
+
 /** The phone tab bar, five tabs in thumb reach: every menu item, then the account. */
 export const TAB_NAV: NavItem[] = [...NAV, ACCOUNT_NAV]
 
@@ -93,9 +119,19 @@ export function isActive(item: NavItem, pathname: string) {
 }
 
 /**
- * Whether the page is one the account menu leads to: Beállítások, or Management, which phones reach
- * from Beállítások. Marks the sidebar's gear and the phone Fiók tab (review 2026-11-23 app-shell K3).
+ * Whether the page is the one the account menu leads to: Beállítások. Marks the sidebar's gear and the phone Fiók tab
+ * (review 2026-11-23 app-shell K3). Management is not here any more: its pages have their own frame, without the app menu.
  */
 export function isAccountArea(pathname: string) {
-  return isPage(ACCOUNT_NAV.to, pathname) || isPage(MANAGEMENT_NAV.to, pathname) || isUnder(MANAGEMENT_NAV.to, pathname)
+  return isPage(ACCOUNT_NAV.to, pathname)
+}
+
+/**
+ * Whether a row of the Management frame's menu is the open page: Áttekintés only on its own page (every other page is
+ * under it), the others on their page and every page under it (a player's or a rank's page), and Rangok also on
+ * "Új rang", which is not under /management/rangok.
+ */
+export function isManagementNavActive(item: NavLinkItem, pathname: string) {
+  if (item.to === MANAGEMENT_PAGES.overview) return isPage(item.to, pathname)
+  return isActive(item, pathname) || (item.to === MANAGEMENT_PAGES.ranks && isPage(MANAGEMENT_PAGES.newRank, pathname))
 }

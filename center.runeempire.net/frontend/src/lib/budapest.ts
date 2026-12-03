@@ -36,6 +36,11 @@ export function budapestDay(date: Date) {
   return `${dayParts.format(date).replaceAll('-', '.')}.`
 }
 
+/** The Budapest day as a sortable key, "2026-11-26": what rows are grouped by. */
+export function budapestDayKey(date: Date) {
+  return dayParts.format(date)
+}
+
 /** The Budapest day written out: "2026. október 16." ("Csatlakozott"). */
 export function budapestLongDay(date: Date) {
   return longDay.format(date)

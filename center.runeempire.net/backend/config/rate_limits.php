@@ -118,6 +118,14 @@ return [
     ],
 
     /*
+     * GET /api/rank-images/{file}, per IP. The shop page loads one banner per
+     * rank; the browser keeps each for good.
+     */
+    'rank_images' => [
+        'per_minute' => max(1, (int) env('RATE_LIMITS_RANK_IMAGES_PER_MINUTE', 240)),
+    ],
+
+    /*
      * GET /api/players?q=, per account. The page asks after each pause in
      * typing (a slow typer: once a letter), so 60 leaves room for about ten
      * names a minute, while a script walking every two-letter prefix to list
@@ -147,8 +155,9 @@ return [
     ],
 
     /*
-     * GET /api/management/players (the staff search), per account: one
-     * request per letter like the Játékosok search.
+     * GET /api/management/players (the staff players table), per account:
+     * its search box sends one request per letter like the Játékosok search,
+     * and each filter or page change is one more.
      */
     'management_search' => [
         'per_minute' => max(1, (int) env('RATE_LIMITS_MANAGEMENT_SEARCH_PER_MINUTE', 60)),
@@ -156,7 +165,8 @@ return [
 
     /*
      * The other management routes (a player's details, the e-mail change,
-     * switching 2FA off, the staff log), together, per account.
+     * switching 2FA off, the staff log, the rank editor's routes), together,
+     * per account.
      */
     'management_actions' => [
         'per_minute' => max(1, (int) env('RATE_LIMITS_MANAGEMENT_ACTIONS_PER_MINUTE', 60)),

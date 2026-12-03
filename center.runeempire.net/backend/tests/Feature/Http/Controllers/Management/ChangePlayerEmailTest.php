@@ -52,7 +52,7 @@ class ChangePlayerEmailTest extends TestCase
     {
         $this->signInAsManager($this->manager);
 
-        $this->change('  New@Example.com ')->assertOk()->assertJsonPath('data.email', 'new@example.com')->assertJsonPath('data.recent_actions.0.new_value', 'new@example.com');
+        $this->change('  New@Example.com ')->assertOk()->assertJsonPath('data.email', 'new@example.com')->assertJsonPath('data.online', false)->assertJsonMissingPath('data.recent_actions');
 
         $this->assertSame('new@example.com', $this->player->fresh()->email);
         $this->assertDatabaseCount('management_actions', 1);

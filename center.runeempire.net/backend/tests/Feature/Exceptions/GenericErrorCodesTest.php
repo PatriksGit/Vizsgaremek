@@ -37,6 +37,18 @@ class GenericErrorCodesTest extends TestCase
             ->assertJsonPath('code', 'method_not_allowed');
     }
 
+    /**
+     * A body over post_max_size (Laravel's PostTooLargeException, 413) is
+     * refused before any route or guard, with a Hungarian message.
+     */
+    public function test_a_body_over_post_max_size_is_payload_too_large(): void
+    {
+        $this->call('POST', '/api/management/ranks', server: ['CONTENT_LENGTH' => '99999999999', 'HTTP_ACCEPT' => 'application/json'])
+            ->assertStatus(413)
+            ->assertJsonPath('code', 'payload_too_large')
+            ->assertJsonPath('message', 'A feltöltött fájl túl nagy.');
+    }
+
     public function test_a_guest_gets_unauthenticated_with_the_hungarian_message(): void
     {
         $this->getJson('/api/me/stats')

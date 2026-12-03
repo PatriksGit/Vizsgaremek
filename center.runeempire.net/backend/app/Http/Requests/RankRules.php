@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+/**
+ * The rules every rank request shares (create, edit, the image changes), so
+ * the create form and the edit page can never accept different values.
+ *
+ * @mixin FormRequest
+ */
+trait RankRules
+{
+    /**
+     * The text fields. A price is at least 1 rune (owner, 2026-11-17). The
+     * details cap keeps 4-byte characters under the text column's 65,535
+     * bytes. The season's last day must fit the TIMESTAMP column
+     * (1970..2038): a date field lets a year like 0202 or 2099 be typed, and
+     * an impossible day (2027-02-30) fails date_format, so Rank::seasonEnd
+     * only ever gets a real day.
+     *
+     * @return array<string, list<string>>
+     */
+    protected function textRules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:64'],
+            'details' => ['required', 'string', 'max:15000'],
+            'price_30' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'price_90' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'color' => ['nullable', 'string', 'regex:/\A#[0-9A-Fa-f]{6}\z/'],
+            'season_ends_on' => ['bail', 'nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before:2038-01-01'],
+        ];
+    }
+
+    /**
+     * Stores the details with LF line breaks -- why: a browser sends a
+     * multipart text field's line breaks as CRLF and a JSON one as LF, so a
+     * rank made by the create form would log "Leírás" as changed on its first
+     * save, and each line break would count twice against the 15,000.
+     */
+    protected function prepareRankText(): void
+    {
+        if (is_string($this->input('color'))) {
+            $this->merge(['color' => strtoupper($this->input('color'))]);
+        }
+
+        if (is_string($this->input('details'))) {
+            $this->merge(['details' => str_replace(["\r\n", "\r"], "\n", $this->input('details'))]);
+        }
+    }
+
+    /**
+     * The banner: a GIF by its content (not its name), at most 5 MB, each
+     * side 64-2048 px. It is stored byte for byte, so its frames stay.
+     *
+     * @return list<string>
+     */
+    protected function gifRules(): array
+    {
+        return ['bail', 'file', 'mimetypes:image/gif', 'max:5120', 'dimensions:min_width=64,min_height=64,max_width=2048,max_height=2048'];
+    }
+
+    /**
+     * The in-game prefix image: a PNG by its content, at most 64 KiB, each
+     * side 1-256 px (the browser trims it to its drawing before the upload).
+     *
+     * @return list<string>
+     */
+    protected function prefixRules(): array
+    {
+        return ['bail', 'file', 'mimetypes:image/png', 'max:64', 'dimensions:min_width=1,min_height=1,max_width=256,max_height=256'];
+    }
+}

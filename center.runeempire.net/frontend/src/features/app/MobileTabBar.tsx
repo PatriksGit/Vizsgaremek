@@ -38,7 +38,7 @@ export function MobileTabBar() {
               <FontAwesomeIcon icon={item.icon} className="size-4.75" aria-hidden="true" />
             )
 
-          // The Fiók tab stays marked on Management too: phones open it from Beállítások.
+          // The Fiók tab is marked on Beállítások (Management has its own frame without this bar).
           const current = item.to === ACCOUNT_NAV.to ? isAccountArea(pathname) : isActive(item, pathname)
           return (
             <li key={item.label}>

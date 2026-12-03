@@ -38,6 +38,8 @@ final class ApiErrorResponse
         'not_found' => ['status' => 404, 'message' => 'A keresett oldal vagy adat nem található.'],
         'method_not_allowed' => ['status' => 405, 'message' => 'Ez a kérés itt nem engedélyezett.'],
         'service_unavailable' => ['status' => 503, 'message' => 'A szolgáltatás most nem érhető el, próbáld újra később.'],
+        // Laravel's PostTooLargeException: the body is over post_max_size (a rank image upload).
+        'payload_too_large' => ['status' => 413, 'message' => 'A feltöltött fájl túl nagy.'],
         'bad_request' => ['status' => null, 'message' => 'Hibás kérés.'],
         'server_error' => ['status' => null, 'message' => 'Váratlan hiba történt.'],
     ];

@@ -47,7 +47,7 @@ class ManagementActionsTest extends TestCase
         $first = $this->getJson('/api/management/actions', self::FROM_WEBSITE)->assertOk()
             ->assertJsonCount(25, 'data')
             ->assertJsonPath('data.0.id', $ids[29])
-            ->assertJsonStructure(['data' => [['id', 'action', 'manager' => ['name', 'email'], 'target' => ['name'], 'old_value', 'new_value', 'created_at']], 'meta' => ['next_cursor']]);
+            ->assertJsonStructure(['data' => [['id', 'action', 'manager' => ['name', 'email'], 'target' => ['name', 'type'], 'old_value', 'new_value', 'created_at']], 'meta' => ['next_cursor']]);
         $cursor = $first->json('meta.next_cursor');
         $this->assertIsString($cursor);
 
@@ -100,6 +100,106 @@ class ManagementActionsTest extends TestCase
 
         $this->getJson('/api/management/actions?cursor='.$this->encodeCursor('{"id":1000000,"_pointsToNextItems":true}'), self::FROM_WEBSITE)
             ->assertOk();
+    }
+
+    public function test_q_finds_the_player_the_manager_or_a_value(): void
+    {
+        $byPlayer = ManagementAction::factory()->create(['target_name' => 'Zoltan9', 'manager_name' => 'Boss', 'old_value' => null, 'new_value' => null])->id;
+        $byManager = ManagementAction::factory()->create(['target_name' => 'Steve', 'manager_name' => 'Zolika', 'old_value' => null, 'new_value' => null])->id;
+        $byValue = ManagementAction::factory()->create(['target_name' => 'Steve', 'manager_name' => 'Boss', 'old_value' => null, 'new_value' => 'x@zol.example'])->id;
+        ManagementAction::factory()->create(['target_name' => 'Steve', 'manager_name' => 'Boss', 'old_value' => 'a@b.example', 'new_value' => 'c@d.example']);
+        $this->signInAsManager($this->manager);
+
+        $ids = $this->getJson('/api/management/actions?q=zol', self::FROM_WEBSITE)->assertOk()->json('data.*.id');
+
+        $this->assertEqualsCanonicalizing([$byPlayer, $byManager, $byValue], $ids);
+    }
+
+    public function test_percent_and_underscore_are_literal_in_the_search(): void
+    {
+        $literal = ManagementAction::factory()->create(['new_value' => 'a_b@example.com'])->id;
+        ManagementAction::factory()->create(['new_value' => 'axb@example.com']);
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/actions?q=a_b', self::FROM_WEBSITE)->assertOk()->assertJsonPath('data.*.id', [$literal]);
+        $this->getJson('/api/management/actions?q=%25%25', self::FROM_WEBSITE)->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_kind_keeps_one_action(): void
+    {
+        $email = ManagementAction::factory()->create()->id;
+        ManagementAction::factory()->create(['action' => ManagementAction::TWO_FACTOR_DISABLED]);
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/actions?kind=email_changed', self::FROM_WEBSITE)->assertOk()->assertJsonPath('data.*.id', [$email]);
+    }
+
+    public function test_an_unknown_kind_is_422(): void
+    {
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/actions?kind=nope', self::FROM_WEBSITE)->assertUnprocessable()->assertJsonValidationErrors('kind');
+    }
+
+    public function test_a_one_letter_q_is_422(): void
+    {
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/actions?q=a', self::FROM_WEBSITE)->assertUnprocessable()->assertJsonValidationErrors('q');
+    }
+
+    public function test_the_search_and_the_kind_combine(): void
+    {
+        $this->rows(1);
+        ManagementAction::factory()->create(['action' => ManagementAction::TWO_FACTOR_DISABLED, 'old_value' => null, 'new_value' => 'needle@example.com']);
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/actions?q=needle&kind=email_changed', self::FROM_WEBSITE)->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_player_keeps_that_accounts_rows_by_id(): void
+    {
+        $player = Account::factory()->create();
+        $other = Account::factory()->create();
+        $mine = ManagementAction::factory()->create(['target_account_id' => $player->id, 'target_name' => $player->display_name])->id;
+        ManagementAction::factory()->create(['target_account_id' => $other->id, 'target_name' => 'Other']);
+        ManagementAction::factory()->forRank($player->display_name)->create();
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/actions?player='.$player->display_name, self::FROM_WEBSITE)->assertOk()->assertJsonPath('data.*.id', [$mine]);
+    }
+
+    public function test_an_unknown_player_is_an_empty_page(): void
+    {
+        $this->rows(2);
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/actions?player=Nobody123', self::FROM_WEBSITE)->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_the_next_page_keeps_the_filter(): void
+    {
+        $this->rows(30);
+        ManagementAction::factory()->count(30)->create(['action' => ManagementAction::TWO_FACTOR_DISABLED]);
+        $this->signInAsManager($this->manager);
+
+        $first = $this->getJson('/api/management/actions?kind=email_changed', self::FROM_WEBSITE)->assertOk();
+        $second = $this->getJson('/api/management/actions?kind=email_changed&cursor='.$first->json('meta.next_cursor'), self::FROM_WEBSITE)->assertOk();
+
+        $ids = array_merge($first->json('data.*.id'), $second->json('data.*.id'));
+        $this->assertCount(30, array_unique($ids));
+        $this->assertSame(['email_changed'], array_values(array_unique(array_merge($first->json('data.*.action'), $second->json('data.*.action')))));
+    }
+
+    public function test_the_target_says_player_or_rank(): void
+    {
+        $player = ManagementAction::factory()->create()->id;
+        $rank = ManagementAction::factory()->forRank()->create()->id;
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/actions', self::FROM_WEBSITE)->assertOk()
+            ->assertJsonPath('data.0.id', $rank)->assertJsonPath('data.0.target.type', 'rank')
+            ->assertJsonPath('data.1.id', $player)->assertJsonPath('data.1.target.type', 'player');
     }
 
     /**

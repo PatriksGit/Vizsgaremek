@@ -73,9 +73,20 @@ export function SeasonInfo({ endsAt, now }: { endsAt: string; now: Date }) {
  * small real-discount badge on a longer duration (computed from the prices),
  * then one full-width "Megveszem" ("Meghosszabbítom" when owned) in the rank
  * colour (--c / --on-c from accentVars on an ancestor). The shortest duration
- * is chosen first; nothing is pushed.
+ * is chosen first; nothing is pushed. `preview` (the rank editor's live
+ * preview): the switch works, "Megveszem" is disabled and never calls onBuy.
  */
-export function BuyBox({ rank, owned, onBuy }: { rank: Rank; owned: boolean; onBuy: (days: number) => void }) {
+export function BuyBox({
+  rank,
+  owned,
+  onBuy,
+  preview = false,
+}: {
+  rank: Rank
+  owned: boolean
+  onBuy: (days: number) => void
+  preview?: boolean
+}) {
   const options = rank.prices // shortest first (api.ts)
   const [days, setDays] = useState(options[0]?.days ?? 0)
   const name = useId()
@@ -129,11 +140,14 @@ export function BuyBox({ rank, owned, onBuy }: { rank: Rank; owned: boolean; onB
 
       <button
         type="button"
-        onClick={() => onBuy(chosen.days)}
+        disabled={preview}
+        onClick={() => {
+          if (!preview) onBuy(chosen.days)
+        }}
         // Which rank and how long, for a screen reader: ten "Megveszem" buttons must not sound alike.
         // It starts with the visible text, so a voice command "Megveszem" still finds it.
         aria-label={`${verb}: ${rank.name}, ${chosen.days} nap`}
-        className="min-h-12 w-full rounded-xl bg-(--c) px-3 text-[15px] font-extrabold text-(--on-c) transition-[filter,translate] hover:brightness-115 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--c) active:translate-y-px motion-reduce:active:translate-y-0"
+        className="min-h-12 w-full rounded-xl bg-(--c) px-3 text-[15px] font-extrabold text-(--on-c) transition-[filter,translate] hover:brightness-115 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--c) active:translate-y-px motion-reduce:active:translate-y-0 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:translate-y-0"
       >
         {verb}
       </button>

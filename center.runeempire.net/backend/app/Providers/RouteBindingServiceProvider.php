@@ -3,7 +3,10 @@
 namespace App\Providers;
 
 use App\Exceptions\Players\PlayerNotFound;
+use App\Exceptions\Ranks\RankNotFound;
 use App\Models\Account;
+use App\Models\Rank;
+use App\Support\RankImages;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -27,5 +30,15 @@ class RouteBindingServiceProvider extends ServiceProvider
         // {player} is a player name, looked up the way accounts store it (lowercase); none is players.not_found.
         Route::bind('player', fn (string $name): Account => Account::query()->where('username', Account::usernameFor($name))->first()
             ?? throw new PlayerNotFound);
+
+        // {rank} is a LuckPerms group (lowercase letters, digits and _ + . -); anything else is a 404 before the binding.
+        Route::pattern('rank', '[a-z0-9_+.\-]{1,64}');
+
+        // {rank} finds the rank by its group; none is ranks.not_found.
+        Route::bind('rank', fn (string $group): Rank => Rank::query()->where('group', $group)->first()
+            ?? throw new RankNotFound);
+
+        // {rankImage} is a generated image file name; anything else is a 404 before the controller.
+        Route::pattern('rankImage', RankImages::FILE_PATTERN);
     }
 }

@@ -89,7 +89,7 @@ return [
     'plugins' => [
         'skinrestorer' => env('DB_SKINRESTORER_DATABASE', 'SkinRestorer'),
         'runeactivity' => env('DB_RUNEACTIVITY_DATABASE', 'RuneActivity'),
-        'playerpoints' => env('DB_PLAYERPOINTS_DATABASE', 'PlayerPoints'),
+        'runepoints' => env('DB_RUNEPOINTS_DATABASE', 'RunePoints'),
         'luckperms' => env('DB_LUCKPERMS_DATABASE', 'LuckPerms'),
         'litebans' => env('DB_LITEBANS_DATABASE', 'LiteBans'),
         'runefriends' => env('DB_RUNEFRIENDS_DATABASE', 'RuneFriends'),

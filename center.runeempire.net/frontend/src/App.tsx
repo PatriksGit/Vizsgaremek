@@ -13,10 +13,14 @@ import { SectionPage } from '@/features/app/SectionPage'
 import { AuthPage } from '@/features/auth/AuthPage'
 import { GuestOnly, RequireAccount } from '@/features/auth/guards'
 import { useAccount } from '@/features/auth/queries'
-import { ManagementHome } from '@/features/management/ManagementHome'
 import { ManagementLogPage } from '@/features/management/ManagementLogPage'
 import { ManagementPage } from '@/features/management/ManagementPage'
+import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
 import { ManagementPlayersPage } from '@/features/management/ManagementPlayersPage'
+import { ManagementOverviewPage } from '@/features/management/ManagementOverviewPage'
+import { ManagementNewRankPage } from '@/features/management/ManagementNewRankPage'
+import { ManagementRankPage } from '@/features/management/ManagementRankPage'
+import { ManagementRanksPage } from '@/features/management/ManagementRanksPage'
 import { RequireManager } from '@/features/management/RequireManager'
 import { HomePage } from '@/features/home/HomePage'
 import { PlayerProfilePage } from '@/features/players/PlayerProfilePage'
@@ -65,7 +69,7 @@ const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       {
-        // The logged-in pages share the menu and the frame.
+        // The logged-in pages share the menu and the frame (Management has its own, below).
         element: (
           <RequireAccount>
             <AppLayout />
@@ -74,24 +78,31 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <HomePage /> },
           { path: 'beallitasok', element: <AccountPage /> },
-          {
-            path: MANAGEMENT_NAV.to.slice(1),
-            // The frame: the one sign-in flow; once signed in, the hub or a tool's page (owner, 2026-11-26).
-            element: (
-              <RequireManager>
-                <ManagementPage />
-              </RequireManager>
-            ),
-            children: [
-              { index: true, element: <ManagementHome /> },
-              { path: MANAGEMENT_PAGES.players.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementPlayersPage /> },
-              { path: MANAGEMENT_PAGES.log.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementLogPage /> },
-            ],
-          },
           { path: 'rangok', element: <RanksPage /> },
           { path: 'jatekosok', element: <PlayersPage /> },
           { path: 'jatekosok/:name', element: <PlayerProfilePage /> },
           ...groupPages,
+        ],
+      },
+      {
+        path: MANAGEMENT_NAV.to.slice(1),
+        // Management has its own frame, not the app's menu (owner, 2026-12-01): ManagementPage is the one sign-in
+        // flow and, once signed in, the frame around the Áttekintés or a tool's page (owner, 2026-11-26).
+        element: (
+          <RequireAccount>
+            <RequireManager>
+              <ManagementPage />
+            </RequireManager>
+          </RequireAccount>
+        ),
+        children: [
+          { index: true, element: <ManagementOverviewPage /> },
+          { path: MANAGEMENT_PAGES.players.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementPlayersPage /> },
+          { path: `${MANAGEMENT_PAGES.players.slice(MANAGEMENT_NAV.to.length + 1)}/:name`, element: <ManagementPlayerPage /> },
+          { path: MANAGEMENT_PAGES.log.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementLogPage /> },
+          { path: MANAGEMENT_PAGES.ranks.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementRanksPage /> },
+          { path: MANAGEMENT_PAGES.newRank.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementNewRankPage /> },
+          { path: `${MANAGEMENT_PAGES.ranks.slice(MANAGEMENT_NAV.to.length + 1)}/:group`, element: <ManagementRankPage /> },
         ],
       },
       {

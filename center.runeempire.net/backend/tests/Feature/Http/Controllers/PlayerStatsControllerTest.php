@@ -71,9 +71,9 @@ class PlayerStatsControllerTest extends TestCase
 
     public function test_the_numbers_are_the_players_not_the_viewers(): void
     {
-        PluginDatabase::table('playerpoints', 'playerpoints_points')->insert([
-            ['uuid' => $this->player->uuid, 'points' => 1250],
-            ['uuid' => $this->viewer->uuid, 'points' => 7],
+        PluginDatabase::table('runepoints', 'balances')->insert([
+            ['uuid' => $this->player->uuid, 'name' => null, 'points' => 1250],
+            ['uuid' => $this->viewer->uuid, 'name' => null, 'points' => 7],
         ]);
 
         $this->stats('PatrikT')->assertOk()->assertJsonPath('data.runes', 1250);

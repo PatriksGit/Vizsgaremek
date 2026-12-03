@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Management;
 
 use App\Actions\ChangeAccountEmail;
-use App\Actions\RunManagementAction;
+use App\Actions\FindManagementPlayerDetails;
 use App\Exceptions\Management\SignInRequired;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChangePlayerEmailRequest;
@@ -19,7 +19,7 @@ class ChangePlayerEmailController extends Controller
      * Answers the player's fresh details, so the dialog shows the change.
      */
     #[PathParameter('player', description: 'The player name, in any case.', type: 'string', infer: false)]
-    public function __invoke(ChangePlayerEmailRequest $request, Account $player, ChangeAccountEmail $changeAccountEmail, RunManagementAction $runManagementAction): ManagementPlayerResource
+    public function __invoke(ChangePlayerEmailRequest $request, Account $player, ChangeAccountEmail $changeAccountEmail, FindManagementPlayerDetails $findManagementPlayerDetails): ManagementPlayerResource
     {
         /** @var Account $manager */
         $manager = $request->user();
@@ -27,6 +27,6 @@ class ChangePlayerEmailController extends Controller
 
         $changeAccountEmail->handle($manager, $grant['email'], $player, $request->validated('email'));
 
-        return new ManagementPlayerResource($player, $runManagementAction->isProtected($player));
+        return new ManagementPlayerResource($player, $findManagementPlayerDetails->handle($player));
     }
 }

@@ -37,8 +37,12 @@
             database on mysql-global, like on the server (two plugins both
             have a players table), created once as root:
               CREATE DATABASE center_<plugin>_test;  (skinrestorer, runeactivity,
-                  playerpoints, luckperms, litebans, runefriends)
+                  runepoints, luckperms, litebans, runefriends)
               GRANT ALL PRIVILEGES ON center_<plugin>_test.* TO 'center_test'@'%';
+            RunePoints is also written by the website (local copy runepoints_local):
+              CREATE DATABASE center_runepoints_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+              GRANT ALL PRIVILEGES ON center_runepoints_test.* TO 'center_test'@'%';
+              GRANT SELECT, INSERT, UPDATE ON runepoints_local.* TO 'global'@'%';
         -->
         <env name="DB_CONNECTION" value="mysql" force="true"/>
         <env name="DB_URL" value="" force="true"/>
@@ -58,12 +62,13 @@
         <!-- The plugins' test databases; TestCase::PLUGIN_TABLES creates their tables. -->
         <env name="DB_SKINRESTORER_DATABASE" value="center_skinrestorer_test" force="true"/>
         <env name="DB_RUNEACTIVITY_DATABASE" value="center_runeactivity_test" force="true"/>
-        <env name="DB_PLAYERPOINTS_DATABASE" value="center_playerpoints_test" force="true"/>
+        <env name="DB_RUNEPOINTS_DATABASE" value="center_runepoints_test" force="true"/>
         <env name="DB_LUCKPERMS_DATABASE" value="center_luckperms_test" force="true"/>
         <env name="DB_LITEBANS_DATABASE" value="center_litebans_test" force="true"/>
         <env name="DB_RUNEFRIENDS_DATABASE" value="center_runefriends_test" force="true"/>
         <env name="RUNEACTIVITY_TIMEZONE" value="Europe/Budapest" force="true"/>
         <env name="RATE_LIMITS_SKINS_PER_MINUTE" value="120" force="true"/>
+        <env name="RATE_LIMITS_RANK_IMAGES_PER_MINUTE" value="240" force="true"/>
         <env name="RATE_LIMITS_PLAYER_SEARCH_PER_MINUTE" value="60" force="true"/>
         <env name="RATE_LIMITS_PLAYER_PROFILE_PER_MINUTE" value="120" force="true"/>
         <env name="PASSWORD_ARGON2_MEMORY_KIB" value="1024" force="true"/>
@@ -103,6 +108,7 @@
         <env name="GOOGLE_REDIRECT_URI" value="http://localhost:5173/api/management/google/callback" force="true"/>
         <env name="FRONTEND_URL" value="http://localhost:5173" force="true"/>
         <env name="MANAGEMENT_SESSION_MINUTES" value="30" force="true"/>
+        <env name="RANKS_MAX_SELLABLE_WEIGHT" value="50" force="true"/>
         <env name="RATE_LIMITS_MANAGEMENT_PER_MINUTE" value="10" force="true"/>
         <env name="RATE_LIMITS_MANAGEMENT_SEARCH_PER_MINUTE" value="60" force="true"/>
         <env name="RATE_LIMITS_MANAGEMENT_ACTIONS_PER_MINUTE" value="60" force="true"/>

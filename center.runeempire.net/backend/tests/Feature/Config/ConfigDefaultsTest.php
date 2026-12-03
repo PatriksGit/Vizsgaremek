@@ -135,7 +135,7 @@ class ConfigDefaultsTest extends TestCase
         $config = $this->configWith('database.php', [
             'DB_SKINRESTORER_DATABASE' => null,
             'DB_RUNEACTIVITY_DATABASE' => null,
-            'DB_PLAYERPOINTS_DATABASE' => null,
+            'DB_RUNEPOINTS_DATABASE' => null,
             'DB_LUCKPERMS_DATABASE' => null,
             'DB_LITEBANS_DATABASE' => null,
             'DB_RUNEFRIENDS_DATABASE' => null,
@@ -144,7 +144,7 @@ class ConfigDefaultsTest extends TestCase
         $this->assertSame([
             'skinrestorer' => 'SkinRestorer',
             'runeactivity' => 'RuneActivity',
-            'playerpoints' => 'PlayerPoints',
+            'runepoints' => 'RunePoints',
             'luckperms' => 'LuckPerms',
             'litebans' => 'LiteBans',
             'runefriends' => 'RuneFriends',
