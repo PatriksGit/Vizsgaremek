@@ -17,6 +17,7 @@ import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
 import { http } from '@/lib/api'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { leaveManagement } from '@/test/managementMenu'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -152,7 +153,7 @@ it('the frame\'s logout from a tool page goes home, not to Google', async () => 
   await frameShown()
   expect(screen.getByText('Napló oldal')).toBeTruthy()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Management kilépés' }))
+  await leaveManagement()
 
   expect(await screen.findByRole('heading', { name: 'Főoldal' })).toBeTruthy()
   expect(calls).toContain('POST /management/logout')
@@ -163,7 +164,7 @@ it('the frame\'s logout from a tool page goes home, not to Google', async () => 
 it('after the logout the menu no longer offers it (final review 2026-11-26, Important 1)', async () => {
   renderAt('/management/naplo')
   await frameShown()
-  fireEvent.click(screen.getByRole('button', { name: 'Management kilépés' }))
+  await leaveManagement()
   await screen.findByRole('heading', { name: 'Főoldal' })
 
   await openMenu()

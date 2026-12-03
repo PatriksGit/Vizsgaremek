@@ -1,17 +1,14 @@
 /**
- * Regression test (review 2026-11-17, UI-1). The bug it guarded against: AppLayout wrapped the logged-in pages in shadcn's
- * SidebarProvider, but the sidebar was collapsible="none" (AppSidebar.tsx), so
- * it could never collapse. SidebarProvider still listened to Ctrl/Cmd+B on the
- * window (ui/sidebar.tsx), swallowed the browser's own shortcut
- * (preventDefault) and wrote a `sidebar_state` cookie (path=/, 7 days) that
- * the browser then sent to the API with every request. The privacy notice's
- * cookie list (root CLAUDE.md) names only the session cookie, XSRF-TOKEN and
- * __cf_bm.
+ * Regression test (review 2026-11-17, UI-1). The bug: the logged-in pages' layout was wrapped in shadcn's sidebar
+ * provider, which listened to Ctrl/Cmd+B on the window to collapse a menu that could never collapse. It swallowed the
+ * browser's own shortcut (preventDefault; Firefox: the bookmarks sidebar) and wrote a `sidebar_state` cookie (path=/,
+ * 7 days) that the browser then sent to the API with every request, a cookie the privacy notice's list (the session
+ * cookie, XSRF-TOKEN, __cf_bm) does not name.
  *
- * Happened when: a logged-in player pressed Ctrl+B (Firefox: bookmarks sidebar).
+ * Happened when: a logged-in player pressed Ctrl+B.
  *
- * Since review 2026-11-23 (ui K2) SidebarProvider is a plain frame with no state at all; this test keeps a later
- * `shadcn add` from bringing the shortcut or the cookie back.
+ * The icon rail (2026-12-03) replaced the shadcn sidebar: the layout has no menu state, shortcut or cookie at all. This
+ * test stays so that a later `shadcn add sidebar` wired into the layout cannot bring the shortcut or the cookie back.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'

@@ -46,7 +46,7 @@ export function AccountPage() {
         <div className={cn(panelLook, 'divide-y divide-border p-0')}>
           <PasswordRow username={account.username} />
           <TwoFactorRow enabled={account.two_factor_enabled} />
-          {/* The sidebar's account menu is a desktop thing: phones reach the management page from here. */}
+          {/* The rail's account menu is a desktop thing: phones reach the management page from here. */}
           {account.can_manage && (
             <div className="md:hidden">
               <SettingsRow
@@ -61,7 +61,7 @@ export function AccountPage() {
                   </>
                 }
                 action={
-                  // The router's link, like the sidebar's: the click asks first and goes to Google only without a live grant.
+                  // The router's link, like the rail's account menu row: the click asks first and goes to Google only without a live grant.
                   <Link
                     to={MANAGEMENT_NAV.to}
                     onClick={openManagement}
@@ -74,7 +74,7 @@ export function AccountPage() {
               />
             </div>
           )}
-          {/* The sidebar menu's "Management kilépés" on phones (owner, 2026-11-26), only while signed in to management. */}
+          {/* "Management kilépés" for phones, which have no rail account menu (owner, 2026-11-26), only while signed in to management. */}
           {managementSignedIn && (
             <div className="md:hidden">
               <SettingsRow
@@ -122,7 +122,7 @@ function ProfileCard({ account }: { account: Account }) {
   )
 }
 
-/** On phones the only way out: the sidebar's account menu is a desktop thing. */
+/** On phones the only way out: the rail's account menu is a desktop thing. */
 function LogoutButton() {
   const logout = useLogout()
 

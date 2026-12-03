@@ -16,11 +16,7 @@ import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
-
-/** On a management page the frame's own "Management kilépés" (owner, 2026-12-01: no app menu there). */
-async function logOutOfManagement() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Management kilépés' }))
-}
+import { leaveManagement } from '@/test/managementMenu'
 
 /** Signed in: the Management frame with its own menu. */
 async function frameShown() {
@@ -220,7 +216,7 @@ it("signed in shows the Management frame; the frame's Kilépés calls the logout
   const calls = renderAt('/management', ACCOUNT, () => SIGNED_IN)
   await frameShown()
 
-  await logOutOfManagement()
+  await leaveManagement()
 
   expect(await screen.findByRole('heading', { name: 'Főoldal' })).toBeTruthy()
   expect(calls).toContain('POST /management/logout')
@@ -234,7 +230,7 @@ it('after Kilépés, opening Management again never shows the old dashboard befo
     signedIn = false
     return { status: 204 }
   })
-  await logOutOfManagement()
+  await leaveManagement()
   expect(await screen.findByRole('heading', { name: 'Főoldal' })).toBeTruthy()
 
   fireEvent.click(await screen.findByRole('button', { name: 'Fiók menü' }))
@@ -248,7 +244,7 @@ it('after Kilépés, opening Management again never shows the old dashboard befo
 
 it('a failed logout toasts the error and stays signed in', async () => {
   renderAt('/management', ACCOUNT, () => SIGNED_IN, () => ({ status: 500, data: { message: 'Hiba történt.' } }))
-  await logOutOfManagement()
+  await leaveManagement()
   await waitFor(() => expect(toastMock.error).toHaveBeenCalled())
   expect(frame()).not.toBeNull()
 })

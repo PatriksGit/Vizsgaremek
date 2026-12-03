@@ -1,6 +1,6 @@
 /**
  * Frontend review 2026-11-23, app-shell S4 + account-management K3: a failed logout says why in a
- * toast from one place (useLogout's onError, lib/toastError), for both buttons: the sidebar's
+ * toast from one place (useLogout's onError, lib/toastError), for both buttons: the rail's
  * account menu and the phones' Kijelentkezés on Beállítások. The player stays logged in.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

@@ -24,18 +24,26 @@ export type NavLinkItem = {
 }
 
 export type NavItem = NavLinkItem & {
-  /** A group in the sidebar that opens to these pages; on the phone tab bar the item links to its own `to`. */
+  /** A group on the rail that opens a panel of these pages; on the phone tab bar the item links to its own `to`. */
   children?: NavLinkItem[]
 }
 
+/** A menu item that opens to its pages (today only Rúnák). */
+export type NavGroupItem = NavItem & { children: NavLinkItem[] }
+
+/** Whether the item is a group, so a `NAV.map` can hand it to the group's own piece without a cast. */
+export function isNavGroup(item: NavItem): item is NavGroupItem {
+  return item.children !== undefined
+}
+
 /**
- * The account settings: in the menu of the player card at the bottom of the sidebar (with the gear), on phones the tab
- * bar's last tab (with the player's head, not the icon).
+ * The account settings: in the account menu under the player's head at the bottom of the rail (the row with the gear),
+ * on phones the tab bar's last tab (with the player's head, not the icon).
  */
 export const ACCOUNT_NAV: NavLinkItem = { label: 'Fiók', icon: faGear, to: '/beallitasok' }
 
 /**
- * The way into Management (owner, 2026-11-23: faUserTie): only for can_manage, in the sidebar's account menu
+ * The way into Management (owner, 2026-11-23: faUserTie): only for can_manage, in the rail's account menu
  * above Beállítások, on phones a row on Beállítások. Both links ask first (management/api.ts useOpenManagement).
  * Its pages have their own frame (ManagementFrame), not the app's layout.
  */
@@ -61,7 +69,7 @@ export function managementRankPage(group: string) {
 }
 
 /**
- * The logged-in pages: the one list the sidebar and the phone tab bar are
+ * The logged-in pages: the one list the rail and the phone tab bar are
  * both built from. For now only these (owner, 2026-11-13): the runes with
  * sending and their log, the ranks, and the players. No rune buying for real
  * money (owner, 2026-11-22): it needs a company, so it is out of the exam and
@@ -90,7 +98,7 @@ export const NAV: NavItem[] = [
 ]
 
 /**
- * The Management frame's menu (owner, 2026-12-01, the redesign's canvas order): the desktop sidebar and the phone
+ * The Management frame's menu (owner, 2026-12-01, the redesign's canvas order): the desktop rail and the phone
  * top bar's panel are both built from it.
  */
 export const MANAGEMENT_FRAME_NAV: NavLinkItem[] = [
@@ -119,7 +127,7 @@ export function isActive(item: NavItem, pathname: string) {
 }
 
 /**
- * Whether the page is the one the account menu leads to: Beállítások. Marks the sidebar's gear and the phone Fiók tab
+ * Whether the page is the one the account menu leads to: Beállítások. Marks the rail's player head and the phone Fiók tab
  * (review 2026-11-23 app-shell K3). Management is not here any more: its pages have their own frame, without the app menu.
  */
 export function isAccountArea(pathname: string) {

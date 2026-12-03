@@ -118,6 +118,9 @@ export function forgetManagementPresence(client: QueryClient) {
   client.setQueriesData({ queryKey: ['management', 'presence'] }, { signed_in: false })
 }
 
+/** The way out's name, wherever it is offered (the rail menus' row, the Management phone panel's button). */
+export const MANAGEMENT_LOGOUT_LABEL = 'Management kilépés'
+
 /** Drops only the management grant; the website login stays. */
 async function logoutManagement(): Promise<void> {
   await http.post('/management/logout')

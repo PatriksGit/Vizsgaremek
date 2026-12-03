@@ -1,16 +1,19 @@
 /**
- * The Management frame (owner, 2026-12-01, management redesign): /management/* leaves the app's layout for its
- * own frame -- from md a sidebar with the four pages, the way back to the Center and the manager; on phones a top
- * bar whose "Menü" opens the same links. The app's sidebar, tab bar and footer are not there. Nothing of the frame
- * shows before the grant is sure. Rendered through the app's real router (App.tsx), so the route tree is the real one.
+ * The Management frame (owner, 2026-12-01, management redesign): /management/* leaves the app's layout for its own
+ * frame -- from md the icon rail with the four pages and, at the bottom, the manager's menu (the way back to the Center
+ * and the way out); on phones a top bar whose "Menü" opens the same links. The app's rail, tab bar and footer are not
+ * there. Nothing of the frame shows before the grant is sure. Rendered through the app's real router (App.tsx), so the
+ * route tree is the real one.
  */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { site } from '@/config/site'
 import { isAccountArea, isManagementNavActive, MANAGEMENT_FRAME_NAV } from '@/features/app/nav'
 import type { Account } from '@/features/auth/api'
 import type { Handler, Reply } from '@/test/fakeBackend'
 import { stubBrowserApis } from '@/test/fakeBackend'
+import { leaveManagement, openManagerMenu } from '@/test/managementMenu'
 
 // The overview is not on this path: a stand-in keeps jsdom away from its charts and WebGL. The app's layout stays real.
 vi.mock('@/features/home/HomePage', () => ({ HomePage: () => <p>FŐOLDAL</p> }))
@@ -37,7 +40,7 @@ const SIGNED_OUT: Reply = { status: 200, data: { data: { signed_in: false } } }
 const replace = vi.fn()
 const assign = vi.fn()
 
-async function openApp(path: string, me: Handler = () => SIGNED_IN) {
+async function openApp(path: string, me: Handler = () => SIGNED_IN, logout: Handler = () => ({ status: 204 })) {
   // App keeps the router, the query client and the axios client as module singletons.
   vi.resetModules()
   const { installFakeBackend } = await import('@/test/fakeBackend')
@@ -48,7 +51,7 @@ async function openApp(path: string, me: Handler = () => SIGNED_IN) {
     'GET /management/me?peek=1': () => new Promise<Reply>(() => {}),
     'GET /management/actions': () => ({ status: 200, data: { data: [], meta: { next_cursor: null } } }),
     'GET /management/ranks': () => ({ status: 200, data: { data: [] } }),
-    'POST /management/logout': () => ({ status: 204 }),
+    'POST /management/logout': logout,
   })
   // The address first, on the real location: the stub below is a copy of it, read by the router once at its start.
   vi.unstubAllGlobals()
@@ -78,48 +81,53 @@ describe('the Management frame', { timeout: 15_000 }, () => {
 
     const nav = await frameNav()
     const links = within(nav).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual(['Áttekintés', 'Játékosok', 'Rangok', 'Napló'])
+    // Icons only on the rail: each page is named by its aria-label.
+    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Áttekintés', 'Játékosok', 'Rangok', 'Napló'])
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/management',
       '/management/jatekosok',
       '/management/rangok',
       '/management/naplo',
     ])
-    expect(screen.getByRole('link', { name: 'Vissza a Centerbe' }).getAttribute('href')).toBe('/')
-    expect(screen.getByText('Boss')).toBeTruthy()
-    expect(screen.getByText('boss@example.com')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Management kilépés' })).toBeTruthy()
+
+    const menu = await openManagerMenu()
+    expect(within(menu).getByRole('menuitem', { name: 'Vissza a Centerbe' }).getAttribute('href')).toBe('/')
+    expect(within(menu).getByText('Boss')).toBeTruthy()
+    expect(within(menu).getByText('boss@example.com')).toBeTruthy()
+    expect(within(menu).getByRole('menuitem', { name: 'Management kilépés' })).toBeTruthy()
   })
 
-  // The 2026-12-03 restyle: the way back moved from above the menu to the bottom, over the manager's card.
-  it('Vissza a Centerbe sits under the menu, above the manager', async () => {
-    await openApp('/management')
-
-    const nav = await frameNav()
-    const back = screen.getByRole('link', { name: 'Vissza a Centerbe' })
-    const manager = screen.getByText('boss@example.com')
-    const logout = screen.getByRole('button', { name: 'Management kilépés' })
-
-    const follows = (first: Node, second: Node) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(follows(nav, back)).toBe(true)
-    expect(follows(back, manager)).toBe(true)
-    expect(follows(manager, logout)).toBe(true)
-    // The logout is an icon: its name is its label, said again by the tooltip.
-    expect(logout.getAttribute('title')).toBe('Management kilépés')
-    expect(logout.textContent).toBe('')
-  })
-
-  it('the kicker belongs to the logo', async () => {
+  // The icon rail (2026-12-03): the manager's head at the bottom opens a menu in place of the old card and link.
+  it('the menu is headed by the manager, then the way back and the way out', async () => {
     await openApp('/management')
     await frameNav()
 
-    // "RuneEmpire" with "Management" right under it, in the sidebar and in the phone bar alike; no separate kicker
-    // line above the menu.
+    const menu = await openManagerMenu()
+    const name = within(menu).getByText('Boss')
+    const address = within(menu).getByText('boss@example.com')
+    const back = within(menu).getByRole('menuitem', { name: 'Vissza a Centerbe' })
+    const logout = within(menu).getByRole('menuitem', { name: 'Management kilépés' })
+
+    const follows = (first: Node, second: Node) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(name, address)).toBe(true)
+    expect(follows(address, back)).toBe(true)
+    expect(follows(back, logout)).toBe(true)
+  })
+
+  it('the rail has the logo without a link or a kicker; the phone bar keeps its kicker', async () => {
+    await openApp('/management')
+    await frameNav()
+
+    // The rail shows the logo image, outside any link (no tab stop), and carries no name; only the phone bar says
+    // "RuneEmpire", with "Management" right under it.
+    const rail = (await frameNav()).closest('aside')
+    const logo = rail?.querySelector(`img[src="${site.logoUrl}"]`)
+    expect(logo).toBeTruthy()
+    expect(logo?.closest('a')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'RuneEmpire' })).toBeNull()
     const names = screen.getAllByText('RuneEmpire')
-    expect(names).toHaveLength(2)
-    for (const name of names) expect(name.nextElementSibling?.textContent).toBe('Management')
-    const nav = await frameNav()
-    expect(nav.previousElementSibling?.textContent).not.toBe('Management')
+    expect(names).toHaveLength(1)
+    expect(names[0].nextElementSibling?.textContent).toBe('Management')
   })
 
   it('marks the open page', async () => {
@@ -127,7 +135,7 @@ describe('the Management frame', { timeout: 15_000 }, () => {
       within(await frameNav())
         .getAllByRole('link')
         .filter((link) => link.getAttribute('aria-current') === 'page')
-        .map((link) => link.textContent)
+        .map((link) => link.getAttribute('aria-label'))
 
     await openApp('/management/jatekosok')
     expect(await current()).toEqual(['Játékosok'])
@@ -146,7 +154,7 @@ describe('the Management frame', { timeout: 15_000 }, () => {
     await frameNav()
 
     expect(screen.queryByRole('link', { name: 'Főoldal' })).toBeNull()
-    // The app's sidebar and its tab bar are both named "Főmenü".
+    // The app's rail and its tab bar are both named "Főmenü".
     expect(screen.queryByRole('navigation', { name: 'Főmenü' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Fiók menü' })).toBeNull()
   })
@@ -171,14 +179,26 @@ describe('the Management frame', { timeout: 15_000 }, () => {
     expect(screen.getByRole('link', { name: 'Vissza a Centerbe' }).getAttribute('href')).toBe('/')
   })
 
-  it('Management kilépés leaves for home', async () => {
-    const calls = await openApp('/management/naplo')
+  it('Management kilépés leaves for home; its row is disabled while the logout is on its way', async () => {
+    let answerLogout: (reply: Reply) => void = () => {}
+    const pendingLogout = () =>
+      new Promise<Reply>((resolve) => {
+        answerLogout = resolve
+      })
+    const calls = await openApp('/management/naplo', undefined, pendingLogout)
     await frameNav()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Management kilépés' }))
+    await leaveManagement()
+    await waitFor(() => expect(calls).toContain('POST /management/logout'))
+
+    // The click closed the menu; open again, the row cannot send a second logout.
+    const row = within(await openManagerMenu()).getByRole('menuitem', { name: 'Management kilépés' })
+    await waitFor(() => expect(row.getAttribute('aria-disabled')).toBe('true'))
+    expect(row.hasAttribute('data-disabled')).toBe(true)
+
+    await act(async () => answerLogout({ status: 204 }))
 
     expect(await screen.findByText('FŐOLDAL')).toBeTruthy()
-    expect(calls).toContain('POST /management/logout')
     expect(address()).toBe('/')
     expect(replace).not.toHaveBeenCalled()
   })
@@ -189,7 +209,7 @@ describe('the Management frame', { timeout: 15_000 }, () => {
 
     const button = screen.getByRole('button', { name: 'Menü' })
     expect(button.getAttribute('aria-expanded')).toBe('false')
-    // Not in the page while closed: jsdom applies no md: rule, so the sidebar's links are the only ones.
+    // Not in the page while closed: jsdom applies no md: rule, so the rail's links are the only ones.
     expect(screen.queryByRole('navigation', { name: 'Management menü' })).toBeNull()
 
     fireEvent.click(button)
@@ -221,11 +241,11 @@ describe('the Management frame', { timeout: 15_000 }, () => {
     expect(document.activeElement).toBe(button)
   })
 
-  it('the manager card keeps the whole Google address: one line, the full address in its title', async () => {
+  it('the menu keeps the whole Google address: one line, the full address in its title', async () => {
     await openApp('/management')
     await frameNav()
 
-    const address = screen.getByText('boss@example.com')
+    const address = within(await openManagerMenu()).getByText('boss@example.com')
     expect(address.getAttribute('title')).toBe('boss@example.com')
     expect(address.className).toContain('truncate')
   })
@@ -261,7 +281,7 @@ describe('the Management frame', { timeout: 15_000 }, () => {
   })
 })
 
-// The pages are the frame's, not the app's account area (the gear, the Fiók tab); the frame's own menu marks them.
+// The pages are the frame's, not the app's account area (the rail's head, the Fiók tab); the frame's own menu marks them.
 it("the tool pages are the frame's, not the account area", () => {
   expect(isAccountArea('/management')).toBe(false)
   expect(isAccountArea('/management/naplo')).toBe(false)

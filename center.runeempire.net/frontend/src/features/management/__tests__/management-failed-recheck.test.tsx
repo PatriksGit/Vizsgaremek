@@ -15,6 +15,7 @@ import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { openManagerMenu } from '@/test/managementMenu'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -104,8 +105,8 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function visitHomeAndComeBack(next: () => void) {
   await frameShown()
-  // Away to the overview through the frame's way back, then Back after the 5 s fresh window.
-  fireEvent.click(screen.getByRole('link', { name: 'Vissza a Centerbe' }))
+  // Away to the overview through the frame's way back (in the manager's menu), then Back after the 5 s fresh window.
+  fireEvent.click(within(await openManagerMenu()).getByRole('menuitem', { name: 'Vissza a Centerbe' }))
   expect(await screen.findByRole('heading', { name: 'Főoldal' })).toBeTruthy()
   await wait(5_500)
   next()

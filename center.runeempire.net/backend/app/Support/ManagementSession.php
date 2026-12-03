@@ -47,8 +47,8 @@ class ManagementSession
 
     /**
      * The live grant of this account without sliding it (2026-11-26): the
-     * sidebar's Management group asks on every page load, and that must not
-     * keep the grant alive while the manager only browses the website.
+     * account menu's Management kilépés row asks on every page load, and that
+     * must not keep the grant alive while the manager only browses the website.
      *
      * @return array{email: string, expires_at: int}|null
      */

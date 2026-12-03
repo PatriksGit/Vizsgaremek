@@ -1,3 +1,4 @@
+import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { faArrowLeft, faBars, faRightFromBracket, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useRef, useState, type ReactNode } from 'react'
@@ -5,17 +6,15 @@ import { Link, useLocation } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
 import { PlayerHead } from '@/components/app/PlayerHead'
+import { Rail, RailLink, RailLogo, RailMenu, railMenuRow } from '@/components/app/Rail'
 import { site } from '@/config/site'
 import { isManagementNavActive, MANAGEMENT_FRAME_NAV, MANAGEMENT_NAV } from '@/features/app/nav'
 import { useAccount } from '@/features/auth/queries'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
-import { useManagementLogout } from './api'
-import { IconButton } from './ui'
-
-/** The logout's name: the sidebar's icon button and the phone panel's text button both say it. */
-const LOGOUT_LABEL = 'Management kilépés'
+import { MANAGEMENT_LOGOUT_LABEL, useManagementLogout } from './api'
+import { ManagementLogoutItem } from './ManagementLogoutItem'
 
 /**
  * A row of the frame's menu: the icon and the label, 44 px tall, 14.5 px; gold and bold on the gold-tinted row while it
@@ -29,40 +28,29 @@ function rowClass(current: boolean) {
   )
 }
 
-/** "Vissza a Centerbe": a bordered, centred row at the bottom of the sidebar, back to the website's overview. */
+/** The phone panel's "Vissza a Centerbe": a bordered, centred row back to the website's overview. */
 const backClass = cn(
   'flex min-h-11 items-center justify-center gap-2.5 rounded-[10px] border border-line px-3 text-sm font-semibold text-soft transition-colors hover:bg-sidebar-accent hover:text-foreground',
   focusRing,
 )
 
-/** The phone panel's way out of Management, a quiet full-width text button (the sidebar has the icon). */
+/** The phone panel's way out of Management, a quiet full-width text button (the rail has it in the manager's menu). */
 const logoutClass = cn(
   'flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-sm font-semibold text-soft transition-colors hover:bg-sidebar-accent hover:text-foreground disabled:cursor-default disabled:opacity-60',
   focusRing,
 )
 
 /**
- * The logo with "RuneEmpire" in the serif and the small "MANAGEMENT" kicker under it: centred in the sidebar, on the
- * left of the phone bar. Not a link (it was none before; the menu navigates).
+ * The phone bar's logo: "RuneEmpire" in the serif with the small "MANAGEMENT" kicker under it. Not a link (the menu
+ * navigates). The desktop rail has only the round logo (RailLogo), with no name or kicker.
  */
-function Logo({ phone }: { phone?: boolean }) {
+function Logo() {
   return (
-    <div className={cn('flex items-center', phone ? 'gap-2.5' : 'justify-center gap-3 px-2')}>
-      <img
-        src={site.logoUrl}
-        alt=""
-        width={phone ? 30 : 36}
-        height={phone ? 30 : 36}
-        className={cn('shrink-0 object-contain', phone ? 'size-7.5' : 'size-9')}
-      />
-      <div className={cn('flex flex-col items-center', phone ? 'gap-0.75' : 'gap-1')}>
-        <span className={cn('font-heading leading-[1.1] text-foreground', phone ? 'text-[19px]' : 'text-[22px]')}>{site.name}</span>
-        <span
-          className={cn(
-            'leading-none font-bold text-muted-foreground uppercase',
-            phone ? 'text-[9.5px] tracking-[0.18em]' : 'text-[10px] tracking-[0.2em]',
-          )}
-        >
+    <div className="flex items-center gap-2.5">
+      <img src={site.logoUrl} alt="" width={30} height={30} className="size-7.5 shrink-0 object-contain" />
+      <div className="flex flex-col items-center gap-0.75">
+        <span className="font-heading text-[19px] leading-[1.1] text-foreground">{site.name}</span>
+        <span className="text-[9.5px] leading-none font-bold tracking-[0.18em] text-muted-foreground uppercase">
           {MANAGEMENT_NAV.label}
         </span>
       </div>
@@ -70,7 +58,7 @@ function Logo({ phone }: { phone?: boolean }) {
   )
 }
 
-/** The four pages; the desktop sidebar and the phone panel each name their own copy. */
+/** The phone panel's four pages, with their labels (the rail shows them as icons, RailLink). */
 function FrameNav({ label }: { label: string }) {
   const { pathname } = useLocation()
   return (
@@ -108,51 +96,57 @@ function LogoutButton({ logout }: { logout: ReturnType<typeof useManagementLogou
   return (
     <button type="button" onClick={() => logout.mutate()} disabled={logout.isPending} className={logoutClass}>
       <FontAwesomeIcon icon={faRightFromBracket} className="size-3.75 shrink-0" aria-hidden="true" />
-      {LOGOUT_LABEL}
+      {MANAGEMENT_LOGOUT_LABEL}
     </button>
   )
 }
 
 /**
- * The manager's card at the bottom of the sidebar: the head, the name, the Google address of the grant and the way
- * out as an icon, named "Management kilépés" like its tooltip and disabled while the logout is on its way.
+ * The manager's head at the bottom of the rail ("Management fiók"): its menu is headed by the manager's name and the
+ * grant's Google address, then "Vissza a Centerbe" and "Management kilépés" (disabled while the logout is on its way).
  */
-function ManagerCard({ email, logout }: { email: string; logout: ReturnType<typeof useManagementLogout> }) {
+function ManagerMenu({ email, logout }: { email: string; logout: ReturnType<typeof useManagementLogout> }) {
   const account = useAccount().data
   return (
-    <div className="flex items-center gap-2.5 rounded-[12px] border border-border bg-card py-2.5 pr-1.5 pl-3">
-      <PlayerHead name={account?.display_name} className="size-8 shrink-0 rounded-[6px]" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-bold text-foreground">{account?.display_name}</span>
-        {/* One line with "…" when it is too long; the whole address is in the title. */}
-        <span title={email} className="truncate text-[11.5px] text-muted-foreground">
-          {email}
-        </span>
-      </div>
-      <IconButton
-        icon={faRightFromBracket}
-        label={LOGOUT_LABEL}
-        onClick={() => logout.mutate()}
-        disabled={logout.isPending}
-        size="md"
-        className="border-transparent bg-transparent text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
-      />
-    </div>
+    // 52 px and round, as the player rail's head (AccountMenu).
+    <RailMenu label="Management fiók" trigger={<PlayerHead name={account?.display_name} className="size-13 rounded-full" />}>
+      {/* Base UI hides the label from screen readers and names the group with it, so the rows are read as the manager's. */}
+      <MenuPrimitive.Group>
+        <MenuPrimitive.GroupLabel className="flex min-w-0 flex-col px-3 pt-1.5 pb-2">
+          <span className="truncate font-bold text-foreground">{account?.display_name}</span>
+          {/* One line with "…" when it is too long (the menu is a fixed width); the whole address is in the title. */}
+          <span title={email} className="truncate text-xs text-muted-foreground">
+            {email}
+          </span>
+        </MenuPrimitive.GroupLabel>
+        <MenuPrimitive.LinkItem
+          closeOnClick
+          render={<Link to="/" />}
+          className={cn(railMenuRow, 'text-foreground data-highlighted:bg-sunken')}
+        >
+          <FontAwesomeIcon icon={faArrowLeft} className="size-3.75 text-muted-foreground" aria-hidden="true" />
+          Vissza a Centerbe
+        </MenuPrimitive.LinkItem>
+        <ManagementLogoutItem logout={logout} />
+      </MenuPrimitive.Group>
+    </RailMenu>
   )
 }
 
 /**
  * The frame of every Management page (owner, 2026-12-01; restyled from the 2026-12-03 canvas, artboards Main and
- * MobilMain): it replaces the app's layout on /management/*. From md a 16rem sidebar: the logo with the "Management"
- * kicker under it, the four pages, and at the bottom "Vissza a Centerbe" over the manager's card with the way out.
- * Phones: a top bar (the logo on the left, the menu button on the right) whose "Menü" opens the pages, the way back
- * and the way out under it. The app's sidebar, tab bar and footer are not there.
+ * MobilMain; the icon rail 2026-12-03): it replaces the app's layout on /management/*. From md the same icon rail as
+ * the player site: the round logo (not a link, no name or kicker), the four pages as icons, and at the bottom the
+ * manager's head, whose menu holds the name, the grant's address, "Vissza a Centerbe" and the way out.
+ * Phones: a top bar (the logo with its kicker on the left, the menu button on the right) whose "Menü" opens the pages,
+ * the way back and the way out under it. The app's rail, tab bar and footer are not there.
  *
  * `email` is the Google address of the grant, handed down by ManagementPage -- why: the frame never asks
  * /management/me itself; a second observer mounted later would ask again, and every ask slides the grant.
  */
 export function ManagementFrame({ email, children }: { email: string; children: ReactNode }) {
   const logout = useManagementLogout()
+  const { pathname } = useLocation()
 
   return (
     <div className="flex min-h-svh text-sm leading-[1.45]">
@@ -171,14 +165,11 @@ export function ManagementFrame({ email, children }: { email: string; children: 
         Ugrás a tartalomra
       </a>
 
-      <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col gap-7 overflow-y-auto border-r border-sidebar-border bg-sidebar px-4 pt-6 pb-8 md:flex">
-        <Logo />
-        <FrameNav label={MANAGEMENT_NAV.label} />
-        <div className="mt-auto flex flex-col gap-2.5">
-          <BackToCenter />
-          <ManagerCard email={email} logout={logout} />
-        </div>
-      </aside>
+      <Rail label={MANAGEMENT_NAV.label} logo={<RailLogo />} footer={<ManagerMenu email={email} logout={logout} />}>
+        {MANAGEMENT_FRAME_NAV.map((item) => (
+          <RailLink key={item.to} item={item} current={isManagementNavActive(item, pathname)} />
+        ))}
+      </Rail>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <PhoneBar logout={logout} />
@@ -218,7 +209,7 @@ function PhoneBar({ logout }: { logout: ReturnType<typeof useManagementLogout> }
       className="sticky top-0 z-30 border-b border-sidebar-border bg-sidebar md:hidden"
     >
       <div className="flex min-h-16 items-center justify-between gap-3 py-2 pr-2 pl-4">
-        <Logo phone />
+        <Logo />
         <button
           ref={menuButton}
           type="button"

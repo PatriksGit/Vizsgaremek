@@ -13,11 +13,7 @@ import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
 import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
-
-/** On a management page the frame's own "Management kilépés" (owner, 2026-12-01: no app menu there). */
-async function logOutOfManagement() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Management kilépés' }))
-}
+import { leaveManagement } from '@/test/managementMenu'
 
 /** The Management frame's own menu: there while signed in. */
 const frameNav = () => screen.findByRole('navigation', { name: 'Management' })
@@ -113,7 +109,7 @@ async function openTwiceThenLogOut() {
   await screen.findByText('Játékosok oldal')
   fireEvent.click(within(await frameNav()).getByRole('link', { name: 'Áttekintés' }))
   await screen.findByText('Áttekintés oldal')
-  await logOutOfManagement()
+  await leaveManagement()
   await screen.findByRole('heading', { name: 'Főoldal' })
 }
 

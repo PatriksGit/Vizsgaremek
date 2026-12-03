@@ -2,17 +2,16 @@ import { useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { site } from '@/config/site'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
 import { AppFooter } from './AppFooter'
-import { AppSidebar } from './AppSidebar'
+import { AppRail } from './AppRail'
 import { MobileTabBar } from './MobileTabBar'
 
 /**
- * The frame of every logged-in page. Wide screens: the sidebar on the left,
+ * The frame of every logged-in page. Wide screens: the icon rail on the left,
  * the page beside it. Phones: a slim bar with the logo on top and the tab bar
  * at the bottom. The footer closes every page.
  */
@@ -27,7 +26,7 @@ export function AppLayout() {
   const quiet = arrival.pathname === pathname ? arrival.quiet : isQuiet(state)
 
   return (
-    <SidebarProvider data-quiet={quiet || undefined}>
+    <div data-quiet={quiet || undefined} className="flex min-h-svh w-full">
       {/*
        * The first Tab stop: past the menu straight to the page. It moves the focus itself: following the
        * #tartalom fragment would add a history entry without the page's router state (a profile's back link).
@@ -43,9 +42,13 @@ export function AppLayout() {
         Ugrás a tartalomra
       </a>
 
-      <AppSidebar />
+      <AppRail />
 
-      <SidebarInset id="tartalom" tabIndex={-1} className="min-w-0 outline-none">
+      <main
+        id="tartalom"
+        tabIndex={-1}
+        className="relative flex w-full min-w-0 flex-1 flex-col bg-background outline-none"
+      >
         <MobileTopBar />
         <div className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-5 px-4 pt-4 pb-6 md:px-8 md:pt-7">
           <Outlet />
@@ -56,10 +59,10 @@ export function AppLayout() {
          * pb max(1rem, inset)), so it never covers the last line and leaves no extra gap (review 2026-11-23 AS-N2).
          */}
         <div aria-hidden="true" className="h-[calc(3.75rem+1px+max(1rem,env(safe-area-inset-bottom)))] md:hidden" />
-      </SidebarInset>
+      </main>
 
       <MobileTabBar />
-    </SidebarProvider>
+    </div>
   )
 }
 

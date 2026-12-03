@@ -1,7 +1,6 @@
 /**
- * The player card at the bottom of the sidebar opens the account menu
- * (Beállítások, Kijelentkezés) wherever it is clicked, not only on the gear
- * (owner, 2026-11-13).
+ * The player's head at the bottom of the rail opens the account menu (Beállítások, Kijelentkezés). The rail shows no
+ * name, so the menu is headed by the player's name (spec 2026-12-03-icon-rail-design.md).
  *
  * Harness only: stubBrowserApis (jsdom has no matchMedia or ResizeObserver).
  */
@@ -32,7 +31,7 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-it('clicking the player\'s name opens the account menu', async () => {
+function renderHome() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
@@ -45,10 +44,24 @@ it('clicking the player\'s name opens the account menu', async () => {
       </MemoryRouter>
     </QueryClientProvider>,
   )
+}
 
-  const card = await screen.findByRole('button', { name: 'Fiók menü' })
-  fireEvent.click(await within(card).findByText('CardPlayer'))
+it('clicking the player\'s head opens the account menu', async () => {
+  renderHome()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Fiók menü' }))
 
   expect(await screen.findByRole('menuitem', { name: 'Beállítások' })).toBeTruthy()
   expect(screen.getByRole('menuitem', { name: 'Kijelentkezés' })).toBeTruthy()
+})
+
+it('the menu is headed by the player\'s name', async () => {
+  renderHome()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Fiók menü' }))
+
+  const [firstRow] = await screen.findAllByRole('menuitem')
+  const name = within(screen.getByRole('menu')).getByText('CardPlayer')
+  // The name comes before the first row.
+  expect(name.compareDocumentPosition(firstRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
