@@ -28,6 +28,25 @@ export function RankBanner({ rank, className }: { rank: Rank; className?: string
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
+/** The "Szezonális" tag over the banner strip's top-left corner (the strip is the positioned parent). */
+export function SeasonPill() {
+  return (
+    <Pill tone="gold" className="absolute top-2 left-2 z-1 h-5.5 border border-primary/35 bg-primary/15 font-extrabold">
+      Szezonális
+    </Pill>
+  )
+}
+
+/** A seasonal rank's fixed last date, e.g. "Még vásárolható: 2026.12.26-ig" (the shop's card and the editor's preview). */
+export function SeasonDate({ text }: { text: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-primary">
+      <FontAwesomeIcon icon={faCalendarDays} aria-hidden="true" className="size-3.5" />
+      Még vásárolható: {text}
+    </span>
+  )
+}
+
 /**
  * Until when a seasonal rank sells: a fixed date ("Még vásárolható:
  * 2026.12.26-ig"), a ticking countdown only in its last 24 hours, then that it
@@ -60,12 +79,7 @@ export function SeasonInfo({ endsAt, now }: { endsAt: string; now: Date }) {
     )
   }
 
-  return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-primary">
-      <FontAwesomeIcon icon={faCalendarDays} aria-hidden="true" className="size-3.5" />
-      Még vásárolható: {seasonEndText(endsAt)}
-    </span>
-  )
+  return <SeasonDate text={seasonEndText(endsAt)} />
 }
 
 /**

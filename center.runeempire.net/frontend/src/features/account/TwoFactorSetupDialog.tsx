@@ -108,7 +108,7 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
       {/* Focus starts on the title: on a phone, a button at the bottom scrolled the top out of view. */}
       <DialogContent
         initialFocus={titleRef}
-        className="grid-cols-1 gap-6 rounded-3xl p-6 sm:max-w-2xl md:p-8"
+        className="grid-cols-1 gap-6 p-6 sm:max-w-2xl md:p-8"
       >
         {done ? (
           <SetupDone onClose={onClose} />

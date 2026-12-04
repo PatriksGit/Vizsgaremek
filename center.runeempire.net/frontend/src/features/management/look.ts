@@ -37,13 +37,6 @@ export const rowLinkClass = cn(
   focusRing,
 )
 
-/**
- * A filter's select (16 px text on phones: no zoom on focus), drawn without the browser's arrow: the caller puts a small chevron icon over its right side
- * (pointer-events-none, right-3), as the canvas does. On the card colour: the filters sit on the page, not in a card.
- */
-export const selectClass =
-  'min-h-11 w-full min-w-0 cursor-pointer appearance-none rounded-[10px] border border-line bg-card pr-9.5 pl-3.5 text-base font-semibold md:text-sm text-foreground transition-colors outline-none focus-visible:border-primary/60 focus-visible:ring-3 focus-visible:ring-primary/20 disabled:cursor-default disabled:opacity-60'
-
 /** A form field: 44 px on the page's own dark, 16 px text on phones (no zoom on focus), a red edge when invalid. */
 export const inputClass =
   'min-h-11 w-full min-w-0 rounded-[10px] border border-line bg-background px-3.5 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-primary/60 focus-visible:ring-3 focus-visible:ring-primary/20 disabled:text-muted-foreground aria-invalid:border-danger md:text-sm'

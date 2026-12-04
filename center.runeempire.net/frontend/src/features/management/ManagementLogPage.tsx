@@ -1,14 +1,12 @@
-import { faChevronDown } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { NativeSelect } from '@/components/ui/native-select'
 import { useAddressText } from '@/lib/addressText'
 
 import { ManagementLog } from './ManagementLog'
 import { LOG_KINDS } from './logKinds'
 import type { ActionsFilters } from './logApi'
-import { selectClass } from './look'
 import { PageTitle, SearchBox } from './ui'
 
 /** The shortest text the backend searches for; a one-letter text asks without it. */
@@ -49,18 +47,19 @@ export function ManagementLogPage() {
           <div className="flex min-w-0 flex-col md:flex-[1_1_17.5rem]">
             <SearchBox label="Keresés a naplóban" placeholder="Játékos, staff vagy érték" value={text} onChange={setText} maxLength={MAX_SEARCH} />
           </div>
-          <label className="relative flex min-w-0 md:min-w-37.5 md:flex-[0_1_11.875rem]">
-            <span className="sr-only">Művelet</span>
-            <select value={kind} onChange={(event) => setParams((current) => nextAddress(current, { muvelet: event.target.value }))} className={selectClass}>
-              <option value="">Művelet: mind</option>
-              {LOG_KINDS.map((entry) => (
-                <option key={entry.action} value={entry.action}>
-                  {entry.label}
-                </option>
-              ))}
-            </select>
-            <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          </label>
+          <NativeSelect
+            aria-label="Művelet"
+            value={kind}
+            onChange={(event) => setParams((current) => nextAddress(current, { muvelet: event.target.value }))}
+            className="min-w-0 md:min-w-37.5 md:flex-[0_1_11.875rem]"
+          >
+            <option value="">Művelet: mind</option>
+            {LOG_KINDS.map((entry) => (
+              <option key={entry.action} value={entry.action}>
+                {entry.label}
+              </option>
+            ))}
+          </NativeSelect>
         </section>
 
         <ManagementLog filters={filters} />

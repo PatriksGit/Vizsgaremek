@@ -60,7 +60,7 @@ const price = (label: string) =>
  * The date field's YYYY-MM-DD, compared as text (the format sorts like the dates): the first failing line, or null.
  * Only a seasonal rank's date is checked: a year-round rank's field is hidden and its date never sent.
  */
-function seasonProblem(value: string): string | null {
+export function seasonProblem(value: string): string | null {
   if (value === '') return 'Add meg a szezon utolsó napját.'
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Szezon vége formátuma érvénytelen.'
   if (value < SEASON_FIRST) return 'A szezon vége legkorábban 2000.01.01. lehet.'

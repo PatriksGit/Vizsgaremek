@@ -643,6 +643,36 @@ it('Előnézet opens the shop card built from the typed values', async () => {
   expect(within(again).getByText('0 rúna')).toBeTruthy()
 })
 
+it('the preview shows the typed season as the shop does, and nothing for a year-round rank', async () => {
+  renderPage()
+  await loaded()
+
+  // The stored season (2026-12-26): the shop's tag and its fixed last day, from the picked date as typed.
+  let dialog = await openPreview()
+  expect(within(dialog).getByText('Szezonális')).toBeTruthy()
+  expect(within(dialog).getByText('Még vásárolható: 2026.12.26-ig')).toBeTruthy()
+  await closePreview()
+
+  // A new date shows at once, unsaved.
+  fireEvent.change(input('Szezon vége'), { target: { value: '2027-01-31' } })
+  dialog = await openPreview()
+  expect(within(dialog).getByText('Még vásárolható: 2027.01.31-ig')).toBeTruthy()
+  await closePreview()
+
+  // A date the form would refuse shows no season rather than a wrong one.
+  fireEvent.change(input('Szezon vége'), { target: { value: '1999-12-31' } })
+  dialog = await openPreview()
+  expect(within(dialog).queryByText('Szezonális')).toBeNull()
+  expect(within(dialog).queryByText(/Még vásárolható/)).toBeNull()
+  await closePreview()
+
+  // Year-round: neither the tag nor the date.
+  fireEvent.click(radio('Egész évben kapható'))
+  dialog = await openPreview()
+  expect(within(dialog).queryByText('Szezonális')).toBeNull()
+  expect(within(dialog).queryByText(/Még vásárolható/)).toBeNull()
+})
+
 it('the preview closes and the typed values are still in the form', async () => {
   const calls = renderPage()
 

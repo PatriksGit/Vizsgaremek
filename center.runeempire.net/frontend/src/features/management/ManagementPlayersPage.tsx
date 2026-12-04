@@ -1,10 +1,11 @@
-import { faChevronDown, faChevronRight, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { faChevronRight, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useCallback, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { NoData } from '@/components/app/NoData'
 import { PlayerHead } from '@/components/app/PlayerHead'
+import { NativeSelect } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { managementPlayerPage } from '@/features/app/nav'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -14,7 +15,7 @@ import { useAddressText } from '@/lib/addressText'
 import { useLastError } from '@/lib/lastError'
 import { cn } from '@/lib/utils'
 
-import { rowLinkClass, secondaryButtonClass, selectClass, smallButtonClass, tableClass, tdClass, thClass } from './look'
+import { rowLinkClass, secondaryButtonClass, smallButtonClass, tableClass, tdClass, thClass } from './look'
 import { None } from './None'
 import { searchableText, useManagementPlayers, type PlayerRow, type PlayersFilters } from './playersApi'
 import { Card, CardFooter, Dot, EmptyState, PageTitle, RankTag, SearchBox, Tag } from './ui'
@@ -181,26 +182,24 @@ type FilterSelectProps = {
 }
 
 /**
- * A native select with its name for screen readers (the sr-only label). Every option reads "<Label>: <option>" as the
- * closed select does on the canvas; the chevron is drawn over the select's right side.
+ * A filter (ui/native-select) named for screen readers by its label. Every option reads "<Label>: <option>" as the
+ * closed select does on the canvas.
  */
 function FilterSelect({ label, short, value, options, onChange }: FilterSelectProps) {
   return (
-    <label className="relative flex min-w-26 flex-1 md:min-w-37.5 md:shrink md:grow-0 md:basis-47.5">
-      <span className="sr-only">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className={cn(selectClass, 'max-md:pr-7.5 max-md:pl-3')}>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.value === '' && short ? label : `${label}: ${option.label}`}
-          </option>
-        ))}
-      </select>
-      <FontAwesomeIcon
-        icon={faChevronDown}
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground max-md:right-2.25"
-      />
-    </label>
+    <NativeSelect
+      aria-label={label}
+      size="sm"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="min-w-26 flex-1 md:min-w-37.5 md:shrink md:grow-0 md:basis-47.5"
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.value === '' && short ? label : `${label}: ${option.label}`}
+        </option>
+      ))}
+    </NativeSelect>
   )
 }
 

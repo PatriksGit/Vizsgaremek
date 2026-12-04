@@ -1,13 +1,12 @@
 import { faChevronRight } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
-import { Pill } from '@/components/app/Pill'
 import { rankColor } from '@/components/app/rankColor'
 import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 import type { Rank } from './api'
-import { BuyBox, OwnedUntil, RankBanner, SeasonInfo } from './RankParts'
+import { BuyBox, OwnedUntil, RankBanner, SeasonInfo, SeasonPill } from './RankParts'
 import { RankPreview } from './RankPreview'
 import { accentVars } from './shop'
 
@@ -54,11 +53,7 @@ export function RankCard({
       <span aria-hidden="true" className="h-0.75 flex-none bg-(--c)" />
       {/* The GIF on a strip tinted with the rank colour. */}
       <div className="relative border-b border-border bg-[color:color-mix(in_oklab,var(--c)_12%,var(--background))] p-2">
-        {rank.seasonEndsAt && (
-          <Pill tone="gold" className="absolute top-2 left-2 z-1 h-5.5 border border-primary/35 bg-primary/15 font-extrabold">
-            Szezonális
-          </Pill>
-        )}
+        {rank.seasonEndsAt && <SeasonPill />}
         <RankBanner rank={rank} className="min-h-0" />
       </div>
 

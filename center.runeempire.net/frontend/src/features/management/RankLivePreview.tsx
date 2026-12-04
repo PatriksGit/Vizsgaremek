@@ -1,11 +1,11 @@
 import { rankColor } from '@/components/app/rankColor'
 import type { Rank } from '@/features/ranks/api'
 import { Markdown } from '@/features/ranks/Markdown'
-import { BuyBox, RankBanner } from '@/features/ranks/RankParts'
+import { BuyBox, RankBanner, SeasonDate, SeasonPill } from '@/features/ranks/RankParts'
 import { RankPreview } from '@/features/ranks/RankPreview'
 import { accentVars, HEX_COLOR } from '@/features/ranks/shop'
 
-import { typedRunes, type RankFormValues } from './rankSchema'
+import { seasonProblem, typedRunes, type RankFormValues } from './rankSchema'
 
 type RankLivePreviewProps = {
   /** The form as typed, half-typed values included. */
@@ -24,6 +24,15 @@ type RankLivePreviewProps = {
  */
 function shownColor(values: RankFormValues, luckpermsColor: string | null): string | null {
   return values.colorMode === 'own' && HEX_COLOR.test(values.color.trim()) ? values.color.trim() : luckpermsColor
+}
+
+/**
+ * The typed season's last day as the shop writes it ("2026.12.26-ig"), or null for a year-round rank or a date not
+ * accepted yet. Only the picked day reformatted: no clock, no time zone (the backend converts; review 2026-12-04 A2-K1).
+ */
+function seasonText(values: RankFormValues): string | null {
+  if (!values.seasonal || seasonProblem(values.seasonEndsOn) !== null) return null
+  return `${values.seasonEndsOn.replaceAll('-', '.')}-ig`
 }
 
 /**
@@ -48,10 +57,13 @@ export function RankLivePreview({ values, group, luckpermsColor, gifUrl, prefixU
     color: shownColor(values, luckpermsColor),
   }
 
-  // RankCard's look (features/ranks) inside the popup: the tinted GIF strip, the name, the in-game line, BuyBox.
+  const season = seasonText(values)
+
+  // RankCard's look (features/ranks) inside the popup: the tinted GIF strip, the name, the season, the in-game line, BuyBox.
   return (
     <article style={accentVars(rank.color)} className="flex min-w-0 flex-col">
-      <div className="border-b border-border bg-[color:color-mix(in_oklab,var(--c)_12%,var(--background))] p-3">
+      <div className="relative border-b border-border bg-[color:color-mix(in_oklab,var(--c)_12%,var(--background))] p-3">
+        {season && <SeasonPill />}
         <RankBanner rank={rank} className="min-h-0" />
       </div>
       <div className="flex flex-col gap-4 p-5">
@@ -61,6 +73,11 @@ export function RankLivePreview({ values, group, luckpermsColor, gifUrl, prefixU
         >
           {rank.name}
         </h3>
+        {season && (
+          <div className="-mt-2 flex justify-center">
+            <SeasonDate text={season} />
+          </div>
+        )}
         <RankPreview rank={rank} />
         <div className="flex flex-col gap-3 border-t border-border pt-3">
           <BuyBox rank={rank} owned={false} onBuy={() => {}} preview />
