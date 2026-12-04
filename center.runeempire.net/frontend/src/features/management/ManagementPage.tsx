@@ -2,7 +2,6 @@ import { faArrowLeft, faTriangleExclamation } from '@fortawesome/free-solid-svg-
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useNavigate, useSearchParams } from 'react-router'
-import { toast } from 'sonner'
 
 import { focusRing } from '@/components/app/interactive'
 import { Panel } from '@/components/app/Panel'
@@ -13,7 +12,8 @@ import { cn } from '@/lib/utils'
 
 import { GOOGLE_REDIRECT_URL, useManagementMe } from './api'
 import { ManagementFrame } from './ManagementFrame'
-import { errorText, isEmailAddress } from './wording'
+import { toastSignInError } from './signInToast'
+import { errorText } from './wording'
 
 /**
  * /management (owner, 2026-11-23: no login card, and no full reload like the
@@ -100,11 +100,7 @@ function SignInError({ errorCode, email }: { errorCode: string | null; email: st
   useEffect(() => {
     if (shown.current) return
     shown.current = true
-    const address = errorCode === 'management.not_allowed' && email !== null && isEmailAddress(email) ? email : null
-    toast.error(errorText(errorCode), {
-      id: 'management-sign-in',
-      description: address ? `Ezzel a címmel próbáltad: ${address}` : undefined,
-    })
+    toastSignInError(errorCode, email)
     // quiet: home without the page-load build-up, so a refusal does not look like a fresh login (owner, 2026-11-23).
     navigate('/', { replace: true, state: { quiet: true } })
   }, [errorCode, email, navigate])
