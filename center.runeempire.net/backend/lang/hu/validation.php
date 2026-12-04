@@ -8,11 +8,13 @@
 return [
 
     'accepted' => ':Attribute elfogadása kötelező.',
+    'array' => ':Attribute formátuma érvénytelen.',
     'confirmed' => 'A két :attribute nem egyezik.',
     'date_format' => ':Attribute formátuma érvénytelen.',
     'email' => ':Attribute érvénytelen.',
     'file' => ':Attribute fájl legyen.',
     'integer' => ':Attribute egész szám legyen.',
+    'list' => ':Attribute formátuma érvénytelen.',
     'max' => [
         'numeric' => ':Attribute legfeljebb :max lehet.',
         'string' => ':Attribute legfeljebb :max karakter lehet.',
@@ -70,6 +72,15 @@ return [
         'color' => [
             'regex' => 'A szín #RRGGBB formátumú legyen.',
         ],
+        // An empty list fails `required` before `min` is reached, so both say the same.
+        'prices' => [
+            'required' => 'Legalább egy időtartam kell.',
+            'min' => 'Legalább egy időtartam kell.',
+            'max' => 'Legfeljebb 4 időtartam adható meg.',
+        ],
+        'prices.*.days' => [
+            'distinct' => 'Ez az időtartam már szerepel.',
+        ],
         'season_ends_on' => [
             'before' => 'A szezon vége legkésőbb 2037.12.31. lehet.',
             'after_or_equal' => 'A szezon vége legkorábban 2000.01.01. lehet.',
@@ -106,8 +117,10 @@ return [
         'name' => 'név',
         'password' => 'jelszó',
         'prefix' => 'prefix kép',
-        'price_30' => '30 napos ár',
-        'price_90' => '90 napos ár',
+        'prices' => 'időtartamok',
+        'prices.*' => 'időtartam',
+        'prices.*.days' => 'nap',
+        'prices.*.runes' => 'ár',
         'reason' => 'indok',
         'season_ends_on' => 'szezon vége',
         'terms' => 'ÁSZF',

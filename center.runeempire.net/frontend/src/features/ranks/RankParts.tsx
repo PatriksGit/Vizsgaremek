@@ -83,15 +83,29 @@ export function SeasonInfo({ endsAt, now }: { endsAt: string; now: Date }) {
 }
 
 /**
- * How a rank is bought (owner, 2026-11-17): a 30 nap / 90 nap switch (radio
- * buttons, so arrow keys work), the chosen duration's price ("N rúna"), a
- * small real-discount badge on a longer duration (computed from the prices),
- * then one full-width "Megveszem" ("Meghosszabbítom" when owned) in the rank
- * colour (--c / --on-c from accentVars on an ancestor). The shortest duration
- * is chosen first; nothing is pushed. Once a seasonal rank's time is over
- * (against `now`), "Már nem vásárolható" in its place. `preview` (the rank
- * editor's live preview, no season): the switch works, "Megveszem" is disabled
- * and never calls onBuy.
+ * The duration switch's columns by the number of options (1-4, owner 2026-12-04): one column each up to three, two by
+ * two for four, so every "N nap" and its discount pill keep their room on the shop's ~300 px card. Four options get a
+ * wider row gap: a second-row pill sits 8 px above its option and would cover the bottom of the one above it (seen in
+ * Chrome, 2026-12-04). Whole class names, never built from the number: Tailwind only generates classes written out.
+ */
+const SWITCH_COLUMNS: Record<number, string> = {
+  1: 'grid-cols-1 gap-y-1',
+  2: 'grid-cols-2 gap-y-1',
+  3: 'grid-cols-3 gap-y-1',
+  4: 'grid-cols-2 gap-y-3',
+}
+
+/**
+ * How a rank is bought (owner, 2026-11-17; any number of durations since
+ * 2026-12-04): a switch of the rank's 1-4 durations ("N nap", radio buttons, so
+ * arrow keys work), the chosen duration's price ("N rúna"), a small
+ * real-discount badge on every longer duration (computed from the prices
+ * against the shortest one), then one full-width "Megveszem"
+ * ("Meghosszabbítom" when owned) in the rank colour (--c / --on-c from
+ * accentVars on an ancestor). The shortest duration is chosen first; nothing
+ * is pushed. Once a seasonal rank's time is over (against `now`), "Már nem
+ * vásárolható" in its place. `preview` (the rank editor's live preview, no
+ * season): the switch works, "Megveszem" is disabled and never calls onBuy.
  */
 export function BuyBox({
   rank,
@@ -120,8 +134,8 @@ export function BuyBox({
         <legend className="sr-only">Időtartam</legend>
         <div
           className={cn(
-            'grid gap-1 rounded-xl border border-line bg-sunken p-1',
-            options.length > 1 ? 'grid-cols-2' : 'grid-cols-1',
+            'grid gap-x-1 rounded-xl border border-line bg-sunken p-1',
+            SWITCH_COLUMNS[options.length] ?? SWITCH_COLUMNS[4],
           )}
         >
           {options.map((option) => {
@@ -129,7 +143,8 @@ export function BuyBox({
             return (
               <label
                 key={option.days}
-                className="relative flex min-h-10 cursor-pointer items-center justify-center rounded-lg text-sm font-extrabold text-soft transition-colors select-none hover:text-foreground has-checked:bg-(--c) has-checked:text-(--on-c) has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--c) max-md:min-h-11"
+                // nowrap: "+365 nap" in a third of the card must never break into two lines.
+                className="relative flex min-h-10 cursor-pointer items-center justify-center rounded-lg text-sm font-extrabold whitespace-nowrap text-soft transition-colors select-none hover:text-foreground has-checked:bg-(--c) has-checked:text-(--on-c) has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--c) max-md:min-h-11"
               >
                 <input
                   type="radio"

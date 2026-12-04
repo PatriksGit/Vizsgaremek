@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Rank;
+use App\Models\RankPrice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -13,9 +14,9 @@ class RankResource extends JsonResource
 {
     /**
      * Transform the resource into an array. prices lists each duration the
-     * rank sells for, shortest first (a list, so a later duration needs no
-     * new field; the frontend takes prices[0] as the shortest and does not
-     * re-sort);
+     * rank sells for (its rank_prices rows, eager-loaded by FindShopRanks),
+     * shortest first (a list, so a rank's own durations need no new field;
+     * the frontend takes prices[0] as the shortest and does not re-sort);
      * season_ends_at is null for a year-round rank; color is the rank's own
      * #RRGGBB, else the group's LuckPerms one, or null.
      *
@@ -29,10 +30,8 @@ class RankResource extends JsonResource
             'details' => $this->details,
             'gif_url' => $this->gif_url,
             'prefix_url' => $this->prefix_url,
-            'prices' => [
-                ['days' => 30, 'runes' => $this->price_30],
-                ['days' => 90, 'runes' => $this->price_90],
-            ],
+            /** @var list<array{days: int, runes: int}> */
+            'prices' => $this->prices->map(fn (RankPrice $price): array => ['days' => $price->days, 'runes' => $price->runes])->values()->all(),
             'season_ends_at' => $this->season_ends_at?->toIso8601ZuluString(),
             'color' => $this->shown_color,
         ];

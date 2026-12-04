@@ -8,7 +8,7 @@ import { SiteFooter } from '@/components/SiteFooter'
 import { Toaster } from '@/components/ui/sonner'
 import { AccountPage } from '@/features/account/AccountPage'
 import { AppLayout } from '@/features/app/AppLayout'
-import { MANAGEMENT_NAV, MANAGEMENT_PAGES, NAV } from '@/features/app/nav'
+import { MANAGEMENT_NAV, MANAGEMENT_PAGES, MANAGEMENT_RANKS_SEGMENT, NAV } from '@/features/app/nav'
 import { SectionPage } from '@/features/app/SectionPage'
 import { AuthPage } from '@/features/auth/AuthPage'
 import { GuestOnly, RequireAccount } from '@/features/auth/guards'
@@ -98,9 +98,9 @@ const router = createBrowserRouter([
           { path: MANAGEMENT_PAGES.players.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementPlayersPage /> },
           { path: `${MANAGEMENT_PAGES.players.slice(MANAGEMENT_NAV.to.length + 1)}/:name`, element: <ManagementPlayerPage /> },
           { path: MANAGEMENT_PAGES.log.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementLogPage /> },
-          { path: MANAGEMENT_PAGES.ranks.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementRanksPage /> },
+          { path: MANAGEMENT_PAGES.economy.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementRanksPage /> },
           { path: MANAGEMENT_PAGES.newRank.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementNewRankPage /> },
-          { path: `${MANAGEMENT_PAGES.ranks.slice(MANAGEMENT_NAV.to.length + 1)}/:group`, element: <ManagementRankPage /> },
+          { path: `${MANAGEMENT_PAGES.economy.slice(MANAGEMENT_NAV.to.length + 1)}/${MANAGEMENT_RANKS_SEGMENT}/:group`, element: <ManagementRankPage /> },
         ],
       },
       {

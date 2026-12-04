@@ -45,7 +45,8 @@ class FindShopRanks
      */
     public function handle(): Collection
     {
-        $ranks = Rank::query()->orderBy('sort_order')->orderBy('id')->get();
+        // The prices are eager-loaded: one query for every rank's durations, not one per rank.
+        $ranks = Rank::query()->with('prices')->orderBy('sort_order')->orderBy('id')->get();
         $groups = $ranks->pluck('group')->sort()->values()->all();
         // Keyed by the groups, so a rank added or removed reads LuckPerms again.
         $key = 'rank-luckperms:'.sha1(implode(',', $groups));

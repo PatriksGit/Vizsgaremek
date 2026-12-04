@@ -6,6 +6,7 @@ use App\Exceptions\Ranks\RankNotFound;
 use App\Models\Account;
 use App\Models\ManagementAction;
 use App\Models\Rank;
+use App\Models\RankPrice;
 
 class UpdateRank
 {
@@ -16,11 +17,14 @@ class UpdateRank
      * (UpdateRankRequest). The locked row is compared field by field in a
      * fixed order; only the changed fields are written and logged as
      * rank_updated (the details text itself never goes into the log, only the
-     * word "Leírás"). Nothing changed: no save, no log row. The season is
-     * compared by its last day, so saving another field never moves an end
-     * that is no Budapest midnight.
+     * word "Leírás"). Nothing changed: no save, no log row. The durations
+     * are compared as a set (the order they came in does not matter); when
+     * they differ, the rank's price rows are replaced and the whole list is
+     * one "Árak" entry on each side ("Árak: 30 nap 1000, 90 nap 2600"). The
+     * season is compared by its last day, so saving another field never
+     * moves an end that is no Budapest midnight.
      *
-     * @param  array{name: string, details: string, price_30: int|string, price_90: int|string, color: string|null, season_ends_on: string|null}  $data
+     * @param  array{name: string, details: string, prices: list<array{days: int|string, runes: int|string}>, color: string|null, season_ends_on: string|null}  $data
      *
      * @throws RankNotFound when the rank was deleted meanwhile
      */
@@ -37,12 +41,13 @@ class UpdateRank
                 $locked->name = $data['name'];
             }
 
-            foreach (['price_30' => '30 nap', 'price_90' => '90 nap'] as $column => $label) {
-                if ($locked->{$column} !== (int) $data[$column]) {
-                    $old[] = $label.': '.$locked->{$column};
-                    $new[] = $label.': '.(int) $data[$column];
-                    $locked->{$column} = (int) $data[$column];
-                }
+            $oldPrices = $locked->prices->map(fn (RankPrice $price): array => ['days' => $price->days, 'runes' => $price->runes])->all();
+            $newPrices = Rank::normalizePrices($data['prices']);
+            if ($oldPrices !== $newPrices) {
+                $old[] = self::pricesText($oldPrices);
+                $new[] = self::pricesText($newPrices);
+                $locked->prices()->delete();
+                $locked->prices()->createMany($newPrices);
             }
 
             if ($locked->color !== $data['color']) {
@@ -67,10 +72,21 @@ class UpdateRank
                 return null;
             }
 
-            $locked->save();
+            // touch() saves the changed fields like save(), and moves updated_at even when only the price rows changed.
+            $locked->touch();
 
             return ['action' => ManagementAction::RANK_UPDATED, 'group' => $locked->group, 'old' => implode('; ', $old), 'new' => implode('; ', $new)];
         });
+    }
+
+    /**
+     * A price list as the log writes it, in days order: "Árak: 30 nap 1000, 90 nap 2600".
+     *
+     * @param  array<int, array{days: int, runes: int}>  $prices
+     */
+    private static function pricesText(array $prices): string
+    {
+        return 'Árak: '.implode(', ', array_map(fn (array $price): string => $price['days'].' nap '.$price['runes'], $prices));
     }
 
     /**

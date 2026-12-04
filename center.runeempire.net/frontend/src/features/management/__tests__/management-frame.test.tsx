@@ -82,11 +82,11 @@ describe('the Management frame', { timeout: 15_000 }, () => {
     const nav = await frameNav()
     const links = within(nav).getAllByRole('link')
     // Icons only on the rail: each page is named by its aria-label.
-    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Áttekintés', 'Játékosok', 'Rangok', 'Napló'])
+    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Áttekintés', 'Játékosok', 'Gazdaság', 'Napló'])
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/management',
       '/management/jatekosok',
-      '/management/rangok',
+      '/management/gazdasag',
       '/management/naplo',
     ])
 
@@ -141,8 +141,8 @@ describe('the Management frame', { timeout: 15_000 }, () => {
     expect(await current()).toEqual(['Játékosok'])
     cleanup()
 
-    await openApp('/management/uj-rang')
-    expect(await current()).toEqual(['Rangok'])
+    await openApp('/management/gazdasag/uj-rang')
+    expect(await current()).toEqual(['Gazdaság'])
     cleanup()
 
     await openApp('/management')
@@ -216,7 +216,7 @@ describe('the Management frame', { timeout: 15_000 }, () => {
     expect(button.getAttribute('aria-expanded')).toBe('true')
     const panel = screen.getByRole('navigation', { name: 'Management menü' })
     expect(document.getElementById(button.getAttribute('aria-controls')!)?.contains(panel)).toBe(true)
-    expect(within(panel).getAllByRole('link').map((link) => link.textContent)).toEqual(['Áttekintés', 'Játékosok', 'Rangok', 'Napló'])
+    expect(within(panel).getAllByRole('link').map((link) => link.textContent)).toEqual(['Áttekintés', 'Játékosok', 'Gazdaság', 'Napló'])
 
     fireEvent.click(within(panel).getByRole('link', { name: 'Napló' }))
 
@@ -266,10 +266,10 @@ describe('the Management frame', { timeout: 15_000 }, () => {
     expect(replace).not.toHaveBeenCalled()
   })
 
-  it('a deep link opens the Rangok list inside the frame', async () => {
-    await openApp('/management/rangok')
+  it('a deep link opens the Gazdaság page inside the frame', async () => {
+    await openApp('/management/gazdasag')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Rangok' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Gazdaság' })).toBeTruthy()
     expect(await screen.findByText('Még nincs rang.')).toBeTruthy()
   })
 
@@ -291,7 +291,7 @@ it("the tool pages are the frame's, not the account area", () => {
     MANAGEMENT_FRAME_NAV.filter((item) => isManagementNavActive(item, pathname)).map((item) => item.label)
   expect(marked('/management')).toEqual(['Áttekintés'])
   expect(marked('/management/naplo')).toEqual(['Napló'])
-  expect(marked('/management/rangok/caster')).toEqual(['Rangok'])
-  expect(marked('/management/uj-rang')).toEqual(['Rangok'])
+  expect(marked('/management/gazdasag/rangok/caster')).toEqual(['Gazdaság'])
+  expect(marked('/management/gazdasag/uj-rang')).toEqual(['Gazdaság'])
   expect(marked('/managementx')).toEqual([])
 })

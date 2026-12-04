@@ -16,7 +16,7 @@ export function useLeaveWhenGone() {
   return (failure: unknown) => {
     if (!(failure instanceof ApiError && failure.code === 'ranks.not_found')) return false
     toastError(failure)
-    if (here.current !== null) navigate(MANAGEMENT_PAGES.ranks, { replace: true })
+    if (here.current !== null) navigate(MANAGEMENT_PAGES.economy, { replace: true })
     return true
   }
 }

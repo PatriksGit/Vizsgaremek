@@ -38,22 +38,27 @@ class RankSeeder extends Seeder
             return;
         }
 
+        // group => [name, 30-day price, 90-day price]
         $ranks = [
-            ['group' => 'caster', 'name' => 'Caster', 'price_30' => 1000, 'price_90' => 2600],
-            ['group' => 'archmage', 'name' => 'Archmage', 'price_30' => 1500, 'price_90' => 3900],
-            ['group' => 'sage', 'name' => 'Sage', 'price_30' => 2000, 'price_90' => 5200],
-            ['group' => 'rune', 'name' => 'Rune', 'price_30' => 2500, 'price_90' => 6500],
-            ['group' => 'dragon', 'name' => 'Dragon', 'price_30' => 3000, 'price_90' => 7800],
+            'caster' => ['Caster', 1000, 2600],
+            'archmage' => ['Archmage', 1500, 3900],
+            'sage' => ['Sage', 2000, 5200],
+            'rune' => ['Rune', 2500, 6500],
+            'dragon' => ['Dragon', 3000, 7800],
         ];
 
-        foreach ($ranks as $order => $rank) {
-            Rank::query()->create($rank + [
+        $order = 0;
+        foreach ($ranks as $group => [$name, $price30, $price90]) {
+            $rank = Rank::query()->create([
+                'group' => $group,
+                'name' => $name,
                 'details' => self::DETAILS,
-                'gif_url' => '/ranks/'.$rank['group'].'.gif',
-                'prefix_url' => '/rank_icons/'.$rank['group'].'.png',
+                'gif_url' => '/ranks/'.$group.'.gif',
+                'prefix_url' => '/rank_icons/'.$group.'.png',
                 'season_ends_at' => null,
-                'sort_order' => $order + 1,
+                'sort_order' => ++$order,
             ]);
+            $rank->prices()->createMany([['days' => 30, 'runes' => $price30], ['days' => 90, 'runes' => $price90]]);
         }
     }
 }

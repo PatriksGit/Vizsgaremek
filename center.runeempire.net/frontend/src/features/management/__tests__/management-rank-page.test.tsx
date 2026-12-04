@@ -105,7 +105,7 @@ const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: fa
 function renderPage(
   routes: Record<string, Handler> = {},
   rank: Wire = ARCHMAGE,
-  entry = `/management/rangok/${rank.group}`,
+  entry = `/management/gazdasag/rangok/${rank.group}`,
   client = newClient(),
 ) {
   const calls = installFakeBackend({ [`GET /management/ranks/${encodeURIComponent(rank.group)}`]: () => ok(rank), ...routes })
@@ -118,8 +118,8 @@ function renderPage(
         <Link to="/management/naplo">Ugrás a Naplóra</Link>
         <Where />
         <Routes>
-          <Route path="management/rangok/:group" element={<ManagementRankPage />} />
-          <Route path="management/rangok" element={<h1>Rangok listája</h1>} />
+          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
+          <Route path="management/gazdasag" element={<h1>Rangok listája</h1>} />
           <Route path="management/naplo" element={<h1>Napló oldal</h1>} />
         </Routes>
       </MemoryRouter>
@@ -156,9 +156,10 @@ it('fills the form with the stored rank', async () => {
   expect(await screen.findByRole('heading', { level: 1, name: 'Archmage' })).toBeTruthy()
   const group = input('LuckPerms csoport')
   expect(group.value).toBe('archmage')
-  expect(group.readOnly).toBe(true)
-  expect(input('30 napos ár rúnában').value).toBe('500')
-  expect(input('90 napos ár rúnában').value).toBe('1300')
+  // Fixed: disabled, so it takes no click, caret or Tab stop (not merely read-only).
+  expect(group.disabled).toBe(true)
+  expect(input('1. időtartam ára rúnában').value).toBe('500')
+  expect(input('2. időtartam ára rúnában').value).toBe('1300')
   expect(radio('Szezonális, lejárati dátummal').checked).toBe(true)
   expect(input('Szezon vége').value).toBe('2026-12-26')
   expect(input('Leírás').value).toBe('## Globális\n- Repülés')
@@ -170,7 +171,7 @@ it('fills the form with the stored rank', async () => {
 })
 
 it('opens a group with + and . from its encoded address', async () => {
-  const calls = renderPage({}, { ...ARCHMAGE, group: 'vip+.x', name: 'Vip' }, '/management/rangok/vip%2B.x')
+  const calls = renderPage({}, { ...ARCHMAGE, group: 'vip+.x', name: 'Vip' }, '/management/gazdasag/rangok/vip%2B.x')
 
   expect((await loaded()).value).toBe('Vip')
   expect(calls).toContain('GET /management/ranks/vip%2B.x')
@@ -193,7 +194,7 @@ it.each(['ranks.not_found', 'not_found'])('an unknown group says so (404 %s)', a
   renderPage({ 'GET /management/ranks/archmage': () => ({ status: 404, data: { message: 'Nem található.', code } }) })
 
   expect(await screen.findByText('Nincs ilyen rang.')).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Vissza a rangok listájához' }).getAttribute('href')).toBe(MANAGEMENT_PAGES.ranks)
+  expect(screen.getByRole('link', { name: 'Vissza a rangok listájához' }).getAttribute('href')).toBe(MANAGEMENT_PAGES.economy)
   expect(screen.queryByLabelText('Név')).toBeNull()
 })
 
@@ -207,7 +208,7 @@ it('saves the text and toasts', async () => {
   })
 
   fireEvent.change(await loaded(), { target: { value: '  Archmage II ' } })
-  fireEvent.change(input('30 napos ár rúnában'), { target: { value: '600' } })
+  fireEvent.change(input('1. időtartam ára rúnában'), { target: { value: '600' } })
   // The season goes with the year-round choice (an emptied date of a seasonal rank is refused now).
   fireEvent.click(radio('Egész évben kapható'))
   fireEvent.click(saveButton())
@@ -216,8 +217,10 @@ it('saves the text and toasts', async () => {
   expect(body).toEqual({
     name: 'Archmage II',
     details: '## Globális\n- Repülés',
-    price_30: 600,
-    price_90: 1300,
+    prices: [
+      { days: 30, runes: 600 },
+      { days: 90, runes: 1300 },
+    ],
     season_ends_on: null,
     color: null,
   })
@@ -233,9 +236,9 @@ it('shows a refused field under it', async () => {
     'PUT /management/ranks/archmage': () => ({
       status: 422,
       data: {
-        message: 'A 90 napos ár hibás.',
+        message: 'A második ár hibás.',
         code: 'validation_failed',
-        errors: { price_90: ['A 90 napos ár hibás.'], season_ends_on: ['A szezon vége hibás.'] },
+        errors: { 'prices.1.runes': ['A második ár hibás.'], season_ends_on: ['A szezon vége hibás.'] },
       },
     }),
   })
@@ -243,9 +246,9 @@ it('shows a refused field under it', async () => {
   await loaded()
   fireEvent.click(saveButton())
 
-  expect(await fieldAlert('A 90 napos ár hibás.')).toBeTruthy()
+  expect(await fieldAlert('A második ár hibás.')).toBeTruthy()
   expect(await fieldAlert('A szezon vége hibás.')).toBeTruthy()
-  expect(input('90 napos ár rúnában').getAttribute('aria-invalid')).toBe('true')
+  expect(input('2. időtartam ára rúnában').getAttribute('aria-invalid')).toBe('true')
   expect(input('Szezon vége').getAttribute('aria-invalid')).toBe('true')
   expect(toastMock.success).not.toHaveBeenCalled()
 })
@@ -283,12 +286,12 @@ it('a negative price gets the minimum line', async () => {
   const calls = renderPage()
 
   await loaded()
-  fireEvent.change(input('30 napos ár rúnában'), { target: { value: '-5' } })
-  fireEvent.change(input('90 napos ár rúnában'), { target: { value: '1.5' } })
+  fireEvent.change(input('1. időtartam ára rúnában'), { target: { value: '-5' } })
+  fireEvent.change(input('2. időtartam ára rúnában'), { target: { value: '1.5' } })
   fireEvent.click(saveButton())
 
-  expect(await fieldAlert('30 napos ár legalább 1 legyen.')).toBeTruthy()
-  expect(await fieldAlert('90 napos ár egész szám legyen.')).toBeTruthy()
+  expect(await fieldAlert('Ár legalább 1 legyen.')).toBeTruthy()
+  expect(await fieldAlert('Ár egész szám legyen.')).toBeTruthy()
   expect(calls.some((call) => call.startsWith('PUT'))).toBe(false)
 })
 
@@ -604,11 +607,11 @@ it('no back link stands above the form: the frame\'s menu leads back', async () 
   renderPage()
 
   await loaded()
-  // The 2026-12-03 canvas draws none, so it went (the restyle brief's corrections): Rangok in the frame's menu
+  // The 2026-12-03 canvas draws none, so it went (the restyle brief's corrections): Gazdaság in the frame's menu
   // leads to the list, the create page's Elvetés too.
   expect(screen.queryByRole('link', { name: 'Vissza a rangokhoz' })).toBeNull()
   // Nothing on the loaded page links to the list, whatever its text (only the 404 card has such a link).
-  expect(screen.queryAllByRole('link').map((link) => link.getAttribute('href'))).not.toContain(MANAGEMENT_PAGES.ranks)
+  expect(screen.queryAllByRole('link').map((link) => link.getAttribute('href'))).not.toContain(MANAGEMENT_PAGES.economy)
 })
 
 it('Előnézet opens the shop card built from the typed values', async () => {
@@ -617,7 +620,7 @@ it('Előnézet opens the shop card built from the typed values', async () => {
   fireEvent.change(await loaded(), { target: { value: 'Főmágus' } })
   fireEvent.click(radio('Saját szín'))
   fireEvent.change(input('Saját szín hex kódja'), { target: { value: '#112233' } })
-  fireEvent.change(input('90 napos ár rúnában'), { target: { value: '1400' } })
+  fireEvent.change(input('2. időtartam ára rúnában'), { target: { value: '1400' } })
   fireEvent.change(input('Leírás'), { target: { value: '## Globális\n- Repülés\n- Kit minden nap' } })
 
   const dialog = await openPreview()
@@ -636,7 +639,7 @@ it('Előnézet opens the shop card built from the typed values', async () => {
 
   // A half-typed value never breaks it: the colour falls back, a price that is not a whole number counts as 0.
   fireEvent.change(input('Saját szín hex kódja'), { target: { value: '#12' } })
-  fireEvent.change(input('90 napos ár rúnában'), { target: { value: '1.' } })
+  fireEvent.change(input('2. időtartam ára rúnában'), { target: { value: '1.' } })
   const again = await openPreview()
   expect(within(again).getByRole('heading', { level: 3, name: 'Főmágus' }).style.color).toBe('rgb(155, 123, 255)')
   fireEvent.click(within(again).getByRole('radio', { name: /^90 nap/ }))
@@ -677,14 +680,14 @@ it('the preview closes and the typed values are still in the form', async () => 
   const calls = renderPage()
 
   fireEvent.change(await loaded(), { target: { value: 'Gépelt név' } })
-  fireEvent.change(input('30 napos ár rúnában'), { target: { value: '777' } })
+  fireEvent.change(input('1. időtartam ára rúnában'), { target: { value: '777' } })
   const dialog = await openPreview()
   // Only the popup's own heading and the shop card: no second "Előnézet" heading inside it.
   expect(within(dialog).getAllByRole('heading', { name: 'Előnézet' })).toHaveLength(1)
   await closePreview()
 
   expect(input('Név').value).toBe('Gépelt név')
-  expect(input('30 napos ár rúnában').value).toBe('777')
+  expect(input('1. időtartam ára rúnában').value).toBe('777')
   // Opening and closing it saves nothing.
   expect(calls.some((call) => call.startsWith('PUT'))).toBe(false)
   expect((screen.getByRole('button', { name: 'Elvetés' }) as HTMLButtonElement).disabled).toBe(false)
@@ -756,32 +759,63 @@ it('the season date shows only in seasonal mode', async () => {
   expect(screen.queryByLabelText('Szezon vége')).toBeNull()
 })
 
-it('the discount hint follows the two prices', async () => {
+it('the stored 30/90 rank shows two rows, the longer one with its real percent', async () => {
   renderPage()
 
   await loaded()
-  const price90 = input('90 napos ár rúnában')
-  const hint = () => {
-    const ids = price90.getAttribute('aria-describedby')?.split(' ') ?? []
-    return ids.map((id) => document.getElementById(id)).find((element) => element?.textContent?.includes('naphoz')) ?? null
+  expect(input('1. időtartam napja').value).toBe('30')
+  expect(input('1. időtartam ára rúnában').value).toBe('500')
+  expect(input('2. időtartam napja').value).toBe('90')
+  expect(input('2. időtartam ára rúnában').value).toBe('1300')
+  expect(screen.queryByLabelText('3. időtartam napja')).toBeNull()
+  // 500 / 30 nap and 1300 / 90 nap: 13% cheaper a day, as the shop's badge says. The shortest row has no % field.
+  expect(input('2. időtartam kedvezménye').value).toBe('13')
+  expect(screen.queryByLabelText('1. időtartam kedvezménye')).toBeNull()
+})
+
+it('the preview lists two rows typed 30 once, without a React key warning', async () => {
+  const consoleError = vi.spyOn(console, 'error')
+  try {
+    renderPage()
+
+    await loaded()
+    fireEvent.change(input('2. időtartam napja'), { target: { value: '30' } })
+    const dialog = await openPreview()
+    expect(within(dialog).getAllByRole('radio', { name: /^30 nap/ })).toHaveLength(1)
+    expect(within(dialog).queryByRole('radio', { name: /^90 nap/ })).toBeNull()
+    expect(consoleError.mock.calls.some((call) => String(call[0]).includes('same key'))).toBe(false)
+  } finally {
+    consoleError.mockRestore()
+  }
+})
+
+it('removing a duration keeps the focus on the rows: the next remove button, else the previous, else Időtartam', async () => {
+  renderPage()
+
+  await loaded()
+  const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement
+  const removeRow = (n: number) => {
+    const remove = button(`${n}. időtartam törlése`)
+    remove.focus()
+    fireEvent.click(remove)
   }
 
-  // 500 / 30 nap and 1300 / 90 nap: 13% cheaper a day than three times 30 days.
-  expect(hint()?.textContent).toBe('−13% a 3 × 30 naphoz képest')
-  const badge = within(hint()!).getByText('−13%')
-  expect(badge.className).toContain('font-bold')
-  expect(badge.className).toContain('text-ok')
+  // The last of three rows: the previous row's remove button.
+  fireEvent.click(button('Időtartam'))
+  removeRow(3)
+  await waitFor(() => expect(document.activeElement).toBe(button('2. időtartam törlése')))
+  expect(screen.queryByLabelText('3. időtartam napja')).toBeNull()
 
-  fireEvent.change(price90, { target: { value: '1200' } })
-  expect(hint()?.textContent).toBe('−20% a 3 × 30 naphoz képest')
-  // No saving, or a price not yet a whole number: no hint.
-  fireEvent.change(price90, { target: { value: '1500' } })
-  expect(hint()).toBeNull()
-  fireEvent.change(price90, { target: { value: '12.' } })
-  expect(hint()).toBeNull()
-  fireEvent.change(price90, { target: { value: '1300' } })
-  fireEvent.change(input('30 napos ár rúnában'), { target: { value: '' } })
-  expect(hint()).toBeNull()
+  // The first of three rows: the next row's (now the first) remove button.
+  fireEvent.click(button('Időtartam'))
+  removeRow(1)
+  await waitFor(() => expect(document.activeElement).toBe(button('1. időtartam törlése')))
+  expect(input('1. időtartam napja').value).toBe('90')
+
+  // One row left has no remove button: the add button takes the focus.
+  removeRow(1)
+  await waitFor(() => expect(document.activeElement).toBe(button('Időtartam')))
+  expect(screen.queryByRole('button', { name: /időtartam törlése$/ })).toBeNull()
 })
 
 it('Megveszem in the preview is disabled', async () => {
@@ -802,14 +836,14 @@ it('Elvetés brings the saved values back', async () => {
   expect(discard.disabled).toBe(true)
 
   fireEvent.change(name, { target: { value: 'Valami más' } })
-  fireEvent.change(input('30 napos ár rúnában'), { target: { value: '999' } })
+  fireEvent.change(input('1. időtartam ára rúnában'), { target: { value: '999' } })
   fireEvent.click(radio('Saját szín'))
   fireEvent.click(radio('Egész évben kapható'))
   expect(discard.disabled).toBe(false)
   fireEvent.click(discard)
 
   expect(input('Név').value).toBe('Archmage')
-  expect(input('30 napos ár rúnában').value).toBe('500')
+  expect(input('1. időtartam ára rúnában').value).toBe('500')
   expect(radio('LuckPerms színe #9B7BFF').checked).toBe(true)
   expect(input('Szezon vége').value).toBe('2026-12-26')
   await waitFor(() => expect(discard.disabled).toBe(true))
@@ -901,7 +935,7 @@ it('the form waits for this visit\'s answer', async () => {
 
   await act(async () => release())
   await loaded()
-  expect(input('30 napos ár rúnában').value).toBe('900')
+  expect(input('1. időtartam ára rúnában').value).toBe('900')
 })
 
 /** An earlier visit leaves the rank in the client's cache; a few ms pass, so this visit starts after that answer. */
@@ -982,6 +1016,35 @@ it('text typed while saving survives the answer', async () => {
   expect((screen.getByRole('button', { name: 'Elvetés' }) as HTMLButtonElement).disabled).toBe(false)
 })
 
+it('a price typed while saving survives the answer, like the text does', async () => {
+  let release: () => void = () => {}
+  renderPage({
+    'PUT /management/ranks/archmage': (config) => {
+      const body = JSON.parse(config.data as string) as { name: string }
+      return new Promise<Reply>((resolve) => {
+        release = () => resolve(ok({ ...ARCHMAGE, name: body.name }))
+      })
+    },
+  })
+
+  fireEvent.change(await loaded(), { target: { value: 'Archmage II' } })
+  fireEvent.click(saveButton())
+  await screen.findByRole('button', { name: 'Mentés…' })
+
+  // The save is slow: the manager changes a price (a nested row, not a top-level field) and the text.
+  fireEvent.change(input('2. időtartam ára rúnában'), { target: { value: '1200' } })
+  fireEvent.change(input('Leírás'), { target: { value: 'y' } })
+  await act(async () => release())
+  await screen.findByRole('button', { name: 'Mentés' })
+
+  expect(input('Leírás').value).toBe('y')
+  expect(input('2. időtartam ára rúnában').value).toBe('1200')
+  // The untouched row keeps the answer's value.
+  expect(input('1. időtartam ára rúnában').value).toBe('500')
+  // Not saved yet: Elvetés can still take it back.
+  expect((screen.getByRole('button', { name: 'Elvetés' }) as HTMLButtonElement).disabled).toBe(false)
+})
+
 it('a late not-found answer does not pull the manager back', async () => {
   let release: (reply: Reply) => void = () => {}
   const held = () => new Promise<Reply>((resolve) => (release = resolve))
@@ -1040,4 +1103,20 @@ it('a failed page keeps its failure while it asks again', async () => {
   expect(screen.getByText('Nincs ilyen rang.')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Vissza a rangok listájához' })).toBeTruthy()
   focusManager.setFocused(undefined)
+})
+
+it('an abandoned % edit leaves the stored rank unchanged (Elvetés stays off)', async () => {
+  renderPage()
+
+  await loaded()
+  const percent = input('2. időtartam kedvezménye')
+  fireEvent.focus(percent)
+  fireEvent.change(percent, { target: { value: '1' } })
+  expect(input('2. időtartam ára rúnában').value).toBe('1485')
+  fireEvent.change(percent, { target: { value: '' } })
+  fireEvent.blur(percent)
+
+  expect(input('2. időtartam ára rúnában').value).toBe('1300')
+  expect(percent.value).toBe('13')
+  await waitFor(() => expect((screen.getByRole('button', { name: 'Elvetés' }) as HTMLButtonElement).disabled).toBe(true))
 })

@@ -6,6 +6,7 @@ import {
   faHatWizard,
   faHouse,
   faRightLeft,
+  faStore,
   faTableCellsLarge,
   faUsers,
   faUserTie,
@@ -54,9 +55,12 @@ export const MANAGEMENT_PAGES = {
   overview: MANAGEMENT_NAV.to,
   players: `${MANAGEMENT_NAV.to}/jatekosok`,
   log: `${MANAGEMENT_NAV.to}/naplo`,
-  ranks: `${MANAGEMENT_NAV.to}/rangok`,
-  newRank: `${MANAGEMENT_NAV.to}/uj-rang`,
+  economy: `${MANAGEMENT_NAV.to}/gazdasag`,
+  newRank: `${MANAGEMENT_NAV.to}/gazdasag/uj-rang`,
 } as const
+
+/** The path segment under Gazdaság that holds one rank's page: written once, for managementRankPage and the route. */
+export const MANAGEMENT_RANKS_SEGMENT = 'rangok'
 
 /** One player's page in Management; a name is only [A-Za-z0-9_], so it needs no encoding. */
 export function managementPlayerPage(name: string) {
@@ -65,7 +69,7 @@ export function managementPlayerPage(name: string) {
 
 /** One rank's edit page; the group may hold + or ., so it is encoded. */
 export function managementRankPage(group: string) {
-  return `${MANAGEMENT_PAGES.ranks}/${encodeURIComponent(group)}`
+  return `${MANAGEMENT_PAGES.economy}/${MANAGEMENT_RANKS_SEGMENT}/${encodeURIComponent(group)}`
 }
 
 /**
@@ -104,7 +108,7 @@ export const NAV: NavItem[] = [
 export const MANAGEMENT_FRAME_NAV: NavLinkItem[] = [
   { label: 'Áttekintés', icon: faTableCellsLarge, to: MANAGEMENT_PAGES.overview },
   { label: 'Játékosok', icon: faUsers, to: MANAGEMENT_PAGES.players },
-  { label: 'Rangok', icon: faHatWizard, to: MANAGEMENT_PAGES.ranks },
+  { label: 'Gazdaság', icon: faStore, to: MANAGEMENT_PAGES.economy },
   { label: 'Napló', icon: faClockRotateLeft, to: MANAGEMENT_PAGES.log },
 ]
 
@@ -136,10 +140,9 @@ export function isAccountArea(pathname: string) {
 
 /**
  * Whether a row of the Management frame's menu is the open page: Áttekintés only on its own page (every other page is
- * under it), the others on their page and every page under it (a player's or a rank's page), and Rangok also on
- * "Új rang", which is not under /management/rangok.
+ * under it), the others on their page and every page under it (a player's, a rank's or the new rank page).
  */
 export function isManagementNavActive(item: NavLinkItem, pathname: string) {
   if (item.to === MANAGEMENT_PAGES.overview) return isPage(item.to, pathname)
-  return isActive(item, pathname) || (item.to === MANAGEMENT_PAGES.ranks && isPage(MANAGEMENT_PAGES.newRank, pathname))
+  return isActive(item, pathname)
 }

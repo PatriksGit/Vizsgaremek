@@ -30,7 +30,7 @@ class CreateRankController extends Controller
         $gif = $request->validated('gif');
         /** @var UploadedFile|null $prefix */
         $prefix = $request->validated('prefix');
-        /** @var array{group: string, name: string, details: string, price_30: int|string, price_90: int|string, season_ends_on?: string|null} $data */
+        /** @var array{group: string, name: string, details: string, prices: list<array{days: int|string, runes: int|string}>, season_ends_on?: string|null, color?: string|null} $data */
         $data = $request->safe()->except(['gif', 'prefix']);
 
         $rank = $createRank->handle($manager, $grant['email'], $data, $gif, $prefix);

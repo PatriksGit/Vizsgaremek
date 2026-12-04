@@ -134,7 +134,7 @@ it('a player target links to the player page and a rank target to the rank page'
   expect(((await screen.findByRole('link', { name: 'Player1' })) as HTMLAnchorElement).getAttribute('href')).toBe(
     '/management/jatekosok/Player1',
   )
-  expect((screen.getByRole('link', { name: 'caster+' }) as HTMLAnchorElement).getAttribute('href')).toBe('/management/rangok/caster%2B')
+  expect((screen.getByRole('link', { name: 'caster+' }) as HTMLAnchorElement).getAttribute('href')).toBe('/management/gazdasag/rangok/caster%2B')
 })
 
 it('a deleted rank is plain text', async () => {
@@ -289,7 +289,7 @@ it("a rank target shows the rank's image inside its link, a deleted rank its nam
   )
 
   const link = await screen.findByRole('link', { name: 'Caster' })
-  expect(link.getAttribute('href')).toBe('/management/rangok/caster')
+  expect(link.getAttribute('href')).toBe('/management/gazdasag/rangok/caster')
   expect(within(link).getByRole('img', { name: 'Caster' }).getAttribute('src')).toBe('/rank_icons/caster.png')
   const rows = screen.getAllByRole('listitem')
   expect(within(rows[1]).getByText('sage')).toBeTruthy()

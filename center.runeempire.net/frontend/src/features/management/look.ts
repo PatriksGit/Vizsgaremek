@@ -43,10 +43,24 @@ export const inputClass =
 
 /**
  * A field that cannot be changed (the editor's LuckPerms group): the card's own colour and edge, the value in mono,
- * muted. Put it on the disabled input's box.
+ * muted. Put it on the disabled input's box (no focus ring: a disabled input takes no focus).
  */
 export const readOnlyInputClass =
   'flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-[10px] border border-border bg-card px-3.5 font-mono text-[13px] text-muted-foreground'
+
+/**
+ * A field's box when something sits inside it beside the input (the "rúna" and "%" suffixes, the colour swatch): the
+ * input's look on the wrapper, its focus ring when the input inside has the focus, a red edge when the field is refused.
+ */
+export const fieldBoxClass =
+  'flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-[10px] border border-line bg-background px-3.5 transition-colors focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/20 data-invalid:border-danger'
+
+/** The input inside such a box: no look of its own, 16 px text on phones (no zoom on focus). */
+export const boxedInputClass =
+  'h-10.5 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm'
+
+/** A refusal under its field (the rank form's fields, its price rows and image tiles). */
+export const errorClass = 'text-[12.5px] text-danger'
 
 /** A field's label above it: 13 px, medium, muted. */
 export const fieldLabelClass = 'text-[13px] font-medium text-muted-foreground'

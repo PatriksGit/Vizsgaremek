@@ -22,7 +22,7 @@ import { Card, CardFooter, IconLink, PageTitle, Tag } from './ui'
 const FAILED = 'A rangokat most nem sikerült betölteni.'
 
 /** The table's columns (written in capitals by CSS, so a screen reader reads words, not letters). The last one is the pencil. */
-const COLUMNS = ['Rang', 'Súly', '30 nap', '90 nap', 'Kapható', 'Aktív játékos']
+const COLUMNS = ['Rang', 'Súly', 'Árak', 'Kapható', 'Aktív játékos']
 
 /**
  * The pencil, stretched over the whole row or card (its ::after covers the nearest positioned ancestor): the one link a
@@ -41,7 +41,7 @@ function EditLink({ rank }: { rank: ManagementRank }) {
 }
 
 /**
- * /management/rangok (artboards Rangok, RangokSzezon, MobilRangok): the shop's ranks in the API's order (= the shop's
+ * /management/gazdasag (artboards Rangok, RangokSzezon, MobilRangok): the shop's ranks in the API's order (= the shop's
  * order), a table from md and one card per rank below it (one tree, chosen by useIsMobile); a rank's pencil opens its own
  * page, "Új rang" the create page.
  */
@@ -53,9 +53,10 @@ export function ManagementRanksPage() {
 
   return (
     <>
-      <PageTitle title="Rangok" />
+      <PageTitle title="Gazdaság" />
       <div className="flex flex-col gap-4 md:gap-5">
-        <div className="flex md:justify-end">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <h2 className="text-[15px] font-bold text-foreground">Rangok</h2>
           <Link
             to={MANAGEMENT_PAGES.newRank}
             onClick={blurAfterPointerClick}
@@ -120,14 +121,9 @@ function Row({ rank, now }: { rank: ManagementRank; now: Date }) {
         </span>
       </td>
       <td className={cn(tdClass, 'tabular-nums')}>{rank.weight === null ? <None /> : rank.weight}</td>
-      <td className={cn(tdClass, 'whitespace-nowrap')}>
-        <Price rank={rank} days={30} />
-      </td>
-      <td className={cn(tdClass, 'whitespace-nowrap')}>
-        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <Price rank={rank} days={90} />
-          <Discount rank={rank} />
-        </span>
+      {/* Up to four lines: a little room above and below, so they do not touch the row's borders. */}
+      <td className={cn(tdClass, 'py-2 whitespace-nowrap')}>
+        <Prices rank={rank} />
       </td>
       <td className={cn(tdClass, 'whitespace-nowrap')}>
         <Sold rank={rank} now={now} />
@@ -142,7 +138,7 @@ function Row({ rank, now }: { rank: ManagementRank; now: Date }) {
   )
 }
 
-/** One rank below md, as drawn: the image and group with the pencil, the prices, then the sale line. */
+/** One rank below md, as drawn: the image and group with the pencil, the price lines, then the sale line. */
 function RankCards({ ranks }: { ranks: ManagementRank[] | undefined }) {
   const now = new Date()
 
@@ -173,13 +169,7 @@ function RankCards({ ranks }: { ranks: ManagementRank[] | undefined }) {
             </span>
             <EditLink rank={rank} />
           </div>
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-            <span>30 nap: <Price rank={rank} days={30} /></span>
-            <span className="inline-flex items-center gap-2">
-              90 nap: <Price rank={rank} days={90} />
-              <Discount rank={rank} />
-            </span>
-          </div>
+          <Prices rank={rank} />
           <div className="text-muted-foreground">
             <Sold rank={rank} now={now} /> · <Holders holders={rank.holders} /> aktív játékos
             {rank.weight !== null && ` · súly ${rank.weight}`}
@@ -204,20 +194,31 @@ function RankMark({ rank }: { rank: ManagementRank }) {
   )
 }
 
-/** The price of `days` days: the number bold in the foreground colour, "rúna" muted; the dash when not sold for it. */
-function Price({ rank, days }: { rank: ManagementRank; days: number }) {
-  const price = rank.prices.find((option) => option.days === days)
-  if (!price) return <None />
+/**
+ * Every option a rank sells for (1-4, shortest first as the API lists them), one line each: "N nap · X rúna", the
+ * number bold in the foreground colour, the rest muted. The longest option's real discount follows the last line.
+ */
+function Prices({ rank }: { rank: ManagementRank }) {
+  const last = rank.prices.length - 1
   return (
-    <span className="text-muted-foreground">
-      <b className="font-bold text-foreground tabular-nums">{countFormat.format(price.runes)}</b> rúna
-    </span>
+    <ul aria-label="Árak" className="flex flex-col">
+      {rank.prices.map((option, index) => (
+        // Every line as tall as the tag (min-h-6), so the last one does not stand apart.
+        <li key={option.days} className="flex min-h-6 items-center gap-2.5">
+          <span className="text-muted-foreground">
+            {option.days} nap · <b className="font-bold text-foreground tabular-nums">{countFormat.format(option.runes)}</b>{' '}
+            rúna
+          </span>
+          {index === last && <Discount rank={rank} days={option.days} />}
+        </li>
+      ))}
+    </ul>
   )
 }
 
-/** The real discount of the 90-day price, with the true minus sign, as the green tag; nothing without one. */
-function Discount({ rank }: { rank: ManagementRank }) {
-  const discount = discountPercent(rank.prices, 90)
+/** The real discount of the `days`-day price, with the true minus sign, as the green tag; nothing without one. */
+function Discount({ rank, days }: { rank: ManagementRank; days: number }) {
+  const discount = discountPercent(rank.prices, days)
   return discount > 0 ? <Tag tone="ok">{`−${discount}%`}</Tag> : null
 }
 

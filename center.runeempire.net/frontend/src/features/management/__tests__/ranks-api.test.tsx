@@ -54,7 +54,20 @@ function setup() {
   return { client, invalidate, wrapper }
 }
 
-const text = { name: 'Vip', details: 'x', price30: 100, price90: 250, seasonEndsOn: null, color: null }
+const text = {
+  name: 'Vip',
+  details: 'x',
+  prices: [
+    { days: 30, runes: 300 },
+    { days: 180, runes: 1500 },
+  ],
+  seasonEndsOn: null,
+  color: null,
+}
+const sentPrices = [
+  { days: 30, runes: 300 },
+  { days: 180, runes: 1500 },
+]
 const gif = new File(['GIF89a'], 'a.gif', { type: 'image/gif' })
 const png = new File(['png'], 'p.png', { type: 'image/png' })
 
@@ -153,12 +166,13 @@ describe('the rank editor API', () => {
       await result.current.mutateAsync({ ...text, seasonEndsOn: '2026-12-26' })
     })
     // The PUT always carries `color` (the backend refuses a body without it): null = LuckPerms' own.
-    expect(sent).toEqual({ name: 'Vip', details: 'x', price_30: 100, price_90: 250, season_ends_on: '2026-12-26', color: null })
+    expect(sent).toEqual({ name: 'Vip', details: 'x', prices: sentPrices, season_ends_on: '2026-12-26', color: null })
 
     await act(async () => {
       await result.current.mutateAsync({ ...text, color: '#112233' })
     })
-    expect(sent).toEqual({ name: 'Vip', details: 'x', price_30: 100, price_90: 250, season_ends_on: null, color: '#112233' })
+    expect(sent).toEqual({ name: 'Vip', details: 'x', prices: sentPrices, season_ends_on: null, color: '#112233' })
+    expect(sent).not.toHaveProperty('price_30')
   })
 
   it('create sends multipart with the files', async () => {
@@ -182,8 +196,13 @@ describe('the rank editor API', () => {
     expect(first.get('group')).toBe('vip')
     expect(first.get('name')).toBe('Vip')
     expect(first.get('details')).toBe('x')
-    expect(first.get('price_30')).toBe('100')
-    expect(first.get('price_90')).toBe('250')
+    // The rows in form order, as Laravel reads a list from multipart.
+    expect(first.get('prices[0][days]')).toBe('30')
+    expect(first.get('prices[0][runes]')).toBe('300')
+    expect(first.get('prices[1][days]')).toBe('180')
+    expect(first.get('prices[1][runes]')).toBe('1500')
+    expect(first.has('prices[2][days]')).toBe(false)
+    expect(first.has('price_30')).toBe(false)
     expect(first.get('season_ends_on')).toBe('')
     expect(first.get('gif')).toBeInstanceOf(File)
     expect(first.has('prefix')).toBe(false)

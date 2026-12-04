@@ -5,6 +5,7 @@ namespace Tests\Feature\Http\Controllers\Management;
 use App\Models\Account;
 use App\Models\ManagementAction;
 use App\Models\Rank;
+use App\Models\RankPrice;
 use App\Support\RankImages;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -147,6 +148,20 @@ class DeleteRankTest extends TestCase
         $this->getJson('/api/ranks')->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.group', 'sage');
+    }
+
+    /** The price rows go with the rank (the foreign key cascades); another rank keeps its own. */
+    public function test_deleting_a_rank_removes_its_prices(): void
+    {
+        $rank = $this->archmageWithImages();
+        $sage = Rank::factory()->create(['group' => 'sage']);
+        $this->assertSame(2, RankPrice::query()->where('rank_id', $rank->id)->count());
+        $this->signInAsManager($this->manager);
+
+        $this->send()->assertNoContent();
+
+        $this->assertSame(0, RankPrice::query()->where('rank_id', $rank->id)->count());
+        $this->assertSame(2, RankPrice::query()->where('rank_id', $sage->id)->count());
     }
 
     public function test_deleting_twice_is_ranks_not_found(): void

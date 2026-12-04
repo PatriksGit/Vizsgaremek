@@ -5,7 +5,8 @@ import { BuyBox, RankBanner, SeasonDate, SeasonPill } from '@/features/ranks/Ran
 import { RankPreview } from '@/features/ranks/RankPreview'
 import { accentVars, HEX_COLOR } from '@/features/ranks/shop'
 
-import { seasonProblem, typedRunes, type RankFormValues } from './rankSchema'
+import { previewPrices } from './priceRows'
+import { seasonProblem, type RankFormValues } from './rankSchema'
 
 type RankLivePreviewProps = {
   /** The form as typed, half-typed values included. */
@@ -49,10 +50,8 @@ export function RankLivePreview({ values, group, luckpermsColor, gifUrl, prefixU
     details: values.details,
     gifUrl,
     prefixUrl,
-    prices: [
-      { days: 30, runes: typedRunes(values.price30) },
-      { days: 90, runes: typedRunes(values.price90) },
-    ],
+    // The rows with valid days, each days value once (the shop keys its options by days), shortest first.
+    prices: previewPrices(values.prices),
     seasonEndsAt: null,
     color: shownColor(values, luckpermsColor),
   }

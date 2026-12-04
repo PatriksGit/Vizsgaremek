@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { toRank, type Rank, type RankResponse } from '@/features/ranks/api'
+import { toRank, type Rank, type RankPrice, type RankResponse } from '@/features/ranks/api'
 import { http } from '@/lib/api'
 import { deleteData, getData, postData, putData } from '@/lib/resource'
 
@@ -18,12 +18,14 @@ export type ManagementRank = Rank & {
   holders: number | null
 }
 
-/** What the form edits on an existing rank. `color`: the rank's own #RRGGBB, or null for LuckPerms' own colour. */
+/**
+ * What the form edits on an existing rank. `prices`: the durations in FORM order (the backend sorts them; its
+ * `prices.N.*` errors name row N). `color`: the rank's own #RRGGBB, or null for LuckPerms' own colour.
+ */
 export type RankText = {
   name: string
   details: string
-  price30: number
-  price90: number
+  prices: RankPrice[]
   seasonEndsOn: string | null
   color: string | null
 }
@@ -114,8 +116,7 @@ function textBody(rank: RankText) {
   return {
     name: rank.name,
     details: rank.details,
-    price_30: rank.price30,
-    price_90: rank.price90,
+    prices: rank.prices,
     season_ends_on: rank.seasonEndsOn,
     // Always present: the backend refuses a PUT without the key (null = LuckPerms' own colour).
     color: rank.color,
@@ -133,8 +134,11 @@ export function useCreateRank() {
         form.append('group', rank.group)
         form.append('name', rank.name)
         form.append('details', rank.details)
-        form.append('price_30', String(rank.price30))
-        form.append('price_90', String(rank.price90))
+        // A list in multipart, as Laravel reads it: prices[0][days], prices[0][runes], ...
+        rank.prices.forEach((option, index) => {
+          form.append(`prices[${index}][days]`, String(option.days))
+          form.append(`prices[${index}][runes]`, String(option.runes))
+        })
         form.append('season_ends_on', rank.seasonEndsOn ?? '')
         form.append('color', rank.color ?? '')
         if (rank.gif) form.append('gif', rank.gif)

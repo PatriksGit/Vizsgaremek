@@ -5,8 +5,8 @@ import type { RankPrice } from './api'
 /**
  * A duration's real per-day saving against the shortest duration, in whole
  * percent; 0 when there is none. Computed from the prices, never typed in
- * (owner, 2026-11-17: "adjustable later"), so changing the 90-day price in
- * the management section moves the badge with it and it can never lie.
+ * (owner, 2026-11-17: "adjustable later"), so changing a longer duration's
+ * price in the management section moves the badge with it and it can never lie.
  */
 export function discountPercent(prices: RankPrice[], days: number): number {
   const shortest = prices[0] // the API lists the durations shortest first

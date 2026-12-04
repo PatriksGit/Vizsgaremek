@@ -1,7 +1,7 @@
 /**
- * The Rangok tool's list page (artboard Ranks, Task 13): the shop's ranks as a table in the API's order, each row with
- * the rank, its group, weight, both prices (the 90-day one with its real discount), when it sells, how many hold it and
- * a link to its own page, plus the empty and failed states.
+ * The Gazdaság page's rank list (artboards Rangok, RangokSzezon, MobilRangok): the shop's ranks as a table in the API's
+ * order, each row with the rank, its group, weight, every price option (one line each, the longest one with its real
+ * discount), when it sells, how many hold it and a link to its own page, plus the empty and failed states.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
@@ -68,9 +68,9 @@ function renderPage(list: Handler) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/management/rangok']}>
+      <MemoryRouter initialEntries={['/management/gazdasag']}>
         <Routes>
-          <Route path="management/rangok" element={<ManagementRanksPage />} />
+          <Route path="management/gazdasag" element={<ManagementRanksPage />} />
           <Route path="*" element={<h1>Oldal</h1>} />
         </Routes>
       </MemoryRouter>
@@ -90,6 +90,24 @@ async function bodyRows() {
 
 const cellsOf = (row: HTMLElement) => within(row).getAllByRole('cell')
 
+/** The price lines of a row or a card, as read ("N nap · X rúna", the last one with its tag). */
+const priceLines = (element: HTMLElement) =>
+  within(within(element).getByRole('list', { name: 'Árak' }))
+    .getAllByRole('listitem')
+    .map((line) => line.textContent)
+
+/** 7 / 30 / 365 days: the 365-day option is 42% cheaper a day than the 7-day one, the 30-day one 22%. */
+const threePrices = [
+  { days: 7, runes: 300 },
+  { days: 30, runes: 1000 },
+  { days: 365, runes: 9000 },
+]
+const threeLines = [
+  `7 nap · ${countFormat.format(300)} rúna`,
+  `30 nap · ${countFormat.format(1000)} rúna`,
+  `365 nap · ${countFormat.format(9000)} rúna−42%`,
+]
+
 it('lists every rank in the given order with group, weight, prices and holders', async () => {
   renderPage(
     ok(
@@ -105,17 +123,16 @@ it('lists every rank in the given order with group, weight, prices and holders',
   expect(rows.map((row) => within(row).getByText(/^(Zed|Alpha|Mid)$/).textContent)).toEqual(['Zed', 'Alpha', 'Mid'])
   const zed = cellsOf(rows[0])
   expect(zed[1].textContent).toBe('12')
-  expect(zed[2].textContent).toBe('1000 rúna')
-  expect(zed[3].textContent).toContain('2600 rúna')
-  expect(zed[5].textContent).toBe('5')
-  expect(cellsOf(rows[1])[5].textContent).toBe('1284')
-  expect(cellsOf(rows[2])[2].textContent).toBe(`${countFormat.format(10000)} rúna`)
-  expect(cellsOf(rows[2])[5].textContent).toBe('0')
+  expect(priceLines(zed[2])).toEqual(['30 nap · 1000 rúna', '90 nap · 2600 rúna−13%'])
+  expect(zed[4].textContent).toBe('5')
+  expect(cellsOf(rows[1])[4].textContent).toBe('1284')
+  expect(priceLines(cellsOf(rows[2])[2])[0]).toBe(`30 nap · ${countFormat.format(10000)} rúna`)
+  expect(cellsOf(rows[2])[4].textContent).toBe('0')
+  // One "Árak" column for any number of options; the last header is the pencil's (sr-only).
   expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
     'Rang',
     'Súly',
-    '30 nap',
-    '90 nap',
+    'Árak',
     'Kapható',
     'Aktív játékos',
     'Szerkesztés',
@@ -133,16 +150,36 @@ it('shows the prefix image when a rank has one and a plate with its name otherwi
   expect(within(second).getByText('Beta').className).toContain('uppercase')
 })
 
-it('shows the real discount on the 90-day price and none without one', async () => {
+it('shows the real discount on the longest price and none without one', async () => {
   renderPage(ok(wire('a', 'A', { prices: prices(1000, 2600) }), wire('b', 'B', { prices: prices(1000, 3000) })))
 
   const [first, second] = await bodyRows()
-  expect(cellsOf(first)[3].textContent).toBe('2600 rúna−13%')
-  expect(cellsOf(second)[3].textContent).toBe('3000 rúna')
+  expect(priceLines(cellsOf(first)[2])).toEqual(['30 nap · 1000 rúna', '90 nap · 2600 rúna−13%'])
+  expect(priceLines(cellsOf(second)[2])).toEqual(['30 nap · 1000 rúna', '90 nap · 3000 rúna'])
   // The real minus sign (U+2212), as the green tag.
   const badge = within(first).getByText('−13%')
   expect(badge.textContent?.charCodeAt(0)).toBe(0x2212)
   expect(badge.className).toContain('text-ok')
+})
+
+it('lists every option of a rank, one line each, with the longest one\'s discount after the last line', async () => {
+  renderPage(ok(wire('a', 'A', { prices: threePrices })))
+
+  const [row] = await bodyRows()
+  expect(priceLines(cellsOf(row)[2])).toEqual(threeLines)
+  expect(within(row).getByText('−42%').className).toContain('text-ok')
+  // Only the longest option's tag: the 30-day option's own 22% is not shown.
+  expect(within(row).queryByText('−22%')).toBeNull()
+  // The number bold in the foreground colour, as before.
+  expect(within(row).getByText(countFormat.format(9000)).tagName).toBe('B')
+})
+
+it('a rank sold for one duration only shows one line and no tag', async () => {
+  renderPage(ok(wire('a', 'A', { prices: [{ days: 30, runes: 1000 }] })))
+
+  const [row] = await bodyRows()
+  expect(priceLines(cellsOf(row)[2])).toEqual(['30 nap · 1000 rúna'])
+  expect(within(row).queryByText(/%$/)).toBeNull()
 })
 
 it('a year-round rank says Egész évben, a seasonal one its last day, an ended one Lejárt', async () => {
@@ -156,7 +193,7 @@ it('a year-round rank says Egész évben, a seasonal one its last day, an ended 
 
   const rows = await bodyRows()
   // The canvas's format ("2037. dec. 26-ig"), not the shop's "2037.12.26-ig".
-  expect(rows.map((row) => cellsOf(row)[4].textContent)).toEqual(['Egész évben', '2037. dec. 26-ig', 'Lejárt'])
+  expect(rows.map((row) => cellsOf(row)[3].textContent)).toEqual(['Egész évben', '2037. dec. 26-ig', 'Lejárt'])
 })
 
 it('a seasonal rank shows its last day as a gold tag, an ended one Lejárt in danger', async () => {
@@ -223,28 +260,37 @@ it('renders one tree: one card per rank on a phone, no table, one pencil link ea
   expect(screen.getAllByRole('link', { name: /^Szerkesztés:/ })).toHaveLength(2)
   expect(within(caster).getAllByRole('link')).toHaveLength(1)
   expect(within(caster).getByText('caster')).toBeTruthy()
-  // The two prices are two separate pieces, no "·" between them; the sale line has its own dots.
-  expect(caster.textContent).toContain('30 nap: 1000 rúna')
-  expect(caster.textContent).toContain('90 nap: 2600 rúna−13%')
-  expect(caster.textContent).not.toContain('rúna · 90')
+  // The same price lines as the table's, one per option; the sale line has its own dots.
+  expect(priceLines(caster)).toEqual(['30 nap · 1000 rúna', '90 nap · 2600 rúna−13%'])
   expect(caster.textContent).toContain('Egész évben · 0 aktív játékos · súly 10')
   expect(screen.getByText('2037. dec. 30-ig').className).toContain('text-primary')
   expect(screen.getByText('2 rang a boltban')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Új rang' }).className).toContain('max-md:w-full')
 })
 
+it('a phone card lists every option of a rank, with the longest one\'s discount', async () => {
+  stubPhone()
+  renderPage(ok(wire('a', 'Alpha', { prices: threePrices })))
+
+  const card = (await screen.findByRole('link', { name: 'Szerkesztés: Alpha' })).closest('div.relative') as HTMLElement
+  expect(priceLines(card)).toEqual(threeLines)
+  expect(within(card).getByText('−42%').className).toContain('text-ok')
+})
+
 it('links each row to its encoded page', async () => {
   renderPage(ok(wire('vip+.x', 'Vip')))
 
   const [row] = await bodyRows()
-  expect(within(row).getByRole('link', { name: 'Szerkesztés: Vip' }).getAttribute('href')).toBe('/management/rangok/vip%2B.x')
+  expect(within(row).getByRole('link', { name: 'Szerkesztés: Vip' }).getAttribute('href')).toBe('/management/gazdasag/rangok/vip%2B.x')
 })
 
 it('Új rang leads to the create page', async () => {
   renderPage(ok())
 
-  expect((await screen.findByRole('link', { name: 'Új rang' })).getAttribute('href')).toBe('/management/uj-rang')
-  expect(screen.getByRole('heading', { level: 1, name: 'Rangok' })).toBeTruthy()
+  expect((await screen.findByRole('link', { name: 'Új rang' })).getAttribute('href')).toBe('/management/gazdasag/uj-rang')
+  expect(screen.getByRole('heading', { level: 1, name: 'Gazdaság' })).toBeTruthy()
+  expect(document.title).toBe('Gazdaság | Management | RuneEmpire')
+  expect(screen.getByRole('heading', { name: 'Rangok' })).toBeTruthy()
 })
 
 it('a rank without a weight or holders shows the dash', async () => {
@@ -254,8 +300,8 @@ it('a rank without a weight or holders shows the dash', async () => {
   const cells = cellsOf(row)
   expect(cells[1].textContent).toContain('—')
   expect(cells[1].textContent).toContain('(nincs)')
-  expect(cells[5].textContent).toContain('—')
-  expect(cells[5].textContent).toContain('(most nem érhető el)')
+  expect(cells[4].textContent).toContain('—')
+  expect(cells[4].textContent).toContain('(most nem érhető el)')
 })
 
 it('says Még nincs rang', async () => {

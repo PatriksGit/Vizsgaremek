@@ -22,14 +22,12 @@ class RanksControllerTest extends TestCase
     public function test_lists_the_ranks_in_shop_order_for_anyone(): void
     {
         Rank::factory()->create(['group' => 'mage', 'name' => 'Mage', 'sort_order' => 2]);
-        Rank::factory()->create([
+        Rank::factory()->withPrices([30 => 2000, 90 => 5200])->create([
             'group' => 'dragon',
             'name' => 'Dragon',
             'details' => "## Globális\n- Repülés",
             'gif_url' => '/ranks/dragon.gif',
             'prefix_url' => '/rank_icons/dragon.png',
-            'price_30' => 2000,
-            'price_90' => 5200,
             'season_ends_at' => '2026-12-26 23:00:00',
             'sort_order' => 1,
         ]);
@@ -59,6 +57,34 @@ class RanksControllerTest extends TestCase
                     'color' => null,
                 ],
             ]]);
+    }
+
+    /**
+     * Each rank answers its own durations (2026-12-04), shortest first,
+     * whatever order they were stored in.
+     */
+    public function test_a_rank_answers_exactly_its_own_durations_shortest_first(): void
+    {
+        Rank::factory()->withPrices([365 => 9000, 7 => 100])->create(['group' => 'dragon']);
+
+        $this->getJson('/api/ranks')->assertOk()
+            ->assertJsonPath('data.0.prices', [['days' => 7, 'runes' => 100], ['days' => 365, 'runes' => 9000]]);
+    }
+
+    /** The prices are eager-loaded: one rank_prices query for the whole shop, not one per rank. */
+    public function test_the_prices_are_read_in_one_query(): void
+    {
+        Rank::factory()->count(3)->create();
+        $queries = 0;
+        DB::listen(function (QueryExecuted $query) use (&$queries): void {
+            if (str_contains($query->sql, 'rank_prices')) {
+                $queries++;
+            }
+        });
+
+        $this->getJson('/api/ranks')->assertOk()->assertJsonCount(3, 'data');
+
+        $this->assertSame(1, $queries);
     }
 
     /**
@@ -275,17 +301,20 @@ class RanksControllerTest extends TestCase
         $this->assertSame(0, Rank::query()->whereNull('prefix_url')->count());
         $this->assertStringContainsString('## Globális', $dragon->details);
         $this->assertSame(0, Rank::query()->whereNotNull('season_ends_at')->count());
-        $this->assertTrue(Rank::query()->orderBy('sort_order')->pluck('price_30')->sliding(2)->every(fn ($pair): bool => $pair->first() < $pair->last()));
+        $ranks = Rank::query()->with('prices')->orderBy('sort_order')->get();
+        // Each sells for 30 and 90 days, the 30-day price rising with the order.
+        $this->assertTrue($ranks->every(fn (Rank $rank): bool => $rank->prices->pluck('days')->all() === [30, 90]));
+        $this->assertTrue($ranks->map(fn (Rank $rank): ?int => $rank->prices->firstWhere('days', 30)?->runes)->sliding(2)->every(fn ($pair): bool => $pair->first() < $pair->last()));
     }
 
     public function test_the_seeder_leaves_a_shop_that_has_ranks_alone(): void
     {
-        Rank::factory()->create(['group' => 'dragon', 'name' => 'Sárkány', 'price_30' => 5]);
+        Rank::factory()->withPrices([30 => 5, 90 => 2600])->create(['group' => 'dragon', 'name' => 'Sárkány']);
 
         $this->seed(RankSeeder::class);
 
         $rank = Rank::query()->sole();
         $this->assertSame('Sárkány', $rank->name);
-        $this->assertSame(5, $rank->price_30);
+        $this->assertSame(5, $rank->prices->first()?->runes);
     }
 }

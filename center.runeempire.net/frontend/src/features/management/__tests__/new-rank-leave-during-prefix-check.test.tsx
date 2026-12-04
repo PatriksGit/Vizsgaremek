@@ -58,10 +58,10 @@ function renderPage() {
   client.setQueryData(['account'], ACCOUNT)
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/management/uj-rang']}>
+      <MemoryRouter initialEntries={['/management/gazdasag/uj-rang']}>
         <Link to="/management/naplo">Ugrás a Naplóra</Link>
         <Routes>
-          <Route path="management/uj-rang" element={<ManagementNewRankPage />} />
+          <Route path="management/gazdasag/uj-rang" element={<ManagementNewRankPage />} />
           <Route path="management/naplo" element={<h1>Napló oldal</h1>} />
         </Routes>
       </MemoryRouter>

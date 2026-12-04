@@ -6,12 +6,13 @@ import { useForm, useWatch, type UseFormReturn } from 'react-hook-form'
 
 import { focusRing } from '@/components/app/interactive'
 import { FormAlert } from '@/features/auth/FormAlert'
-import { discountPercent, HEX_COLOR } from '@/features/ranks/shop'
+import { HEX_COLOR } from '@/features/ranks/shop'
 import { cn } from '@/lib/utils'
 
-import { fieldLabelClass, hintClass, inputClass, readOnlyInputClass } from './look'
+import { boxedInputClass, errorClass, fieldBoxClass, fieldLabelClass, hintClass, inputClass, readOnlyInputClass } from './look'
 import { RankPreviewDialog } from './RankPreviewDialog'
-import { PICKER_START, rankSchema, typedRunes, type RankFormValues } from './rankSchema'
+import { RankPriceRows } from './RankPriceRows'
+import { PICKER_START, rankSchema, type RankFormValues } from './rankSchema'
 import { FormCard, Segmented } from './ui'
 
 type RankFormProps = {
@@ -35,19 +36,6 @@ type RankFormProps = {
 
 /** The grid of two fields side by side, each at least 220 px wide (one under the other when narrower), as drawn. */
 const fieldPair = 'grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] items-start gap-4'
-
-/**
- * A field's box when something sits inside it beside the input (the "rúna" suffix, the colour swatch): the input's
- * look on the wrapper, its focus ring when the input inside has the focus, a red edge when the field is refused.
- */
-const fieldBoxClass =
-  'flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-[10px] border border-line bg-background px-3.5 transition-colors focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/20 data-invalid:border-danger'
-
-/** The input inside such a box: no look of its own, 16 px text on phones (no zoom on focus). */
-const boxedInputClass = 'h-10.5 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm'
-
-/** A refusal under its field (also under the image tiles, RankImageFields). */
-export const errorClass = 'text-[12.5px] text-danger'
 
 /**
  * The bottom bar's buttons, both pages (artboards RangSzerkeszto, UjRang): 10 px apart on the right; on phones one row
@@ -110,7 +98,17 @@ function LabeledField({
 export function RankForm({ defaults, group, luckpermsColor, previewImages, onSubmit, footer, children }: RankFormProps) {
   const form = useForm<RankFormValues>({ resolver: zodResolver(rankSchema), defaultValues: defaults })
   // The whole form as typed: the preview, the two choices. (form.watch() trips the react-hooks lint.)
-  const values: RankFormValues = { ...defaults, ...useWatch({ control: form.control }) }
+  const watched = useWatch({ control: form.control })
+  const values: RankFormValues = {
+    ...defaults,
+    ...watched,
+    // A watched row is a partial one to TypeScript: every value is there as text.
+    prices: (watched.prices ?? defaults.prices).map((row) => ({
+      days: row.days ?? '',
+      runes: row.runes ?? '',
+      percent: row.percent ?? '',
+    })),
+  }
   const { errors } = form.formState
   // isSubmitting goes false when a second, refused submit ends: a ref set before the request, and our own busy flag.
   const sending = useRef(false)
@@ -124,9 +122,6 @@ export function RankForm({ defaults, group, luckpermsColor, previewImages, onSub
     name: `${id}-name`,
     group: `${id}-group`,
     hex: `${id}-hex`,
-    price30: `${id}-price30`,
-    price90: `${id}-price90`,
-    discount: `${id}-discount`,
     season: `${id}-season`,
     details: `${id}-details`,
   }
@@ -179,19 +174,6 @@ export function RankForm({ defaults, group, luckpermsColor, previewImages, onSub
   )
   // An <input type="color"> takes only a full lower-case hex; anything half-typed would show black.
   const picker = (HEX_COLOR.test(values.color.trim()) ? values.color.trim() : PICKER_START).toLowerCase()
-  // The 90-day price's real saving a day against three times 30 days (the shop's own sum), once both are whole prices.
-  const price30 = typedRunes(values.price30)
-  const price90 = typedRunes(values.price90)
-  const discount =
-    price30 > 0 && price90 > 0
-      ? discountPercent(
-          [
-            { days: 30, runes: price30 },
-            { days: 90, runes: price90 },
-          ],
-          90,
-        )
-      : 0
 
   return (
     <>
@@ -234,13 +216,14 @@ export function RankForm({ defaults, group, luckpermsColor, previewImages, onSub
                       {...form.register('group')}
                     />
                   ) : (
-                    // Read-only, with a lock: the group is fixed once the rank is made.
-                    <div className={cn(readOnlyInputClass, 'focus-within:ring-3 focus-within:ring-primary/20')}>
+                    // Fixed once the rank is made: disabled, not just read-only, so it takes no click, caret or Tab stop
+                    // (owner, 2026-12-04). Not registered: the group stays in the form's default values for the schema.
+                    <div className={readOnlyInputClass}>
                       <input
                         id={ids.group}
-                        readOnly
+                        disabled
+                        value={values.group}
                         className="h-10.5 min-w-0 flex-1 bg-transparent outline-none max-md:text-base"
-                        {...form.register('group')}
                       />
                       <FontAwesomeIcon icon={faLock} className="size-3.5 shrink-0" aria-hidden="true" />
                     </div>
@@ -308,51 +291,7 @@ export function RankForm({ defaults, group, luckpermsColor, previewImages, onSub
             </FormCard>
 
             <FormCard title="Ár és elérhetőség">
-              <div className={fieldPair}>
-                <LabeledField label="30 nap" htmlFor={ids.price30} error={errors.price30?.message} errorId={error(ids.price30)}>
-                  <div data-invalid={errors.price30 ? '' : undefined} className={fieldBoxClass}>
-                    <input
-                      id={ids.price30}
-                      aria-label="30 napos ár rúnában"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      aria-invalid={errors.price30 ? true : undefined}
-                      aria-describedby={describedBy(errors.price30 && error(ids.price30))}
-                      className={cn(boxedInputClass, 'font-semibold tabular-nums')}
-                      {...form.register('price30')}
-                    />
-                    <span className="text-[13px] text-muted-foreground">rúna</span>
-                  </div>
-                </LabeledField>
-                <LabeledField
-                  label="90 nap"
-                  htmlFor={ids.price90}
-                  hint={
-                    discount > 0 && (
-                      <>
-                        <span className="font-bold text-ok">{`−${discount}%`}</span> a 3 × 30 naphoz képest
-                      </>
-                    )
-                  }
-                  hintId={ids.discount}
-                  error={errors.price90?.message}
-                  errorId={error(ids.price90)}
-                >
-                  <div data-invalid={errors.price90 ? '' : undefined} className={fieldBoxClass}>
-                    <input
-                      id={ids.price90}
-                      aria-label="90 napos ár rúnában"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      aria-invalid={errors.price90 ? true : undefined}
-                      aria-describedby={describedBy(discount > 0 && ids.discount, errors.price90 && error(ids.price90))}
-                      className={cn(boxedInputClass, 'font-semibold tabular-nums')}
-                      {...form.register('price90')}
-                    />
-                    <span className="text-[13px] text-muted-foreground">rúna</span>
-                  </div>
-                </LabeledField>
-              </div>
+              <RankPriceRows form={form} rows={values.prices} />
 
               <div className="flex min-w-0 flex-col gap-2">
                 <span aria-hidden="true" className={fieldLabelClass}>

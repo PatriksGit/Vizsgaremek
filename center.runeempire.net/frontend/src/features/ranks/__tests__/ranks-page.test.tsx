@@ -170,6 +170,55 @@ describe('the rank cards', { timeout: 15_000 }, () => {
     expect(text(within(dialog).getByText(/^2600/))).toBe('2600 rúna')
   })
 
+  /**
+   * A rank sells for 1-4 durations (owner, 2026-12-04): the switch has one column per option up to three, and two by
+   * two for four, so every "N nap" and its discount pill keep their room on the 300 px card.
+   */
+  it('the switch lays out any number of options: one column each up to three, two by two for four', async () => {
+    const one = [{ days: 30, runes: 1000 }]
+    const three = [
+      { days: 7, runes: 300 },
+      { days: 30, runes: 1000 },
+      { days: 365, runes: 9000 },
+    ]
+    const four = [
+      { days: 7, runes: 300 },
+      { days: 30, runes: 1000 },
+      { days: 90, runes: 2600 },
+      { days: 365, runes: 9000 },
+    ]
+    backend(statsWith({ group: 'dragon', name: 'Dragon', expires_at: '2026-11-20T12:00:00Z', color: null }), [
+      { ...RANKS[1], prices: three },
+      { ...RANKS[2], prices: one },
+      { ...RANKS[2], group: 'lord', name: 'Lord', prices: four },
+    ])
+    renderPage()
+    await screen.findByRole('heading', { name: 'Lord' })
+    const radios = (name: string) => within(card(name)).getAllByRole('radio')
+    const grid = (name: string) => radios(name)[0].closest('label')!.parentElement!.className
+
+    expect(grid('Mage')).toContain('grid-cols-1')
+    expect(grid('Dragon')).toContain('grid-cols-3')
+    expect(grid('Lord')).toContain('grid-cols-2')
+    expect(grid('Lord')).not.toContain('grid-cols-4')
+    // Room between the two rows for the second row's pills (they sit 8 px above their option; seen in Chrome).
+    expect(grid('Lord')).toContain('gap-y-3')
+
+    // Every option's "N nap" with its real discount against the shortest one ("+" on the owned rank).
+    expect(radios('Mage').map((radio) => radio.closest('label')!.textContent)).toEqual(['30 nap'])
+    expect(within(card('Dragon')).getByRole('radio', { name: '+7 nap' })).toBeTruthy()
+    expect(within(card('Dragon')).getByRole('radio', { name: '+30 nap -22% kedvezmény' })).toBeTruthy()
+    expect(within(card('Dragon')).getByRole('radio', { name: '+365 nap -42% kedvezmény' })).toBeTruthy()
+    expect(within(card('Lord')).getByRole('radio', { name: '7 nap' })).toBeTruthy()
+    expect(within(card('Lord')).getByRole('radio', { name: '30 nap -22% kedvezmény' })).toBeTruthy()
+    expect(within(card('Lord')).getByRole('radio', { name: '90 nap -33% kedvezmény' })).toBeTruthy()
+    expect(within(card('Lord')).getByRole('radio', { name: '365 nap -42% kedvezmény' })).toBeTruthy()
+
+    fireEvent.click(within(card('Lord')).getByRole('radio', { name: /^365 nap/ }))
+    expect(text(within(card('Lord')).getByText(/\d rúna$/))).toBe('9000 rúna')
+    expect(within(card('Lord')).getByRole('button', { name: 'Megveszem: Lord, 365 nap' })).toBeTruthy()
+  })
+
   /** The price carries the server's own rune coin (owner, 2026-12-03), decorative: the text already says "rúna". */
   it("a card's price shows the RuneEmpire rune coin", async () => {
     backend(statsWith(null))

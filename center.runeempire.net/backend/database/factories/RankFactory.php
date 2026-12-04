@@ -23,10 +23,37 @@ class RankFactory extends Factory
             'details' => "## Globális\n- Repülés\n- Napi rúna",
             'gif_url' => null,
             'prefix_url' => null,
-            'price_30' => 1000,
-            'price_90' => 2600,
             'season_ends_at' => null,
             'sort_order' => 0,
         ];
+    }
+
+    /**
+     * Every created rank sells for 30 days at 1000 and 90 days at 2600 runes,
+     * unless withPrices() gives it its own.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (Rank $rank): void {
+            $rank->prices()->createMany([['days' => 30, 'runes' => 1000], ['days' => 90, 'runes' => 2600]]);
+        });
+    }
+
+    /**
+     * The rank's own durations in place of the default two. Its callback is
+     * added after configure()'s, so it runs after it and replaces those rows.
+     *
+     * @param  array<int, int>  $runesByDays  runes keyed by days
+     */
+    public function withPrices(array $runesByDays): static
+    {
+        return $this->afterCreating(function (Rank $rank) use ($runesByDays): void {
+            $rank->prices()->delete();
+            $rank->prices()->createMany(array_map(
+                fn (int $days, int $runes): array => ['days' => $days, 'runes' => $runes],
+                array_keys($runesByDays),
+                $runesByDays,
+            ));
+        });
     }
 }

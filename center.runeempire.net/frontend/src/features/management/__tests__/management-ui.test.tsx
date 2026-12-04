@@ -218,12 +218,12 @@ it('an icon button takes its drawn size, 44 px below md', () => {
 it('an icon link is a router link named by its label', () => {
   render(
     <MemoryRouter>
-      <IconLink icon={faPen} label="Caster szerkesztése" to="/management/rangok/caster" size="sm" />
+      <IconLink icon={faPen} label="Caster szerkesztése" to="/management/gazdasag/rangok/caster" size="sm" />
     </MemoryRouter>,
   )
 
   const link = screen.getByRole('link', { name: 'Caster szerkesztése' })
-  expect(link.getAttribute('href')).toBe('/management/rangok/caster')
+  expect(link.getAttribute('href')).toBe('/management/gazdasag/rangok/caster')
   expect(link.getAttribute('title')).toBe('Caster szerkesztése')
   expect(link.className).toContain('size-8')
   expect(link.textContent).toBe('')
@@ -369,7 +369,7 @@ describe('a staff-log row', () => {
     const image = await screen.findByRole('img', { name: 'Caster' })
     const link = screen.getByRole('link', { name: 'Caster' })
     expect(link.contains(image)).toBe(true)
-    expect(link.getAttribute('href')).toBe('/management/rangok/caster')
+    expect(link.getAttribute('href')).toBe('/management/gazdasag/rangok/caster')
     // No values, no line under the row.
     expect(document.querySelector('[data-slot="action-values"]')).toBeNull()
   })

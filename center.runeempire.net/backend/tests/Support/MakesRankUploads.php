@@ -64,8 +64,7 @@ trait MakesRankUploads
             'group' => 'caster',
             'name' => 'Caster',
             'details' => "## Globális\n- Repülés",
-            'price_30' => 1000,
-            'price_90' => 2600,
+            'prices' => [['days' => 30, 'runes' => 1000], ['days' => 90, 'runes' => 2600]],
         ], $overrides);
     }
 

@@ -84,10 +84,10 @@ function renderPage() {
   client.setQueryData(['account'], ACCOUNT)
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/management/uj-rang']}>
+      <MemoryRouter initialEntries={['/management/gazdasag/uj-rang']}>
         <Routes>
-          <Route path="management/uj-rang" element={<ManagementNewRankPage />} />
-          <Route path="management/rangok/:group" element={<Where />} />
+          <Route path="management/gazdasag/uj-rang" element={<ManagementNewRankPage />} />
+          <Route path="management/gazdasag/rangok/:group" element={<Where />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -101,8 +101,8 @@ const type = (label: string, value: string) => fireEvent.change(input(label), { 
 function fillText() {
   type('Név', 'Vip')
   type('LuckPerms csoport', 'vip')
-  type('30 napos ár rúnában', '500')
-  type('90 napos ár rúnában', '1300')
+  type('1. időtartam ára rúnában', '500')
+  type('2. időtartam ára rúnában', '1300')
   type('Leírás', 'Repülés')
 }
 
@@ -133,7 +133,7 @@ it('repro: a replacement prefix still being checked is not created with the old 
   await act(async () => finishTrim(second))
   // A page that held the press back is pressed again once the check is done.
   if (bodies.length === 0) fireEvent.click(screen.getByRole('button', { name: /^Létrehozás/ }))
-  expect(await screen.findByText('at /management/rangok/vip')).toBeTruthy()
+  expect(await screen.findByText('at /management/gazdasag/rangok/vip')).toBeTruthy()
 
   expect(bodies).toHaveLength(1)
   // The harm: the rank got the prefix the manager had just replaced.
@@ -152,7 +152,7 @@ it('control: the same path without the trigger', async () => {
   expect(await screen.findByText('new.png')).toBeTruthy()
 
   fireEvent.click(screen.getByRole('button', { name: /^Létrehozás/ }))
-  expect(await screen.findByText('at /management/rangok/vip')).toBeTruthy()
+  expect(await screen.findByText('at /management/gazdasag/rangok/vip')).toBeTruthy()
   expect(bodies).toHaveLength(1)
   expect((bodies[0].get('prefix') as File | null)?.name).toBe('new.png')
 })

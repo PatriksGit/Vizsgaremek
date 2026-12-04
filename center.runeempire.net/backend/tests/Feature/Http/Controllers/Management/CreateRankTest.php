@@ -7,6 +7,7 @@ use App\Exceptions\Ranks\LuckPermsUnavailable;
 use App\Models\Account;
 use App\Models\ManagementAction;
 use App\Models\Rank;
+use App\Models\RankPrice;
 use App\Support\RankImages;
 use Closure;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -120,6 +121,89 @@ class CreateRankTest extends TestCase
         ]);
     }
 
+    /**
+     * Each rank sells for its own 1..4 durations (2026-12-04): they are kept
+     * in rank_prices and answered shortest first, whatever order they came in.
+     */
+    public function test_a_rank_is_created_with_its_own_durations(): void
+    {
+        $this->luckPermsGroup('caster');
+        $this->signInAsManager($this->manager);
+
+        $this->send($this->body(['prices' => [['days' => 90, 'runes' => 2600], ['days' => 7, 'runes' => 300], ['days' => 30, 'runes' => 1000]]]))
+            ->assertCreated()
+            ->assertJsonPath('data.prices', [['days' => 7, 'runes' => 300], ['days' => 30, 'runes' => 1000], ['days' => 90, 'runes' => 2600]]);
+
+        $rank = Rank::query()->where('group', 'caster')->sole();
+        $this->assertDatabaseCount('rank_prices', 3);
+        $this->assertSame(
+            [7 => 300, 30 => 1000, 90 => 2600],
+            RankPrice::query()->where('rank_id', $rank->id)->orderBy('days')->pluck('runes', 'days')->all(),
+        );
+    }
+
+    /** The smallest list: one duration is a whole offer (min:1). */
+    public function test_a_rank_is_created_with_a_single_duration(): void
+    {
+        $this->luckPermsGroup('caster');
+        $this->signInAsManager($this->manager);
+
+        $this->send($this->body(['prices' => [['days' => 7, 'runes' => 100]]]))
+            ->assertCreated()
+            ->assertJsonPath('data.prices', [['days' => 7, 'runes' => 100]]);
+
+        $rank = Rank::query()->where('group', 'caster')->sole();
+        $this->assertDatabaseCount('rank_prices', 1);
+        $this->assertSame([7 => 100], RankPrice::query()->where('rank_id', $rank->id)->pluck('runes', 'days')->all());
+    }
+
+    /**
+     * Each row: the body (built in the test, like invalidBodies), the keys
+     * that must fail (nothing else may) and the message on each.
+     *
+     * @return array<string, array{Closure(self): array<string, mixed>, list<string>, string}>
+     */
+    public static function refusedPrices(): array
+    {
+        $prices = fn (array $prices): Closure => fn (self $t): array => $t->body(['prices' => $prices]);
+
+        return [
+            'no durations' => [$prices([]), ['prices'], 'Legalább egy időtartam kell.'],
+            'five durations' => [$prices(array_map(fn (int $days): array => ['days' => $days, 'runes' => 100], [1, 2, 3, 4, 5])), ['prices'], 'Legfeljebb 4 időtartam adható meg.'],
+            'the same days twice' => [$prices([['days' => 30, 'runes' => 1], ['days' => 30, 'runes' => 2]]), ['prices.0.days', 'prices.1.days'], 'Ez az időtartam már szerepel.'],
+            'days of 0' => [$prices([['days' => 0, 'runes' => 100]]), ['prices.0.days'], 'Nap legalább 1 legyen.'],
+            'days of 366' => [$prices([['days' => 366, 'runes' => 100]]), ['prices.0.days'], 'Nap legfeljebb 365 lehet.'],
+            'runes of 0' => [$prices([['days' => 30, 'runes' => 0]]), ['prices.0.runes'], 'Ár legalább 1 legyen.'],
+            'runes of 1.5' => [$prices([['days' => 30, 'runes' => '1.5']]), ['prices.0.runes'], 'Ár egész szám legyen.'],
+            'runes over a million' => [$prices([['days' => 30, 'runes' => 1000001]]), ['prices.0.runes'], 'Ár legfeljebb 1000000 lehet.'],
+            'the old body with price_30 alone' => [fn (self $t): array => $t->body(['price_30' => 1000], except: ['prices']), ['prices'], 'Legalább egy időtartam kell.'],
+        ];
+    }
+
+    /**
+     * The keys are read flat: a key like prices.0.days holds dots, so a JSON
+     * path would look for nested arrays.
+     *
+     * @param  Closure(self): array<string, mixed>  $body
+     * @param  list<string>  $fields
+     */
+    #[DataProvider('refusedPrices')]
+    public function test_refused_prices(Closure $body, array $fields, string $message): void
+    {
+        $this->luckPermsGroup('caster');
+        $this->signInAsManager($this->manager);
+
+        $response = $this->send($body($this))->assertUnprocessable()->assertOnlyJsonValidationErrors($fields);
+
+        foreach ($fields as $field) {
+            $this->assertSame($message, $response->json('errors')[$field][0]);
+        }
+        $this->assertSame(0, Rank::count());
+        $this->assertDatabaseCount('rank_prices', 0);
+        $this->assertSame(0, ManagementAction::count());
+        $this->assertDiskEmpty();
+    }
+
     public function test_a_colour_is_stored_upper_case(): void
     {
         $this->luckPermsGroup('caster');
@@ -194,12 +278,6 @@ class CreateRankTest extends TestCase
             'name of 65 characters' => ['name', fn (self $t): array => $t->body(['name' => str_repeat('a', 65)]), 'Név legfeljebb 64 karakter lehet.'],
             'details missing' => ['details', fn (self $t): array => $t->body(except: ['details']), 'Leírás megadása kötelező.'],
             'details of 15,001 characters' => ['details', fn (self $t): array => $t->body(['details' => str_repeat('a', 15001)]), 'Leírás legfeljebb 15000 karakter lehet.'],
-            'price_30 of 0' => ['price_30', fn (self $t): array => $t->body(['price_30' => 0]), '30 napos ár legalább 1 legyen.'],
-            'price_30 over a million' => ['price_30', fn (self $t): array => $t->body(['price_30' => 1000001]), '30 napos ár legfeljebb 1000000 lehet.'],
-            'price_30 of 1.5' => ['price_30', fn (self $t): array => $t->body(['price_30' => '1.5']), '30 napos ár egész szám legyen.'],
-            'price_30 not a number' => ['price_30', fn (self $t): array => $t->body(['price_30' => 'abc']), '30 napos ár egész szám legyen.'],
-            'price_90 of 0' => ['price_90', fn (self $t): array => $t->body(['price_90' => 0]), '90 napos ár legalább 1 legyen.'],
-            'price_90 missing' => ['price_90', fn (self $t): array => $t->body(except: ['price_90']), '90 napos ár megadása kötelező.'],
             'season month 13' => ['season_ends_on', fn (self $t): array => $t->body(['season_ends_on' => '2026-13-01']), 'Szezon vége formátuma érvénytelen.'],
             'season on 30 February' => ['season_ends_on', fn (self $t): array => $t->body(['season_ends_on' => '2027-02-30']), 'Szezon vége formátuma érvénytelen.'],
             'season in another format' => ['season_ends_on', fn (self $t): array => $t->body(['season_ends_on' => '26/12/2026']), 'Szezon vége formátuma érvénytelen.'],
@@ -345,7 +423,7 @@ class CreateRankTest extends TestCase
         $this->luckPermsGroup('caster');
         $this->signInAsManager($this->manager);
         Rank::creating(function (Rank $rank): void {
-            DB::table('ranks')->insert(['group' => $rank->group, 'name' => 'Other', 'details' => 'x', 'price_30' => 1, 'price_90' => 1]);
+            DB::table('ranks')->insert(['group' => $rank->group, 'name' => 'Other', 'details' => 'x']);
         });
 
         $this->send($this->body(['prefix' => $this->pngFile()]))

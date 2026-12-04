@@ -13,7 +13,11 @@ use Illuminate\Foundation\Http\FormRequest;
 trait RankRules
 {
     /**
-     * The text fields. A price is at least 1 rune (owner, 2026-11-17). The
+     * The text fields. prices is the rank's 1..4 durations (2026-12-04), each
+     * 1..365 days, each days value once (a duplicate answers on every row
+     * holding it), each at least 1 rune (owner, 2026-11-17); the client sends
+     * them in its form's order, so prices.N errors land on row N, and the
+     * server sorts them by days before storing. The
      * details cap keeps 4-byte characters under the text column's 65,535
      * bytes. The season's last day must fit the TIMESTAMP column
      * (1970..2038): a date field lets a year like 0202 or 2099 be typed, and
@@ -27,8 +31,12 @@ trait RankRules
         return [
             'name' => ['required', 'string', 'max:64'],
             'details' => ['required', 'string', 'max:15000'],
-            'price_30' => ['required', 'integer', 'min:1', 'max:1000000'],
-            'price_90' => ['required', 'integer', 'min:1', 'max:1000000'],
+            /** The rank's 1..4 durations; each days value may appear only once in the list. */
+            'prices' => ['required', 'array', 'list', 'min:1', 'max:4'],
+            'prices.*' => ['required', 'array:days,runes'],
+            /** Unique within the list: no two options may have the same days. */
+            'prices.*.days' => ['required', 'integer', 'min:1', 'max:365', 'distinct'],
+            'prices.*.runes' => ['required', 'integer', 'min:1', 'max:1000000'],
             'color' => ['nullable', 'string', 'regex:/\A#[0-9A-Fa-f]{6}\z/'],
             'season_ends_on' => ['bail', 'nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before:2038-01-01'],
         ];

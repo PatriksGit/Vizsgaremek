@@ -5,8 +5,10 @@ namespace App\Models;
 use Carbon\CarbonImmutable;
 use Database\Factories\RankFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -21,8 +23,6 @@ use Illuminate\Support\Carbon;
  * @property string|null $gif_url
  * @property string|null $prefix_url
  * @property string|null $color the rank's own colour (#RRGGBB upper case); null = use the LuckPerms group's
- * @property int $price_30
- * @property int $price_90
  * @property Carbon|null $season_ends_at
  * @property int $sort_order
  * @property string|null $luckperms_color not a column: the group's LuckPerms meta colour, set by FindShopRanks
@@ -31,8 +31,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $weight not a column: the LuckPerms weight, set by FindShopRanks
  * @property Carbon $created_at
  * @property Carbon $updated_at
+ * @property-read Collection<int, RankPrice> $prices the durations it sells for, shortest first
  */
-#[Fillable(['group', 'name', 'details', 'gif_url', 'prefix_url', 'color', 'price_30', 'price_90', 'season_ends_at', 'sort_order'])]
+#[Fillable(['group', 'name', 'details', 'gif_url', 'prefix_url', 'color', 'season_ends_at', 'sort_order'])]
 class Rank extends Model
 {
     /** @use HasFactory<RankFactory> */
@@ -40,6 +41,32 @@ class Rank extends Model
 
     /** The zone a season day is read in: the shop's own (features/ranks/dates.ts seasonEndText). */
     public const string SEASON_ZONE = 'Europe/Budapest';
+
+    /**
+     * The durations the rank sells for (1 to 4, each days value once), the
+     * shortest first: the shop takes prices[0] as the shortest.
+     *
+     * @return HasMany<RankPrice, $this>
+     */
+    public function prices(): HasMany
+    {
+        return $this->hasMany(RankPrice::class)->orderBy('days');
+    }
+
+    /**
+     * A validated price list (multipart sends strings) as whole numbers,
+     * sorted by days: what CreateRank stores and UpdateRank compares.
+     *
+     * @param  list<array{days: int|string, runes: int|string}>  $prices
+     * @return list<array{days: int, runes: int}>
+     */
+    public static function normalizePrices(array $prices): array
+    {
+        $normalized = array_map(fn (array $price): array => ['days' => (int) $price['days'], 'runes' => (int) $price['runes']], $prices);
+        usort($normalized, fn (array $a, array $b): int => $a['days'] <=> $b['days']);
+
+        return $normalized;
+    }
 
     /**
      * The instant a season ends: 00:00:00 of the day AFTER its last day, in
@@ -73,8 +100,6 @@ class Rank extends Model
     protected function casts(): array
     {
         return [
-            'price_30' => 'integer',
-            'price_90' => 'integer',
             'season_ends_at' => 'datetime',
             'sort_order' => 'integer',
         ];

@@ -75,7 +75,7 @@ function usePicked(check: (file: File) => File | Promise<File>) {
 }
 
 /**
- * /management/uj-rang (artboards UjRang, MobilUjRang): a new rank, its GIF and prefix (both optional: a rank may have no
+ * /management/gazdasag/uj-rang (artboards UjRang, MobilUjRang): a new rank, its GIF and prefix (both optional: a rank may have no
  * GIF, owner 2026-12-03) picked before the one multipart POST; the same cards as the edit page, a picked image shown in
  * its tile (the X clears the pick) and in the preview. "Elvetés" leads back to the ranks list.
  */
@@ -126,7 +126,7 @@ export function ManagementNewRankPage() {
         onSubmit={save}
         footer={(_form, busy, openPreview) => (
           <div className={barActionsClass}>
-            <Link to={MANAGEMENT_PAGES.ranks} onClick={blurAfterPointerClick} className={ghostButtonClass}>
+            <Link to={MANAGEMENT_PAGES.economy} onClick={blurAfterPointerClick} className={ghostButtonClass}>
               Elvetés
             </Link>
             <Button type="button" variant="ghost" onClick={openPreview} className={secondaryButtonClass}>

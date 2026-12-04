@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { HEX_COLOR } from '@/features/ranks/shop'
 import { characters } from '@/lib/text'
 
+import { DAYS_MAX, MAX_PRICE_ROWS, typedDays } from './priceRows'
 import type { ManagementRank, RankText } from './ranksApi'
 
 /*
@@ -40,10 +41,10 @@ function firstFailing(rules: Rule[]) {
 }
 
 /**
- * A whole number of runes typed as text. A whole negative number passes the format and gets the minimum's line, like
- * the backend's integer + min:1 answer.
+ * A whole number 1..max typed as text (a row's days, its runes). A whole negative number passes the format and gets
+ * the minimum's line, like the backend's integer + min:1 answer.
  */
-const price = (label: string) =>
+const wholeNumber = (label: string, max: number) =>
   z
     .string()
     .trim()
@@ -52,9 +53,12 @@ const price = (label: string) =>
         [(value) => value !== '', `${label} megadása kötelező.`],
         [(value) => /^-?\d+$/.test(value), `${label} egész szám legyen.`],
         [(value) => Number(value) >= 1, `${label} legalább 1 legyen.`],
-        [(value) => Number(value) <= PRICE_MAX, `${label} legfeljebb ${PRICE_MAX} lehet.`],
+        [(value) => Number(value) <= max, `${label} legfeljebb ${max} lehet.`],
       ]),
     )
+
+/** One duration the rank sells for. `percent` is only the form's helper (RankPriceRows): never checked or sent. */
+const priceRow = z.object({ days: wholeNumber('Nap', DAYS_MAX), runes: wholeNumber('Ár', PRICE_MAX), percent: z.string() })
 
 /**
  * The date field's YYYY-MM-DD, compared as text (the format sorts like the dates): the first failing line, or null.
@@ -99,8 +103,11 @@ export const rankSchema = z
           [(value) => characters(value) <= 15000, 'Leírás legfeljebb 15000 karakter lehet.'],
         ]),
       ),
-    price30: price('30 napos ár'),
-    price90: price('90 napos ár'),
+    /** The durations in form order (the backend's `prices.N.*` errors land on row N); 1..4, each days value once. */
+    prices: z
+      .array(priceRow)
+      .min(1, 'Legalább egy időtartam kell.')
+      .max(MAX_PRICE_ROWS, `Legfeljebb ${MAX_PRICE_ROWS} időtartam adható meg.`),
     /** The rank's own colour (`own`, the hex below) or LuckPerms' meta colour (`luckperms`, nothing sent). */
     colorMode: z.enum(['luckperms', 'own']),
     color: z.string().trim(),
@@ -108,8 +115,18 @@ export const rankSchema = z
     seasonal: z.boolean(),
     seasonEndsOn: z.string(),
   })
-  // The checks that depend on a choice: the colour only in own mode, the date only for a seasonal rank.
+  // The checks that depend on a choice (the colour only in own mode, the date only for a seasonal rank) or on more
+  // than one row (the same days twice: the line on the LATER row only, so the first one reads as the kept one).
   .superRefine((values, ctx) => {
+    const seen = new Set<number>()
+    values.prices.forEach((row, index) => {
+      const days = typedDays(row.days)
+      if (days === 0) return // refused by its own line already
+      if (seen.has(days)) {
+        ctx.addIssue({ code: 'custom', path: ['prices', index, 'days'], message: 'Ez az időtartam már szerepel.' })
+      }
+      seen.add(days)
+    })
     if (values.colorMode === 'own' && !HEX_COLOR.test(values.color)) {
       ctx.addIssue({ code: 'custom', path: ['color'], message: 'A szín #RRGGBB formátumú legyen.' })
     }
@@ -119,35 +136,43 @@ export const rankSchema = z
 
 export type RankFormValues = z.infer<typeof rankSchema>
 
-/** The backend's keys on the form's fields (both pages; the edit page never sends the group, gif and prefix have no field). */
+/**
+ * The backend's keys on the form's fields (both pages; the edit page never sends the group, gif and prefix have no
+ * field). The rows are sent in form order, so `prices.N.*` is row N. A `prices` line (the count) has no field: the
+ * form's error line shows it.
+ */
 export const RANK_FIELDS = {
   group: 'group',
   name: 'name',
   details: 'details',
-  price_30: 'price30',
-  price_90: 'price90',
+  'prices.0.days': 'prices.0.days',
+  'prices.0.runes': 'prices.0.runes',
+  'prices.1.days': 'prices.1.days',
+  'prices.1.runes': 'prices.1.runes',
+  'prices.2.days': 'prices.2.days',
+  'prices.2.runes': 'prices.2.runes',
+  'prices.3.days': 'prices.3.days',
+  'prices.3.runes': 'prices.3.runes',
   season_ends_on: 'seasonEndsOn',
   color: 'color',
 } as const
 
-/**
- * A typed price as a whole number of runes, or 0 while it is not one (half-typed, empty). The one reading of a typed
- * price before the form is sent: the discount hint and the preview card must agree on it.
- */
-export function typedRunes(typed: string): number {
-  const value = typed.trim()
-  return /^\d+$/.test(value) ? Number(value) : 0
-}
+/** A new rank's durations: 30 and 90 days, the prices still to type. */
+const NEW_RANK_DAYS = [30, 90]
 
-/** The form's starting values: a stored rank's, or all empty for a new one (LuckPerms' colour, sold all year). */
+/**
+ * The form's starting values: a stored rank's (its durations as text), or all empty for a new one (30 and 90 days,
+ * LuckPerms' colour, sold all year).
+ */
 export function rankFormValues(rank?: ManagementRank): RankFormValues {
-  const runes = (days: number) => String(rank?.prices.find((option) => option.days === days)?.runes ?? '')
+  const prices = rank
+    ? rank.prices.map((option) => ({ days: String(option.days), runes: String(option.runes), percent: '' }))
+    : NEW_RANK_DAYS.map((days) => ({ days: String(days), runes: '', percent: '' }))
   return {
     group: rank?.group ?? '',
     name: rank?.name ?? '',
     details: rank?.details ?? '',
-    price30: runes(30),
-    price90: runes(90),
+    prices,
     colorMode: rank?.ownColor ? 'own' : 'luckperms',
     // The picker starts on the colour the rank shows today.
     color: rank?.ownColor ?? rank?.luckpermsColor ?? PICKER_START,
@@ -157,15 +182,15 @@ export function rankFormValues(rank?: ManagementRank): RankFormValues {
 }
 
 /**
- * The checked values as the API takes them: numbers for the prices, the upper-cased hex or null (LuckPerms' own) for
- * the colour, null for no season. Never undefined: the PUT must carry `color`.
+ * The checked values as the API takes them: the durations as numbers in form order (never sorted: a backend error on
+ * `prices.N` must name row N; the percent stays behind), the upper-cased hex or null (LuckPerms' own) for the colour,
+ * null for no season. Never undefined: the PUT must carry `color`.
  */
 export function rankText(values: RankFormValues): RankText {
   return {
     name: values.name,
     details: values.details,
-    price30: Number(values.price30),
-    price90: Number(values.price90),
+    prices: values.prices.map((row) => ({ days: Number(row.days), runes: Number(row.runes) })),
     color: values.colorMode === 'own' ? values.color.toUpperCase() : null,
     seasonEndsOn: values.seasonal ? values.seasonEndsOn : null,
   }

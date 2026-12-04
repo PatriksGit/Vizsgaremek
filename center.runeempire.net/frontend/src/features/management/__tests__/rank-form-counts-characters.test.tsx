@@ -70,9 +70,9 @@ function renderPage() {
   client.setQueryData(['account'], ACCOUNT)
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/management/rangok/archmage']}>
+      <MemoryRouter initialEntries={['/management/gazdasag/rangok/archmage']}>
         <Routes>
-          <Route path="management/rangok/:group" element={<ManagementRankPage />} />
+          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,

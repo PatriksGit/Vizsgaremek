@@ -157,7 +157,7 @@ it('a row shows the manager, the kind, the target and the values', async () => {
   // A rank row: the rank's image, named "Caster", inside the link to the rank's page; no values line.
   const rank = within(rows[1])
   const image = await rank.findByRole('img', { name: 'Caster' })
-  expect(rank.getByRole('link', { name: 'Caster' }).getAttribute('href')).toBe('/management/rangok/caster')
+  expect(rank.getByRole('link', { name: 'Caster' }).getAttribute('href')).toBe('/management/gazdasag/rangok/caster')
   expect(image.getAttribute('src')).toBe('/rank_icons/caster.png')
   expect(rows[1].querySelector('[data-slot="action-values"]')).toBeNull()
 

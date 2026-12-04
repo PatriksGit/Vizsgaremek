@@ -25,9 +25,10 @@ class CreateRank
      * as rank_created. LuckPerms is asked first, so a refused group leaves no
      * file behind; then the images are written, then the row and its log row
      * in one transaction (RunRankAction takes the files back if it fails).
-     * The new rank comes last in the fallback order (sort_order max + 1).
+     * The new rank comes last in the fallback order (sort_order max + 1);
+     * its durations are stored with it, sorted by days.
      *
-     * @param  array{group: string, name: string, details: string, price_30: int|string, price_90: int|string, season_ends_on?: string|null, color?: string|null}  $data
+     * @param  array{group: string, name: string, details: string, prices: list<array{days: int|string, runes: int|string}>, season_ends_on?: string|null, color?: string|null}  $data
      *
      * @throws ValidationException on `group`: LuckPerms does not let it be sold, or a rank sold it at the same moment
      * @throws LuckPermsUnavailable
@@ -55,16 +56,16 @@ class CreateRank
                     'gif_url' => $gifUrl,
                     'prefix_url' => $prefixUrl,
                     'color' => $data['color'] ?? null,
-                    'price_30' => (int) $data['price_30'],
-                    'price_90' => (int) $data['price_90'],
                     'season_ends_at' => Rank::seasonEnd($data['season_ends_on'] ?? null),
                     'sort_order' => (int) Rank::query()->max('sort_order') + 1,
                 ]);
+                $created->prices()->createMany(Rank::normalizePrices($data['prices']));
 
                 return ['action' => ManagementAction::RANK_CREATED, 'group' => $created->group, 'new' => $created->name];
             });
         } catch (UniqueConstraintViolationException) {
             // Another request sold the group after the validation: the unique key caught it, as in RegisterAccount.
+            // The price rows' own unique key cannot be what failed: `distinct` already refused a repeated days value.
             throw ValidationException::withMessages(['group' => __('validation.custom.group.unique')]);
         }
 

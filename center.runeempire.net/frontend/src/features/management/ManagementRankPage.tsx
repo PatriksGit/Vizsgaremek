@@ -23,7 +23,7 @@ import { useDeleteRank, useManagementRank, useUpdateRank, type ManagementRank } 
 import { Card, ConfirmDialog, PageTitle } from './ui'
 import { useLeaveWhenGone } from './useLeaveWhenGone'
 
-/** /management/rangok/:group: one rank's edit page. Keyed by the group, so another rank's page starts afresh. */
+/** /management/gazdasag/rangok/:group: one rank's edit page. Keyed by the group, so another rank's page starts afresh. */
 export function ManagementRankPage() {
   const { group = '' } = useParams()
   return <RankPage key={group} group={group} />
@@ -87,7 +87,7 @@ function LoadFailed({ error }: { error: unknown }) {
     return (
       <Card className="flex flex-col items-center gap-4 p-8 text-center">
         <p className="text-muted-foreground">Nincs ilyen rang.</p>
-        <Link to={MANAGEMENT_PAGES.ranks} onClick={blurAfterPointerClick} className={secondaryButtonClass}>
+        <Link to={MANAGEMENT_PAGES.economy} onClick={blurAfterPointerClick} className={secondaryButtonClass}>
           Vissza a rangok listájához
         </Link>
       </Card>
@@ -113,16 +113,19 @@ function Editor({ rank }: { rank: ManagementRank }) {
 
   async function save(values: RankFormValues, form: UseFormReturn<RankFormValues>) {
     // The fields as they stood when Mentés was pressed (raw, before zod's trim): one typed further while the save is
-    // on its way keeps its text (review A2-5).
-    const sent = form.getValues()
+    // on its way keeps its text (review A2-5). A deep copy compared by value: getValues() is shallow, so `prices` would
+    // be the very array a row edit changes in place, and a price typed meanwhile would never look changed.
+    const sent = structuredClone(form.getValues())
     try {
       const answer = await update.mutateAsync(rankText(values))
       toast.success('Rang elmentve.')
       // Read BEFORE the reset, which overwrites every field with the answer.
-      const typed = form.getValues()
+      const typed = structuredClone(form.getValues())
       form.reset(rankFormValues(answer))
       for (const field of Object.keys(sent) as Array<keyof RankFormValues>) {
-        if (typed[field] !== sent[field]) form.setValue(field, typed[field], { shouldDirty: true })
+        if (JSON.stringify(typed[field]) !== JSON.stringify(sent[field])) {
+          form.setValue(field, typed[field], { shouldDirty: true })
+        }
       }
     } catch (failure) {
       if (leaveWhenGone(failure)) return
@@ -191,7 +194,7 @@ function DeleteRank({ rank }: { rank: ManagementRank }) {
       },
       onSuccess: () => {
         toast.success('Rang törölve.')
-        navigate(MANAGEMENT_PAGES.ranks, { replace: true })
+        navigate(MANAGEMENT_PAGES.economy, { replace: true })
       },
       onError: (failure) => {
         setConfirming(false)

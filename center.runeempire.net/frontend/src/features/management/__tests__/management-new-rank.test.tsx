@@ -82,13 +82,13 @@ function renderPage(post: Handler) {
   client.setQueryData(['account'], ACCOUNT)
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/management/uj-rang']}>
+      <MemoryRouter initialEntries={['/management/gazdasag/uj-rang']}>
         {/* The frame's menu, so a test can leave the page while a request is on its way. */}
         <Link to="/management/naplo">Ugrás a Naplóra</Link>
         <Routes>
-          <Route path="management/uj-rang" element={<ManagementNewRankPage />} />
-          <Route path="management/rangok/:group" element={<Where />} />
-          <Route path="management/rangok" element={<h1>Rangok listája</h1>} />
+          <Route path="management/gazdasag/uj-rang" element={<ManagementNewRankPage />} />
+          <Route path="management/gazdasag/rangok/:group" element={<Where />} />
+          <Route path="management/gazdasag" element={<h1>Rangok listája</h1>} />
           <Route path="management/naplo" element={<Where />} />
         </Routes>
       </MemoryRouter>
@@ -107,8 +107,8 @@ const submit = () => fireEvent.click(screen.getByRole('button', { name: /^Létre
 function fillText(group = 'vip') {
   type('Név', 'Vip')
   type('LuckPerms csoport', group)
-  type('30 napos ár rúnában', '500')
-  type('90 napos ár rúnában', '1300')
+  type('1. időtartam ára rúnában', '500')
+  type('2. időtartam ára rúnában', '1300')
   type('Leírás', 'Repülés')
 }
 
@@ -131,12 +131,15 @@ it('creates the rank and opens its page', async () => {
   expect(await screen.findByText('prefix.png')).toBeTruthy()
   submit()
 
-  expect(await screen.findByText('at /management/rangok/vip%2B.x')).toBeTruthy()
+  expect(await screen.findByText('at /management/gazdasag/rangok/vip%2B.x')).toBeTruthy()
   expect(body?.get('group')).toBe('vip+.x')
   expect(body?.get('name')).toBe('Vip')
   expect(body?.get('details')).toBe('Repülés')
-  expect(body?.get('price_30')).toBe('500')
-  expect(body?.get('price_90')).toBe('1300')
+  expect(body?.get('prices[0][days]')).toBe('30')
+  expect(body?.get('prices[0][runes]')).toBe('500')
+  expect(body?.get('prices[1][days]')).toBe('90')
+  expect(body?.get('prices[1][runes]')).toBe('1300')
+  expect(body?.has('price_30')).toBe(false)
   expect(body?.get('season_ends_on')).toBe('')
   expect(body?.get('color')).toBe('')
   expect((body?.get('gif') as File).name).toBe('banner.gif')
@@ -158,7 +161,7 @@ it('a rank can be created without a GIF', async () => {
   expect(tile.getAttribute('aria-label')).toBe('GIF kiválasztása')
   submit()
 
-  expect(await screen.findByText('at /management/rangok/vip')).toBeTruthy()
+  expect(await screen.findByText('at /management/gazdasag/rangok/vip')).toBeTruthy()
   expect(body?.has('gif')).toBe(false)
   expect(body?.has('prefix')).toBe(false)
   expect(screen.queryByText('Válassz egy GIF-et.')).toBeNull()
@@ -190,7 +193,7 @@ it('on the create page the X clears the picked file', async () => {
   expect(screen.getByText('prefix.png')).toBeTruthy()
   submit()
 
-  await screen.findByText('at /management/rangok/vip')
+  await screen.findByText('at /management/gazdasag/rangok/vip')
   expect(body?.has('gif')).toBe(false)
   expect((body?.get('prefix') as File).name).toBe('prefix.png')
 })
@@ -234,7 +237,7 @@ it('a refused group shows the backend reason and the next try sends the same fil
   expect(input('Név').value).toBe('Vip')
   submit()
 
-  expect(await screen.findByText('at /management/rangok/vip')).toBeTruthy()
+  expect(await screen.findByText('at /management/gazdasag/rangok/vip')).toBeTruthy()
   expect((bodies[1].get('gif') as File).name).toBe('banner.gif')
   expect((bodies[1].get('prefix') as File).name).toBe('prefix.png')
 })
@@ -292,7 +295,7 @@ it('the prefix is optional and trimmed', async () => {
   pick('GIF fájl', gif())
   await screen.findByText('banner.gif')
   submit()
-  await screen.findByText('at /management/rangok/vip')
+  await screen.findByText('at /management/gazdasag/rangok/vip')
   expect(body?.has('prefix')).toBe(false)
 
   cleanup()
@@ -307,7 +310,7 @@ it('the prefix is optional and trimmed', async () => {
   pick('Prefix kép fájl', png())
   await screen.findByText('trimmed.png')
   submit()
-  await screen.findByText('at /management/rangok/vip')
+  await screen.findByText('at /management/gazdasag/rangok/vip')
   expect((body?.get('prefix') as File).name).toBe('trimmed.png')
 })
 
@@ -370,7 +373,7 @@ it('the create form sends the colour', async () => {
   pick('GIF fájl', gif())
   await screen.findByText('banner.gif')
   submit()
-  await screen.findByText('at /management/rangok/vip')
+  await screen.findByText('at /management/gazdasag/rangok/vip')
   expect(bodies[0].get('color')).toBe('#AABBCC')
 
   cleanup()
@@ -383,7 +386,7 @@ it('the create form sends the colour', async () => {
   pick('GIF fájl', gif())
   await screen.findByText('banner.gif')
   submit()
-  await screen.findByText('at /management/rangok/vip')
+  await screen.findByText('at /management/gazdasag/rangok/vip')
   expect(bodies[1].get('color')).toBe('')
 })
 
@@ -433,9 +436,239 @@ it('Elvetés on the create page leads back to the list', async () => {
   expect(screen.queryByRole('link', { name: 'Vissza a rangokhoz' })).toBeNull()
   fillText()
   const discard = screen.getByRole('link', { name: 'Elvetés' })
-  expect(discard.getAttribute('href')).toBe(MANAGEMENT_PAGES.ranks)
+  expect(discard.getAttribute('href')).toBe(MANAGEMENT_PAGES.economy)
   fireEvent.click(discard)
 
   expect(await screen.findByRole('heading', { name: 'Rangok listája' })).toBeTruthy()
   expect(calls).not.toContain('POST /management/ranks')
+})
+
+// The price rows (2026-12-04 rank durations): 1 to 4 durations, a % helper on every row but the shortest.
+
+const addDuration = () => fireEvent.click(screen.getByRole('button', { name: 'Időtartam' }))
+
+it('the new rank form starts with 30 and 90 days', () => {
+  renderPage(() => created('vip'))
+
+  expect(input('1. időtartam napja').value).toBe('30')
+  expect(input('1. időtartam ára rúnában').value).toBe('')
+  expect(input('2. időtartam napja').value).toBe('90')
+  expect(input('2. időtartam ára rúnában').value).toBe('')
+  expect(screen.queryByLabelText('3. időtartam napja')).toBeNull()
+})
+
+it('adding a duration stops at four', () => {
+  renderPage(() => created('vip'))
+
+  addDuration()
+  expect(input('3. időtartam napja').value).toBe('')
+  expect(input('3. időtartam ára rúnában').value).toBe('')
+  addDuration()
+  expect(input('4. időtartam napja')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Időtartam' })).toBeNull()
+})
+
+it('a row is removed, never the last one', () => {
+  renderPage(() => created('vip'))
+
+  type('2. időtartam ára rúnában', '1300')
+  fireEvent.click(screen.getByRole('button', { name: '1. időtartam törlése' }))
+  // The 90-day row moved up to first place, its price with it.
+  expect(input('1. időtartam napja').value).toBe('90')
+  expect(input('1. időtartam ára rúnában').value).toBe('1300')
+  expect(screen.queryByLabelText('2. időtartam napja')).toBeNull()
+  expect(screen.queryByRole('button', { name: '1. időtartam törlése' })).toBeNull()
+  // Adding a row brings the remove buttons back.
+  addDuration()
+  expect(screen.getByRole('button', { name: '1. időtartam törlése' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '2. időtartam törlése' })).toBeTruthy()
+})
+
+it('typing 13 % on the 90-day row fills 2610', () => {
+  renderPage(() => created('vip'))
+
+  type('1. időtartam ára rúnában', '1000')
+  type('2. időtartam kedvezménye', '13')
+  // 1000 / 30 a day, 90 days, 13% off.
+  expect(input('2. időtartam ára rúnában').value).toBe('2610')
+  expect(input('2. időtartam kedvezménye').value).toBe('13')
+})
+
+it('typing a price shows the real percent', () => {
+  renderPage(() => created('vip'))
+
+  // The % field waits for a whole shortest price.
+  expect(input('2. időtartam kedvezménye').disabled).toBe(true)
+  type('1. időtartam ára rúnában', '1000')
+  expect(input('2. időtartam kedvezménye').disabled).toBe(false)
+  type('2. időtartam ára rúnában', '2600')
+  expect(input('2. időtartam kedvezménye').value).toBe('13')
+  // A typed percent gives way to the real one once the price is typed by hand.
+  type('2. időtartam kedvezménye', '20')
+  expect(input('2. időtartam ára rúnában').value).toBe('2400')
+  type('2. időtartam ára rúnában', '2700')
+  expect(input('2. időtartam kedvezménye').value).toBe('10')
+  // Editing the shortest row clears the typed percents too.
+  type('2. időtartam kedvezménye', '50')
+  type('1. időtartam ára rúnában', '600')
+  // 600 / 30 nap vs 1500 / 90 nap: 17% cheaper a day.
+  expect(input('2. időtartam kedvezménye').value).toBe('17')
+})
+
+it('the shortest row has no percent field', () => {
+  renderPage(() => created('vip'))
+
+  expect(screen.queryByLabelText('1. időtartam kedvezménye')).toBeNull()
+  expect(input('2. időtartam kedvezménye')).toBeTruthy()
+  // The shortest follows the typed days.
+  type('2. időtartam napja', '7')
+  expect(input('1. időtartam kedvezménye')).toBeTruthy()
+  expect(screen.queryByLabelText('2. időtartam kedvezménye')).toBeNull()
+})
+
+it('99 % on a cheap rank gives 1 rune', () => {
+  renderPage(() => created('vip'))
+
+  type('1. időtartam ára rúnában', '10')
+  type('2. időtartam kedvezménye', '99')
+  // 10 / 30 * 90 * 0.01 rounds to 0: never under 1 rune.
+  expect(input('2. időtartam ára rúnában').value).toBe('1')
+})
+
+it('a percent that is not a whole 0..99 changes no price', () => {
+  renderPage(() => created('vip'))
+
+  type('1. időtartam ára rúnában', '1000')
+  type('2. időtartam ára rúnában', '2600')
+  for (const typed of ['100', '1.5', 'x', '-1']) {
+    type('2. időtartam kedvezménye', typed)
+    expect(input('2. időtartam ára rúnában').value).toBe('2600')
+  }
+})
+
+it('a backend error on prices.1.days shows under the second row', async () => {
+  renderPage(() => ({
+    status: 422,
+    data: { message: 'Ez az időtartam már szerepel.', errors: { 'prices.1.days': ['Ez az időtartam már szerepel.'] } },
+  }))
+  fillText()
+  submit()
+
+  const row = screen.getByRole('group', { name: '2. időtartam' })
+  expect(await within(row).findByText('Ez az időtartam már szerepel.')).toBeTruthy()
+  // Once on the page: not repeated in the form's error line.
+  expect(screen.getAllByText('Ez az időtartam már szerepel.')).toHaveLength(1)
+  expect(input('2. időtartam napja').getAttribute('aria-invalid')).toBe('true')
+})
+
+it('two rows of the same days are refused before sending, on the later row', async () => {
+  const calls = renderPage(() => created('vip'))
+  fillText()
+  type('2. időtartam napja', '30')
+  submit()
+
+  const row = screen.getByRole('group', { name: '2. időtartam' })
+  expect(await within(row).findByText('Ez az időtartam már szerepel.')).toBeTruthy()
+  expect(within(screen.getByRole('group', { name: '1. időtartam' })).queryByText('Ez az időtartam már szerepel.')).toBeNull()
+  expect(calls).not.toContain('POST /management/ranks')
+})
+
+it('a % field emptied while typing stays empty; left empty, the edit is abandoned', () => {
+  renderPage(() => created('vip'))
+
+  type('1. időtartam ára rúnában', '1000')
+  type('2. időtartam ára rúnában', '2600')
+  const percent = input('2. időtartam kedvezménye')
+  fireEvent.focus(percent)
+  expect(percent.value).toBe('13')
+  // Deleted to type a new one: the real 13 does not come back under the caret.
+  type('2. időtartam kedvezménye', '')
+  expect(percent.value).toBe('')
+  type('2. időtartam kedvezménye', '5')
+  expect(input('2. időtartam ára rúnában').value).toBe('2850')
+  type('2. időtartam kedvezménye', '')
+  fireEvent.blur(percent)
+  // Left empty: the price from before the focus, and its real saving.
+  expect(input('2. időtartam ára rúnában').value).toBe('2600')
+  expect(percent.value).toBe('13')
+})
+
+it('fixing the first of two same-days rows clears the line on the second', async () => {
+  renderPage(() => created('vip'))
+  fillText()
+  type('2. időtartam napja', '30')
+  submit()
+  const second = screen.getByRole('group', { name: '2. időtartam' })
+  expect(await within(second).findByText('Ez az időtartam már szerepel.')).toBeTruthy()
+
+  type('1. időtartam napja', '7')
+  await waitFor(() => expect(within(second).queryByText('Ez az időtartam már szerepel.')).toBeNull())
+  expect(input('2. időtartam napja').getAttribute('aria-invalid')).toBeNull()
+})
+
+it('removing one of two same-days rows after a refused submit leaves no stale line', async () => {
+  renderPage(() => created('vip'))
+  fillText()
+  type('2. időtartam napja', '30')
+  submit()
+  expect(await within(screen.getByRole('group', { name: '2. időtartam' })).findByText('Ez az időtartam már szerepel.')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: '1. időtartam törlése' }))
+  await waitFor(() => expect(screen.queryByText('Ez az időtartam már szerepel.')).toBeNull())
+  expect(input('1. időtartam napja').getAttribute('aria-invalid')).toBeNull()
+})
+
+// An abandoned % edit (the coordinator's review, fix round 1). No user-event package here: the browser's sequence is
+// replayed with fireEvent (focus, one change per keystroke, blur).
+
+/** A stored-looking start: 30 nap 500, 90 nap 1300 (13%). */
+function pricedRows() {
+  type('1. időtartam ára rúnában', '500')
+  type('2. időtartam ára rúnában', '1300')
+}
+
+it('two backspaces in the % field, then leaving it, put the price back', () => {
+  renderPage(() => created('vip'))
+  pricedRows()
+  const percent = input('2. időtartam kedvezménye')
+  fireEvent.focus(percent)
+  expect(percent.value).toBe('13')
+
+  type('2. időtartam kedvezménye', '1')
+  // Meanwhile the price follows the typed 1%.
+  expect(input('2. időtartam ára rúnában').value).toBe('1485')
+  type('2. időtartam kedvezménye', '')
+  fireEvent.blur(percent)
+
+  expect(input('2. időtartam ára rúnában').value).toBe('1300')
+  expect(percent.value).toBe('13')
+})
+
+it('a % that is not a number is dropped on leaving, the price unchanged', () => {
+  renderPage(() => created('vip'))
+  pricedRows()
+  const percent = input('2. időtartam kedvezménye')
+  for (const typed of ['x', '1.', '-1']) {
+    fireEvent.focus(percent)
+    type('2. időtartam kedvezménye', typed)
+    expect(percent.value).toBe(typed)
+    fireEvent.blur(percent)
+    expect(input('2. időtartam ára rúnában').value).toBe('1300')
+    expect(percent.value).toBe('13')
+  }
+})
+
+it('a whole % typed and left keeps its price', () => {
+  renderPage(() => created('vip'))
+  pricedRows()
+  const percent = input('2. időtartam kedvezménye')
+  fireEvent.focus(percent)
+  type('2. időtartam kedvezménye', '')
+  type('2. időtartam kedvezménye', '2')
+  type('2. időtartam kedvezménye', '20')
+  fireEvent.blur(percent)
+
+  // 500 / 30 a day, 90 days, 20% off.
+  expect(input('2. időtartam ára rúnában').value).toBe('1200')
+  expect(percent.value).toBe('20')
 })
