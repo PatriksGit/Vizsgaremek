@@ -31,7 +31,7 @@ export function AccountMenu() {
     <RailMenu
       label="Fiók menü"
       current={isAccountArea(pathname)}
-      // 52 px and round, as the agreed mockup's head (rail-v3.html .avatar).
+      // 44 px with 6 px corners, like the rail's other heads.
       trigger={<PlayerHead name={account?.display_name} className="size-11 rounded-[6px]" />}
     >
       {/* Base UI hides the label from screen readers and names the group with it, so the rows are read as the player's. */}

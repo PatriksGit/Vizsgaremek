@@ -1,6 +1,6 @@
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
@@ -10,6 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/compon
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { site } from '@/config/site'
 import { isActive, isPage, type NavGroupItem, type NavLinkItem } from '@/features/app/nav'
+import { useOpenOnThisPage } from '@/hooks/useOpenOnThisPage'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
@@ -35,18 +36,6 @@ function railItem(current: boolean) {
 /** The open page's 3 px gold bar, out on the rail's inner left edge (the item sits 14 px in from it), level with the item. */
 function CurrentBar() {
   return <span aria-hidden="true" className="absolute top-3.5 bottom-3.5 -left-3.5 w-0.75 rounded-r-sm bg-primary" />
-}
-
-/**
- * Whether a popup is open, belonging to the page it was opened on, as ManagementFrame's PhoneBar does: a page change
- * from anywhere (a row followed, a link on the page, Back) closes it, and coming back to that page does not open it again.
- */
-function useOpenOnThisPage() {
-  const { key } = useLocation()
-  const [openOn, setOpenOn] = useState<string | null>(null)
-  // Forgotten once the page changes, or Back to the page it was opened on would open it by itself.
-  if (openOn !== null && openOn !== key) setOpenOn(null)
-  return [openOn === key, (open: boolean) => setOpenOn(open ? key : null)] as const
 }
 
 /**

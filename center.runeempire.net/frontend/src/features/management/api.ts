@@ -1,12 +1,14 @@
 import { isCancelledError, queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useSyncExternalStore, type MouseEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useRef, useSyncExternalStore, type MouseEvent } from 'react'
+import { useNavigate } from 'react-router'
 
 import { MANAGEMENT_NAV } from '@/features/app/nav'
 import type { Account } from '@/features/auth/api'
 import { accountQueryKey, useAccount } from '@/features/auth/queries'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { http } from '@/lib/api'
+import { getData } from '@/lib/resource'
+import { useHere } from '@/lib/here'
 import { toastError } from '@/lib/toastError'
 
 import { openSignInPopup, watchSignInPopup, type PopupResult } from './popupSignIn'
@@ -21,9 +23,8 @@ type ManagementMe = { signed_in: false } | { signed_in: true; email: string; exp
  */
 export const GOOGLE_REDIRECT_URL = '/api/management/google/redirect'
 
-async function fetchManagementMe(): Promise<ManagementMe> {
-  const response = await http.get<{ data: ManagementMe }>('/management/me')
-  return response.data.data
+function fetchManagementMe(): Promise<ManagementMe> {
+  return getData<ManagementMe>('/management/me')
 }
 
 /**
@@ -63,10 +64,9 @@ export function useManagementMe({ enabled = true }: { enabled?: boolean } = {}) 
 /** The presence's own query: the peek answers, never the frame's sliding ones. */
 export const managementPresenceKey = (uuid: string | undefined) => ['management', 'presence', uuid] as const
 
-async function peekManagementMe(): Promise<ManagementMe> {
+function peekManagementMe(): Promise<ManagementMe> {
   // The flag in the path, not in params: one address per kind of ask (the sliding /me vs the peek).
-  const response = await http.get<{ data: ManagementMe }>('/management/me?peek=1')
-  return response.data.data
+  return getData<ManagementMe>('/management/me?peek=1')
 }
 
 /**
@@ -175,14 +175,7 @@ export function useOpenManagement() {
   // One check at a time: a second tap while the first is on its way does nothing.
   const checking = useRef(false)
   // The page the player is on: an answer that arrives after they moved on (or this menu unmounted) is dropped.
-  const { key } = useLocation()
-  const here = useRef<string | null>(key)
-  useEffect(() => {
-    here.current = key
-    return () => {
-      here.current = null
-    }
-  }, [key])
+  const here = useHere()
 
   /**
    * Waits for the popup's answer. The popup's message and the tab's focus only trigger a FRESH /management/me

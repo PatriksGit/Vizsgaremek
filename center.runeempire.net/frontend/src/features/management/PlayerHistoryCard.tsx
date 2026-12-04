@@ -47,7 +47,7 @@ export function PlayerHistoryCard({ name, now }: { name: string; now: Date }) {
         </ul>
       )}
       {log.hasNextPage && (
-        <CardRow className="justify-center">
+        <CardRow className="flex-col justify-center">
           <Button
             type="button"
             variant="outline"
@@ -58,6 +58,11 @@ export function PlayerHistoryCard({ name, now }: { name: string; now: Date }) {
           >
             Több
           </Button>
+          {log.isFetchNextPageError && (
+            <p role="alert" className="text-center text-danger">
+              {formMessage(log.error, 'Az előzményeket most nem sikerült betölteni.')}
+            </p>
+          )}
         </CardRow>
       )}
     </Card>

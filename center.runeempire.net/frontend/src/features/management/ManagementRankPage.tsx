@@ -5,7 +5,6 @@ import type { UseFormReturn } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MANAGEMENT_PAGES } from '@/features/app/nav'
@@ -18,21 +17,11 @@ import { cn } from '@/lib/utils'
 
 import { dangerButtonClass, ghostButtonClass, goldButtonClass, secondaryButtonClass } from './look'
 import { barActionsClass, RankForm } from './RankForm'
-import { GifField, PrefixField } from './RankImageFields'
-import { rankFormValues, rankText, type RankFormValues } from './rankSchema'
+import { StoredImageField } from './RankImageFields'
+import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
 import { useDeleteRank, useManagementRank, useUpdateRank, type ManagementRank } from './ranksApi'
-import { Card, PageTitle } from './ui'
+import { Card, ConfirmDialog, PageTitle } from './ui'
 import { useLeaveWhenGone } from './useLeaveWhenGone'
-
-/** The backend's keys on the form's fields (the group is never sent). */
-const fieldFor = {
-  name: 'name',
-  details: 'details',
-  price_30: 'price30',
-  price_90: 'price90',
-  season_ends_on: 'seasonEndsOn',
-  color: 'color',
-} as const
 
 /** /management/rangok/:group: one rank's edit page. Keyed by the group, so another rank's page starts afresh. */
 export function ManagementRankPage() {
@@ -137,7 +126,7 @@ function Editor({ rank }: { rank: ManagementRank }) {
       }
     } catch (failure) {
       if (leaveWhenGone(failure)) return
-      applyApiError(failure, form.setError, fieldFor)
+      applyApiError(failure, form.setError, RANK_FIELDS)
     }
   }
 
@@ -176,15 +165,13 @@ function Editor({ rank }: { rank: ManagementRank }) {
     >
       {() => (
         <div className="grid flex-1 grid-cols-2 gap-4">
-          <GifField rank={rank} />
-          <PrefixField rank={rank} />
+          <StoredImageField rank={rank} part="gif" />
+          <StoredImageField rank={rank} part="prefix" />
         </div>
       )}
     </RankForm>
   )
 }
-
-const confirmButtons = 'h-11 rounded-full px-5 font-bold'
 
 /** "Rang törlése", after "Biztosan?"; on success back to the list. */
 function DeleteRank({ rank }: { rank: ManagementRank }) {
@@ -225,27 +212,16 @@ function DeleteRank({ rank }: { rank: ManagementRank }) {
         Rang törlése
       </Button>
 
-      <AlertDialog open={confirming} onOpenChange={(next) => !next && !remove.isPending && setConfirming(false)}>
-        <AlertDialogContent className="gap-4 p-6 text-left sm:max-w-115">
-          <AlertDialogTitle className="font-heading text-xl font-bold wrap-anywhere">
-            {`Biztosan törlöd a(z) ${rank.name} rangot?`}
-          </AlertDialogTitle>
-          <AlertDialogDescription className="text-soft">Ez nem vonható vissza.</AlertDialogDescription>
-          <div className="flex justify-end gap-2.5">
-            <AlertDialogCancel variant="outline" disabled={remove.isPending} className={confirmButtons}>
-              Mégse
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              onClick={confirm}
-              disabled={remove.isPending}
-              className={cn(confirmButtons, 'bg-danger text-background hover:bg-danger/85')}
-            >
-              {remove.isPending ? 'Törlés…' : 'Törlés'}
-            </Button>
-          </div>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title={`Biztosan törlöd a(z) ${rank.name} rangot?`}
+        description="Ez nem vonható vissza."
+        action="Törlés"
+        danger
+        pending={remove.isPending}
+        onConfirm={confirm}
+      />
     </>
   )
 }

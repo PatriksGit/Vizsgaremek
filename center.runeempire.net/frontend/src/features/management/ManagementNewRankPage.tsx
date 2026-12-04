@@ -14,22 +14,11 @@ import { useHere } from '@/lib/here'
 
 import { ghostButtonClass, goldButtonClass, secondaryButtonClass } from './look'
 import { barActionsClass, RankForm } from './RankForm'
-import { ImageTile, PrefixImage } from './RankImageFields'
+import { ImageTile, TileImage } from './RankImageFields'
 import { checkedGif, checkedPrefix } from './rankImages'
-import { rankFormValues, rankText, type RankFormValues } from './rankSchema'
+import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
 import { useCreateRank } from './ranksApi'
 import { PageTitle } from './ui'
-
-/** The backend's keys on the form's fields; gif and prefix are not form fields (the pickers show them). */
-const fieldFor = {
-  group: 'group',
-  name: 'name',
-  details: 'details',
-  price_30: 'price30',
-  price_90: 'price90',
-  season_ends_on: 'seasonEndsOn',
-  color: 'color',
-} as const
 
 type Picked = { file: File; url: string }
 
@@ -40,8 +29,18 @@ type Picked = { file: File; url: string }
 function usePicked(check: (file: File) => File | Promise<File>) {
   const [picked, setPicked] = useState<Picked | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // A check on its way holds Létrehozás back: the POST would leave the picked file out (A2-1).
+  const [checking, setChecking] = useState(false)
   // Only the latest pick counts: a slow prefix check must not overwrite a newer pick.
   const latest = useRef(0)
+
+  // A check that ends after the page is gone no longer counts: it would make an object URL nothing revokes (A2-3).
+  useEffect(
+    () => () => {
+      latest.current += 1
+    },
+    [],
+  )
 
   useEffect(() => {
     const url = picked?.url
@@ -53,11 +52,14 @@ function usePicked(check: (file: File) => File | Promise<File>) {
   async function pick(file: File) {
     const mine = ++latest.current
     setError(null)
+    setChecking(true)
     try {
       const ready = await check(file)
       if (mine === latest.current) setPicked({ file: ready, url: URL.createObjectURL(ready) })
     } catch (refusal) {
       if (mine === latest.current) setError(refusal instanceof Error ? refusal.message : formMessage(refusal))
+    } finally {
+      if (mine === latest.current) setChecking(false)
     }
   }
 
@@ -65,10 +67,11 @@ function usePicked(check: (file: File) => File | Promise<File>) {
   function clear() {
     latest.current += 1
     setError(null)
+    setChecking(false)
     setPicked(null)
   }
 
-  return { picked, error, setError, pick, clear }
+  return { picked, error, checking, setError, pick, clear }
 }
 
 /**
@@ -98,7 +101,7 @@ export function ManagementNewRankPage() {
       if (here.current !== null) navigate(managementRankPage(rank.group), { replace: true })
     } catch (failure) {
       if (!(failure instanceof ApiError)) {
-        applyApiError(failure, form.setError, fieldFor)
+        applyApiError(failure, form.setError, RANK_FIELDS)
         return
       }
       const { gif: gifError, prefix: prefixError, ...rest } = failure.fieldErrors
@@ -106,7 +109,7 @@ export function ManagementNewRankPage() {
       prefix.setError(prefixError ?? null)
       // A file error alone is shown under its picker; repeating it in the form's error line would be noise.
       if (Object.keys(rest).length > 0 || (!gifError && !prefixError)) {
-        applyApiError(new ApiError(failure.status, failure.message, rest, { code: failure.code }), form.setError, fieldFor)
+        applyApiError(new ApiError(failure.status, failure.message, rest, { code: failure.code }), form.setError, RANK_FIELDS)
       }
     }
   }
@@ -130,7 +133,7 @@ export function ManagementNewRankPage() {
               <FontAwesomeIcon icon={faEye} aria-hidden="true" />
               Előnézet
             </Button>
-            <Button type="submit" disabled={busy} className={goldButtonClass}>
+            <Button type="submit" disabled={busy || gif.checking || prefix.checking} className={goldButtonClass}>
               {busy ? 'Létrehozás…' : 'Létrehozás'}
             </Button>
           </div>
@@ -141,36 +144,20 @@ export function ManagementNewRankPage() {
           const name = values.name.trim()
           return (
             <div className="grid flex-1 grid-cols-2 gap-4">
-              <ImageTile
-                title="GIF"
-                accept="image/gif"
-                inputLabel="GIF fájl"
-                pickLabel="GIF kiválasztása"
-                replaceLabel="Csere: GIF"
-                removeLabel="GIF törlése"
-                image={
-                  gif.picked && (
-                    <img src={gif.picked.url} alt={name ? `${name} GIF` : 'GIF'} className="h-auto max-h-27 w-auto max-w-full" />
-                  )
-                }
-                caption={gif.picked?.file.name}
-                error={gif.error}
-                onPick={(file) => void gif.pick(file)}
-                onRemove={gif.clear}
-              />
-              <ImageTile
-                title="Prefix kép"
-                accept="image/png"
-                inputLabel="Prefix kép fájl"
-                pickLabel="Prefix kép kiválasztása"
-                replaceLabel="Csere: prefix kép"
-                removeLabel="Prefix kép törlése"
-                image={prefix.picked && <PrefixImage url={prefix.picked.url} alt={name ? `${name} prefix kép` : 'Prefix kép'} />}
-                caption={prefix.picked?.file.name}
-                error={prefix.error}
-                onPick={(file) => void prefix.pick(file)}
-                onRemove={prefix.clear}
-              />
+              {(['gif', 'prefix'] as const).map((part) => {
+                const { picked, error, pick, clear } = part === 'gif' ? gif : prefix
+                return (
+                  <ImageTile
+                    key={part}
+                    part={part}
+                    image={picked && <TileImage part={part} url={picked.url} name={name} />}
+                    caption={picked?.file.name}
+                    error={error}
+                    onPick={(file) => void pick(file)}
+                    onRemove={clear}
+                  />
+                )
+              })}
             </div>
           )
         }}

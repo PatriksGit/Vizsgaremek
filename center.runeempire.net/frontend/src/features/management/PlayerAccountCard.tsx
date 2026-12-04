@@ -3,7 +3,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { ApiError, formMessage } from '@/lib/api'
 import { budapestDayAndTime, budapestRecent, dateOrDash } from '@/lib/budapest'
@@ -11,8 +10,6 @@ import { toastError } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
 import {
-  confirmButtonClass,
-  confirmDangerButtonClass,
   dangerButtonClass,
   fieldLabelClass,
   goldButtonClass,
@@ -22,7 +19,7 @@ import {
 } from './look'
 import { None } from './None'
 import { useChangePlayerEmail, useDisablePlayerTwoFactor, type ManagementPlayer } from './playersApi'
-import { Card, IconButton } from './ui'
+import { Card, ConfirmDialog, IconButton } from './ui'
 
 /** The row's small action for taking something away (switching 2FA off): red text on a red edge, 40 px. */
 const smallDangerButtonClass = cn(dangerButtonClass, 'h-10 px-3 text-[13px] hover:border-danger/50')
@@ -209,22 +206,15 @@ function EmailForm({ id, player, onDone }: EmailFormProps) {
         </p>
       )}
 
-      <AlertDialog open={confirming} onOpenChange={(next) => !next && !change.isPending && setConfirming(false)}>
-        <AlertDialogContent className="gap-4 p-6 text-left sm:max-w-115">
-          <AlertDialogTitle className="font-heading text-xl font-bold">Biztosan átírod az e-mail címet?</AlertDialogTitle>
-          <AlertDialogDescription className="text-soft wrap-anywhere">
-            {`${player.name}: ${player.email ?? 'nincs'} → ${email}`}
-          </AlertDialogDescription>
-          <div className="flex justify-end gap-2.5">
-            <AlertDialogCancel variant="outline" disabled={change.isPending} className={confirmButtonClass}>
-              Mégse
-            </AlertDialogCancel>
-            <Button type="button" onClick={save} disabled={change.isPending} className={confirmButtonClass}>
-              {change.isPending ? 'Átírás…' : 'Átírás'}
-            </Button>
-          </div>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title="Biztosan átírod az e-mail címet?"
+        description={`${player.name}: ${player.email ?? 'nincs'} → ${email}`}
+        action="Átírás"
+        pending={change.isPending}
+        onConfirm={save}
+      />
     </form>
   )
 }
@@ -266,20 +256,16 @@ function TwoFactorOff({ player }: { player: ManagementPlayer }) {
         Kikapcsolás
       </Button>
 
-      <AlertDialog open={confirming} onOpenChange={(next) => !next && !disable.isPending && setConfirming(false)}>
-        <AlertDialogContent className="gap-4 p-6 text-left sm:max-w-115">
-          <AlertDialogTitle className="font-heading text-xl font-bold wrap-anywhere">{`Biztosan kikapcsolod ${player.name} 2FA-ját?`}</AlertDialogTitle>
-          <AlertDialogDescription className="text-soft">A játékos a következő belépéskor már csak a jelszavával lép be.</AlertDialogDescription>
-          <div className="flex justify-end gap-2.5">
-            <AlertDialogCancel variant="outline" disabled={disable.isPending} className={confirmButtonClass}>
-              Mégse
-            </AlertDialogCancel>
-            <Button type="button" onClick={save} disabled={disable.isPending} className={confirmDangerButtonClass}>
-              {disable.isPending ? 'Kikapcsolás…' : 'Kikapcsolás'}
-            </Button>
-          </div>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title={`Biztosan kikapcsolod ${player.name} 2FA-ját?`}
+        description="A játékos a következő belépéskor már csak a jelszavával lép be."
+        action="Kikapcsolás"
+        danger
+        pending={disable.isPending}
+        onConfirm={save}
+      />
     </>
   )
 }

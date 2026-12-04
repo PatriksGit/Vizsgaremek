@@ -43,7 +43,6 @@ export function ForgotPasswordForm() {
   const [sent, setSent] = useState<Sent | null>(null)
   // After a reload: a code went to this address a moment ago and may be in the mailbox.
   const [codeMayBeOut, setCodeMayBeOut] = useState<{ email: string; resendAt: number } | null>(null)
-  const [checking, setChecking] = useState(false)
   // The verified account has 2FA: the last step asks its authenticator code too (2026-11-22).
   const [twoFactorRequired, setTwoFactorRequired] = useState(false)
   const [resending, setResending] = useState(false)
@@ -57,19 +56,16 @@ export function ForgotPasswordForm() {
     send: async (code) => {
       // A code typed while a new one is on its way would be checked against the old one and spend a guess.
       if (resending || !sent) return
-      setChecking(true)
-      try {
-        const verified = await verifyCode.mutateAsync({ email: sent.email, code })
-        setTwoFactorRequired(verified.twoFactorRequired)
-        setStep('password')
-        // The new password step takes the keyboard itself (ForgotNewPasswordStep).
-        setFocusRequest(null)
-      } finally {
-        setChecking(false)
-      }
+      const verified = await verifyCode.mutateAsync({ email: sent.email, code })
+      setTwoFactorRequired(verified.twoFactorRequired)
+      setStep('password')
+      // The new password step takes the keyboard itself (ForgotNewPasswordStep).
+      setFocusRequest(null)
     },
     focusCode: () => askFocus('code'),
   })
+  // A code is being checked: its answer decides the next step, so nothing else may start meanwhile.
+  const checking = codeForm.formState.isSubmitting
 
   // Focus is asked for and given once the field can take it: a browser refuses
   // focus on a disabled field (the code field while a code is checked or sent).

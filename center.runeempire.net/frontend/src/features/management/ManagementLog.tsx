@@ -87,9 +87,17 @@ export function ManagementLog({ filters }: { filters: ActionsFilters }) {
       </div>
       <CardFooter>
         {log.hasNextPage ? (
-          <button type="button" onClick={() => void log.fetchNextPage()} disabled={log.isFetchingNextPage} className={cn(smallButtonClass, 'mx-auto disabled:cursor-not-allowed disabled:text-faint')}>
-            Régebbiek betöltése
-          </button>
+          <div className="mx-auto flex flex-col items-center gap-2 py-2">
+            <button type="button" onClick={() => void log.fetchNextPage()} disabled={log.isFetchingNextPage} className={cn(smallButtonClass, 'disabled:cursor-not-allowed disabled:text-faint')}>
+              Régebbiek betöltése
+            </button>
+            {/* The older rows did not come (a 429, a timeout): say why; the button asks again. */}
+            {log.isFetchNextPageError && (
+              <p role="alert" className="text-center text-danger">
+                {formMessage(log.error, FAILED)}
+              </p>
+            )}
+          </div>
         ) : (
           `${actions.length} bejegyzés`
         )}

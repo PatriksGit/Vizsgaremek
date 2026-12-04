@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation } from 'react-router'
 
 import { ErrorPage } from '@/components/ErrorPage'
@@ -27,6 +27,7 @@ import { PlayerProfilePage } from '@/features/players/PlayerProfilePage'
 import { PlayersPage } from '@/features/players/PlayersPage'
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { ApiError } from '@/lib/api'
+import { useLastError } from '@/lib/lastError'
 import { queryClient } from '@/queryClient'
 
 function RootLayout() {
@@ -41,17 +42,14 @@ function RootLayout() {
   // Nothing until the session check first answers, so no page flashes before its guard decides.
   // Not isPending: a refetch after a failed check is pending again, and hiding the
   // pages then would remount them on every answer.
-  const { data: account, isFetched, error } = useAccount()
-  // TanStack clears `error` while a query without data is asked again (coming back to the tab):
-  // the page keeps the last failure's status until the new answer.
-  const [lastError, setLastError] = useState(error)
-  if (error && error !== lastError) setLastError(error)
-  if (!isFetched) return null
+  const check = useAccount()
+  // The page keeps the last failure's status while the failed check is asked again (coming back to the tab).
+  const failure = useLastError(check)
+  if (!check.isFetched) return null
 
   // Answered, but only with errors (a guest is null, not undefined): the server or its
   // database is down. The page shows the status; coming back to the tab or a refresh asks again.
-  const failure = error ?? lastError
-  if (account === undefined) return <ErrorPage status={failure instanceof ApiError ? failure.status : undefined} />
+  if (check.data === undefined) return <ErrorPage status={failure instanceof ApiError ? failure.status : undefined} />
 
   return <Outlet />
 }

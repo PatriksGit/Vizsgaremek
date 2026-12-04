@@ -14,8 +14,8 @@ import { stubBrowserApis } from '@/test/fakeBackend'
 const mute = {
   kind: 'mute' as const,
   until: '2026-11-22T10:00:00Z',
-  issuedAt: '2026-11-15T10:00:00Z',
-  issuedBy: 'ModeratorX',
+  issued_at: '2026-11-15T10:00:00Z',
+  issued_by: 'ModeratorX',
   reason: 'Spam a chaten',
 }
 

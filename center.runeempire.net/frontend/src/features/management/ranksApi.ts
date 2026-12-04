@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { toRank, type Rank, type RankResponse } from '@/features/ranks/api'
 import { http } from '@/lib/api'
+import { deleteData, getData, postData, putData } from '@/lib/resource'
 
 import { handingOff } from './playersApi'
 
@@ -73,8 +74,8 @@ export function useManagementRanks() {
     queryKey: listKey,
     queryFn: () =>
       handingOff(client, async () => {
-        const response = await http.get<{ data: ManagementRankResponse[] }>('/management/ranks')
-        return response.data.data.map(toManagementRank)
+        const ranks = await getData<ManagementRankResponse[]>('/management/ranks')
+        return ranks.map(toManagementRank)
       }),
     retry: false,
   })
@@ -87,8 +88,7 @@ export function useManagementRank(group: string) {
     queryKey: rankKey(group),
     queryFn: () =>
       handingOff(client, async () => {
-        const response = await http.get<{ data: ManagementRankResponse }>(path(group))
-        return toManagementRank(response.data.data)
+        return toManagementRank(await getData<ManagementRankResponse>(path(group)))
       }),
     retry: false,
   })
@@ -139,8 +139,7 @@ export function useCreateRank() {
         form.append('color', rank.color ?? '')
         if (rank.gif) form.append('gif', rank.gif)
         if (rank.prefix) form.append('prefix', rank.prefix)
-        const response = await http.post<{ data: ManagementRankResponse }>('/management/ranks', form, uploadConfig)
-        return toManagementRank(response.data.data)
+        return toManagementRank(await postData<ManagementRankResponse>('/management/ranks', form, uploadConfig))
       }),
     onSuccess,
     retry: false,
@@ -154,15 +153,18 @@ export function useUpdateRank(group: string) {
   return useMutation({
     mutationFn: (rank: RankText) =>
       handingOff(client, async () => {
-        const response = await http.put<{ data: ManagementRankResponse }>(path(group), textBody(rank))
-        return toManagementRank(response.data.data)
+        return toManagementRank(await putData<ManagementRankResponse>(path(group), textBody(rank)))
       }),
     onSuccess,
     retry: false,
   })
 }
 
-function useImageUpload(group: string, part: 'gif' | 'prefix') {
+/** Which of a rank's two images: the banner GIF or the in-game prefix. */
+export type RankImagePart = 'gif' | 'prefix'
+
+/** POST /api/management/ranks/{rank}/gif or /prefix (multipart): a new image, answered with the rank. */
+export function useChangeRankImage(group: string, part: RankImagePart) {
   const client = useQueryClient()
   const onSuccess = useAfterSave()
   return useMutation({
@@ -170,47 +172,28 @@ function useImageUpload(group: string, part: 'gif' | 'prefix') {
       handingOff(client, async () => {
         const form = new FormData()
         form.append(part, file)
-        const response = await http.post<{ data: ManagementRankResponse }>(`${path(group)}/${part}`, form, uploadConfig)
-        return toManagementRank(response.data.data)
+        return toManagementRank(await postData<ManagementRankResponse>(`${path(group)}/${part}`, form, uploadConfig))
       }),
     onSuccess,
     retry: false,
   })
 }
 
-/** POST /api/management/ranks/{rank}/gif. */
-export function useChangeRankGif(group: string) {
-  return useImageUpload(group, 'gif')
-}
-
-/** POST /api/management/ranks/{rank}/prefix. */
-export function useChangeRankPrefix(group: string) {
-  return useImageUpload(group, 'prefix')
-}
-
-/** A removal of one image; the answer is the rank without it, the same after-write steps as an upload. */
-function useImageRemoval(group: string, part: 'gif' | 'prefix') {
+/**
+ * DELETE /api/management/ranks/{rank}/gif or /prefix (a rank may have no GIF, owner 2026-12-03); the answer is the
+ * rank without it, the same after-write steps as an upload.
+ */
+export function useRemoveRankImage(group: string, part: RankImagePart) {
   const client = useQueryClient()
   const onSuccess = useAfterSave()
   return useMutation({
     mutationFn: () =>
       handingOff(client, async () => {
-        const response = await http.delete<{ data: ManagementRankResponse }>(`${path(group)}/${part}`)
-        return toManagementRank(response.data.data)
+        return toManagementRank(await deleteData<ManagementRankResponse>(`${path(group)}/${part}`))
       }),
     onSuccess,
     retry: false,
   })
-}
-
-/** DELETE /api/management/ranks/{rank}/gif (a rank may have no GIF, owner 2026-12-03). */
-export function useRemoveRankGif(group: string) {
-  return useImageRemoval(group, 'gif')
-}
-
-/** DELETE /api/management/ranks/{rank}/prefix. */
-export function useRemoveRankPrefix(group: string) {
-  return useImageRemoval(group, 'prefix')
 }
 
 /**

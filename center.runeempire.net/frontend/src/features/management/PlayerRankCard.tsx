@@ -43,35 +43,35 @@ export function ShopRankTile({ player }: { player: ManagementPlayer }) {
 export function RunesTile({ player }: { player: ManagementPlayer }) {
   const [open, setOpen] = useState(false)
   const runes = player.runes
-  if (runes === null) {
-    return (
-      <StatTile size="sm" label="Rúna">
-        <NoData />
-      </StatTile>
-    )
-  }
   return (
     <>
       <StatTile
         size="sm"
         label="Rúna"
         action={
-          // -my-1 as the same-IP tile's: the 32 px button does not make the tile taller than its neighbours.
-          <IconButton
-            icon={faPen}
-            size="sm"
-            label="Rúna módosítása"
-            onClick={() => setOpen(true)}
-            disabled={player.protected}
-            className="-my-1"
-          />
+          runes !== null && (
+            // -my-1 as the same-IP tile's: the 32 px button does not make the tile taller than its neighbours.
+            <IconButton
+              icon={faPen}
+              size="sm"
+              label="Rúna módosítása"
+              onClick={() => setOpen(true)}
+              disabled={player.protected}
+              className="-my-1"
+            />
+          )
         }
       >
-        <span className="inline-flex items-center gap-2 tabular-nums">
-          <FontAwesomeIcon icon={faCoins} aria-hidden="true" className="size-4 text-primary" />
-          {countFormat.format(runes)}
-        </span>
+        {runes === null ? (
+          <NoData />
+        ) : (
+          <span className="inline-flex items-center gap-2 tabular-nums">
+            <FontAwesomeIcon icon={faCoins} aria-hidden="true" className="size-4 text-primary" />
+            {countFormat.format(runes)}
+          </span>
+        )}
       </StatTile>
+      {/* Mounted without a balance too: a refetch without one (after a lost answer) must not take the open popup and its line away. */}
       <RuneChangeDialog player={player} open={open} onOpenChange={setOpen} />
     </>
   )

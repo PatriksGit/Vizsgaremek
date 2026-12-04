@@ -1,16 +1,13 @@
-import { faEye, faXmark } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faEye } from '@fortawesome/free-solid-svg-icons'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
 import { PlayerHead } from '@/components/app/PlayerHead'
-import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { managementPlayerPage } from '@/features/app/nav'
 import { cn } from '@/lib/utils'
 
-import { dialogClass, dialogCloseClass, dialogHeaderClass, dialogTitleClass } from './look'
-import { IconButton, StatTile, Tag } from './ui'
+import { IconButton, PopupDialog, StatTile, Tag } from './ui'
 
 /** The backend lists at most this many same-IP accounts: a full list reads "20+". */
 const SAME_IP_CAP = 20
@@ -71,17 +68,13 @@ export function SameIpDialog({
   onOpenChange: (open: boolean) => void
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className={cn(dialogClass, 'sm:max-w-95')}>
-        <div className={dialogHeaderClass}>
-          <div className="flex min-w-0 items-center gap-2.5">
-            <DialogTitle className={dialogTitleClass}>Fiókok azonos IP-ről</DialogTitle>
-            <Tag tone="neutral">{sameIpCount(accounts)}</Tag>
-          </div>
-          <DialogClose aria-label="Bezárás" title="Bezárás" className={dialogCloseClass}>
-            <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="size-4.5" />
-          </DialogClose>
-        </div>
+    <PopupDialog
+      title="Fiókok azonos IP-ről"
+      beside={<Tag tone="neutral">{sameIpCount(accounts)}</Tag>}
+      open={open}
+      onOpenChange={onOpenChange}
+      className="sm:max-w-95"
+    >
         <ul className="flex max-h-80 flex-col overflow-y-auto p-2">
           {accounts.map(({ name }) => (
             <li key={name}>
@@ -99,7 +92,6 @@ export function SameIpDialog({
             </li>
           ))}
         </ul>
-      </DialogContent>
-    </Dialog>
+    </PopupDialog>
   )
 }

@@ -30,9 +30,6 @@
     --color-danger-soft: var(--danger-soft);
     --color-lock: var(--lock);
     --color-sidebar: var(--sidebar);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-border: var(--sidebar-border);
     --color-bedrock: var(--bedrock);
     --color-xp: var(--xp);
     --color-redstone: var(--redstone);
@@ -110,9 +107,6 @@
     --danger-soft: #e8a49b;
     --lock: #ff3b3b;
     --sidebar: #100f0c;
-    --sidebar-foreground: #c9c2b5;
-    --sidebar-accent: #1a1813;
-    --sidebar-border: #221e18;
     --bedrock: #090806;
     --xp: #7ed957;
     --redstone: #ff5e57;

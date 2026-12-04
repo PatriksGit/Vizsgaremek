@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { useAccount } from '@/features/auth/queries'
-import { http, serverMoment } from '@/lib/api'
+import { http, serverMoment, type Envelope } from '@/lib/api'
+import { getData } from '@/lib/resource'
 
 /** The parts of the stats a plugin may leave out when it cannot be read. */
 export type StatPart = 'runes' | 'playtime' | 'streak' | 'rank' | 'punishment'
@@ -68,7 +69,7 @@ export type DiscordMember = {
 }
 
 async function fetchMyStats(): Promise<StatsAnswer> {
-  const response = await http.get<{ data: MyStats }>('/me/stats')
+  const response = await http.get<Envelope<MyStats>>('/me/stats')
   return { ...response.data.data, answeredAt: serverMoment(response.headers?.date) }
 }
 
@@ -90,9 +91,8 @@ export function useMyStats() {
   })
 }
 
-async function fetchMyFriends(): Promise<Friend[]> {
-  const response = await http.get<{ data: Friend[] }>('/me/friends')
-  return response.data.data
+function fetchMyFriends(): Promise<Friend[]> {
+  return getData<Friend[]>('/me/friends')
 }
 
 /** The player's friends (GET /api/me/friends), online ones first; refreshed every minute like the stats. */
@@ -109,9 +109,8 @@ export function useMyFriends() {
   })
 }
 
-async function fetchDiscordWidget(): Promise<DiscordWidget> {
-  const response = await http.get<{ data: DiscordWidget }>('/discord-widget')
-  return response.data.data
+function fetchDiscordWidget(): Promise<DiscordWidget> {
+  return getData<DiscordWidget>('/discord-widget')
 }
 
 /**

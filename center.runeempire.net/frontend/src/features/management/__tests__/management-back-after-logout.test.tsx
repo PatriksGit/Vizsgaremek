@@ -120,7 +120,8 @@ it('Back right after Kilépés does not show the ended management dashboard', as
   await openTwiceThenLogOut()
 
   fireEvent.click(screen.getByRole('button', { name: 'Böngésző Vissza' }))
-  await screen.findByRole('heading', { name: 'Management', level: 1 }).catch(() => null)
+  // Gives the old dashboard 1 s to show (the app's findBy waits up to 3 s: src/test/setup.ts).
+  await screen.findByRole('heading', { name: 'Management', level: 1 }, { timeout: 1000 }).catch(() => null)
   await wait(50)
 
   // The grant was dropped at the server: the page must ask again (and go to Google), not show the old answer.

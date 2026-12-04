@@ -26,7 +26,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="Főmenü"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-sidebar-border bg-sidebar px-2 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-sidebar px-2 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden"
     >
       {/* The border, pt-2, h-13 and the bottom padding: AppLayout's spacer under the footer is the same height. */}
       <ul className="grid h-13 grid-cols-5">

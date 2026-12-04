@@ -1,15 +1,17 @@
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { faArrowLeft, faBars, faRightFromBracket, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Rail, RailLink, RailLogo, RailMenu, railMenuRow } from '@/components/app/Rail'
+import { SkipLink } from '@/components/app/SkipLink'
 import { site } from '@/config/site'
 import { isManagementNavActive, MANAGEMENT_FRAME_NAV, MANAGEMENT_NAV } from '@/features/app/nav'
 import { useAccount } from '@/features/auth/queries'
+import { useOpenOnThisPage } from '@/hooks/useOpenOnThisPage'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
@@ -24,19 +26,19 @@ function rowClass(current: boolean) {
   return cn(
     'flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-[14.5px] transition-colors',
     focusRing,
-    current ? 'bg-primary/10 font-bold text-primary' : 'font-medium text-soft hover:bg-sidebar-accent hover:text-foreground',
+    current ? 'bg-primary/10 font-bold text-primary' : 'font-medium text-soft hover:bg-sunken hover:text-foreground',
   )
 }
 
 /** The phone panel's "Vissza a Centerbe": a bordered, centred row back to the website's overview. */
 const backClass = cn(
-  'flex min-h-11 items-center justify-center gap-2.5 rounded-[10px] border border-line px-3 text-sm font-semibold text-soft transition-colors hover:bg-sidebar-accent hover:text-foreground',
+  'flex min-h-11 items-center justify-center gap-2.5 rounded-[10px] border border-line px-3 text-sm font-semibold text-soft transition-colors hover:bg-sunken hover:text-foreground',
   focusRing,
 )
 
 /** The phone panel's way out of Management, a quiet full-width text button (the rail has it in the manager's menu). */
 const logoutClass = cn(
-  'flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-sm font-semibold text-soft transition-colors hover:bg-sidebar-accent hover:text-foreground disabled:cursor-default disabled:opacity-60',
+  'flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-sm font-semibold text-soft transition-colors hover:bg-sunken hover:text-foreground disabled:cursor-default disabled:opacity-60',
   focusRing,
 )
 
@@ -150,20 +152,7 @@ export function ManagementFrame({ email, children }: { email: string; children: 
 
   return (
     <div className="flex min-h-svh text-sm leading-[1.45]">
-      {/*
-       * The first Tab stop: past the menu straight to the page. It moves the focus itself: following the
-       * #tartalom fragment would add a history entry without the page's router state (as in AppLayout).
-       */}
-      <a
-        href="#tartalom"
-        onClick={(event) => {
-          event.preventDefault()
-          document.getElementById('tartalom')?.focus()
-        }}
-        className="sr-only z-50 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-      >
-        Ugrás a tartalomra
-      </a>
+      <SkipLink />
 
       <Rail label={MANAGEMENT_NAV.label} logo={<RailLogo />} footer={<ManagerMenu email={email} logout={logout} />}>
         {MANAGEMENT_FRAME_NAV.map((item) => (
@@ -192,9 +181,7 @@ export function ManagementFrame({ email, children }: { email: string; children: 
  * location it was opened on.
  */
 function PhoneBar({ logout }: { logout: ReturnType<typeof useManagementLogout> }) {
-  const { key } = useLocation()
-  const [openOn, setOpenOn] = useState<string | null>(null)
-  const open = openOn === key
+  const [open, setOpen] = useOpenOnThisPage()
   const menuButton = useRef<HTMLButtonElement>(null)
 
   return (
@@ -202,11 +189,11 @@ function PhoneBar({ logout }: { logout: ReturnType<typeof useManagementLogout> }
       onKeyDown={(event) => {
         // Escape closes the open menu and hands the focus back to its button.
         if (event.key === 'Escape' && open) {
-          setOpenOn(null)
+          setOpen(false)
           menuButton.current?.focus()
         }
       }}
-      className="sticky top-0 z-30 border-b border-sidebar-border bg-sidebar md:hidden"
+      className="sticky top-0 z-30 border-b border-border bg-sidebar md:hidden"
     >
       <div className="flex min-h-16 items-center justify-between gap-3 py-2 pr-2 pl-4">
         <Logo />
@@ -216,9 +203,9 @@ function PhoneBar({ logout }: { logout: ReturnType<typeof useManagementLogout> }
           aria-label="Menü"
           aria-expanded={open}
           aria-controls="management-menu"
-          onClick={() => setOpenOn(open ? null : key)}
+          onClick={() => setOpen(!open)}
           className={cn(
-            'grid size-11 cursor-pointer place-items-center rounded-[10px] text-foreground transition-colors hover:bg-sidebar-accent',
+            'grid size-11 cursor-pointer place-items-center rounded-[10px] text-foreground transition-colors hover:bg-sunken',
             focusRing,
           )}
         >
@@ -228,7 +215,7 @@ function PhoneBar({ logout }: { logout: ReturnType<typeof useManagementLogout> }
       {open && (
         <div
           id="management-menu"
-          className="absolute inset-x-0 top-full flex flex-col gap-3 border-b border-sidebar-border bg-sidebar px-4 pt-2 pb-4 shadow-lg"
+          className="absolute inset-x-0 top-full flex flex-col gap-3 border-b border-border bg-sidebar px-4 pt-2 pb-4 shadow-lg"
         >
           <FrameNav label={`${MANAGEMENT_NAV.label} menü`} />
           <BackToCenter />

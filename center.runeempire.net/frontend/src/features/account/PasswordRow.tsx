@@ -60,7 +60,8 @@ export function PasswordRow({ username }: { username: string }) {
     const mine = opening.current
     try {
       await change.mutateAsync(values)
-      close()
+      // Changed either way; only the opening that asked closes (a later one, opened after Mégse, keeps its typing).
+      if (mine === opening.current) close()
       toast.success('Megváltozott a jelszavad. A többi eszközödről kijelentkeztettünk.')
     } catch (error) {
       if (mine !== opening.current) return

@@ -6,12 +6,12 @@ import { useForm, useWatch, type UseFormReturn } from 'react-hook-form'
 
 import { focusRing } from '@/components/app/interactive'
 import { FormAlert } from '@/features/auth/FormAlert'
-import { discountPercent } from '@/features/ranks/shop'
+import { discountPercent, HEX_COLOR } from '@/features/ranks/shop'
 import { cn } from '@/lib/utils'
 
 import { fieldLabelClass, hintClass, inputClass, readOnlyInputClass } from './look'
 import { RankPreviewDialog } from './RankPreviewDialog'
-import { HEX_COLOR, PICKER_START, rankSchema, typedRunes, type RankFormValues } from './rankSchema'
+import { PICKER_START, rankSchema, typedRunes, type RankFormValues } from './rankSchema'
 import { FormCard, Segmented } from './ui'
 
 type RankFormProps = {

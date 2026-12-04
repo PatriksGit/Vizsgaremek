@@ -10,17 +10,36 @@ import { cn } from '@/lib/utils'
 import { fieldLabelClass, hintClass } from './look'
 import { errorClass } from './RankForm'
 import { checkedGif, checkedPrefix } from './rankImages'
-import {
-  useChangeRankGif,
-  useChangeRankPrefix,
-  useRemoveRankGif,
-  useRemoveRankPrefix,
-  type ManagementRank,
-} from './ranksApi'
+import { useChangeRankImage, useRemoveRankImage, type ManagementRank, type RankImagePart as Part } from './ranksApi'
 import { IconButton } from './ui'
 import { useLeaveWhenGone } from './useLeaveWhenGone'
 
-type Part = 'gif' | 'prefix'
+/**
+ * Each image tile's texts (both pages): its label and region name ("nem kötelező" follows it, outside the name), the
+ * file input's name (tests pick through it), the empty tile's text and name, the filled tile's name (a click picks a
+ * replacement), the X's name, and the word after the rank's name in the image's alt text.
+ */
+const TILE_TEXTS = {
+  gif: {
+    title: 'GIF',
+    accept: 'image/gif',
+    inputLabel: 'GIF fájl',
+    pickLabel: 'GIF kiválasztása',
+    replaceLabel: 'Csere: GIF',
+    removeLabel: 'GIF törlése',
+    alt: 'GIF',
+  },
+  prefix: {
+    title: 'Prefix kép',
+    accept: 'image/png',
+    inputLabel: 'Prefix kép fájl',
+    pickLabel: 'Prefix kép kiválasztása',
+    replaceLabel: 'Csere: prefix kép',
+    removeLabel: 'Prefix kép törlése',
+    alt: 'prefix kép',
+  },
+} as const
+
 type Busy = 'upload' | 'remove' | null
 
 /** The browser's own refusal of a picked file (rankImages.ts), apart from a failed write. */
@@ -81,17 +100,8 @@ function useImageWrites(part: Part) {
 }
 
 type ImageTileProps = {
-  /** "GIF" / "Prefix kép": the tile's label and its region's name ("nem kötelező" follows it, outside the name). */
-  title: string
-  accept: string
-  /** The hidden file input's name (tests pick through it). */
-  inputLabel: string
-  /** The empty tile's text and name: "GIF kiválasztása" (the name stays while its text reads "Feltöltés…"). */
-  pickLabel: string
-  /** The filled tile's name: a click on it picks a replacement ("Csere: GIF"). */
-  replaceLabel: string
-  /** The X's name: "GIF törlése". */
-  removeLabel: string
+  /** Which image: its texts (TILE_TEXTS). */
+  part: Part
   /**
    * The image the tile shows; null = an empty tile. An element, not any ReactNode: `false` or `undefined` (a
    * `picked && …` that is not null) would otherwise count as an image and draw an empty filled tile.
@@ -112,20 +122,8 @@ type ImageTileProps = {
  * The X is a sibling of the tile's button, never inside it. After the X empties the tile, the focus moves to the
  * empty tile's button (the X is gone).
  */
-export function ImageTile({
-  title,
-  accept,
-  inputLabel,
-  pickLabel,
-  replaceLabel,
-  removeLabel,
-  image,
-  caption,
-  busy = null,
-  error,
-  onPick,
-  onRemove,
-}: ImageTileProps) {
+export function ImageTile({ part, image, caption, busy = null, error, onPick, onRemove }: ImageTileProps) {
+  const { title, accept, inputLabel, pickLabel, replaceLabel, removeLabel } = TILE_TEXTS[part]
   const input = useRef<HTMLInputElement>(null)
   const pickButton = useRef<HTMLButtonElement>(null)
   const focusAfterRemove = useRef(false)
@@ -226,53 +224,41 @@ export function ImageTile({
   )
 }
 
-/** The stored banner GIF: a pick uploads at once, the X removes it at once (a rank may have no GIF, owner 2026-12-03). */
-export function GifField({ rank }: { rank: ManagementRank }) {
-  const change = useChangeRankGif(rank.group)
-  const removal = useRemoveRankGif(rank.group)
-  const writes = useImageWrites('gif')
+/** What a stored image's tile does: the browser's check of a pick, and the toasts after a write. */
+const STORED = {
+  gif: { check: checkedGif, changed: 'GIF lecserélve.', removed: 'GIF eltávolítva.' },
+  prefix: { check: checkedPrefix, changed: 'Prefix kép lecserélve.', removed: 'Prefix kép eltávolítva.' },
+}
+
+/**
+ * A stored image of the edit page: a pick is checked (the prefix trimmed), then uploaded at once; the X removes it at
+ * once (a rank may have no GIF, owner 2026-12-03).
+ */
+export function StoredImageField({ rank, part }: { rank: ManagementRank; part: Part }) {
+  const change = useChangeRankImage(rank.group, part)
+  const removal = useRemoveRankImage(rank.group, part)
+  const writes = useImageWrites(part)
+  const { check, changed, removed } = STORED[part]
+  const url = part === 'gif' ? rank.gifUrl : rank.prefixUrl
 
   return (
     <ImageTile
-      title="GIF"
-      accept="image/gif"
-      inputLabel="GIF fájl"
-      pickLabel="GIF kiválasztása"
-      replaceLabel="Csere: GIF"
-      removeLabel="GIF törlése"
-      image={rank.gifUrl ? <img src={rank.gifUrl} alt={`${rank.name} GIF`} className="h-auto max-h-27 w-auto max-w-full" /> : null}
+      part={part}
+      image={url ? <TileImage part={part} url={url} name={rank.name} /> : null}
       busy={writes.busy}
       error={writes.error}
-      onPick={(file) => writes.upload(file, checkedGif, (ready) => change.mutateAsync(ready), 'GIF lecserélve.')}
-      onRemove={() => writes.remove(() => removal.mutateAsync(), 'GIF eltávolítva.')}
+      onPick={(file) => writes.upload(file, check, (ready) => change.mutateAsync(ready), changed)}
+      onRemove={() => writes.remove(() => removal.mutateAsync(), removed)}
     />
   )
 }
 
-/** The stored in-game prefix: a pick is trimmed, then uploaded at once; the X removes it at once. */
-export function PrefixField({ rank }: { rank: ManagementRank }) {
-  const change = useChangeRankPrefix(rank.group)
-  const removal = useRemoveRankPrefix(rank.group)
-  const writes = useImageWrites('prefix')
-
-  return (
-    <ImageTile
-      title="Prefix kép"
-      accept="image/png"
-      inputLabel="Prefix kép fájl"
-      pickLabel="Prefix kép kiválasztása"
-      replaceLabel="Csere: prefix kép"
-      removeLabel="Prefix kép törlése"
-      image={rank.prefixUrl ? <PrefixImage url={rank.prefixUrl} alt={`${rank.name} prefix kép`} /> : null}
-      busy={writes.busy}
-      error={writes.error}
-      onPick={(file) => writes.upload(file, checkedPrefix, (ready) => change.mutateAsync(ready), 'Prefix kép lecserélve.')}
-      onRemove={() => writes.remove(() => removal.mutateAsync(), 'Prefix kép eltávolítva.')}
-    />
-  )
-}
-
-/** The prefix's pixel art, enlarged without blur (the canvas draws it 46 px tall). */
-export function PrefixImage({ url, alt }: { url: string; alt: string }) {
-  return <img src={url} alt={alt} className="h-11.5 w-auto max-w-full object-contain [image-rendering:pixelated]" />
+/**
+ * An image in its tile, named after the rank ("Vip GIF"; the bare title while the create page has no name yet). The
+ * prefix's pixel art is enlarged without blur (the canvas draws it 46 px tall).
+ */
+export function TileImage({ part, url, name }: { part: Part; url: string; name: string }) {
+  const alt = name ? `${name} ${TILE_TEXTS[part].alt}` : TILE_TEXTS[part].title
+  const size = part === 'gif' ? 'h-auto max-h-27' : 'h-11.5 object-contain [image-rendering:pixelated]'
+  return <img src={url} alt={alt} className={cn(size, 'w-auto max-w-full')} />
 }

@@ -9,7 +9,7 @@ import { budapestDay, countFormat, DAY_MS } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
 import type { Rank } from './api'
-import { seasonEndText, timeLeft } from './dates'
+import { seasonEndText, seasonOver, timeLeft } from './dates'
 import { discountPercent } from './shop'
 
 /**
@@ -74,17 +74,21 @@ export function SeasonInfo({ endsAt, now }: { endsAt: string; now: Date }) {
  * small real-discount badge on a longer duration (computed from the prices),
  * then one full-width "Megveszem" ("Meghosszabbítom" when owned) in the rank
  * colour (--c / --on-c from accentVars on an ancestor). The shortest duration
- * is chosen first; nothing is pushed. `preview` (the rank editor's live
- * preview): the switch works, "Megveszem" is disabled and never calls onBuy.
+ * is chosen first; nothing is pushed. Once a seasonal rank's time is over
+ * (against `now`), "Már nem vásárolható" in its place. `preview` (the rank
+ * editor's live preview, no season): the switch works, "Megveszem" is disabled
+ * and never calls onBuy.
  */
 export function BuyBox({
   rank,
   owned,
+  now,
   onBuy,
   preview = false,
 }: {
   rank: Rank
   owned: boolean
+  now?: Date
   onBuy: (days: number) => void
   preview?: boolean
 }) {
@@ -92,6 +96,7 @@ export function BuyBox({
   const [days, setDays] = useState(options[0]?.days ?? 0)
   const name = useId()
   const chosen = options.find((option) => option.days === days) ?? options[0]
+  if (now && seasonOver(rank, now)) return <NoLongerSold />
   if (!chosen) return null
   const verb = owned ? 'Meghosszabbítom' : 'Megveszem'
 
@@ -167,7 +172,7 @@ export function OwnedUntil({ until }: { until: Date }) {
 }
 
 /** In place of the buy button once a seasonal rank's time is over. */
-export function NoLongerSold() {
+function NoLongerSold() {
   return (
     // No aria-disabled: on a span (no role) it means nothing to a screen reader; the text says it (review 2026-11-24 RK-K4).
     <span className="flex min-h-12 w-full items-center justify-center rounded-xl border border-line bg-sunken text-[15px] font-bold text-faint">

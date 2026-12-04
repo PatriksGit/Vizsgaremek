@@ -7,8 +7,7 @@ import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 import type { Rank } from './api'
-import { seasonOver } from './dates'
-import { BuyBox, NoLongerSold, OwnedUntil, RankBanner, SeasonInfo } from './RankParts'
+import { BuyBox, OwnedUntil, RankBanner, SeasonInfo } from './RankParts'
 import { RankPreview } from './RankPreview'
 import { accentVars } from './shop'
 
@@ -44,8 +43,6 @@ export function RankCard({
   onBuy,
   enterDelay,
 }: RankCardProps) {
-  const over = seasonOver(rank, now)
-
   return (
     <article
       className={cn(
@@ -102,7 +99,7 @@ export function RankCard({
         </button>
 
         <div className="mt-auto flex flex-col gap-3 border-t border-border pt-3">
-          {over ? <NoLongerSold /> : <BuyBox rank={rank} owned={ownedUntil !== null} onBuy={onBuy} />}
+          <BuyBox rank={rank} owned={ownedUntil !== null} now={now} onBuy={onBuy} />
         </div>
       </div>
     </article>

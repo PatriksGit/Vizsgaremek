@@ -1,6 +1,6 @@
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useEffect, useState } from 'react'
+import { useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { playerCardHover, playerGridColumns, playerHeadGrow } from '@/components/app/interactive'
@@ -9,15 +9,13 @@ import { PlayerHead } from '@/components/app/PlayerHead'
 import { Skeleton } from '@/components/ui/skeleton'
 import { site } from '@/config/site'
 import { formMessage } from '@/lib/api'
+import { useAddressText } from '@/lib/addressText'
 import { countFormat } from '@/lib/budapest'
 import { enterAfter, staggerDelay } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 import { resultsFor, searchable, SEARCH_MIN_LENGTH, usePlayerSearch } from './api'
 import { profilePath } from './links'
-
-/** How long the box waits after the last keystroke before it asks. */
-const DEBOUNCE_MS = 250
 
 /** Above this, the "more" card says "999+": the backend stops counting at 1000. */
 const MORE_SHOWN_UP_TO = 999
@@ -50,31 +48,10 @@ const CARD_STEP = 50
 export function PlayersPage() {
   const [params, setParams] = useSearchParams()
   const asked = params.get('q') ?? ''
-  const [text, setText] = useState(asked)
-  const query = text.trim()
-  // When the address changes by anything but the box's own write (the menu's Játékosok link on this page, Back), the box
-  // follows it; else the debounce wrote the old text back (ranks-players K1). `followed`: the address last seen;
-  // `written`: the query the box last wrote -- why not compare with the text: a key pressed while that write is on its
-  // way would be undone.
-  const [followed, setFollowed] = useState(asked)
-  const [written, setWritten] = useState(asked)
-  if (asked !== followed) {
-    setFollowed(asked)
-    if (asked !== written) {
-      setWritten(asked)
-      setText(asked)
-    }
-  }
-
-  // Write the query to the address once typing pauses; the search follows the address.
-  useEffect(() => {
-    if (query === asked) return
-    const timer = setTimeout(() => {
-      setWritten(query)
-      setParams(query ? { q: query } : {}, { replace: true })
-    }, DEBOUNCE_MS)
-    return () => clearTimeout(timer)
-  }, [query, asked, setParams])
+  // The box follows an address change it did not write itself (the menu's Játékosok link on this page, Back: ranks-players
+  // K1); the query is written to the address once typing pauses, and the search follows the address.
+  const writeText = useCallback((q: string) => setParams(q ? { q } : {}, { replace: true }), [setParams])
+  const { text, setText, query } = useAddressText(asked, writeText)
 
   const search = usePlayerSearch(asked)
 

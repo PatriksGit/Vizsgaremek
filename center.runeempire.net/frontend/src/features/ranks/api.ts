@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { http } from '@/lib/api'
+import { getData } from '@/lib/resource'
 
 /** One way to buy a rank: how many days, for how many runes. */
 export type RankPrice = { days: number; runes: number }
@@ -50,8 +50,8 @@ export function toRank(rank: RankResponse): Rank {
 }
 
 async function fetchRanks(): Promise<Rank[]> {
-  const response = await http.get<{ data: RankResponse[] }>('/ranks')
-  return response.data.data.map(toRank)
+  const ranks = await getData<RankResponse[]>('/ranks')
+  return ranks.map(toRank)
 }
 
 /** The ranks on sale, in shop order. */

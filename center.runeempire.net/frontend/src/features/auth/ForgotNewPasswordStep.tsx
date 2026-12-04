@@ -3,12 +3,13 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
-import { useLocation, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { ApiError } from '@/lib/api'
+import { useHere } from '@/lib/here'
 
 import { applyApiError } from './errors'
 import { PasswordField, TextField } from './fields'
@@ -33,16 +34,8 @@ type ForgotNewPasswordStepProps = {
  */
 export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: ForgotNewPasswordStepProps) {
   const navigate = useNavigate()
-  // The page the player is on: a reset answered after they moved on does not pull them back (AU-2).
-  const { key } = useLocation()
-  const here = useRef<string | null>(key)
-  useEffect(() => {
-    here.current = key
-    // The step is gone: the player left the card (Vissza to Beállítások), or the panel started over.
-    return () => {
-      here.current = null
-    }
-  }, [key])
+  // The page the player is on, null once the step is gone: a reset answered after they moved on does not pull them back (AU-2).
+  const here = useHere()
   const resetPassword = useResetPassword()
   const fromState = useFromState()
   const form = useForm<NewPasswordValues>({

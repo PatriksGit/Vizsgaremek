@@ -102,31 +102,3 @@ export const dangerButtonClass = cn(
   'border-danger/30 bg-transparent px-4 text-danger hover:bg-danger/10 hover:text-danger',
 )
 
-/**
- * A confirmation's (`ui/alert-dialog`) two buttons on the site's `ui/button`: 44 px and round. The confirming one is
- * the button's own gold, or `confirmDangerButtonClass` (red) for taking something away.
- */
-export const confirmButtonClass = 'h-11 rounded-full px-5 font-bold'
-
-/** A confirmation's red button ("Kikapcsolás", "Levonás"). */
-export const confirmDangerButtonClass = cn(confirmButtonClass, 'bg-danger text-background hover:bg-danger/85')
-
-/**
- * The popup shell (artboards AzonosIp, RangElonezet), for `ui/dialog`'s DialogContent: 16 px corners, no padding or gap
- * of its own (its header row and body bring theirs). Pass `showCloseButton={false}` and put a DialogClose with
- * dialogCloseClass into a dialogHeaderClass row beside a DialogTitle with dialogTitleClass. No overflow class: the
- * content's own overflow-y-auto keeps a tall popup scrolling on a short phone (and clips the corners).
- */
-export const dialogClass = 'gap-0 rounded-[16px] border-line bg-card p-0 shadow-2xl'
-
-/** The popup's header row: the title on the left, the close on the right, the hairline under it. */
-export const dialogHeaderClass = 'flex items-center justify-between gap-3 border-b border-border py-2 pr-2 pl-5'
-
-/** The popup's title: Manrope 15 px bold (not the dialog's default serif). */
-export const dialogTitleClass = 'font-sans text-[15px] leading-tight font-bold text-foreground'
-
-/** The popup's close button: a 44 px square, muted until hovered. */
-export const dialogCloseClass = cn(
-  'grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-raised hover:text-foreground',
-  focusRing,
-)

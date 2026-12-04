@@ -10,14 +10,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   UPLOAD_TIMEOUT_MS,
-  useChangeRankGif,
-  useChangeRankPrefix,
+  useChangeRankImage,
   useCreateRank,
   useDeleteRank,
   useManagementRank,
   useManagementRanks,
-  useRemoveRankGif,
-  useRemoveRankPrefix,
+  useRemoveRankImage,
   useUpdateRank,
 } from '@/features/management/ranksApi'
 import { http } from '@/lib/api'
@@ -99,10 +97,10 @@ describe('the rank editor API', () => {
     const get = renderHook(() => useManagementRank('vip+.x'), { wrapper })
     await waitFor(() => expect(get.result.current.isSuccess).toBe(true))
     const update = renderHook(() => useUpdateRank('vip+.x'), { wrapper })
-    const changeGif = renderHook(() => useChangeRankGif('vip+.x'), { wrapper })
-    const changePrefix = renderHook(() => useChangeRankPrefix('vip+.x'), { wrapper })
-    const removePrefix = renderHook(() => useRemoveRankPrefix('vip+.x'), { wrapper })
-    const removeGif = renderHook(() => useRemoveRankGif('vip+.x'), { wrapper })
+    const changeGif = renderHook(() => useChangeRankImage('vip+.x', 'gif'), { wrapper })
+    const changePrefix = renderHook(() => useChangeRankImage('vip+.x', 'prefix'), { wrapper })
+    const removePrefix = renderHook(() => useRemoveRankImage('vip+.x', 'prefix'), { wrapper })
+    const removeGif = renderHook(() => useRemoveRankImage('vip+.x', 'gif'), { wrapper })
     const remove = renderHook(() => useDeleteRank('vip+.x'), { wrapper })
     await act(async () => {
       await update.result.current.mutateAsync(text)
@@ -128,7 +126,7 @@ describe('the rank editor API', () => {
       [`DELETE /management/ranks/${ENCODED}/gif`]: () => ({ status: 200, data: { data: { ...WIRE, gif_url: null } } }),
     })
     const { client, invalidate, wrapper } = setup()
-    const { result } = renderHook(() => useRemoveRankGif('vip+.x'), { wrapper })
+    const { result } = renderHook(() => useRemoveRankImage('vip+.x', 'gif'), { wrapper })
     let answer: { gifUrl: string | null } | undefined
     await act(async () => {
       answer = await result.current.mutateAsync()
@@ -231,11 +229,11 @@ describe('the rank editor API', () => {
     })
     const { wrapper } = setup()
     const create = renderHook(() => useCreateRank(), { wrapper })
-    const changeGif = renderHook(() => useChangeRankGif('vip+.x'), { wrapper })
-    const changePrefix = renderHook(() => useChangeRankPrefix('vip+.x'), { wrapper })
+    const changeGif = renderHook(() => useChangeRankImage('vip+.x', 'gif'), { wrapper })
+    const changePrefix = renderHook(() => useChangeRankImage('vip+.x', 'prefix'), { wrapper })
     const update = renderHook(() => useUpdateRank('vip+.x'), { wrapper })
-    const removePrefix = renderHook(() => useRemoveRankPrefix('vip+.x'), { wrapper })
-    const removeGif = renderHook(() => useRemoveRankGif('vip+.x'), { wrapper })
+    const removePrefix = renderHook(() => useRemoveRankImage('vip+.x', 'prefix'), { wrapper })
+    const removeGif = renderHook(() => useRemoveRankImage('vip+.x', 'gif'), { wrapper })
     const remove = renderHook(() => useDeleteRank('vip+.x'), { wrapper })
     await act(async () => {
       await create.result.current.mutateAsync({ ...text, group: 'vip', gif, prefix: null })
@@ -299,7 +297,7 @@ describe('the rank editor API', () => {
       }),
     })
     const { invalidate, wrapper } = setup()
-    const { result } = renderHook(() => useChangeRankGif('vip+.x'), { wrapper })
+    const { result } = renderHook(() => useChangeRankImage('vip+.x', 'gif'), { wrapper })
     await act(async () => {
       await result.current.mutateAsync(gif).catch(() => {})
     })

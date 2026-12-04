@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
+import { SkipLink } from '@/components/app/SkipLink'
 import { site } from '@/config/site'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
@@ -23,24 +24,10 @@ export function AppLayout() {
   const { pathname, state } = useLocation()
   const [arrival, setArrival] = useState({ pathname, quiet: isQuiet(state) })
   if (arrival.pathname !== pathname) setArrival({ pathname, quiet: isQuiet(state) })
-  const quiet = arrival.pathname === pathname ? arrival.quiet : isQuiet(state)
 
   return (
-    <div data-quiet={quiet || undefined} className="flex min-h-svh w-full">
-      {/*
-       * The first Tab stop: past the menu straight to the page. It moves the focus itself: following the
-       * #tartalom fragment would add a history entry without the page's router state (a profile's back link).
-       */}
-      <a
-        href="#tartalom"
-        onClick={(event) => {
-          event.preventDefault()
-          document.getElementById('tartalom')?.focus()
-        }}
-        className="sr-only z-50 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-      >
-        Ugrás a tartalomra
-      </a>
+    <div data-quiet={arrival.quiet || undefined} className="flex min-h-svh w-full">
+      <SkipLink />
 
       <AppRail />
 
@@ -73,7 +60,7 @@ function isQuiet(state: unknown): boolean {
 /** Phones: the logo and the name, leading to the overview. */
 function MobileTopBar() {
   return (
-    <header className="sticky top-0 z-30 flex h-15 items-center border-b border-sidebar-border bg-sidebar px-4 md:hidden">
+    <header className="sticky top-0 z-30 flex h-15 items-center border-b border-border bg-sidebar px-4 md:hidden">
       <Link
         to="/"
         onClick={blurAfterPointerClick}

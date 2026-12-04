@@ -1,5 +1,5 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useState, type ComponentProps, type ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -7,6 +7,9 @@ import { Link } from 'react-router'
 import { focusRing } from '@/components/app/interactive'
 import { Pill } from '@/components/app/Pill'
 import { rankColor } from '@/components/app/rankColor'
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { site } from '@/config/site'
 import { MANAGEMENT_NAV } from '@/features/app/nav'
 import { cn } from '@/lib/utils'
@@ -355,5 +358,99 @@ export function SearchBox({
         className="h-10.5 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm"
       />
     </label>
+  )
+}
+
+/**
+ * A Management popup (`ui/dialog`; artboards AzonosIp, RangElonezet): 16 px corners, no padding or gap of its own; the
+ * header row (the hairline under it) with the Manrope 15 px title (`description` under it, or `beside` it, such as a
+ * count) and the 44 px Bezárás X, then the body. `className` sets the width. No overflow class: the body's own
+ * overflow-y-auto keeps a tall popup scrolling on a short phone (and clips the corners).
+ */
+export function PopupDialog({
+  title,
+  description,
+  beside,
+  open,
+  onOpenChange,
+  className,
+  children,
+}: {
+  title: string
+  description?: string
+  beside?: ReactNode
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent showCloseButton={false} className={cn('gap-0 rounded-[16px] border-line bg-card p-0 shadow-2xl', className)}>
+        <div className="flex items-center justify-between gap-3 border-b border-border py-2 pr-2 pl-5">
+          <div className={cn('flex min-w-0', description ? 'flex-col gap-1 py-1' : 'items-center gap-2.5')}>
+            <DialogTitle className="font-sans text-[15px] leading-tight font-bold text-foreground">{title}</DialogTitle>
+            {description && <DialogDescription className="text-[13px] wrap-anywhere text-muted-foreground">{description}</DialogDescription>}
+            {beside}
+          </div>
+          <DialogClose aria-label="Bezárás" title="Bezárás" className={closeClass}>
+            <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="size-4.5" />
+          </DialogClose>
+        </div>
+        {children}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+const closeClass = cn(
+  'grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-raised hover:text-foreground',
+  focusRing,
+)
+
+/** A confirmation's buttons on the site's `ui/button`: 44 px and round; the confirming one gold, or red when `danger`. */
+const confirmButtonClass = 'h-11 rounded-full px-5 font-bold'
+
+/**
+ * A "Biztosan?" confirm (`ui/alert-dialog`): the title, `description` (or `children`, a description of its own),
+ * Mégse and the action's button ("<action>…" while pending). It cannot be closed while pending.
+ */
+export function ConfirmDialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  action,
+  danger = false,
+  pending,
+  onConfirm,
+}: {
+  open: boolean
+  onClose: () => void
+  title: string
+  description?: string
+  children?: ReactNode
+  action: string
+  danger?: boolean
+  pending: boolean
+  onConfirm: () => void
+}) {
+  return (
+    <AlertDialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
+      <AlertDialogContent className="gap-4 p-6 text-left sm:max-w-115">
+        <AlertDialogTitle className="font-heading text-xl font-bold wrap-anywhere">{title}</AlertDialogTitle>
+        {description && <AlertDialogDescription className="text-soft wrap-anywhere">{description}</AlertDialogDescription>}
+        {children}
+        <div className="flex justify-end gap-2.5">
+          <AlertDialogCancel variant="outline" disabled={pending} className={confirmButtonClass}>
+            Mégse
+          </AlertDialogCancel>
+          <Button type="button" onClick={onConfirm} disabled={pending} className={cn(confirmButtonClass, danger && 'bg-danger text-background hover:bg-danger/85')}>
+            {pending ? `${action}…` : action}
+          </Button>
+        </div>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

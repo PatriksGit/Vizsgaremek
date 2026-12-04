@@ -3,9 +3,9 @@ import type { Rank } from '@/features/ranks/api'
 import { Markdown } from '@/features/ranks/Markdown'
 import { BuyBox, RankBanner } from '@/features/ranks/RankParts'
 import { RankPreview } from '@/features/ranks/RankPreview'
-import { accentVars } from '@/features/ranks/shop'
+import { accentVars, HEX_COLOR } from '@/features/ranks/shop'
 
-import { HEX_COLOR, typedRunes, type RankFormValues } from './rankSchema'
+import { typedRunes, type RankFormValues } from './rankSchema'
 
 type RankLivePreviewProps = {
   /** The form as typed, half-typed values included. */

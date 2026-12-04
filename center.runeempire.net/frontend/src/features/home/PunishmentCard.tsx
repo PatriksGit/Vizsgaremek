@@ -8,17 +8,11 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/h
 import { budapestDayAndTime, dateOrDash, shortDate } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
+import type { MyStats } from './api'
 import { StatCard } from './StatCard'
 
-/** The player's strongest active punishment, as the card shows it. */
-export type Punishment = {
-  kind: 'mute' | 'ban' | 'lock'
-  /** ISO time it ends; null when it never does. Unused for a lock. */
-  until: string | null
-  issuedAt: string
-  issuedBy: string
-  reason: string
-}
+/** The player's strongest active punishment, as the stats send it; `lock` (Zárolva) is kept for a later profile page. */
+export type Punishment = Omit<NonNullable<MyStats['punishment']>, 'kind'> & { kind: 'mute' | 'ban' | 'lock' }
 
 const KIND = {
   mute: { text: 'text-warn', title: 'Némítás', sr: 'Némítva eddig' },
@@ -47,7 +41,7 @@ export function PunishmentCard({ punishment, unavailable = false, label, classNa
   // Controlled, so a tap opens the details too: Base UI's preview card opens only on a mouse hover or a
   // keyboard focus, which a phone never sends (review 2026-11-17, UI-N1).
   // Open for ONE punishment: a refresh that takes it off the card (or brings another) leaves the new one closed.
-  const shownKey = look && punishment ? `${punishment.kind} ${punishment.issuedAt}` : null
+  const shownKey = look && punishment ? `${punishment.kind} ${punishment.issued_at}` : null
   const [openFor, setOpenFor] = useState<string | null>(null)
   const detailsOpen = shownKey !== null && openFor === shownKey
   const setDetailsOpen = (open: boolean) => setOpenFor(open ? shownKey : null)
@@ -111,9 +105,9 @@ export function PunishmentCard({ punishment, unavailable = false, label, classNa
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
                 <dt className="text-faint">Kapta</dt>
                 {/* On the Budapest clock like its end day and the game (H4). */}
-                <dd className="text-foreground">{dateOrDash(punishment.issuedAt, budapestDayAndTime)}</dd>
+                <dd className="text-foreground">{dateOrDash(punishment.issued_at, budapestDayAndTime)}</dd>
                 <dt className="text-faint">Kiosztotta</dt>
-                <dd className="text-foreground">{punishment.issuedBy}</dd>
+                <dd className="text-foreground">{punishment.issued_by}</dd>
                 <dt className="text-faint">Indok</dt>
                 <dd className="text-foreground">{punishment.reason}</dd>
               </dl>

@@ -69,6 +69,9 @@ export const http = axios.create({
   transitional: { clarifyTimeoutError: true },
 })
 
+/** The envelope the API answers a resource in: the payload sits under `data`. */
+export type Envelope<T> = { data: T }
+
 function hasXsrfCookie(): boolean {
   return document.cookie.split('; ').some((entry) => entry.startsWith('XSRF-TOKEN='))
 }

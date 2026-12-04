@@ -14,23 +14,12 @@ import { DiscordCard } from './DiscordCard'
 import { FriendsCard } from './FriendsCard'
 import { HeroCard } from './HeroCard'
 import { PlaytimeCard } from './PlaytimeCard'
-import { type Punishment, PunishmentCard } from './PunishmentCard'
+import { PunishmentCard } from './PunishmentCard'
 import { StatCard } from './StatCard'
 import type { DashboardWording } from './wording'
 
 /** Hours with at most one decimal ("2,5"). */
 const hoursFormat = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 1 })
-
-/** The punishment as the card shows it. */
-function toPunishment(punishment: MyStats['punishment']): Punishment | null {
-  return punishment && {
-    kind: punishment.kind,
-    until: punishment.until,
-    issuedAt: punishment.issued_at,
-    issuedBy: punishment.issued_by,
-    reason: punishment.reason,
-  }
-}
 
 /** The part of a query result the dashboard reads. */
 type Loaded<T> = { data?: T; isFetched: boolean }
@@ -121,7 +110,7 @@ export function Dashboard({ wording, name, registeredAt, stats: statsQuery, frie
         </StatCard>
         <PunishmentCard
           label={wording.punishment}
-          punishment={stats ? toPunishment(stats.punishment) : undefined}
+          punishment={stats?.punishment}
           unavailable={missing('punishment')}
           className="content-in"
           style={enterAfter(740)}

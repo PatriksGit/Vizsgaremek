@@ -1,12 +1,7 @@
-import { faXmark } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ComponentProps } from 'react'
 
-import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
-
-import { dialogClass, dialogCloseClass, dialogHeaderClass, dialogTitleClass } from './look'
 import { RankLivePreview } from './RankLivePreview'
+import { PopupDialog } from './ui'
 
 type RankPreviewDialogProps = ComponentProps<typeof RankLivePreview> & {
   open: boolean
@@ -23,16 +18,8 @@ type RankPreviewDialogProps = ComponentProps<typeof RankLivePreview> & {
  */
 export function RankPreviewDialog({ open, onOpenChange, ...preview }: RankPreviewDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className={cn(dialogClass, 'grid-cols-1 sm:max-w-110')}>
-        <div className={dialogHeaderClass}>
-          <DialogTitle className={dialogTitleClass}>Előnézet</DialogTitle>
-          <DialogClose aria-label="Bezárás" className={dialogCloseClass}>
-            <FontAwesomeIcon icon={faXmark} className="size-4.5" aria-hidden="true" />
-          </DialogClose>
-        </div>
-        <RankLivePreview {...preview} />
-      </DialogContent>
-    </Dialog>
+    <PopupDialog title="Előnézet" open={open} onOpenChange={onOpenChange} className="grid-cols-1 sm:max-w-110">
+      <RankLivePreview {...preview} />
+    </PopupDialog>
   )
 }

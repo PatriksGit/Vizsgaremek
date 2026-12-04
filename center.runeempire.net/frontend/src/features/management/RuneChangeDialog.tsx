@@ -1,22 +1,14 @@
-import { faXmark } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { AlertDialogDescription } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { ApiError } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
+import { characters } from '@/lib/text'
 import { cn } from '@/lib/utils'
 
 import {
-  confirmButtonClass,
-  confirmDangerButtonClass,
-  dialogClass,
-  dialogCloseClass,
-  dialogHeaderClass,
-  dialogTitleClass,
   fieldLabelClass,
   goldButtonClass,
   hintClass,
@@ -24,7 +16,7 @@ import {
   secondaryButtonClass,
 } from './look'
 import { useChangePlayerRunes, type ManagementPlayer, type RuneChange } from './playersApi'
-import { Segmented } from './ui'
+import { ConfirmDialog, PopupDialog, Segmented } from './ui'
 
 /** The backend's limits for a rune change, repeated for the browser (the backend checks them again). */
 const MAX_AMOUNT = 1_000_000
@@ -53,20 +45,18 @@ function parseAmount(text: string): number | null {
   return amount >= 1 && amount <= MAX_AMOUNT ? amount : null
 }
 
-/** The reason's length as the backend counts it: characters (code points), not UTF-16 units (an emoji is one). */
-const reasonLength = (reason: string) => Array.from(reason).length
-
 /** A failure without the backend's answer: the change may well have landed (each send is a new change in RunePoints). */
 const UNKNOWN_OUTCOME = 'Nem biztos, hogy a módosítás megtörtént. Nézd meg az egyenleget és a Naplót, mielőtt újra próbálod.'
 
 /**
  * Where a refusal shows: "Nincs ennyi rúnája." (management.not_enough_runes) and a 422 field error under their field,
- * anything else the backend answered (a manager's account, 429, a server error) in the popup's own line. Every backend
- * error carries a code, so a failure without one (a timeout, a dropped connection, a proxy's 502-504, an answer that
- * could not be read) means the answer was lost, not that the change was refused: the popup's line says to look first.
+ * anything else the backend refused (a manager's account, 429) in the popup's own line. A failure without a code (a
+ * timeout, a dropped connection, a proxy's 502-504, an answer that could not be read) means the answer was lost, and a
+ * 5xx may come after the RunePoints commit (the fresh details' same-IP read failed, or MySQL dropped mid-commit): in
+ * both the change may well stand, so the popup's line says to look first.
  */
 function refusal(failure: unknown): Errors {
-  if (!(failure instanceof ApiError) || failure.code === null) return { form: UNKNOWN_OUTCOME }
+  if (!(failure instanceof ApiError) || failure.code === null || failure.status >= 500) return { form: UNKNOWN_OUTCOME }
   if (failure.code === 'management.not_enough_runes') return { amount: failure.message }
   const { change, amount, reason } = failure.fieldErrors
   if (change || amount || reason) return { change, amount, reason }
@@ -88,21 +78,10 @@ export function RuneChangeDialog({
   onOpenChange: (open: boolean) => void
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* 460 px: the switch's two 190 px parts side by side. */}
-      <DialogContent showCloseButton={false} className={cn(dialogClass, 'sm:max-w-115')}>
-        <div className={dialogHeaderClass}>
-          <div className="flex min-w-0 flex-col gap-1 py-1">
-            <DialogTitle className={dialogTitleClass}>Rúna módosítása</DialogTitle>
-            <DialogDescription className="text-[13px] wrap-anywhere text-muted-foreground">{player.name}</DialogDescription>
-          </div>
-          <DialogClose aria-label="Bezárás" title="Bezárás" className={dialogCloseClass}>
-            <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="size-4.5" />
-          </DialogClose>
-        </div>
-        <RuneChangeForm player={player} onDone={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
+    // 460 px: the switch's two 190 px parts side by side.
+    <PopupDialog title="Rúna módosítása" description={player.name} open={open} onOpenChange={onOpenChange} className="sm:max-w-115">
+      <RuneChangeForm player={player} onDone={() => onOpenChange(false)} />
+    </PopupDialog>
   )
 }
 
@@ -124,7 +103,7 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
   const [asked, setAsked] = useState<RuneChange | null>(null)
   const [confirming, setConfirming] = useState(false)
   const sending = useRef(false)
-  const reasonCount = reasonLength(reasonText.trim())
+  const reasonCount = characters(reasonText.trim())
   const debit = asked?.change === 'debit'
   const verb = debit ? 'Levonás' : 'Jóváírás'
 
@@ -135,7 +114,7 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
     const found: Errors = {}
     if (amount === null) found.amount = AMOUNT_ERROR
     if (!reason) found.reason = 'Írd be az indokot.'
-    else if (reasonLength(reason) > MAX_REASON) found.reason = 'Az indok legfeljebb 200 karakter lehet.'
+    else if (characters(reason) > MAX_REASON) found.reason = 'Az indok legfeljebb 200 karakter lehet.'
     setErrors(found)
     if (amount === null || found.reason) return
     setAsked({ change: direction, amount, reason })
@@ -229,28 +208,25 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
         </div>
       </form>
 
-      <AlertDialog open={confirming} onOpenChange={(next) => !next && !change.isPending && setConfirming(false)}>
-        <AlertDialogContent className="gap-4 p-6 text-left sm:max-w-115">
-          <AlertDialogTitle className="font-heading text-xl font-bold">Biztosan módosítod a rúnákat?</AlertDialogTitle>
-          {asked && (
-            // Both lines are the description (a div, so it can hold two paragraphs): a screen reader reads the reason too.
-            <AlertDialogDescription render={<div />} className="flex flex-col gap-1.5">
-              <p className="font-semibold wrap-anywhere text-foreground">
-                {`${player.name}: ${debit ? '-' : '+'}${countFormat.format(asked.amount)} rúna`}
-              </p>
-              <p className="text-wrap wrap-anywhere text-soft">{`Indok: ${asked.reason}`}</p>
-            </AlertDialogDescription>
-          )}
-          <div className="flex justify-end gap-2.5">
-            <AlertDialogCancel variant="outline" disabled={change.isPending} className={confirmButtonClass}>
-              Mégse
-            </AlertDialogCancel>
-            <Button type="button" onClick={send} disabled={change.isPending} className={debit ? confirmDangerButtonClass : confirmButtonClass}>
-              {change.isPending ? `${verb}…` : verb}
-            </Button>
-          </div>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title="Biztosan módosítod a rúnákat?"
+        action={verb}
+        danger={debit}
+        pending={change.isPending}
+        onConfirm={send}
+      >
+        {asked && (
+          // Both lines are the description (a div, so it can hold two paragraphs): a screen reader reads the reason too.
+          <AlertDialogDescription render={<div />} className="flex flex-col gap-1.5">
+            <p className="font-semibold wrap-anywhere text-foreground">
+              {`${player.name}: ${debit ? '-' : '+'}${countFormat.format(asked.amount)} rúna`}
+            </p>
+            <p className="text-wrap wrap-anywhere text-soft">{`Indok: ${asked.reason}`}</p>
+          </AlertDialogDescription>
+        )}
+      </ConfirmDialog>
     </>
   )
 }

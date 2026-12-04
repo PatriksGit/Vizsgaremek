@@ -1,4 +1,5 @@
-import { ApiError, http, serverMoment } from '@/lib/api'
+import { ApiError, http, serverMoment, type Envelope } from '@/lib/api'
+import { getData, postData } from '@/lib/resource'
 
 /** AccountResource on the backend. */
 export type Account = {
@@ -15,20 +16,17 @@ export type Account = {
   registered_at: string | null
 }
 
-type Wrapped<T> = { data: T }
-
 /** A login either logs in, or (a 2FA account, 202) waits for the authenticator code on this browser session. */
 type LoginResult = { account: Account; twoFactorRequired?: never } | { account?: never; twoFactorRequired: true }
 
 export async function login(credentials: { username: string; password: string }): Promise<LoginResult> {
-  const response = await http.post<Wrapped<Account>>('/auth/login', credentials)
+  const response = await http.post<Envelope<Account>>('/auth/login', credentials)
   return response.status === 202 ? { twoFactorRequired: true } : { account: response.data.data }
 }
 
 /** The login's second step: the authenticator code, within five minutes of the password. */
 export async function loginWithTwoFactor(code: string): Promise<Account> {
-  const response = await http.post<Wrapped<Account>>('/auth/login/two-factor', { code })
-  return response.data.data
+  return postData<Account>('/auth/login/two-factor', { code })
 }
 
 /** Ends the session. A session that already ended (401) counts as logged out. */
@@ -48,8 +46,7 @@ export async function logout(): Promise<void> {
  */
 export async function fetchCurrentAccount(): Promise<Account | null> {
   try {
-    const response = await http.get<Wrapped<Account | null>>('/auth/me')
-    return response.data.data
+    return await getData<Account | null>('/auth/me')
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return null
     throw error
@@ -79,7 +76,7 @@ export type PendingRegistration = {
 
 /** Parks the registration and emails the code that creates the account. */
 export async function startRegistration(request: RegistrationRequest): Promise<PendingRegistration> {
-  const response = await http.post<Wrapped<{ email: string; expires_at: string }>>('/auth/register', {
+  const response = await http.post<Envelope<{ email: string; expires_at: string }>>('/auth/register', {
     display_name: request.displayName,
     email: request.email,
     password: request.password,
@@ -109,7 +106,7 @@ type ResetCodeSent = {
 
 /** Forgotten password, step 1: mails a code to the account of this address. */
 export async function requestPasswordReset({ email, newsletter }: { email: string; newsletter?: boolean }): Promise<ResetCodeSent> {
-  const response = await http.post<Wrapped<{ email: string; expires_at: string; resend_at: string }>>('/auth/password/forgot', {
+  const response = await http.post<Envelope<{ email: string; expires_at: string; resend_at: string }>>('/auth/password/forgot', {
     email,
     // The hidden bot trap: sent only when ticked.
     ...(newsletter ? { newsletter: true } : {}),
@@ -136,8 +133,8 @@ export function resendAtFromError(error: unknown): number | null {
  * Says whether the last step also needs the account's 2FA code.
  */
 export async function verifyResetCode(request: { email: string; code: string }): Promise<{ twoFactorRequired: boolean }> {
-  const response = await http.post<Wrapped<{ two_factor_required: boolean }>>('/auth/password/forgot/verify', request)
-  return { twoFactorRequired: response.data.data.two_factor_required }
+  const answer = await postData<{ two_factor_required: boolean }>('/auth/password/forgot/verify', request)
+  return { twoFactorRequired: answer.two_factor_required }
 }
 
 /** Forgotten password, last step: sets the new password; answers the account's name for the login form. */
@@ -147,16 +144,14 @@ export async function resetPassword(request: {
   /** Only for a 2FA account: the authenticator code. */
   twoFactorCode?: string
 }): Promise<{ username: string }> {
-  const response = await http.post<Wrapped<{ username: string }>>('/auth/password/reset', {
+  return postData<{ username: string }>('/auth/password/reset', {
     password: request.password,
     password_confirmation: request.passwordConfirmation,
     ...(request.twoFactorCode ? { two_factor_code: request.twoFactorCode } : {}),
   })
-  return response.data.data
 }
 
 /** Redeems the emailed code: creates the account and logs the player in. */
 export async function verifyRegistration(request: { email: string; code: string }): Promise<Account> {
-  const response = await http.post<Wrapped<Account>>('/auth/register/verify', request)
-  return response.data.data
+  return postData<Account>('/auth/register/verify', request)
 }

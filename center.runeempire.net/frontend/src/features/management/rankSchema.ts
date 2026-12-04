@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+import { HEX_COLOR } from '@/features/ranks/shop'
+import { characters } from '@/lib/text'
+
 import type { ManagementRank, RankText } from './ranksApi'
 
 /*
@@ -14,8 +17,6 @@ const GROUP_ONLY_DOTS = 'A csoport neve nem állhat csak pontokból.'
 const PRICE_MAX = 1_000_000
 const SEASON_FIRST = '2000-01-01'
 const SEASON_LAST = '2037-12-31'
-/** A colour as the backend takes it: #RRGGBB (sent upper-cased). */
-export const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
 /**
  * Where the colour picker starts when the rank has no colour at all: an `<input type="color">` needs a literal hex.
@@ -86,7 +87,7 @@ export const rankSchema = z
       .superRefine(
         firstFailing([
           [(value) => value !== '', 'Név megadása kötelező.'],
-          [(value) => value.length <= 64, 'Név legfeljebb 64 karakter lehet.'],
+          [(value) => characters(value) <= 64, 'Név legfeljebb 64 karakter lehet.'],
         ]),
       ),
     details: z
@@ -95,7 +96,7 @@ export const rankSchema = z
       .superRefine(
         firstFailing([
           [(value) => value !== '', 'Leírás megadása kötelező.'],
-          [(value) => value.length <= 15000, 'Leírás legfeljebb 15000 karakter lehet.'],
+          [(value) => characters(value) <= 15000, 'Leírás legfeljebb 15000 karakter lehet.'],
         ]),
       ),
     price30: price('30 napos ár'),
@@ -117,6 +118,17 @@ export const rankSchema = z
   })
 
 export type RankFormValues = z.infer<typeof rankSchema>
+
+/** The backend's keys on the form's fields (both pages; the edit page never sends the group, gif and prefix have no field). */
+export const RANK_FIELDS = {
+  group: 'group',
+  name: 'name',
+  details: 'details',
+  price_30: 'price30',
+  price_90: 'price90',
+  season_ends_on: 'seasonEndsOn',
+  color: 'color',
+} as const
 
 /**
  * A typed price as a whole number of runes, or 0 while it is not one (half-typed, empty). The one reading of a typed

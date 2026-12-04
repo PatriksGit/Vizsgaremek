@@ -59,7 +59,7 @@ export function ActionTarget({ action, className }: { action: ManagementAction; 
   }
   if (target.type === 'rank') {
     return (
-      <Link to={managementRankPage(target.name)} className={cn(targetLinkClass, 'font-semibold text-soft', className)}>
+      <Link to={managementRankPage(target.name)} className={cn(targetLinkClass, 'min-w-0 font-semibold wrap-anywhere text-soft', className)}>
         <RankImage group={target.name} />
       </Link>
     )

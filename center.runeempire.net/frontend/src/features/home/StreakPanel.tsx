@@ -16,6 +16,9 @@ const LOOK: Record<StreakDayStatus, { box: string; date: string; text?: string }
   before: { box: 'border border-dashed border-line', date: 'text-faint', text: 'regisztráció előtt' },
 }
 
+/** A day of a streak that could not be read: its date only. */
+const PLAIN = { box: 'border border-line bg-sunken', date: 'text-faint' }
+
 const dayCount = (days: number) => `${days} nap`
 
 /** "11.09": month and day, as the streak boxes show them. */
@@ -76,29 +79,24 @@ export function StreakPanel({ streak, text, asOf, className }: StreakPanelProps)
         {dates.map((date, index) => {
           const status = streak?.week[index]
           const today = index === todayIndex
+          // A streak that could not be read keeps its dated boxes, plain: the same box and date, so one class sizes them.
+          const look = status ? LOOK[status] : streak === null ? PLAIN : null
 
           return (
             <li key={DAY_SHORT[index]} className="flex flex-col items-center gap-1 md:gap-1.25">
-              {status ? (
+              {look ? (
                 <span
                   aria-hidden="true"
                   className={cn(
                     'flex aspect-square w-full flex-col items-center justify-center gap-0.5 rounded-lg md:rounded-[9px]',
-                    LOOK[status].box,
+                    look.box,
                     today && status === 'done' && 'border-2 border-ok',
                   )}
                 >
                   {status === 'done' && <Check className="size-3.5 text-ok md:size-4" strokeWidth={3} />}
                   {status === 'missed' && <X className="size-3.25 text-danger md:size-3.75" strokeWidth={3} />}
                   {status === 'pending' && <Clock className="size-3.25 text-primary md:size-3.75" strokeWidth={2.5} />}
-                  <span className={cn('text-[10px] leading-none font-bold md:text-[11px]', LOOK[status].date)}>{monthDay(date)}</span>
-                </span>
-              ) : streak === null ? (
-                <span
-                  aria-hidden="true"
-                  className="flex aspect-square w-full items-center justify-center rounded-lg border border-line bg-sunken text-[10px] leading-none font-bold text-faint md:rounded-[9px] md:text-[11px]"
-                >
-                  {monthDay(date)}
+                  <span className={cn('text-[10px] leading-none font-bold max-[359px]:text-[9px] md:text-[11px]', look.date)}>{monthDay(date)}</span>
                 </span>
               ) : (
                 <Skeleton className="aspect-square w-full rounded-lg md:rounded-[9px]" />

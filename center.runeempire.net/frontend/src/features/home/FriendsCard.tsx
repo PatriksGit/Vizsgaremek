@@ -123,13 +123,13 @@ function FriendRow({ friend }: { friend: Friend }) {
           )}
         />
       </span>
-      <span className="min-w-0 truncate font-bold text-foreground" style={rankColor(friend.rank?.color ?? null)}>
+      <span className="min-w-0 shrink-0 truncate font-bold text-foreground" style={rankColor(friend.rank?.color ?? null)}>
         {friend.name}
       </span>
       {friend.rank && (
         <Pill
           tone={friend.rank.color ? undefined : 'neutral'}
-          className="ml-auto shrink-0 px-2 py-0.5"
+          className="ml-auto block min-w-0 truncate px-2 py-0.5"
           style={
             friend.rank.color
               ? { color: friend.rank.color, backgroundColor: `color-mix(in srgb, ${friend.rank.color} 14%, transparent)` }

@@ -90,7 +90,7 @@ function RanksTable({ ranks }: { ranks: ManagementRank[] | undefined }) {
   const now = new Date()
 
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className={cn(tableClass, 'min-w-225')}>
         <thead>
           <tr>
@@ -111,9 +111,6 @@ function RanksTable({ ranks }: { ranks: ManagementRank[] | undefined }) {
 }
 
 function Row({ rank, now }: { rank: ManagementRank; now: Date }) {
-  const price30 = rank.prices.find((price) => price.days === 30)
-  const price90 = rank.prices.find((price) => price.days === 90)
-
   return (
     <tr className="relative transition-colors hover:bg-raised/40">
       <td className={cn(tdClass, 'min-w-57.5')}>
@@ -123,10 +120,12 @@ function Row({ rank, now }: { rank: ManagementRank; now: Date }) {
         </span>
       </td>
       <td className={cn(tdClass, 'tabular-nums')}>{rank.weight === null ? <None /> : rank.weight}</td>
-      <td className={cn(tdClass, 'whitespace-nowrap')}>{price30 ? <Runes runes={price30.runes} /> : <None />}</td>
+      <td className={cn(tdClass, 'whitespace-nowrap')}>
+        <Price rank={rank} days={30} />
+      </td>
       <td className={cn(tdClass, 'whitespace-nowrap')}>
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          {price90 ? <Runes runes={price90.runes} /> : <None />}
+          <Price rank={rank} days={90} />
           <Discount rank={rank} />
         </span>
       </td>
@@ -162,35 +161,31 @@ function RankCards({ ranks }: { ranks: ManagementRank[] | undefined }) {
 
   return (
     <div>
-      {ranks.map((rank) => {
-        const price30 = rank.prices.find((price) => price.days === 30)
-        const price90 = rank.prices.find((price) => price.days === 90)
-        return (
-          <div
-            key={rank.group}
-            className="relative flex flex-col gap-2.5 border-t border-border py-3.5 pr-3 pl-4 text-[13px] text-soft first:border-t-0"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <span className="flex min-w-0 items-center gap-3">
-                <RankMark rank={rank} />
-                <span className="truncate font-mono text-[12.5px] text-muted-foreground">{rank.group}</span>
-              </span>
-              <EditLink rank={rank} />
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-              <span>30 nap: {price30 ? <Runes runes={price30.runes} /> : <None />}</span>
-              <span className="inline-flex items-center gap-2">
-                90 nap: {price90 ? <Runes runes={price90.runes} /> : <None />}
-                <Discount rank={rank} />
-              </span>
-            </div>
-            <div className="text-muted-foreground">
-              <Sold rank={rank} now={now} /> · <Holders holders={rank.holders} /> aktív játékos
-              {rank.weight !== null && ` · súly ${rank.weight}`}
-            </div>
+      {ranks.map((rank) => (
+        <div
+          key={rank.group}
+          className="relative flex flex-col gap-2.5 border-t border-border py-3.5 pr-3 pl-4 text-[13px] text-soft first:border-t-0"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="flex min-w-0 items-center gap-3">
+              <RankMark rank={rank} />
+              <span className="truncate font-mono text-[12.5px] text-muted-foreground">{rank.group}</span>
+            </span>
+            <EditLink rank={rank} />
           </div>
-        )
-      })}
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+            <span>30 nap: <Price rank={rank} days={30} /></span>
+            <span className="inline-flex items-center gap-2">
+              90 nap: <Price rank={rank} days={90} />
+              <Discount rank={rank} />
+            </span>
+          </div>
+          <div className="text-muted-foreground">
+            <Sold rank={rank} now={now} /> · <Holders holders={rank.holders} /> aktív játékos
+            {rank.weight !== null && ` · súly ${rank.weight}`}
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
@@ -209,11 +204,13 @@ function RankMark({ rank }: { rank: ManagementRank }) {
   )
 }
 
-/** The price: the number bold in the foreground colour, "rúna" muted. */
-function Runes({ runes }: { runes: number }) {
+/** The price of `days` days: the number bold in the foreground colour, "rúna" muted; the dash when not sold for it. */
+function Price({ rank, days }: { rank: ManagementRank; days: number }) {
+  const price = rank.prices.find((option) => option.days === days)
+  if (!price) return <None />
   return (
     <span className="text-muted-foreground">
-      <b className="font-bold text-foreground tabular-nums">{countFormat.format(runes)}</b> rúna
+      <b className="font-bold text-foreground tabular-nums">{countFormat.format(price.runes)}</b> rúna
     </span>
   )
 }

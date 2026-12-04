@@ -3,9 +3,8 @@ import { rankColor } from '@/components/app/rankColor'
 import { countFormat } from '@/lib/budapest'
 
 import type { Rank } from './api'
-import { seasonOver } from './dates'
 import { Markdown } from './Markdown'
-import { BuyBox, NoLongerSold, OwnedUntil, RankBanner, SeasonInfo } from './RankParts'
+import { BuyBox, OwnedUntil, RankBanner, SeasonInfo } from './RankParts'
 import { accentVars } from './shop'
 
 type RankDetailsDialogProps = {
@@ -76,11 +75,7 @@ export function RankDetailsDialog({
                   Egyenleged: <strong className="text-foreground">{countFormat.format(balance)} rúna</strong>
                 </span>
               )}
-              {seasonOver(rank, now) ? (
-                <NoLongerSold />
-              ) : (
-                <BuyBox key={rank.group} rank={rank} owned={ownedUntil !== null} onBuy={onBuy} />
-              )}
+              <BuyBox key={rank.group} rank={rank} owned={ownedUntil !== null} now={now} onBuy={onBuy} />
             </div>
           </>
         )}

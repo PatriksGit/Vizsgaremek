@@ -27,5 +27,6 @@ export default defineConfig({
   // `npm test`: Vitest with a browser-like DOM; the API is faked inside each test.
   test: {
     environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
   },
 })

@@ -17,7 +17,8 @@ export function discountPercent(prices: RankPrice[], days: number): number {
   return Math.max(0, Math.round(saving * 100))
 }
 
-const HEX = /^#[0-9a-f]{6}$/i
+/** A colour as the backend takes it: #RRGGBB (also the rank editor's check). */
+export const HEX_COLOR = /^#[0-9a-f]{6}$/i
 const DARK_TEXT = '#14110d'
 
 /** WCAG relative luminance of a #rrggbb colour. */
@@ -35,7 +36,7 @@ function luminance(hex: string): number {
  * usable colour, the site gold. Only a #rrggbb value gets into the style.
  */
 export function accentVars(color: string | null): CSSProperties {
-  if (!color || !HEX.test(color))
+  if (!color || !HEX_COLOR.test(color))
     return {
       '--c': 'var(--primary)',
       '--on-c': 'var(--primary-foreground)',

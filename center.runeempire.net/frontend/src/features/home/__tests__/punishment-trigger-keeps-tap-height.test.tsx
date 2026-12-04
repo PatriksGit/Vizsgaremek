@@ -11,7 +11,7 @@ import { PunishmentCard } from '@/features/home/PunishmentCard'
 import { OWN_WORDING } from '@/features/home/wording'
 import { stubBrowserApis } from '@/test/fakeBackend'
 
-const ban = { kind: 'ban' as const, until: null, issuedAt: '2026-11-20T10:00:00Z', issuedBy: 'Konzol', reason: 'Teszt' }
+const ban = { kind: 'ban' as const, until: null, issued_at: '2026-11-20T10:00:00Z', issued_by: 'Konzol', reason: 'Teszt' }
 
 /** FitLine's inner line: the element its zoom is set on. */
 const FIT_LINE = 'span.w-max.whitespace-nowrap'
