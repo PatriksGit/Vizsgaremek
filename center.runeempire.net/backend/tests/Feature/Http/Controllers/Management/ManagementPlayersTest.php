@@ -235,11 +235,12 @@ class ManagementPlayersTest extends TestCase
     {
         return [
             'a rank' => [['rang' => 'caster'], ['Caster1']],
-            'Játékos: no group' => [['rang' => 'default'], ['Boss', 'Locked', 'Plain', 'TwoFa']],
+            'Játékos: no group' => [['rang' => 'default'], ['Boss', 'Locked', 'Online', 'Plain', 'TwoFa']],
             '2FA on' => [['2fa' => 'be'], ['TwoFa']],
-            '2FA off' => [['2fa' => 'ki'], ['Boss', 'Caster1', 'Locked', 'Plain']],
+            '2FA off' => [['2fa' => 'ki'], ['Boss', 'Caster1', 'Locked', 'Online', 'Plain']],
             'locked' => [['allapot' => 'zarolva'], ['Locked']],
-            'active' => [['allapot' => 'aktiv'], ['Boss', 'Caster1', 'Plain', 'TwoFa']],
+            'online' => [['allapot' => 'online'], ['Online']],
+            'offline' => [['allapot' => 'offline'], ['Boss', 'Caster1', 'Locked', 'Plain', 'TwoFa']],
         ];
     }
 
@@ -253,6 +254,7 @@ class ManagementPlayersTest extends TestCase
         $this->group('caster', 10);
         $this->give($this->account('Caster1'), 'caster');
         $this->account('Plain');
+        $this->account('Online', ['active' => true]);
         $this->blockAccount($this->account('TwoFa'), ['twofa_enabled' => true]);
         $this->blockAccount($this->account('Locked'), ['locked' => true]);
         $this->signInAsManager($this->manager);
@@ -272,7 +274,7 @@ class ManagementPlayersTest extends TestCase
         $this->signInAsManager($this->manager);
 
         $this->assertSame(['Steve1'], $this->names(['q' => 'ste', '2fa' => 'be']));
-        $this->assertSame(['Steve2'], $this->names(['q' => 'ste', '2fa' => 'ki', 'allapot' => 'aktiv', 'rang' => 'default']));
+        $this->assertSame(['Steve2'], $this->names(['q' => 'ste', '2fa' => 'ki', 'allapot' => 'offline', 'rang' => 'default']));
     }
 
     public function test_an_unknown_filter_value_is_422(): void
@@ -283,6 +285,8 @@ class ManagementPlayersTest extends TestCase
         $this->players(['rang' => str_repeat('a', 65)])->assertUnprocessable()->assertJsonValidationErrors('rang');
         $this->players(['2fa' => 'igen'])->assertUnprocessable()->assertJsonValidationErrors('2fa');
         $this->players(['allapot' => 'torolve'])->assertUnprocessable()->assertJsonValidationErrors('allapot');
+        // The old value of the locked-or-not filter is gone: online / offline replaced it.
+        $this->players(['allapot' => 'aktiv'])->assertUnprocessable()->assertJsonValidationErrors('allapot');
     }
 
     public function test_the_email_is_masked_and_the_full_address_never_leaves(): void
@@ -305,7 +309,7 @@ class ManagementPlayersTest extends TestCase
     public function test_a_row_holds_exactly_the_table_columns(): void
     {
         $this->group('caster', 10);
-        $player = $this->account('Steve', ['email' => 'steve@example.com', 'last_ip' => '85.66.1.2', 'registered_ip' => '85.66.1.3']);
+        $player = $this->account('Steve', ['email' => 'steve@example.com', 'last_ip' => '85.66.1.2', 'registered_ip' => '85.66.1.3', 'active' => true]);
         DB::connection('global')->table('accounts')->where('id', $player->id)->update([
             'created_at' => '2026-11-20 13:00:00',
             'last_login_at' => '2026-11-30 08:15:00',
@@ -323,6 +327,7 @@ class ManagementPlayersTest extends TestCase
                 'rank' => ['group' => 'caster', 'name' => 'Caster', 'color' => null],
                 'two_factor_enabled' => true,
                 'locked' => true,
+                'online' => true,
                 'last_login_at' => '2026-11-30T08:15:00Z',
                 // MySQL's own clock is Budapest time (DB_GLOBAL_CLOCK_TIMEZONE): 13:00 there is 12:00 UTC.
                 'registered_at' => '2026-11-20T12:00:00Z',

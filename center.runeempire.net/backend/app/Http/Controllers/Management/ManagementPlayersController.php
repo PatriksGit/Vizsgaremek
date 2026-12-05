@@ -65,8 +65,9 @@ class ManagementPlayersController extends Controller
         $state = $request->string('allapot')->value();
         if ($state === 'zarolva') {
             $accounts->whereHas('lock');
-        } elseif ($state === 'aktiv') {
-            $accounts->whereDoesntHave('lock');
+        } elseif ($state === 'online' || $state === 'offline') {
+            // accounts.active: RuneAuth sets it on join and clears it on leave.
+            $accounts->where('active', $state === 'online');
         }
 
         $total = (clone $accounts)->count();

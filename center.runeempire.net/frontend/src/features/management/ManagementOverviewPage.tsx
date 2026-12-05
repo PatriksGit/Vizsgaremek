@@ -163,10 +163,10 @@ export function ManagementOverviewPage() {
     )
   }
 
-  // The whole tile is one link to the players page (the Állapot filter has no "online" value to link to).
-  const tile = (label: ReactNode, value: ReactNode | undefined, hint?: ReactNode) => (
+  // The whole tile is one link to the players page; Most online opens it filtered to the online players.
+  const tile = (to: string, label: ReactNode, value: ReactNode | undefined, hint?: ReactNode) => (
     <Link
-      to={MANAGEMENT_PAGES.players}
+      to={to}
       className={cn('group relative block min-w-0 rounded-[14px] outline-none', focusRing)}
     >
       <StatTile
@@ -193,11 +193,13 @@ export function ManagementOverviewPage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-5">
         <section aria-label="Számok" className={cn(tileGridClass, 'min-w-0 gap-4 lg:col-start-1 lg:row-start-1 lg:gap-5')}>
           {tile(
+            MANAGEMENT_PAGES.players,
             'Regisztrált játékos',
             data && countFormat.format(data.players.total),
             data && <NewPlayers count={data.players.new_last_7_days} />,
           )}
           {tile(
+            `${MANAGEMENT_PAGES.players}?allapot=online`,
             <>
               <Dot tone="ok" />
               Most online

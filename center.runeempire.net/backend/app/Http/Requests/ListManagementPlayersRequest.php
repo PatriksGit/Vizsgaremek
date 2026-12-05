@@ -28,7 +28,8 @@ class ListManagementPlayersRequest extends FormRequest
      * an empty value into null). q is the start of a name, last IP or
      * e-mail; rang a LuckPerms group, or
      * `default` for the players without a group; 2fa `be` / `ki`; allapot
-     * `aktiv` / `zarolva`; oldal the page, from 1.
+     * `online` / `offline` (in game now or not) or `zarolva` (locked);
+     * oldal the page, from 1.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -38,7 +39,7 @@ class ListManagementPlayersRequest extends FormRequest
             'q' => ['nullable', 'string', 'regex:'.self::KINDS['email']],
             'rang' => ['nullable', 'string', 'regex:/\A[a-z0-9_+.\-]{1,64}\z/'],
             '2fa' => ['nullable', 'string', 'in:be,ki'],
-            'allapot' => ['nullable', 'string', 'in:aktiv,zarolva'],
+            'allapot' => ['nullable', 'string', 'in:online,offline,zarolva'],
             'oldal' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ];
     }

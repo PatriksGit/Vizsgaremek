@@ -251,7 +251,7 @@ it('says so when there is no action yet and no rank in the shop', async () => {
   expect(screen.queryByText('Most nincs rang a boltban.')).toBeNull()
 })
 
-it('the two stat tiles are links to the players page (no online filter exists there)', async () => {
+it('the stat tiles are links to the players page, Most online with the online filter', async () => {
   renderOverview(() => answer())
 
   await screen.findByText('1284')
@@ -259,7 +259,7 @@ it('the two stat tiles are links to the players page (no online filter exists th
   expect(total.getAttribute('href')).toBe('/management/jatekosok')
   expect(total.textContent).toContain('1284')
   const online = screen.getByRole('link', { name: /Most online/ })
-  expect(online.getAttribute('href')).toBe('/management/jatekosok')
+  expect(online.getAttribute('href')).toBe('/management/jatekosok?allapot=online')
   expect(online.textContent).toContain('37')
 })
 

@@ -11,6 +11,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * One row of the staff players table. The e-mail is ALWAYS masked here: the
  * full address is only on the player page (ManagementPlayerResource). The
  * rank tag is handed in with the row, read for the whole page at once.
+ * online is the account's active flag (RuneAuth sets it on join and clears
+ * it on leave).
  *
  * @mixin Account
  */
@@ -25,7 +27,7 @@ class ManagementPlayerRowResource extends JsonResource
     }
 
     /**
-     * @return array{name: string, email: string|null, rank: array{group: string, name: string, color: string|null}|null, two_factor_enabled: bool, locked: bool, last_login_at: string|null, registered_at: string|null}
+     * @return array{name: string, email: string|null, rank: array{group: string, name: string, color: string|null}|null, two_factor_enabled: bool, locked: bool, online: bool, last_login_at: string|null, registered_at: string|null}
      */
     public function toArray(Request $request): array
     {
@@ -36,6 +38,8 @@ class ManagementPlayerRowResource extends JsonResource
             'rank' => $this->rank,
             'two_factor_enabled' => $this->twofa_enabled,
             'locked' => $this->locked,
+            // In game right now (RuneAuth's active flag), like the player page's `online`.
+            'online' => $this->active,
             'last_login_at' => $this->last_login_at?->toIso8601ZuluString(),
             'registered_at' => $this->created_at?->toIso8601ZuluString(),
         ];

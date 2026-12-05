@@ -32,6 +32,7 @@ const CLAUDE: PlayerRow = {
   rank: { group: 'default', name: 'Játékos', color: null },
   two_factor_enabled: false,
   locked: false,
+  online: false,
   last_login_at: null,
   registered_at: '2026-11-22T10:00:00Z',
 }
@@ -42,6 +43,7 @@ const PATRIK: PlayerRow = {
   rank: { group: 'caster', name: 'Caster', color: '#A13FD6' },
   two_factor_enabled: true,
   locked: true,
+  online: true,
   // 09:31 UTC in November is 10:31 in Budapest.
   last_login_at: '2026-11-26T09:31:00Z',
   registered_at: '2026-07-10T08:00:00Z',
@@ -53,6 +55,7 @@ const FRESH: PlayerRow = {
   rank: null,
   two_factor_enabled: false,
   locked: false,
+  online: false,
   last_login_at: null,
   registered_at: null,
 }
@@ -131,13 +134,16 @@ it('lists the players with masked e-mail, rank tag, 2FA and state', async () => 
   // The default group is plain muted text, not a tag.
   expect(within(claude).getByText('Játékos').className).toContain('text-muted-foreground')
   expect(within(claude).getByText('Ki')).toBeTruthy()
-  expect(within(claude).getByText('Aktív')).toBeTruthy()
+  // Állapot is in game or not (accounts.active); a lock is a tag beside it.
+  expect(within(claude).getByText('Offline')).toBeTruthy()
+  expect(within(claude).queryByText('Zárolva')).toBeNull()
   expect(within(claude).getByText('Még nem lépett be')).toBeTruthy()
   expect(within(claude).getByText('2026. nov. 22.')).toBeTruthy()
 
   const patrik = rowOf('PatrikT')
   expect(within(patrik).getByText('Caster').style.color).toBe('rgb(161, 63, 214)')
   expect(within(patrik).getByText('Be')).toBeTruthy()
+  expect(within(patrik).getByText('Online')).toBeTruthy()
   expect(within(patrik).getByText('Zárolva')).toBeTruthy()
   expect(within(patrik).getByText('2026. nov. 26. 10:31')).toBeTruthy()
   expect(within(patrik).getByText('2026. júl. 10.')).toBeTruthy()
@@ -214,6 +220,7 @@ describe('each filter writes the address and resets the page', () => {
     ['Rang', 'caster', '?q=pat&rang=caster', { q: 'pat', rang: 'caster' }],
     ['2FA', 'ki', '?q=pat&2fa=ki', { q: 'pat', '2fa': 'ki' }],
     ['Állapot', 'zarolva', '?q=pat&allapot=zarolva', { q: 'pat', allapot: 'zarolva' }],
+    ['Állapot', 'online', '?q=pat&allapot=online', { q: 'pat', allapot: 'online' }],
   ])('%s', async (label, value, written, asked) => {
     renderPage(() => page([PATRIK], { page: 3, total: 80 }), '/management/jatekosok?q=pat&oldal=3')
     // The Rang options come with the answer: a value without its option is ignored.
@@ -383,7 +390,7 @@ it('the selects carry their label in every option, as the canvas draws them', as
   const texts = (name: string) => Array.from(select(name).options).map((option) => option.textContent)
   expect(texts('Rang')).toEqual(['Rang: mind', 'Rang: Játékos', 'Rang: Caster', 'Rang: Manager'])
   expect(texts('2FA')).toEqual(['2FA: mind', '2FA: Bekapcsolva', '2FA: Kikapcsolva'])
-  expect(texts('Állapot')).toEqual(['Állapot: mind', 'Állapot: Aktív', 'Állapot: Zárolva'])
+  expect(texts('Állapot')).toEqual(['Állapot: mind', 'Állapot: Online', 'Állapot: Offline', 'Állapot: Zárolva'])
 })
 
 it('the footer counts the players', async () => {
@@ -518,6 +525,7 @@ it('the phone card shows the name, rank, masked e-mail and last login', async ()
     const patrik = screen.getByRole('link', { name: 'PatrikT' }).closest('li')!
     expect(within(patrik).getByText('Caster')).toBeTruthy()
     expect(within(patrik).getByText('Zárolva')).toBeTruthy()
+    expect(within(patrik).getByText('Online')).toBeTruthy()
     expect(within(patrik).getByText('pa•••••@example.com')).toBeTruthy()
     expect(within(patrik).getByText('Utolsó belépés: 2026. nov. 26. 10:31')).toBeTruthy()
     expect(within(patrik).queryByText('Be')).toBeNull()
@@ -526,6 +534,8 @@ it('the phone card shows the name, rank, masked e-mail and last login', async ()
     const claude = screen.getByRole('link', { name: 'ClaudeTeszt' }).closest('li')!
     expect(within(claude).queryByText('Játékos')).toBeNull()
     expect(within(claude).getByText('Még nem lépett be')).toBeTruthy()
+    // Offline is the card's quiet default: only an online player gets the dot.
+    expect(within(claude).queryByText('Offline')).toBeNull()
 
     // The three "mind" options read short below md.
     expect(Array.from(select('Rang').options)[0].textContent).toBe('Rang')

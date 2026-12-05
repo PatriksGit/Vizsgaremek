@@ -35,7 +35,8 @@ const TWO_FACTOR_OPTIONS = [
 
 const STATE_OPTIONS = [
   { value: '', label: 'mind' },
-  { value: 'aktiv', label: 'Aktív' },
+  { value: 'online', label: 'Online' },
+  { value: 'offline', label: 'Offline' },
   { value: 'zarolva', label: 'Zárolva' },
 ] as const
 
@@ -323,14 +324,14 @@ function Row({ player }: { player: PlayerRow }) {
         {player.two_factor_enabled ? 'Be' : 'Ki'}
       </td>
       <td className={tdClass}>
-        {player.locked ? (
-          <Tag tone="danger">Zárolva</Tag>
-        ) : (
-          <span className="inline-flex items-center gap-2 text-soft">
-            <Dot tone="ok" />
-            Aktív
+        {/* In game or not (accounts.active); a lock is the louder fact, so its tag stands beside it. */}
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className={cn('inline-flex items-center gap-2', player.online ? 'text-soft' : 'text-muted-foreground')}>
+            <Dot tone={player.online ? 'ok' : 'off'} />
+            {player.online ? 'Online' : 'Offline'}
           </span>
-        )}
+          {player.locked && <Tag tone="danger">Zárolva</Tag>}
+        </span>
       </td>
       <td className={cn(tdClass, 'whitespace-nowrap tabular-nums')}>
         {login ?? <span className="text-muted-foreground">Még nem lépett be</span>}
@@ -362,6 +363,12 @@ function PlayerCard({ player }: { player: PlayerRow }) {
           </Link>
           {showRank && <RankMark rank={player.rank!} className="max-w-full" tagClassName={cardTagClass} />}
           {player.locked && <Tag tone="danger" className={cardTagClass}>Zárolva</Tag>}
+          {player.online && (
+            <span className="inline-flex items-center gap-1.5 text-soft">
+              <Dot tone="ok" />
+              Online
+            </span>
+          )}
         </div>
         <span className="wrap-anywhere">{player.email ?? <None />}</span>
         <span>{login ? `Utolsó belépés: ${login}` : 'Még nem lépett be'}</span>

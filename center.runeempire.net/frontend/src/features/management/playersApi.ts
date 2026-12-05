@@ -14,7 +14,7 @@ export type PlayersFilters = {
   q: string
   rang: string
   twoFactor: '' | 'be' | 'ki'
-  allapot: '' | 'aktiv' | 'zarolva'
+  allapot: '' | 'online' | 'offline' | 'zarolva'
   oldal: number
 }
 
@@ -28,6 +28,8 @@ export type PlayerRow = {
   rank: { group: string; name: string; color: string | null } | null
   two_factor_enabled: boolean
   locked: boolean
+  /** In game right now: RuneAuth's accounts.active (a vanished staff member counts as online). */
+  online: boolean
   last_login_at: string | null
   registered_at: string | null
 }
