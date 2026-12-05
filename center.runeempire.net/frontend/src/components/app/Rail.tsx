@@ -1,6 +1,6 @@
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
@@ -33,9 +33,54 @@ function railItem(current: boolean) {
   )
 }
 
-/** The open page's 3 px gold bar, out on the rail's inner left edge (the item sits 14 px in from it), level with the item. */
+/**
+ * The open page's 3 px gold bar, out on the rail's inner left edge (the item sits 14 px in from it), level with the item:
+ * the bottom menu's own (the player's Beállítások). The pages in the nav share one gliding bar (useCurrentBar).
+ */
 function CurrentBar() {
   return <span aria-hidden="true" className="absolute top-3.5 bottom-3.5 -left-3.5 w-0.75 rounded-r-sm bg-primary" />
+}
+
+/**
+ * The nav's gold bar: ONE for all its pages, gliding to the next open page when the address changes (2026-12-04
+ * impeccable pass, owner: "csúszó arany jelző", on the player rail and the Management rail alike) -- why: the movement
+ * says where you went. After every render (and on a resize) it is moved to the nav's item marked data-current, 14 px in
+ * from its top and bottom, straight in the DOM: a position only, so no state and no extra render. The first placement
+ * does not glide; with no open page in the nav (the bottom menu's page) or a hidden rail (phones) there is no bar.
+ */
+function useCurrentBar() {
+  const nav = useRef<HTMLElement>(null)
+  const barRef = useRef<HTMLSpanElement>(null)
+
+  const place = useCallback(() => {
+    const bar = barRef.current
+    if (!bar) return
+    const item = nav.current?.querySelector<HTMLElement>('[data-current]')
+    bar.hidden = !item || item.offsetHeight <= 28
+    if (!item || bar.hidden) return
+    bar.style.height = `${item.offsetHeight - 28}px`
+    bar.style.transform = `translateY(${item.offsetTop + 14}px)`
+    if (!bar.classList.contains('rail-bar')) {
+      // Lay the first place out before the transition is switched on, so the bar appears there instead of gliding in.
+      void bar.offsetHeight
+      bar.classList.add('rail-bar')
+    }
+  }, [])
+
+  useLayoutEffect(place)
+  useEffect(() => {
+    const element = nav.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    // A resize (a phone turned, a window widened past md) moves the items without a render.
+    const observer = new ResizeObserver(place)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [place])
+
+  const bar = (
+    <span ref={barRef} hidden aria-hidden="true" data-rail-bar="" className="absolute top-0 left-0 w-0.75 rounded-r-sm bg-primary" />
+  )
+  return { nav, bar }
 }
 
 /**
@@ -44,13 +89,19 @@ function CurrentBar() {
  * focus. The logo on top, the pages, and at the bottom, under a line, the account's menu. Phones keep their own bars.
  */
 export function Rail({ label, logo, children, footer }: { label: string; logo: ReactNode; children: ReactNode; footer: ReactNode }) {
+  const { nav, bar } = useCurrentBar()
   return (
     <TooltipProvider>
       <aside className="sticky top-3 m-3 hidden h-[calc(100svh-24px)] w-22 shrink-0 flex-col items-center rounded-[32px] border border-border bg-card py-3.5 shadow-[0_10px_30px_rgb(0_0_0/0.45)] md:flex">
         {logo}
         {/* The rail's whole inner width and no scrollbar (one would narrow the box and push the open page's gold bar on
             the edge out of it), so the bar stays inside this box when a short window makes it scroll. */}
-        <nav aria-label={label} className="no-scrollbar mt-2.5 flex min-h-0 w-full flex-col items-center gap-2 overflow-x-hidden overflow-y-auto py-0.5">
+        <nav
+          ref={nav}
+          aria-label={label}
+          className="no-scrollbar relative mt-2.5 flex min-h-0 w-full flex-col items-center gap-2 overflow-x-hidden overflow-y-auto py-0.5"
+        >
+          {bar}
           {children}
         </nav>
         <div className="mt-auto flex w-full flex-col items-center gap-3 pt-2">
@@ -92,7 +143,6 @@ export function RailLink({ item, current }: { item: NavLinkItem; current: boolea
           />
         }
       >
-        {current && <CurrentBar />}
         <FontAwesomeIcon icon={item.icon} className="size-5.25" aria-hidden="true" />
       </TooltipTrigger>
       <TooltipContent>{item.label}</TooltipContent>
@@ -119,7 +169,6 @@ export function RailGroup({ item, current }: { item: NavGroupItem; current: bool
             <DropdownMenuTrigger aria-label={item.label} data-current={current || undefined} className={railItem(current)} />
           }
         >
-          {current && <CurrentBar />}
           <FontAwesomeIcon icon={item.icon} className="size-5.25" aria-hidden="true" />
         </TooltipTrigger>
         <TooltipContent>{item.label}</TooltipContent>

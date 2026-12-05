@@ -270,14 +270,14 @@ describe('the Management frame', { timeout: 15_000 }, () => {
     await openApp('/management/gazdasag')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Gazdaság' })).toBeTruthy()
-    expect(await screen.findByText('Még nincs rang.')).toBeTruthy()
+    expect(await screen.findByText('Még nincs rang')).toBeTruthy()
   })
 
   it('the Napló page shows the log', async () => {
     await openApp('/management/naplo')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Napló' })).toBeTruthy()
-    expect(await screen.findByText('Még nincs bejegyzés.')).toBeTruthy()
+    expect(await screen.findByText('Még nincs bejegyzés')).toBeTruthy()
   })
 })
 

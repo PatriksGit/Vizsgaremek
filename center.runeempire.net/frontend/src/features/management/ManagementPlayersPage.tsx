@@ -1,4 +1,4 @@
-import { faChevronRight, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { faChevronRight, faMagnifyingGlass, faUsers } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useCallback, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -18,7 +18,8 @@ import { cn } from '@/lib/utils'
 import { rowLinkClass, secondaryButtonClass, smallButtonClass, tableClass, tdClass, thClass } from './look'
 import { None } from './None'
 import { searchableText, useManagementPlayers, type PlayerRow, type PlayersFilters } from './playersApi'
-import { Card, CardFooter, Dot, EmptyState, PageTitle, RankTag, SearchBox, Tag } from './ui'
+import { Card, CardFooter, Dot, EmptyState, LoadError, PageHeader, RankTag, ScrollX, SearchBox, Tag } from './ui'
+import { useCompactList } from './useCompactList'
 
 const FAILED = 'A játékosokat most nem sikerült betölteni.'
 const REFUSED = 'Csak ékezet nélküli betűk, számok és jelek kereshetők.'
@@ -40,7 +41,11 @@ const STATE_OPTIONS = [
   { value: 'zarolva', label: 'Zárolva' },
 ] as const
 
-/** The table's columns (written in capitals by CSS, so a screen reader reads words, not letters). */
+/**
+ * The table's columns (written in capitals by CSS, so a screen reader reads words, not letters). Below xl "Regisztrált"
+ * hides (the player page shows it) and the e-mail is capped narrower, so long rank names and e-mails still fit the
+ * 846 px card at 1024 px.
+ */
 const COLUMNS = ['Játékos', 'E-mail', 'Rang', '2FA', 'Állapot', 'Utolsó belépés', 'Regisztrált']
 
 /** A value the address may hold for a select; anything else (a typo, an old link) is "mind". */
@@ -70,7 +75,7 @@ function nextAddress(current: URLSearchParams, changes: Partial<Record<AddressKe
 
 /**
  * /management/jatekosok (artboards Jatekosok, MobilJatekosok): one search box (name, e-mail or IP start), the Rang / 2FA
- * / Állapot filters and the players, 25 a page: a table from md, a card list below it (one tree, chosen by useIsMobile). Everything lives in the address (?q=&rang=&2fa=&allapot=&oldal=), so
+ * / Állapot filters and the players, 25 a page: a table from lg, a card list below it (one tree, chosen by useCompactList). Everything lives in the address (?q=&rang=&2fa=&allapot=&oldal=), so
  * Back from a player's page, a bookmark or a shared link shows the same table; the table asks for what the address
  * holds.
  */
@@ -92,6 +97,7 @@ export function ManagementPlayersPage() {
     oldal: pageFrom(params.get('oldal')),
   }
   const phone = useIsMobile()
+  const cards = useCompactList()
   const players = useManagementPlayers(filters)
   const error = useLastError(players)
   const data = players.data
@@ -126,7 +132,7 @@ export function ManagementPlayersPage() {
 
   return (
     <>
-      <PageTitle title="Játékosok" />
+      <PageHeader title="Játékosok" />
       <div className="flex flex-col gap-4 md:gap-5">
         <section aria-label="Keresés és szűrők" className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:gap-3">
           <div className="flex min-w-0 flex-col gap-2 md:flex-[1_1_17.5rem]">
@@ -153,16 +159,16 @@ export function ManagementPlayersPage() {
 
         {!refused &&
           (!data && players.isFetched ? (
-            <p role="alert" className="text-center text-muted-foreground">
-              {formMessage(error, FAILED)}
-            </p>
+            <Card>
+              <LoadError message={formMessage(error, FAILED)} onRetry={() => void players.refetch()} retrying={players.isFetching} />
+            </Card>
           ) : (
             <PlayersList
               data={data}
               stale={players.isPlaceholderData}
               page={filters.oldal}
               onPage={(page) => change('oldal')(String(page))}
-              phone={phone}
+              cards={cards}
               filtered={filtered}
               onClear={clear}
             />
@@ -214,13 +220,14 @@ type ListProps = {
   /** The page the address asks for: Előző and Következő count from it, not from a kept answer. */
   page: number
   onPage: (page: number) => void
-  phone: boolean
+  /** The card list instead of the table (phones and below lg: useCompactList). */
+  cards: boolean
   filtered: boolean
   onClear: () => void
 }
 
 /** The players (table or cards), then the footer: the count and, only past one page, the range and the page buttons. */
-function PlayersList({ data, stale, page, onPage, phone, filtered, onClear }: ListProps) {
+function PlayersList({ data, stale, page, onPage, cards, filtered, onClear }: ListProps) {
   const lastPage = data ? Math.max(1, Math.ceil(data.total / data.perPage)) : 1
   const first = data ? (data.page - 1) * data.perPage + 1 : 0
   const range = data && `${countFormat.format(first)}–${countFormat.format(first + data.rows.length - 1)}`
@@ -239,9 +246,9 @@ function PlayersList({ data, stale, page, onPage, phone, filtered, onClear }: Li
             </button>
           </EmptyState>
         ) : (
-          <p className="px-5 py-8 text-center text-muted-foreground">Nincs találat.</p>
+          <EmptyState icon={faUsers} title="Még nincs játékos" text="Az első regisztráció után itt jelenik meg." />
         )
-      ) : phone ? (
+      ) : cards ? (
         <ul className={cn('transition-opacity', stale && 'opacity-70')}>
           {rows.map((player) => (
             <PlayerCard key={player.name} player={player} />
@@ -249,12 +256,12 @@ function PlayersList({ data, stale, page, onPage, phone, filtered, onClear }: Li
           {loading && <SkeletonCards />}
         </ul>
       ) : (
-        <div className="overflow-x-auto">
-          <table className={cn(tableClass, 'min-w-245 transition-opacity', stale && 'opacity-70')}>
+        <ScrollX>
+          <table className={cn(tableClass, 'min-w-185 transition-opacity xl:min-w-210', stale && 'opacity-70')}>
             <thead>
               <tr>
                 {COLUMNS.map((column) => (
-                  <th key={column} scope="col" className={thClass}>
+                  <th key={column} scope="col" className={cn(thClass, column === 'Regisztrált' && 'max-xl:hidden')}>
                     {column}
                   </th>
                 ))}
@@ -268,7 +275,7 @@ function PlayersList({ data, stale, page, onPage, phone, filtered, onClear }: Li
               {loading && <SkeletonRows />}
             </tbody>
           </table>
-        </div>
+        </ScrollX>
       )}
 
       {data && !loading && (
@@ -298,14 +305,14 @@ function lastLogin(player: PlayerRow) {
 function Row({ player }: { player: PlayerRow }) {
   const login = lastLogin(player)
   return (
-    <tr className="relative transition-colors hover:bg-sunken">
+    <tr className="group fade-in relative transition-colors hover:bg-sunken">
       <td className={tdClass}>
         <Link to={managementPlayerPage(player.name)} className={cn(rowLinkClass, stretchedLink)}>
           <PlayerHead name={player.name} className="size-7 shrink-0 rounded-[5px]" />
           <span className="truncate">{player.name}</span>
         </Link>
       </td>
-      <td className={cn(tdClass, 'max-w-60 truncate')}>{player.email ?? <None />}</td>
+      <td className={cn(tdClass, 'max-w-48 truncate xl:max-w-60')}>{player.email ?? <None />}</td>
       <td className={tdClass}>
         {!player.rank ? (
           <NoData />
@@ -331,11 +338,11 @@ function Row({ player }: { player: PlayerRow }) {
       <td className={cn(tdClass, 'whitespace-nowrap tabular-nums')}>
         {login ?? <span className="text-muted-foreground">Még nem lépett be</span>}
       </td>
-      <td className={cn(tdClass, 'whitespace-nowrap tabular-nums')}>
+      <td className={cn(tdClass, 'whitespace-nowrap tabular-nums max-xl:hidden')}>
         {player.registered_at ? dateOrDash(player.registered_at, budapestShortDay) : <None />}
       </td>
       <td aria-hidden="true" className={cn(tdClass, 'text-muted-foreground')}>
-        <FontAwesomeIcon icon={faChevronRight} className="size-3.5" />
+        <FontAwesomeIcon icon={faChevronRight} className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground" />
       </td>
     </tr>
   )
@@ -346,7 +353,7 @@ function PlayerCard({ player }: { player: PlayerRow }) {
   const login = lastLogin(player)
   const showRank = player.rank && player.rank.group !== 'default'
   return (
-    <li className="relative flex min-h-19 items-center gap-3 border-t border-border py-2.5 pr-3 pl-4 text-[12.5px] text-muted-foreground first:border-t-0">
+    <li className="group fade-in relative flex min-h-19 items-center gap-3 border-t border-border py-2.5 pr-3 pl-4 text-[12.5px] text-muted-foreground first:border-t-0">
       <PlayerHead name={player.name} className="size-9 shrink-0 rounded-md" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.75">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -359,7 +366,7 @@ function PlayerCard({ player }: { player: PlayerRow }) {
         <span className="truncate">{player.email ?? <None />}</span>
         <span>{login ? `Utolsó belépés: ${login}` : 'Még nem lépett be'}</span>
       </div>
-      <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" className="size-3.5 shrink-0" />
+      <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" className="size-3.5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
     </li>
   )
 }
@@ -374,7 +381,7 @@ function SkeletonRows() {
         </div>
       </td>
       {COLUMNS.slice(1).map((column) => (
-        <td key={column} className={tdClass}>
+        <td key={column} className={cn(tdClass, column === 'Regisztrált' && 'max-xl:hidden')}>
           <Skeleton className="h-4 w-16" />
         </td>
       ))}

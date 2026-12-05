@@ -25,12 +25,27 @@ type RankPriceRowsProps = {
 }
 
 /**
- * One line per row, on phones too: "Nap" narrow, "Ár" flexible, "Kedvezmény" narrow, then the 44 px remove button. A
- * row without a % field or a remove button keeps the empty cell, so the columns stay put. Below sm the narrow columns
- * and gaps shrink so the price keeps room on a 320-390 px phone (the frame and the card leave ~74 px of padding).
+ * One line per row: "Nap" narrow, "Ár" flexible, "Kedvezmény" narrow, then the 44 px remove button. A row without a %
+ * field or a remove button keeps the empty cell, so the columns stay put. Below sm the narrow columns and gaps shrink so
+ * the price keeps room on a 360-390 px phone (the frame and the card leave ~74 px of padding). In a list narrower than
+ * 16rem (a 320 px phone, or a large browser text size: 200% on a 390 px phone leaves under 8rem) one line cannot hold
+ * all four: each row stacks (see narrow), so nothing sticks out and every field keeps its room.
  */
 const rowGrid =
-  'grid grid-cols-[3.25rem_minmax(0,1fr)_3.5rem_2.75rem] items-center gap-1.5 sm:grid-cols-[4rem_minmax(0,1fr)_4.75rem_2.75rem] sm:gap-2 md:grid-cols-[5rem_minmax(0,1fr)_6rem_2.75rem] md:gap-3'
+  'grid grid-cols-[3.25rem_minmax(0,1fr)_4rem_2.75rem] items-center gap-1.5 sm:grid-cols-[4rem_minmax(0,1fr)_4.75rem_2.75rem] sm:gap-2 md:grid-cols-[5rem_minmax(0,1fr)_6rem_2.75rem] md:gap-3 @max-3xs:grid-cols-[minmax(0,1fr)_2.75rem]'
+
+/**
+ * The stacked row of a narrow list (a container query on the list's @container): the days and the remove button on the
+ * first line, then the price and the % field (with its own "Kedvezmény" label) each across the whole width. The header
+ * keeps only "Nap": the price box says "rúna"; the shortest row's empty % cell and a lone row's empty remove cell drop.
+ */
+const narrow = {
+  header: '@max-3xs:hidden',
+  price: '@max-3xs:col-span-2',
+  percent: '@max-3xs:col-span-2',
+  remove: '@max-3xs:col-start-2 @max-3xs:row-start-1',
+  empty: '@max-3xs:hidden',
+}
 
 const EMPTY_ROW: PriceRow = { days: '', runes: '', percent: '' }
 
@@ -58,6 +73,9 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
   const removeButtons = useRef(new Map<string, HTMLButtonElement>())
   const addButton = useRef<HTMLButtonElement>(null)
   const focusAfterRemove = useRef<string | null>(null)
+  // The row "Időtartam" just added: it drops in (drop-in) once, then this clears -- why: a save's form.reset gives every
+  // row a new field id and remounts it, so an animation keyed to the mount alone would replay on each Mentés.
+  const [added, setAdded] = useState<number | null>(null)
 
   useEffect(() => {
     const target = focusAfterRemove.current
@@ -128,11 +146,11 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
   const countError = errors?.root?.message ?? errors?.message
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="@container flex min-w-0 flex-col gap-2">
       <div aria-hidden="true" className={cn(rowGrid, fieldLabelClass)}>
         <span>Nap</span>
-        <span>Ár</span>
-        <span className="col-span-2">Kedvezmény</span>
+        <span className={narrow.header}>Ár</span>
+        <span className={cn('col-span-2', narrow.header)}>Kedvezmény</span>
       </div>
 
       {fields.map((field, index) => {
@@ -146,7 +164,18 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
         const percentOff = base === null || base.runes === 0 || typedDays(row.days) === 0
 
         return (
-          <div key={field.id} role="group" aria-label={`${n}. időtartam`} className="flex min-w-0 flex-col gap-1.5">
+          <div
+            key={field.id}
+            role="group"
+            aria-label={`${n}. időtartam`}
+            onAnimationEnd={index === added ? () => setAdded(null) : undefined}
+            className={cn(
+              'flex min-w-0 flex-col gap-1.5',
+              // Stacked rows need a seam between them, or one duration's lines run into the next one's.
+              index > 0 && '@max-3xs:mt-1 @max-3xs:border-t @max-3xs:border-border @max-3xs:pt-3',
+              index === added && 'drop-in',
+            )}
+          >
             <div className={rowGrid}>
               <input
                 id={ids.days}
@@ -158,7 +187,11 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
                 className={cn(inputClass, 'px-2 text-center font-semibold tabular-nums sm:px-2.5')}
                 {...form.register(`prices.${index}.days`, { onChange: () => edited(index, 'days') })}
               />
-              <div data-invalid={rowErrors?.runes ? '' : undefined} className={cn(fieldBoxClass, 'gap-1.5 px-2.5 sm:gap-2.5 sm:px-3')}>
+              {/* A label, so a tap anywhere in the box (the unit too) lands in the field. */}
+              <label
+                data-invalid={rowErrors?.runes ? '' : undefined}
+                className={cn(fieldBoxClass, 'gap-1.5 px-2.5 sm:gap-2.5 sm:px-3', narrow.price)}
+              >
                 <input
                   id={ids.runes}
                   aria-label={`${n}. időtartam ára rúnában`}
@@ -169,16 +202,22 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
                   className={cn(boxedInputClass, 'font-semibold tabular-nums')}
                   {...form.register(`prices.${index}.runes`, { onChange: () => edited(index, 'runes') })}
                 />
-                {/* Under 360 px the unit gives its room to the digits ("Ár" above names the column). */}
-                <span className="text-[13px] text-muted-foreground max-[360px]:hidden">rúna</span>
-              </div>
+                {/* In a one-line list under 18rem (a 330-360 px phone) the unit gives its room to the digits ("Ár" above
+                    names the column); a stacked row has the room, and no "Ár" above it. */}
+                <span className="text-[13px] text-muted-foreground @min-3xs:@max-[18rem]:hidden">rúna</span>
+              </label>
               {index === shortest ? (
                 // The shortest row is the base of every percent: nothing to compare it with.
-                <span />
+                <span className={narrow.empty} />
               ) : (
-                <div
-                  className={cn(fieldBoxClass, 'gap-1 px-2 has-disabled:border-border has-disabled:bg-card sm:gap-1.5 sm:px-2.5')}
+                <label
+                  className={cn(
+                    fieldBoxClass,
+                    'gap-1 px-2 has-disabled:border-border has-disabled:bg-card sm:gap-1.5 sm:px-2.5',
+                    narrow.percent,
+                  )}
                 >
+                  <span className="hidden text-[13px] text-muted-foreground @max-3xs:inline">Kedvezmény</span>
                   <input
                     aria-label={`${n}. időtartam kedvezménye`}
                     inputMode="numeric"
@@ -192,7 +231,7 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
                     className={cn(boxedInputClass, 'text-right font-semibold tabular-nums disabled:text-muted-foreground')}
                   />
                   <span className="text-[13px] text-muted-foreground">%</span>
-                </div>
+                </label>
               )}
               {fields.length > 1 ? (
                 <IconButton
@@ -204,9 +243,10 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
                   label={`${n}. időtartam törlése`}
                   size="lg"
                   onClick={() => removeRow(index)}
+                  className={narrow.remove}
                 />
               ) : (
-                <span />
+                <span className={narrow.empty} />
               )}
             </div>
             {rowErrors?.days?.message && (
@@ -232,7 +272,10 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
         <button
           ref={addButton}
           type="button"
-          onClick={() => append({ ...EMPTY_ROW })}
+          onClick={() => {
+            setAdded(fields.length)
+            append({ ...EMPTY_ROW })
+          }}
           className={cn(ghostButtonClass, '-ml-3.5 self-start')}
         >
           <FontAwesomeIcon icon={faPlus} aria-hidden="true" />

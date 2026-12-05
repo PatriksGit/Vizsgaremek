@@ -114,7 +114,8 @@ it('shows the three numbers', async () => {
   expect(within(rankCard()).getByText('86')).toBeTruthy()
   expect(screen.getByText('5 rang a boltban')).toBeTruthy()
   expect(screen.queryByText(/Mai csúcs/)).toBeNull()
-  expect(screen.getByRole('heading', { level: 1, name: 'Áttekintés' }).className).toContain('sr-only')
+  // The page's own visible header (owner 2026-12-04, the "vékony fejléc").
+  expect(screen.getByRole('heading', { level: 1, name: 'Áttekintés' }).className).not.toContain('sr-only')
 })
 
 it('+N is green only above zero', async () => {

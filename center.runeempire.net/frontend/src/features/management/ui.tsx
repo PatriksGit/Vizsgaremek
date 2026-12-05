@@ -1,7 +1,7 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faArrowLeft, faMagnifyingGlass, faRotateRight, faTriangleExclamation, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
@@ -12,9 +12,10 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { site } from '@/config/site'
 import { MANAGEMENT_NAV } from '@/features/app/nav'
+import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
-import { tagToneClass, type TagTone } from './look'
+import { secondaryButtonClass, tagToneClass, type TagTone } from './look'
 import { useRankLooks } from './rankLooks'
 
 /**
@@ -178,13 +179,75 @@ export function Dot({ tone }: { tone: keyof typeof DOT_TONES }) {
   return <span aria-hidden="true" className={cn('inline-block size-2 shrink-0 rounded-full', DOT_TONES[tone])} />
 }
 
-/** The page's <title> ("<page> | Management | RuneEmpire") and its sr-only h1; the visible heading is the cards'. */
-export function PageTitle({ title }: { title: string }) {
+/** The page's <title> ("<page> | Management | RuneEmpire") alone: for a page whose visible h1 is its own (the player's name). */
+export function DocTitle({ title }: { title: string }) {
+  return <title>{`${title} | ${MANAGEMENT_NAV.label} | ${site.name}`}</title>
+}
+
+/** The header's way back: a quiet arrow link, 44 px tall to tap. */
+export function BackLink({ to, label }: { to: string; label: string }) {
   return (
-    <>
-      <title>{`${title} | ${MANAGEMENT_NAV.label} | ${site.name}`}</title>
-      <h1 className="sr-only">{title}</h1>
-    </>
+    <Link
+      to={to}
+      onClick={blurAfterPointerClick}
+      className={cn(
+        'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-sm text-[13.5px] font-semibold text-muted-foreground transition-colors hover:text-foreground [&:hover_svg]:-translate-x-0.5',
+        focusRing,
+      )}
+    >
+      <FontAwesomeIcon icon={faArrowLeft} className="size-3.5 transition-transform duration-150" aria-hidden="true" />
+      {label}
+    </Link>
+  )
+}
+
+/**
+ * The page's visible header (owner, 2026-12-04, the "vékony fejléc": the icon rail no longer names the page): the
+ * <title>, an optional way back ("← Gazdaság /") and the h1 in the heading serif. `heading` replaces the h1's visible
+ * content when it shows more than the title (a rank's prefix image before its name); the h1 is then named by `title`.
+ */
+export function PageHeader({ title, heading, back }: { title: string; heading?: ReactNode; back?: { to: string; label: string } }) {
+  return (
+    <header className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <DocTitle title={title} />
+      {back && (
+        <>
+          <BackLink to={back.to} label={back.label} />
+          <span aria-hidden="true" className="text-faint">
+            /
+          </span>
+        </>
+      )}
+      <h1
+        aria-label={heading ? title : undefined}
+        className="flex min-w-0 items-center gap-3 font-heading text-2xl leading-tight wrap-anywhere text-foreground md:text-[28px]"
+      >
+        {heading ?? title}
+      </h1>
+    </header>
+  )
+}
+
+/**
+ * A page part that could not be loaded: the warning tile, the message (the alert) and "Újrapróbálás" while a retry is
+ * possible (disabled while it is on its way). Centred in its card like EmptyState.
+ */
+export function LoadError({ message, onRetry, retrying }: { message: string; onRetry?: () => void; retrying?: boolean }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-5 py-12 text-center">
+      <span className="grid size-12 place-items-center rounded-[12px] border border-danger/30 bg-danger/10 text-danger">
+        <FontAwesomeIcon icon={faTriangleExclamation} className="size-5" aria-hidden="true" />
+      </span>
+      <p role="alert" className="max-w-90 font-semibold text-foreground">
+        {message}
+      </p>
+      {onRetry && (
+        <button type="button" onClick={onRetry} disabled={retrying} className={cn(secondaryButtonClass, 'mt-1.5')}>
+          <FontAwesomeIcon icon={faRotateRight} className={cn('size-3.5', retrying && 'animate-spin')} aria-hidden="true" />
+          Újrapróbálás
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -266,6 +329,40 @@ function iconButtonLook(size: keyof typeof ICON_BUTTON_SIZES) {
  * 32 / 40 / 44 px from md (md by default); below md always 44 px. The caller may change its surface (the frame's
  * logout is transparent).
  */
+/**
+ * A box that scrolls a wide table sideways inside a Card and fades its content out at an edge with more past it
+ * (index.css .scroll-fade, from the data-more-left / data-more-right this sets on scroll and resize). From lg the
+ * tables fit and nothing fades; a large browser text size or very long values can still make one scroll.
+ */
+export function ScrollX({ className, children }: { className?: string; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = box.current
+    if (!element) return
+    // Attributes, not state: a scroll re-renders nothing.
+    const mark = () => {
+      const past = element.scrollWidth - element.clientWidth
+      element.toggleAttribute('data-more-left', element.scrollLeft > 1)
+      element.toggleAttribute('data-more-right', element.scrollLeft < past - 1)
+    }
+    mark()
+    element.addEventListener('scroll', mark, { passive: true })
+    // The box (the window) and its table (rows arriving) both change what is past the edges.
+    const observer = new ResizeObserver(mark)
+    observer.observe(element)
+    if (element.firstElementChild) observer.observe(element.firstElementChild)
+    return () => {
+      element.removeEventListener('scroll', mark)
+      observer.disconnect()
+    }
+  }, [])
+  return (
+    <div ref={box} className={cn('scroll-fade overflow-x-auto', className)}>
+      {children}
+    </div>
+  )
+}
+
 export function IconButton({
   icon,
   label,

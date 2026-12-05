@@ -18,7 +18,7 @@ import { ImageTile, TileImage } from './RankImageFields'
 import { checkedGif, checkedPrefix } from './rankImages'
 import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
 import { useCreateRank } from './ranksApi'
-import { PageTitle } from './ui'
+import { PageHeader } from './ui'
 
 type Picked = { file: File; url: string }
 
@@ -116,7 +116,7 @@ export function ManagementNewRankPage() {
 
   return (
     <>
-      <PageTitle title="Új rang" />
+      <PageHeader title="Új rang" back={{ to: MANAGEMENT_PAGES.economy, label: 'Gazdaság' }} />
       <RankForm
         defaults={rankFormValues()}
         group={{ editable: true }}

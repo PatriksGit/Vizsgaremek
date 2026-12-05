@@ -2,6 +2,7 @@ import { faCoins, faPen } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useState } from 'react'
 
+import { FitLine } from '@/components/app/FitLine'
 import { NoData } from '@/components/app/NoData'
 import { budapestUntil, countFormat, dateOrDash } from '@/lib/budapest'
 
@@ -65,10 +66,11 @@ export function RunesTile({ player }: { player: ManagementPlayer }) {
         {runes === null ? (
           <NoData />
         ) : (
-          <span className="inline-flex items-center gap-2 tabular-nums">
+          // One line that shrinks to the tile (FitLine): "9 950 100" beside the 44 px phone button was cut to "9 950 10".
+          <FitLine lineClassName="inline-flex items-center gap-2 tabular-nums">
             <FontAwesomeIcon icon={faCoins} aria-hidden="true" className="size-4 text-primary" />
             {countFormat.format(runes)}
-          </span>
+          </FitLine>
         )}
       </StatTile>
       {/* Mounted without a balance too: a refetch without one (after a lost answer) must not take the open popup and its line away. */}

@@ -1,4 +1,4 @@
-import { faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
+import { faHatWizard, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Link } from 'react-router'
 
@@ -7,7 +7,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { MANAGEMENT_PAGES, managementRankPage } from '@/features/app/nav'
 import { seasonLastDayText, seasonOver } from '@/features/ranks/dates'
 import { accentVars, discountPercent } from '@/features/ranks/shop'
-import { useIsMobile } from '@/hooks/use-mobile'
 import { formMessage } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
 import { blurAfterPointerClick } from '@/lib/focus'
@@ -17,7 +16,8 @@ import { cn } from '@/lib/utils'
 import { goldButtonClass, tableClass, tdClass, thClass } from './look'
 import { None } from './None'
 import { useManagementRanks, type ManagementRank } from './ranksApi'
-import { Card, CardFooter, IconLink, PageTitle, Tag } from './ui'
+import { Card, CardFooter, EmptyState, IconLink, LoadError, PageHeader, ScrollX, Tag } from './ui'
+import { useCompactList } from './useCompactList'
 
 const FAILED = 'A rangokat most nem sikerült betölteni.'
 
@@ -35,25 +35,25 @@ function EditLink({ rank }: { rank: ManagementRank }) {
       label={`Szerkesztés: ${rank.name}`}
       to={managementRankPage(rank.group)}
       size="sm"
-      className="border-transparent bg-transparent text-muted-foreground after:absolute after:inset-0 after:content-['']"
+      className="border-transparent bg-transparent text-muted-foreground group-hover:text-primary after:absolute after:inset-0 after:content-['']"
     />
   )
 }
 
 /**
  * /management/gazdasag (artboards Rangok, RangokSzezon, MobilRangok): the shop's ranks in the API's order (= the shop's
- * order), a table from md and one card per rank below it (one tree, chosen by useIsMobile); a rank's pencil opens its own
+ * order), a table from lg and one card per rank below it (one tree, chosen by useCompactList); a rank's pencil opens its own
  * page, "Új rang" the create page.
  */
 export function ManagementRanksPage() {
   const ranks = useManagementRanks()
   const error = useLastError(ranks)
   const data = ranks.data
-  const mobile = useIsMobile()
+  const mobile = useCompactList()
 
   return (
     <>
-      <PageTitle title="Gazdaság" />
+      <PageHeader title="Gazdaság" />
       <div className="flex flex-col gap-4 md:gap-5">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <h2 className="text-[15px] font-bold text-foreground">Rangok</h2>
@@ -68,11 +68,13 @@ export function ManagementRanksPage() {
         </div>
 
         {!data && ranks.isFetched ? (
-          <p role="alert" className="text-center text-muted-foreground">
-            {formMessage(error, FAILED)}
-          </p>
+          <Card>
+            <LoadError message={formMessage(error, FAILED)} onRetry={() => void ranks.refetch()} retrying={ranks.isFetching} />
+          </Card>
         ) : data?.length === 0 ? (
-          <p className="text-center text-muted-foreground">Még nincs rang.</p>
+          <Card>
+            <EmptyState icon={faHatWizard} title="Még nincs rang" text="Az „Új rang” gombbal adhatod hozzá az elsőt." />
+          </Card>
         ) : (
           <Card aria-busy={!data}>
             {!data && <p className="sr-only">Betöltés…</p>}
@@ -91,8 +93,8 @@ function RanksTable({ ranks }: { ranks: ManagementRank[] | undefined }) {
   const now = new Date()
 
   return (
-    <div className="relative overflow-x-auto">
-      <table className={cn(tableClass, 'min-w-225')}>
+    <ScrollX className="relative">
+      <table className={cn(tableClass, 'min-w-200')}>
         <thead>
           <tr>
             {COLUMNS.map((column) => (
@@ -107,13 +109,13 @@ function RanksTable({ ranks }: { ranks: ManagementRank[] | undefined }) {
         </thead>
         <tbody>{ranks ? ranks.map((rank) => <Row key={rank.group} rank={rank} now={now} />) : <SkeletonRows />}</tbody>
       </table>
-    </div>
+    </ScrollX>
   )
 }
 
 function Row({ rank, now }: { rank: ManagementRank; now: Date }) {
   return (
-    <tr className="relative transition-colors hover:bg-raised/40">
+    <tr className="group fade-in relative transition-colors hover:bg-raised/40">
       <td className={cn(tdClass, 'min-w-57.5')}>
         <span className="flex items-center gap-3.5">
           <RankMark rank={rank} />
@@ -160,7 +162,7 @@ function RankCards({ ranks }: { ranks: ManagementRank[] | undefined }) {
       {ranks.map((rank) => (
         <div
           key={rank.group}
-          className="relative flex flex-col gap-2.5 border-t border-border py-3.5 pr-3 pl-4 text-[13px] text-soft first:border-t-0"
+          className="group fade-in relative flex flex-col gap-2.5 border-t border-border py-3.5 pr-3 pl-4 text-[13px] text-soft first:border-t-0"
         >
           <div className="flex items-center justify-between gap-3">
             <span className="flex min-w-0 items-center gap-3">

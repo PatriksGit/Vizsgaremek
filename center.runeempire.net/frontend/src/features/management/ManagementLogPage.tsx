@@ -7,7 +7,7 @@ import { useAddressText } from '@/lib/addressText'
 import { ManagementLog } from './ManagementLog'
 import { LOG_KINDS } from './logKinds'
 import type { ActionsFilters } from './logApi'
-import { PageTitle, SearchBox } from './ui'
+import { PageHeader, SearchBox } from './ui'
 
 /** The shortest text the backend searches for; a one-letter text asks without it. */
 const MIN_SEARCH = 2
@@ -41,7 +41,7 @@ export function ManagementLogPage() {
 
   return (
     <>
-      <PageTitle title="Napló" />
+      <PageHeader title="Napló" />
       <div className="flex flex-col gap-4 md:gap-5">
         <section aria-label="Keresés és szűrő" className="flex flex-col gap-3 md:flex-row md:flex-wrap">
           <div className="flex min-w-0 flex-col md:flex-[1_1_17.5rem]">

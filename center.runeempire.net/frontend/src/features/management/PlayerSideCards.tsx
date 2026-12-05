@@ -1,12 +1,12 @@
 import { NoData } from '@/components/app/NoData'
 import { PlayerHead } from '@/components/app/PlayerHead'
-import { useIsMobile } from '@/hooks/use-mobile'
 import { budapestDayAndTime, dateOrDash } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
 import { tableClass, tdClass, thClass } from './look'
 import type { PlayerPunishment } from './playersApi'
-import { Card, StatTile, Tag } from './ui'
+import { Card, ScrollX, StatTile, Tag } from './ui'
+import { useCompactList } from './useCompactList'
 
 const KIND_LABEL = { ban: 'Kitiltás', mute: 'Némítás' } as const
 
@@ -55,12 +55,12 @@ const keyOf = (punishment: PlayerPunishment, index: number) => `${punishment.kin
 const COLUMNS = ['Típus', 'Indok', 'Kiosztotta', 'Időpont', 'Lejárat', 'Állapot']
 
 /**
- * Büntetések (artboard AdatlapAktiv), across the full width and only when the player has any: a table from md (it
- * scrolls sideways when narrower than drawn); below md, where no artboard draws it, one stacked row per punishment.
- * One tree at a time (useIsMobile), never both.
+ * Büntetések (artboard AdatlapAktiv), across the full width and only when the player has any: a table from lg; below
+ * lg, where no artboard draws it, one stacked row per punishment.
+ * One tree at a time (useCompactList: the stacked rows below lg too), never both.
  */
 export function PunishmentsCard({ punishments }: { punishments: PlayerPunishment[] }) {
-  const phone = useIsMobile()
+  const phone = useCompactList()
   return (
     <Card title="Büntetések">
       {phone ? (
@@ -79,8 +79,8 @@ export function PunishmentsCard({ punishments }: { punishments: PlayerPunishment
           ))}
         </ul>
       ) : (
-        <div className="overflow-x-auto">
-          <table className={cn(tableClass, 'min-w-215')}>
+        <ScrollX>
+          <table className={cn(tableClass, 'min-w-170')}>
             <thead>
               <tr className="border-t border-border">
                 {COLUMNS.map((column) => (
@@ -112,7 +112,7 @@ export function PunishmentsCard({ punishments }: { punishments: PlayerPunishment
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollX>
       )}
     </Card>
   )

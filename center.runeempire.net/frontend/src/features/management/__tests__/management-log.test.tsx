@@ -12,6 +12,7 @@ import { ManagementLogPage } from '@/features/management/ManagementLogPage'
 import type { ManagementAction } from '@/features/management/playersApi'
 import { http } from '@/lib/api'
 import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
+import { matchOnly, TABLET } from '@/test/media'
 
 const originalAdapter = http.defaults.adapter
 beforeAll(stubBrowserApis)
@@ -250,11 +251,11 @@ it('Régebbiek betöltése keeps the filter', async () => {
 
 it('says Nincs találat with a filter and Még nincs bejegyzés without', async () => {
   renderLog(answer(), '/management/naplo?muvelet=rank_deleted')
-  expect(await screen.findByText('Nincs találat.')).toBeTruthy()
+  expect(await screen.findByText('Nincs találat')).toBeTruthy()
   cleanup()
 
   renderLog(answer())
-  expect(await screen.findByText('Még nincs bejegyzés.')).toBeTruthy()
+  expect(await screen.findByText('Még nincs bejegyzés')).toBeTruthy()
 })
 
 it('shows the failure', async () => {
@@ -352,6 +353,18 @@ it('a rune change shows its signed amount and reason', async () => {
     expect(phone[0].querySelector('[data-slot="action-values"]')?.textContent).toBe('+500 · Event nyeremény')
     expect(phone[1].querySelector('[data-slot="action-values"]')?.textContent).toBe('-500 · Event nyeremény')
     expect(phone[0].textContent).not.toContain('→')
+  } finally {
+    restore()
+  }
+})
+
+it('a tablet (below lg) gets the shared rows, not the grid', async () => {
+  const restore = matchOnly(TABLET)
+  try {
+    renderLog(answer(action(2), action(1)))
+    await screen.findAllByRole('listitem')
+    expect(document.querySelectorAll('[data-slot="action-values"]')).toHaveLength(2)
+    expect(document.querySelectorAll('del')).toHaveLength(0)
   } finally {
     restore()
   }

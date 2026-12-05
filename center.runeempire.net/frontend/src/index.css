@@ -137,6 +137,11 @@
     p, li, h1, h2, h3 {
         text-wrap: pretty;
     }
+    /* Selected text in the site's gold, not the browser's blue (2026-12-04 impeccable pass). */
+    ::selection {
+        background-color: color-mix(in srgb, var(--primary) 32%, transparent);
+        color: var(--foreground);
+    }
 }
 
 /* The black glass of the login card. */
@@ -338,6 +343,77 @@
     animation: popup-icon 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s both;
 }
 
+/*
+ * Management motion (Operate surfaces, owner 2026-12-04: "csendes, állapotjelző"): state only, 150-250 ms, played once
+ * when its element mounts (a refetch keeps the element, so it never replays). view-in: a page's content as the page
+ * opens; fade-in: rows that arrive (a list replacing its skeletons, the Napló's older entries); drop-in: a panel or a
+ * row that opens (the phone menu, a new price row). Exits are instant. Filled backwards only: once played, no
+ * transform or opacity stays on the element -- why: a kept transform makes a containing block for fixed children.
+ */
+@keyframes view-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes drop-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+.view-in {
+    animation: view-in 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.fade-in {
+    animation: fade-in 200ms ease-out backwards;
+}
+
+.drop-in {
+    animation: drop-in 200ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* The rail's gold bar gliding to the open page (Rail): the one authored moment of the frame. */
+.rail-bar {
+    transition:
+        transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+        height 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/*
+ * A sideways scroller on a card (management/ui.tsx ScrollX): its content fades out over 3rem at an edge with more past
+ * it (ScrollX sets data-more-left / data-more-right). A mask, not a shade painted under the content: on the dark card a
+ * shadow did not read (checked 2026-12-04), a fading row does.
+ */
+.scroll-fade {
+    --fade-left: 0rem;
+    --fade-right: 0rem;
+    mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--fade-left),
+        #000 calc(100% - var(--fade-right)),
+        transparent
+    );
+}
+
+.scroll-fade[data-more-left] {
+    --fade-left: 3rem;
+}
+
+.scroll-fade[data-more-right] {
+    --fade-right: 3rem;
+}
+
 /* A page reached with router state {quiet: true} (AppLayout data-quiet): no build-up, e.g. home after a refused management sign-in. */
 [data-quiet] .card-rise,
 [data-quiet] .content-in,
@@ -354,5 +430,15 @@
     .today-pulse,
     .ping::after {
         animation: none;
+    }
+
+    /* Reduced motion keeps the fades (they say something arrived) and drops the movement. */
+    .view-in,
+    .drop-in {
+        animation-name: fade-in;
+    }
+
+    .rail-bar {
+        transition: none;
     }
 }

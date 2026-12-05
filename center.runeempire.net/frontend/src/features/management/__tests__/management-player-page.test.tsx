@@ -10,12 +10,13 @@ import { AxiosError } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { managementPlayerPage } from '@/features/app/nav'
+import { MANAGEMENT_PAGES, managementPlayerPage } from '@/features/app/nav'
 import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
 import type { ManagementAction, ManagementPlayerResponse } from '@/features/management/playersApi'
 import { GENERIC_ERROR, http } from '@/lib/api'
 import { budapestDayAndTime, countFormat } from '@/lib/budapest'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import { matchOnly, TABLET } from '@/test/media'
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
@@ -95,7 +96,7 @@ function renderPage(player: ManagementPlayerResponse = STEVE, routes: Record<str
   return { calls, invalidate }
 }
 
-/** The page is in: the cards are there (the loading page has the name as its sr-only h1 already), its name the h1. */
+/** The page is in: the cards are there (the loading page has only the name's <title>), its name the h1. */
 async function loaded(name = 'Steve') {
   await screen.findByRole('heading', { level: 2, name: 'Fiók' })
   return screen.getByRole('heading', { level: 1, name })
@@ -162,8 +163,8 @@ it('shows the header, the account, the rank and the runes', async () => {
   // No lock button in this phase, and no rank buttons yet (the rune change has its own tests below).
   expect(screen.queryByRole('button', { name: /zárol/i })).toBeNull()
   expect(screen.queryByRole('button', { name: /Rang adása/ })).toBeNull()
-  // No way back above the loaded page: the frame's menu leads back.
-  expect(screen.queryByRole('link', { name: 'Vissza a játékosokhoz' })).toBeNull()
+  // "← Játékosok" above the header card (owner 2026-12-04, the "vékony fejléc").
+  expect(screen.getByRole('link', { name: 'Játékosok' }).getAttribute('href')).toBe(MANAGEMENT_PAGES.players)
 
   expect(row('Fiók', 'UUID')).toContain(STEVE.uuid)
   expect(row('Fiók', 'E-mail')).toContain('steve@example.com')
@@ -479,6 +480,20 @@ describe('Büntetések', () => {
     // The tile: the count and how many are in force.
     expect(tile('Büntetések').textContent).toContain('2')
     expect(tile('Büntetések').textContent).toContain('1 aktív')
+  })
+
+  it('a tablet (below lg) gets the stacked rows too', async () => {
+    const restore = matchOnly(TABLET)
+    try {
+      renderPage({ ...STEVE, punishments: PUNISHMENTS })
+
+      await loaded()
+      const punishments = card('Büntetések')
+      expect(within(punishments).queryByRole('table')).toBeNull()
+      expect(within(within(punishments).getByRole('list')).getAllByRole('listitem')).toHaveLength(2)
+    } finally {
+      restore()
+    }
   })
 
   it('a phone gets stacked rows instead of the table', async () => {

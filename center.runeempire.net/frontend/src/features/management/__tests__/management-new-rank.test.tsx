@@ -432,8 +432,8 @@ it('Elvetés on the create page leads back to the list', async () => {
   const calls = renderPage(() => created('vip'))
 
   expect(screen.getByRole('heading', { level: 1, name: 'Új rang' })).toBeTruthy()
-  // The link above the form went (the canvas has none): Elvetés is the way back, and it sends nothing.
-  expect(screen.queryByRole('link', { name: 'Vissza a rangokhoz' })).toBeNull()
+  // The header's "← Gazdaság" (owner 2026-12-04, the "vékony fejléc") and Elvetés both lead back; Elvetés sends nothing.
+  expect(screen.getByRole('link', { name: 'Gazdaság' }).getAttribute('href')).toBe(MANAGEMENT_PAGES.economy)
   fillText()
   const discard = screen.getByRole('link', { name: 'Elvetés' })
   expect(discard.getAttribute('href')).toBe(MANAGEMENT_PAGES.economy)

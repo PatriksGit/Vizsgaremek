@@ -603,15 +603,13 @@ it('a write on a deleted rank returns to the list', async () => {
   expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.')
 })
 
-it('no back link stands above the form: the frame\'s menu leads back', async () => {
+it('the header leads back to Gazdaság and names the rank in its h1', async () => {
   renderPage()
 
   await loaded()
-  // The 2026-12-03 canvas draws none, so it went (the restyle brief's corrections): Gazdaság in the frame's menu
-  // leads to the list, the create page's Elvetés too.
-  expect(screen.queryByRole('link', { name: 'Vissza a rangokhoz' })).toBeNull()
-  // Nothing on the loaded page links to the list, whatever its text (only the 404 card has such a link).
-  expect(screen.queryAllByRole('link').map((link) => link.getAttribute('href'))).not.toContain(MANAGEMENT_PAGES.economy)
+  // The "vékony fejléc" (owner 2026-12-04): "← Gazdaság / <rank>" above the form.
+  expect(screen.getByRole('link', { name: 'Gazdaság' }).getAttribute('href')).toBe(MANAGEMENT_PAGES.economy)
+  expect(screen.getByRole('heading', { level: 1, name: 'Archmage' })).toBeTruthy()
 })
 
 it('Előnézet opens the shop card built from the typed values', async () => {

@@ -20,7 +20,7 @@ import { barActionsClass, RankForm } from './RankForm'
 import { StoredImageField } from './RankImageFields'
 import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
 import { useDeleteRank, useManagementRank, useUpdateRank, type ManagementRank } from './ranksApi'
-import { Card, ConfirmDialog, PageTitle } from './ui'
+import { Card, ConfirmDialog, LoadError, PageHeader } from './ui'
 import { useLeaveWhenGone } from './useLeaveWhenGone'
 
 /** /management/gazdasag/rangok/:group: one rank's edit page. Keyed by the group, so another rank's page starts afresh. */
@@ -39,7 +39,11 @@ function RankPage({ group }: { group: string }) {
 
   return (
     <>
-      <PageTitle title={rank.data?.name ?? 'Rang'} />
+      <PageHeader
+        title={rank.data?.name ?? 'Rang'}
+        heading={rank.data && <RankHeading rank={rank.data} />}
+        back={{ to: MANAGEMENT_PAGES.economy, label: 'Gazdaság' }}
+      />
       {/* Only an answer received on THIS arrival fills the form (it is filled once): a cached one from an earlier
           visit may be another manager's edit behind, and saving it would write the old values back (review A2-2).
           Not isFetchedAfterMount alone: it also counts a failed fetch, which would open the cached copy. A later
@@ -47,7 +51,7 @@ function RankPage({ group }: { group: string }) {
       {fresh && rank.data ? (
         <Editor rank={rank.data} />
       ) : rank.isFetchedAfterMount ? (
-        <LoadFailed error={error} />
+        <LoadFailed error={error} onRetry={() => void rank.refetch()} retrying={rank.isFetching} />
       ) : (
         <Loading />
       )}
@@ -81,8 +85,18 @@ function Loading() {
   )
 }
 
+/** The header's h1 for a loaded rank: its prefix image (when it has one) before its name. */
+function RankHeading({ rank }: { rank: ManagementRank }) {
+  return (
+    <>
+      {rank.prefixUrl && <img src={rank.prefixUrl} alt="" className="h-6.5 w-auto shrink-0 [image-rendering:pixelated]" />}
+      <span className="min-w-0">{rank.name}</span>
+    </>
+  )
+}
+
 /** A 404 (the group's ranks.not_found, or the generic not_found of an address outside the pattern), or another failure. */
-function LoadFailed({ error }: { error: unknown }) {
+function LoadFailed({ error, onRetry, retrying }: { error: unknown; onRetry: () => void; retrying: boolean }) {
   if (error instanceof ApiError && error.status === 404) {
     return (
       <Card className="flex flex-col items-center gap-4 p-8 text-center">
@@ -95,9 +109,9 @@ function LoadFailed({ error }: { error: unknown }) {
   }
 
   return (
-    <p role="alert" className="text-center text-muted-foreground">
-      {formMessage(error, 'A rangot most nem sikerült betölteni.')}
-    </p>
+    <Card>
+      <LoadError message={formMessage(error, 'A rangot most nem sikerült betölteni.')} onRetry={onRetry} retrying={retrying} />
+    </Card>
   )
 }
 

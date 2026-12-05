@@ -198,7 +198,7 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
           disabled={busy !== null}
           className={cn(
             tile,
-            'cursor-pointer border-dashed border-line text-center text-sm font-bold text-foreground transition-colors hover:border-primary/40 disabled:cursor-default disabled:opacity-60',
+            'cursor-pointer border-dashed border-line text-center text-sm font-bold wrap-anywhere text-foreground transition-colors hover:border-primary/40 disabled:cursor-default disabled:opacity-60',
             focusRing,
           )}
         >

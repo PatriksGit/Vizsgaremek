@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 
 import { ActionRow } from './ActionRow'
 import { useManagementOverview, type ManagementOverview } from './overviewApi'
-import { Card, CardHeader, Dot, PageTitle, RankImage, StatTile } from './ui'
+import { Card, CardHeader, Dot, LoadError, PageHeader, RankImage, StatTile } from './ui'
 
 const FAILED = 'Az áttekintést most nem sikerült betölteni.'
 
@@ -68,7 +68,7 @@ function RecentActions({ actions, now }: { actions: ManagementOverview['recent_a
         <div className="border-t border-border px-5 py-3.5 text-muted-foreground">Még nincs bejegyzés.</div>
       )}
       {now && actions && actions.length > 0 && (
-        <ul>
+        <ul className="fade-in">
           {actions.map((action) => (
             <li key={action.id}>
               <ActionRow action={action} now={now} />
@@ -100,7 +100,8 @@ function RankRow({ item }: { item: ManagementOverview['ranks']['items'][number] 
 /** ONE tall card: the active holders' count, "N rang a boltban", then a row per shop rank (no bars). */
 function ActiveRanks({ ranks }: { ranks: ManagementOverview['ranks'] | undefined }) {
   return (
-    <Card aria-label="Aktív rang" className="flex flex-col">
+    // Its own height from lg (self-start): stretched to the left column it ended in an empty block.
+    <Card aria-label="Aktív rang" className="flex flex-col lg:self-start">
       <div className="p-5">
         <p className="text-[13px] font-medium text-muted-foreground">Aktív rang</p>
         <div className="mt-2 -ml-px text-4xl leading-[1.1] font-bold tracking-tight text-foreground">
@@ -120,7 +121,7 @@ function ActiveRanks({ ranks }: { ranks: ManagementOverview['ranks'] | undefined
         <p className="border-t border-border px-5 py-3.5 text-muted-foreground">Most nincs rang a boltban.</p>
       )}
       {ranks && ranks.items.length > 0 && (
-        <ul>
+        <ul className="fade-in">
           {ranks.items.map((item) => (
             <RankRow key={item.group} item={item} />
           ))}
@@ -139,10 +140,10 @@ export function ManagementOverviewPage() {
   if (!data && overview.isFetched) {
     return (
       <>
-        <PageTitle title="Áttekintés" />
-        <p role="alert" className="text-center text-muted-foreground">
-          {formMessage(error, FAILED)}
-        </p>
+        <PageHeader title="Áttekintés" />
+        <Card>
+          <LoadError message={formMessage(error, FAILED)} onRetry={() => void overview.refetch()} retrying={overview.isFetching} />
+        </Card>
       </>
     )
   }
@@ -155,7 +156,7 @@ export function ManagementOverviewPage() {
 
   return (
     <>
-      <PageTitle title="Áttekintés" />
+      <PageHeader title="Áttekintés" />
       {!overview.isFetched && <p className="sr-only">Betöltés…</p>}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-5">

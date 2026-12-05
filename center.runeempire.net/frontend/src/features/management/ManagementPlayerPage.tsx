@@ -5,13 +5,13 @@ import { Link, useParams } from 'react-router'
 import { NoData } from '@/components/app/NoData'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Skeleton } from '@/components/ui/skeleton'
-import { site } from '@/config/site'
-import { MANAGEMENT_NAV, MANAGEMENT_PAGES } from '@/features/app/nav'
+import { MANAGEMENT_PAGES } from '@/features/app/nav'
 import { profilePath } from '@/features/players/links'
 import { ApiError, formMessage } from '@/lib/api'
 import { budapestDayAndTime, dateOrDash } from '@/lib/budapest'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { useLastError } from '@/lib/lastError'
+import { cn } from '@/lib/utils'
 
 import { secondaryButtonClass } from './look'
 import { PlayerAccountCard } from './PlayerAccountCard'
@@ -20,7 +20,7 @@ import { RunesTile, ShopRankTile } from './PlayerRankCard'
 import { PunishmentsCard, PunishmentsTile } from './PlayerSideCards'
 import { useManagementPlayer, type ManagementPlayer } from './playersApi'
 import { SameIpTile } from './SameIpDialog'
-import { Card, Dot, PageTitle, RankTag, Tag } from './ui'
+import { BackLink, Card, DocTitle, Dot, LoadError, PageHeader, RankTag, Tag } from './ui'
 
 const FAILED = 'A játékost most nem sikerült betölteni.'
 
@@ -31,7 +31,7 @@ const stackClass = 'flex flex-col gap-4 md:gap-5'
 const tilesClass = 'grid grid-cols-2 gap-4 md:gap-5 xl:grid-cols-4'
 
 /** Fiók and Előzmények: one column, side by side from lg (equal height, as drawn). */
-const columnsClass = 'grid gap-4 md:gap-5 lg:grid-cols-2'
+const columnsClass = 'grid items-start gap-4 md:gap-5 lg:grid-cols-2'
 
 /**
  * /management/jatekosok/:name (artboards Adatlap, AdatlapAktiv, MobilAdatlap; it replaced the staff dialog, owner
@@ -49,20 +49,25 @@ function PlayerPage({ name }: { name: string }) {
   const error = useLastError(player)
 
   if (player.data) return <Loaded player={player.data} />
-  if (player.isFetched) return <LoadFailed name={name} error={error} />
+  if (player.isFetched) {
+    return <LoadFailed name={name} error={error} onRetry={() => void player.refetch()} retrying={player.isFetching} />
+  }
   return <Loading name={name} />
 }
 
 /**
  * Top to bottom: the header card, the four tiles, Fiók beside Előzmények, then Büntetések across the full width only
- * when the player has any (none or unreadable: the tile says so). No way back above it: the frame's menu leads back.
+ * when the player has any (none or unreadable: the tile says so). Above it "← Játékosok" (owner 2026-12-04, the
+ * "vékony fejléc"); the name in the header card stays the h1. Fiók and Előzmények keep their own heights (items-start):
+ * stretched to a long history, Fiók ended in an empty block.
  */
 function Loaded({ player }: { player: ManagementPlayer }) {
   return (
     <>
-      {/* The name is the visible h1 here, so only the <title> (PageTitle would add a second, sr-only h1). */}
-      <title>{`${player.name} | ${MANAGEMENT_NAV.label} | ${site.name}`}</title>
+      {/* The name is the visible h1 here (the header card), so only the <title> and the way back. */}
+      <DocTitle title={player.name} />
       <div className={stackClass}>
+        <BackToPlayers />
         <PlayerHeader player={player} />
         <div className={tilesClass}>
           <ShopRankTile player={player} />
@@ -123,7 +128,12 @@ function PlayerHeader({ player }: { player: ManagementPlayer }) {
             {player.locked && <Tag tone="danger">Zárolva</Tag>}
           </div>
         </div>
-        <Link to={profilePath(player.name)} onClick={blurAfterPointerClick} className={secondaryButtonClass}>
+        {/* Wraps onto two lines rather than sticking out of the card at a large text size. */}
+        <Link
+          to={profilePath(player.name)}
+          onClick={blurAfterPointerClick}
+          className={cn(secondaryButtonClass, 'h-auto min-h-11 max-w-full py-2 text-center whitespace-normal')}
+        >
           <FontAwesomeIcon icon={faArrowUpRightFromSquare} aria-hidden="true" />
           Nyilvános profil
         </Link>
@@ -145,12 +155,21 @@ function PlayerHeader({ player }: { player: ManagementPlayer }) {
   )
 }
 
+/** "← Játékosok", on its own line above the page. */
+function BackToPlayers() {
+  return (
+    <div className="-my-1.5 flex">
+      <BackLink to={MANAGEMENT_PAGES.players} label="Játékosok" />
+    </div>
+  )
+}
+
 /** players.not_found (or any 404) -> "Nincs ilyen játékos." with the way back; anything else the failure's own text. */
-function LoadFailed({ name, error }: { name: string; error: unknown }) {
+function LoadFailed({ name, error, onRetry, retrying }: { name: string; error: unknown; onRetry: () => void; retrying: boolean }) {
   if (error instanceof ApiError && error.status === 404) {
     return (
       <>
-        <PageTitle title={name} />
+        <PageHeader title={name} back={{ to: MANAGEMENT_PAGES.players, label: 'Játékosok' }} />
         <Card className="flex flex-col items-center gap-4 p-8 text-center">
           <p className="text-muted-foreground">Nincs ilyen játékos.</p>
           <Link to={MANAGEMENT_PAGES.players} onClick={blurAfterPointerClick} className={secondaryButtonClass}>
@@ -163,10 +182,10 @@ function LoadFailed({ name, error }: { name: string; error: unknown }) {
 
   return (
     <>
-      <PageTitle title={name} />
-      <p role="alert" className="text-center text-muted-foreground">
-        {formMessage(error, FAILED)}
-      </p>
+      <PageHeader title={name} back={{ to: MANAGEMENT_PAGES.players, label: 'Játékosok' }} />
+      <Card>
+        <LoadError message={formMessage(error, FAILED)} onRetry={onRetry} retrying={retrying} />
+      </Card>
     </>
   )
 }
@@ -187,9 +206,10 @@ function SkeletonCard({ rows }: { rows: number }) {
 function Loading({ name }: { name: string }) {
   return (
     <>
-      <PageTitle title={name} />
+      <DocTitle title={name} />
       <div aria-busy="true" className={stackClass}>
         <span className="sr-only">Betöltés…</span>
+        <BackToPlayers />
         <Card className="flex items-center gap-5 p-5">
           <Skeleton className="size-16 shrink-0 rounded-[10px]" />
           <div className="flex flex-col gap-3">

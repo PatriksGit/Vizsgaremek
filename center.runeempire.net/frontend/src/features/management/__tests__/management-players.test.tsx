@@ -12,6 +12,7 @@ import { ManagementPlayersPage } from '@/features/management/ManagementPlayersPa
 import type { PlayerRow } from '@/features/management/playersApi'
 import { http } from '@/lib/api'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import { matchOnly, TABLET } from '@/test/media'
 
 const originalAdapter = http.defaults.adapter
 beforeAll(stubBrowserApis)
@@ -354,10 +355,10 @@ it('no match says Nincs találat', async () => {
   expect(screen.queryByRole('button', { name: 'Következő' })).toBeNull()
 })
 
-it('no match without a search or filter keeps the plain line', async () => {
+it('no player at all without a search or filter says Még nincs játékos, with no Szűrők törlése', async () => {
   renderPage(() => page([], { total: 0 }))
 
-  expect(await screen.findByText('Nincs találat.')).toBeTruthy()
+  expect(await screen.findByText('Még nincs játékos')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Szűrők törlése' })).toBeNull()
   expect(screen.getByText('0 játékos')).toBeTruthy()
 })
@@ -435,6 +436,20 @@ it('renders one tree: one link per player, a table only on the desktop', async (
   }
 })
 
+it('a tablet (below lg) gets the card list, with the full filter labels', async () => {
+  const restore = matchOnly(TABLET)
+  try {
+    renderPage(() => page([CLAUDE, PATRIK]))
+    await screen.findByRole('link', { name: 'PatrikT' })
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getByRole('link', { name: 'PatrikT' }).closest('li')).toBeTruthy()
+    // Only a phone shortens the "mind" options.
+    expect(Array.from(select('Rang').options)[0].textContent).toBe('Rang: mind')
+  } finally {
+    restore()
+  }
+})
+
 it('the phone card shows the name, rank, masked e-mail and last login', async () => {
   const original = window.matchMedia
   window.matchMedia = ((query: string) => ({
@@ -479,13 +494,32 @@ it('shows the failure', async () => {
   expect(screen.queryByRole('table')).toBeNull()
 })
 
+it('Újrapróbálás asks again: disabled while the retry runs, the list once it answers', async () => {
+  let answer: (reply: Reply) => void = () => {}
+  let calls = 0
+  renderPage(() => {
+    calls += 1
+    if (calls === 1) return { status: 500, data: { message: 'Váratlan hiba történt, próbáld újra később.' } }
+    return new Promise<Reply>((resolve) => (answer = resolve))
+  })
+
+  const retry = await screen.findByRole('button', { name: 'Újrapróbálás' })
+  fireEvent.click(retry)
+  await waitFor(() => expect(requests.length).toBe(2))
+  expect(screen.getByRole('button', { name: 'Újrapróbálás' }).hasAttribute('disabled')).toBe(true)
+
+  answer(page([CLAUDE]))
+  expect(await screen.findByRole('link', { name: 'ClaudeTeszt' })).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
 it('shows skeleton rows while the first answer is on its way', async () => {
   renderPage(() => new Promise<Reply>(() => {}))
 
   await waitFor(() => expect(requests.length).toBe(1))
   expect(document.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(3)
   expect(screen.queryByRole('alert')).toBeNull()
-  expect(screen.queryByText('Nincs találat.')).toBeNull()
+  expect(screen.queryByText('Még nincs játékos')).toBeNull()
 })
 
 it('the box follows an address change it did not write', async () => {

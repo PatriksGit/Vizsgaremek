@@ -34,7 +34,10 @@ export function ActionRow({ action, now, look = {} }: { action: ManagementAction
         <div className="flex items-baseline gap-2">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5">
             <span className="font-bold wrap-anywhere text-foreground">{action.manager.name}</span>
-            <Tag tone={kind.tone}>{kind.label}</Tag>
+            {/* max-w-full + whitespace-normal: at a large text size a tag wider than the row wraps instead of sticking out. */}
+            <Tag tone={kind.tone} className="max-w-full whitespace-normal">
+              {kind.label}
+            </Tag>
             {!look.hideTarget && <ActionTarget action={action} />}
           </div>
           <time dateTime={action.created_at} className="shrink-0 text-[12.5px] whitespace-nowrap text-muted-foreground">

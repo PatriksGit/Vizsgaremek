@@ -12,6 +12,7 @@ import { ManagementRanksPage } from '@/features/management/ManagementRanksPage'
 import { http } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import { matchOnly, TABLET } from '@/test/media'
 
 const originalAdapter = http.defaults.adapter
 let originalMatchMedia: typeof window.matchMedia
@@ -268,6 +269,15 @@ it('renders one tree: one card per rank on a phone, no table, one pencil link ea
   expect(screen.getByRole('link', { name: 'Új rang' }).className).toContain('max-md:w-full')
 })
 
+it('a tablet (below lg) gets the cards too, no table', async () => {
+  matchOnly(TABLET)
+  renderPage(ok(wire('a', 'Alpha'), wire('b', 'Beta')))
+
+  await screen.findByRole('link', { name: 'Szerkesztés: Alpha' })
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.getAllByRole('link', { name: /^Szerkesztés:/ })).toHaveLength(2)
+})
+
 it('a phone card lists every option of a rank, with the longest one\'s discount', async () => {
   stubPhone()
   renderPage(ok(wire('a', 'Alpha', { prices: threePrices })))
@@ -307,7 +317,7 @@ it('a rank without a weight or holders shows the dash', async () => {
 it('says Még nincs rang', async () => {
   renderPage(ok())
 
-  expect(await screen.findByText('Még nincs rang.')).toBeTruthy()
+  expect(await screen.findByText('Még nincs rang')).toBeTruthy()
   expect(screen.queryByRole('alert')).toBeNull()
 })
 

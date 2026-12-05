@@ -1,6 +1,7 @@
+import { faClockRotateLeft, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useIsMobile } from '@/hooks/use-mobile'
 import { formMessage } from '@/lib/api'
 import { budapestClock, budapestDayKey, budapestLongDay, dateOrDash, isBudapestToday } from '@/lib/budapest'
 import { useLastError } from '@/lib/lastError'
@@ -11,7 +12,8 @@ import { kindOf } from './logKinds'
 import { useManagementActions, type ActionsFilters } from './logApi'
 import { smallButtonClass } from './look'
 import type { ManagementAction } from './playersApi'
-import { Card, CardFooter, CardRow, Tag } from './ui'
+import { Card, CardFooter, CardRow, EmptyState, LoadError, ScrollX, Tag } from './ui'
+import { useCompactList } from './useCompactList'
 
 const FAILED = 'A naplót most nem sikerült betölteni.'
 
@@ -36,55 +38,66 @@ function groupByDay(actions: ManagementAction[], now: Date): Day[] {
 
 /**
  * The staff log for the address's filters: the rows in one card under their day's heading. From md a five-column grid
- * (time, manager, kind, target, values), below md Task 20's ActionRow (one tree each, chosen with useIsMobile). The
+ * (time, manager, kind, target, values), below lg Task 20's ActionRow (one tree each, chosen with useCompactList). The
  * footer is "Régebbiek betöltése" while there are older rows, else the count of all the entries.
  */
 export function ManagementLog({ filters }: { filters: ActionsFilters }) {
   const log = useManagementActions(filters)
   const error = useLastError(log)
-  const mobile = useIsMobile()
+  const mobile = useCompactList()
   const actions = log.data?.pages.flatMap((page) => page.data)
   const filtered = Boolean(filters.q || filters.kind)
 
   if (!actions || !log.data) {
     return log.isFetched ? (
-      <p role="alert" className="text-center text-muted-foreground">
-        {formMessage(error, FAILED)}
-      </p>
+      <Card>
+        <LoadError message={formMessage(error, FAILED)} onRetry={() => void log.refetch()} retrying={log.isFetching} />
+      </Card>
     ) : (
       <Skeletons />
     )
   }
   if (actions.length === 0) {
-    return <p className="text-center text-muted-foreground">{filtered ? 'Nincs találat.' : 'Még nincs bejegyzés.'}</p>
+    return (
+      <Card>
+        {filtered ? (
+          <EmptyState icon={faMagnifyingGlass} title="Nincs találat" text="Erre a keresésre és szűrésre egy bejegyzés sem illik." />
+        ) : (
+          <EmptyState icon={faClockRotateLeft} title="Még nincs bejegyzés" text="A staff műveletei itt jelennek meg." />
+        )}
+      </Card>
+    )
   }
 
   // "Today" is the first page's answer moment (the server's clock), not the visitor's.
   const now = new Date(log.data.pages[0].answeredAt)
 
+  const days = (
+    <div className={cn(!mobile && 'min-w-205')}>
+      {groupByDay(actions, now).map((day, index) => (
+        <div key={day.key}>
+          <h3
+            className={cn(
+              'flex min-h-10 items-center bg-sidebar px-5 text-[11px] font-bold tracking-widest text-muted-foreground',
+              index > 0 && 'border-t border-border',
+            )}
+          >
+            {day.heading}
+          </h3>
+          <ul>
+            {day.rows.map((action) => (
+              // fade-in: rows mount once, so only a newly arrived row (the first answer, "Régebbiek") fades in.
+              <li key={action.id} className="fade-in">{mobile ? <ActionRow action={action} now={now} look={{ clockOnly: true }} /> : <Entry action={action} />}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
+
   return (
     <Card>
-      <div className={cn(!mobile && 'overflow-x-auto')}>
-        <div className={cn(!mobile && 'min-w-205')}>
-          {groupByDay(actions, now).map((day, index) => (
-            <div key={day.key}>
-              <h3
-                className={cn(
-                  'flex min-h-10 items-center bg-sidebar px-5 text-[11px] font-bold tracking-widest text-muted-foreground',
-                  index > 0 && 'border-t border-border',
-                )}
-              >
-                {day.heading}
-              </h3>
-              <ul>
-                {day.rows.map((action) => (
-                  <li key={action.id}>{mobile ? <ActionRow action={action} now={now} look={{ clockOnly: true }} /> : <Entry action={action} />}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </div>
+      {mobile ? days : <ScrollX>{days}</ScrollX>}
       <CardFooter>
         {log.hasNextPage ? (
           <div className="mx-auto flex flex-col items-center gap-2 py-2">
@@ -110,7 +123,7 @@ export function ManagementLog({ filters }: { filters: ActionsFilters }) {
 function Entry({ action }: { action: ManagementAction }) {
   const kind = kindOf(action.action)
   return (
-    <div className="grid min-h-14 grid-cols-[48px_minmax(130px,170px)_132px_minmax(110px,150px)_minmax(0,1fr)] items-center gap-x-4 border-t border-border px-5 py-2">
+    <div className="grid min-h-14 grid-cols-[3rem_minmax(8.125rem,10.625rem)_8.25rem_minmax(6.875rem,9.375rem)_minmax(0,1fr)] items-center gap-x-4 border-t border-border px-5 py-2">
       <time dateTime={action.created_at} className="text-[13px] text-muted-foreground tabular-nums">
         {dateOrDash(action.created_at, budapestClock)}
       </time>

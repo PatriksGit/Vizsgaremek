@@ -167,7 +167,10 @@ export function ManagementFrame({ email, children }: { email: string; children: 
            * A column with a gap: the pages put their parts straight into it and fill its whole width and the rest of the
            * height, as drawn (a list card with flex-1 reaches down, an empty state centres in it).
            */}
-          <div className="flex w-full flex-1 flex-col gap-4 p-4 md:gap-5 md:px-8 md:pt-7 md:pb-8">{children}</div>
+          {/* Keyed by the path, so each page eases in once as it opens (view-in); a filter in the query keeps it. */}
+          <div key={pathname} className="view-in flex w-full flex-1 flex-col gap-4 p-4 md:gap-5 md:px-8 md:pt-7 md:pb-8">
+            {children}
+          </div>
         </main>
       </div>
     </div>
@@ -215,7 +218,7 @@ function PhoneBar({ logout }: { logout: ReturnType<typeof useManagementLogout> }
       {open && (
         <div
           id="management-menu"
-          className="absolute inset-x-0 top-full flex flex-col gap-3 border-b border-border bg-sidebar px-4 pt-2 pb-4 shadow-lg"
+          className="drop-in absolute inset-x-0 top-full flex flex-col gap-3 border-b border-border bg-sidebar px-4 pt-2 pb-4 shadow-lg"
         >
           <FrameNav label={`${MANAGEMENT_NAV.label} menü`} />
           <BackToCenter />
