@@ -5,11 +5,13 @@
  */
 import { faMagnifyingGlass, faPen, faTrash } from '@fortawesome/free-solid-svg-icons'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState, type ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { NativeSelect } from '@/components/ui/native-select'
+import { fieldBoxClass, inputClass } from '@/features/management/look'
 import { kindOf, LOG_KINDS } from '@/features/management/logKinds'
 import type { ManagementAction } from '@/features/management/playersApi'
 import { ActionRow } from '@/features/management/ActionRow'
@@ -19,14 +21,18 @@ import {
   IconButton,
   IconLink,
   RankImage,
+  RankMark,
   RankTag,
   SearchBox,
   Segmented,
   StatTile,
   Tag,
+  ConfirmDialog,
+  dialogTitleClass,
+  PopupDialog,
 } from '@/features/management/ui'
 import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
 
 const originalAdapter = http.defaults.adapter
 beforeAll(stubBrowserApis)
@@ -137,6 +143,47 @@ function Switch({ disabled, onChange }: { disabled?: boolean; onChange?: (value:
     />
   )
 }
+
+it('the two parts of a Segmented share one row at any width and may wrap their text', () => {
+  render(<Switch />)
+
+  const labels = screen.getAllByRole('radio').map((radio) => radio.closest('label')!)
+  expect(labels).toHaveLength(2)
+  for (const label of labels) {
+    expect(label.className).toContain('basis-0')
+    expect(label.className).toContain('grow')
+    expect(label.className).toContain('min-w-0')
+    expect(label.className).not.toContain('basis-47.5')
+  }
+  expect(labels[0].parentElement?.className).not.toContain('flex-wrap')
+})
+
+it('form controls use the field edge', () => {
+  render(
+    <>
+      <SearchBox label="Keresés" placeholder="Írj" value="" onChange={() => {}} />
+      <Switch />
+      <NativeSelect aria-label="Szűrő">
+        <option>a</option>
+      </NativeSelect>
+      <input aria-label="Szöveg" className={inputClass} />
+      <div data-testid="box" className={fieldBoxClass} />
+    </>,
+  )
+
+  const controls = [
+    screen.getByRole('searchbox', { name: 'Keresés' }).closest('label'),
+    screen.getByRole('group', { name: 'Szín' }).querySelector('div'),
+    screen.getByRole('combobox', { name: 'Szűrő' }),
+    screen.getByRole('textbox', { name: 'Szöveg' }),
+    screen.getByTestId('box'),
+  ]
+  for (const control of controls) {
+    const classes = (control as HTMLElement).classList
+    expect(classes.contains('border-field-line')).toBe(true)
+    expect(classes.contains('border-line')).toBe(false)
+  }
+})
 
 it('a search box forwards its length limit and turns autocomplete and spellcheck off', () => {
   render(<SearchBox label="Keresés" placeholder="Írj" value="" onChange={() => {}} maxLength={64} />)
@@ -294,6 +341,59 @@ it('a rank without a prefix image shows its name', async () => {
   expect(within(screen.getByTestId('box')).queryByRole('img')).toBeNull()
 })
 
+describe('RankMark', () => {
+  function renderMark(group: string, name: string, color: string | null, shop: Handler = shopAnswer) {
+    installFakeBackend({ 'GET /ranks': shop })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <p data-testid="mark">
+          <RankMark rank={{ group, name, color }} />
+        </p>
+      </QueryClientProvider>,
+    )
+  }
+  const shopAnswer: Handler = () => ({
+    status: 200,
+    data: { data: [shopRank('caster', 'Caster', '/rank_icons/caster.png'), shopRank('sage', 'Sage', null)] },
+  })
+
+  it('shows the prefix image named by the rank when the shop has one', async () => {
+    renderMark('caster', 'Caster', '#A13FD6')
+
+    const image = await screen.findByRole('img', { name: 'Caster' })
+    expect(image.getAttribute('src')).toBe('/rank_icons/caster.png')
+    expect(image.className).toContain('pixelated')
+    expect(image.className).toContain('h-4.5')
+    expect(image.className).toContain('max-w-full')
+    expect(screen.queryByText('Caster')).toBeNull()
+  })
+
+  it('shows the coloured text tag when the shop has no image for the group', async () => {
+    renderMark('archmage', 'Archmage', '#9B7BFF')
+
+    const tag = await screen.findByText('Archmage')
+    expect(tag.style.color).toBe('rgb(155, 123, 255)')
+    await waitFor(() => expect(screen.queryByRole('img')).toBeNull())
+  })
+
+  it('shows the text tag while the shop list is loading', () => {
+    renderMark('caster', 'Caster', '#A13FD6', () => new Promise(() => {}))
+
+    expect(screen.getByText('Caster')).toBeTruthy()
+    expect(screen.queryByRole('img')).toBeNull()
+  })
+
+  it('falls back to the text tag when the image does not load', async () => {
+    renderMark('caster', 'Caster', '#A13FD6')
+
+    fireEvent.error(await screen.findByRole('img', { name: 'Caster' }))
+
+    expect(screen.getByText('Caster')).toBeTruthy()
+    expect(screen.queryByRole('img')).toBeNull()
+  })
+})
+
 describe('the staff-log kinds', () => {
   it('each kind has its tone: the e-mail and rune changes gold, a deleted rank red, the others neutral', () => {
     expect(kindOf('email_changed')).toEqual({ action: 'email_changed', label: 'E-mail csere', tone: 'gold' })
@@ -401,4 +501,40 @@ describe('a staff-log row', () => {
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.getByText('E-mail csere')).toBeTruthy()
   })
+})
+
+it('the popup and the confirm dialog share one title class', () => {
+  expect(dialogTitleClass).toBe('font-heading text-xl font-bold wrap-anywhere')
+  render(
+    <>
+      <PopupDialog title="Előnézet" open onOpenChange={() => {}}>
+        <p>Tartalom</p>
+      </PopupDialog>
+      <ConfirmDialog open onClose={() => {}} title="Biztosan?" action="Törlés" pending={false} onConfirm={() => {}} />
+    </>,
+  )
+
+  for (const name of ['Előnézet', 'Biztosan?']) {
+    const classes = screen.getByText(name).className
+    for (const cls of dialogTitleClass.split(' ')) expect(classes).toContain(cls)
+  }
+})
+
+it('the confirm dialog buttons wear the site button shapes, not the pill', () => {
+  const { rerender } = render(
+    <ConfirmDialog open onClose={() => {}} title="Biztosan?" action="Törlés" pending={false} onConfirm={() => {}} />,
+  )
+  const cancel = screen.getByRole('button', { name: 'Mégse' })
+  expect(cancel.className).toContain('rounded-[10px]')
+  expect(cancel.className).toContain('bg-raised')
+  const gold = screen.getByRole('button', { name: 'Törlés' })
+  expect(gold.className).toContain('bg-primary')
+  expect(gold.className).toContain('rounded-[10px]')
+  expect(gold.className).not.toContain('rounded-full')
+
+  rerender(<ConfirmDialog open onClose={() => {}} title="Biztosan?" action="Törlés" danger pending={false} onConfirm={() => {}} />)
+  const danger = screen.getByRole('button', { name: 'Törlés' })
+  expect(danger.className).toContain('text-danger')
+  expect(danger.className).not.toContain('bg-primary')
+  expect(danger.className).not.toContain('rounded-full')
 })

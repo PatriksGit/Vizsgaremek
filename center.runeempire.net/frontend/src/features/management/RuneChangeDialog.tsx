@@ -22,6 +22,8 @@ import { ConfirmDialog, PopupDialog, Segmented } from './ui'
 const MAX_AMOUNT = 1_000_000
 const MAX_REASON = 200
 
+/** The backend's own text for management.not_enough_runes, said by the browser first for a debit over the balance. */
+const NOT_ENOUGH_RUNES = 'Nincs ennyi rúnája.'
 const AMOUNT_ERROR = 'Az összeg 1 és 1 000 000 közötti egész szám legyen.'
 
 /** The two relative changes; there is no "set to" on purpose (the RunePoints contract: never an absolute value). */
@@ -43,6 +45,11 @@ function parseAmount(text: string): number | null {
   if (!/^\d{1,7}$/.test(digits)) return null
   const amount = Number(digits)
   return amount >= 1 && amount <= MAX_AMOUNT ? amount : null
+}
+
+/** The balance after the asked change. */
+function after(balance: number, { change, amount }: RuneChange) {
+  return change === 'debit' ? balance - amount : balance + amount
 }
 
 /** A failure without the backend's answer: the change may well have landed (each send is a new change in RunePoints). */
@@ -115,8 +122,11 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
     if (amount === null) found.amount = AMOUNT_ERROR
     if (!reason) found.reason = 'Írd be az indokot.'
     else if (characters(reason) > MAX_REASON) found.reason = 'Az indok legfeljebb 200 karakter lehet.'
+    // A debit larger than the balance shown is refused here (the backend checks it again); equal is allowed (it ends at 0).
+    const balance = player.runes
+    if (amount !== null && direction === 'debit' && balance !== null && amount > balance) found.amount = NOT_ENOUGH_RUNES
     setErrors(found)
-    if (amount === null || found.reason) return
+    if (amount === null || found.amount || found.reason) return
     setAsked({ change: direction, amount, reason })
     setConfirming(true)
   }
@@ -218,12 +228,17 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
         onConfirm={send}
       >
         {asked && (
-          // Both lines are the description (a div, so it can hold two paragraphs): a screen reader reads the reason too.
+          // All lines are the description (a div, so it can hold paragraphs): a screen reader reads the reason and balance too.
           <AlertDialogDescription render={<div />} className="flex flex-col gap-1.5">
             <p className="font-semibold wrap-anywhere text-foreground">
               {`${player.name}: ${debit ? '-' : '+'}${countFormat.format(asked.amount)} rúna`}
             </p>
             <p className="text-wrap wrap-anywhere text-soft">{`Indok: ${asked.reason}`}</p>
+            {player.runes !== null && (
+              <p className="text-soft tabular-nums">
+                {`Egyenleg: ${countFormat.format(player.runes)} → ${countFormat.format(after(player.runes, asked))} rúna`}
+              </p>
+            )}
           </AlertDialogDescription>
         )}
       </ConfirmDialog>

@@ -189,6 +189,10 @@ function PhoneBar({ logout }: { logout: ReturnType<typeof useManagementLogout> }
 
   return (
     <header
+      onBlur={(event) => {
+        // Tab out of the header into the dimmed page closes the menu; the focus stays where the player took it.
+        if (open && event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+      }}
       onKeyDown={(event) => {
         // Escape closes the open menu and hands the focus back to its button.
         if (event.key === 'Escape' && open) {
@@ -215,6 +219,17 @@ function PhoneBar({ logout }: { logout: ReturnType<typeof useManagementLogout> }
           <FontAwesomeIcon icon={open ? faXmark : faBars} className="size-5" aria-hidden="true" />
         </button>
       </div>
+      {open && (
+        <div
+          data-testid="management-menu-scrim"
+          aria-hidden="true"
+          onClick={() => {
+            setOpen(false)
+            menuButton.current?.focus()
+          }}
+          className="fade-in fixed inset-x-0 top-16 bottom-0 bg-black/60"
+        />
+      )}
       {open && (
         <div
           id="management-menu"

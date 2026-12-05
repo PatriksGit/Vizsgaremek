@@ -1,6 +1,6 @@
 import { faCopy, faPen } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -142,6 +142,21 @@ function EmailForm({ id, player, onDone }: EmailFormProps) {
   const sending = useRef(false)
   const fieldId = `${id}-field`
   const errorId = `${id}-error`
+  const form = useRef<HTMLFormElement>(null)
+
+  // The field opens under the row: on a phone the keyboard may cover it, so bring it into view.
+  useEffect(() => {
+    form.current?.scrollIntoView({ block: 'nearest' })
+  }, [])
+
+  /**
+   * Escape closes the field and discards what was typed (no leave warning is wanted). The confirmation dialog is
+   * portalled but its events still bubble through React to this form: it handles its own Escape, so ignore those.
+   */
+  function closeOnEscape(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.key !== 'Escape' || event.defaultPrevented || confirming) return
+    onDone()
+  }
 
   function ask(event: FormEvent) {
     event.preventDefault()
@@ -173,7 +188,7 @@ function EmailForm({ id, player, onDone }: EmailFormProps) {
   }
 
   return (
-    <form id={id} onSubmit={ask} noValidate className="flex flex-col gap-2 px-5 pb-3.5">
+    <form id={id} ref={form} onSubmit={ask} onKeyDown={closeOnEscape} noValidate className="flex flex-col gap-2 px-5 pb-3.5">
       <label htmlFor={fieldId} className={fieldLabelClass}>
         Új e-mail cím
       </label>

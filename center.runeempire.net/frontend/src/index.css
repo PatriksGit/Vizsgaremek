@@ -22,6 +22,7 @@
     --color-raised: var(--raised);
     --color-sunken: var(--sunken);
     --color-line: var(--line);
+    --color-field-line: var(--field-line);
     --color-popup-border: var(--popup-border);
     --color-ok: var(--ok);
     --color-ok-soft: var(--ok-soft);
@@ -72,6 +73,7 @@
  * danger #E5675A (ban, missed), lock #FF3B3B (locked account); their light text
  * tones ok-soft #A9D9B5 and danger-soft #E8A49B (a done / missed streak day's date).
  * Discord: discord #5865F2, discord-soft #8C96FF (its icon), discord-hover #4752C4.
+ * field-line #706654 the edge of a form control, 3:1 on every surface (WCAG 1.4.11).
  * chart-axis #35302A: the week chart's day axis (an SVG stroke, so a plain variable).
  * Older material tones: xp (the login page's status dot) and redstone (the
  * account page's logout button).
@@ -100,6 +102,7 @@
     --raised: #1e1b15;
     --sunken: #1a1813;
     --line: #2a251d;
+    --field-line: #706654;
     --ok: #5fbf7a;
     --ok-soft: #a9d9b5;
     --warn: #f5d04a;

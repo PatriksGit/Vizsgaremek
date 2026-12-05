@@ -241,6 +241,53 @@ describe('the Management frame', { timeout: 15_000 }, () => {
     expect(document.activeElement).toBe(button)
   })
 
+  it('Tab out of the header closes the phone menu and leaves the focus where it went', async () => {
+    await openApp('/management')
+    await frameNav()
+
+    const button = screen.getByRole('button', { name: 'Menü' })
+    fireEvent.click(button)
+    const panel = screen.getByRole('navigation', { name: 'Management menü' })
+    within(panel).getAllByRole('link')[0].focus()
+    // Inside the header the menu stays open.
+    button.focus()
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    try {
+      outside.focus()
+      await waitFor(() => expect(button.getAttribute('aria-expanded')).toBe('false'))
+      expect(screen.queryByRole('navigation', { name: 'Management menü' })).toBeNull()
+      expect(document.activeElement).toBe(outside)
+    } finally {
+      outside.remove()
+    }
+  })
+
+  it('the phone menu has a scrim under the panel: a click on it closes the menu and focuses Menü', async () => {
+    await openApp('/management')
+    await frameNav()
+
+    const button = screen.getByRole('button', { name: 'Menü' })
+    expect(screen.queryByTestId('management-menu-scrim')).toBeNull()
+
+    fireEvent.click(button)
+    const scrim = screen.getByTestId('management-menu-scrim')
+    expect(scrim.getAttribute('aria-hidden')).toBe('true')
+    // Under the bar (top-16), over the page, and below the panel.
+    expect(scrim.className).toContain('fixed')
+    expect(scrim.className).toContain('top-16')
+    expect(scrim.className).toContain('bg-black/60')
+    expect(scrim.closest('header')?.querySelector('#management-menu')).not.toBeNull()
+
+    fireEvent.click(scrim)
+
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByTestId('management-menu-scrim')).toBeNull()
+    expect(document.activeElement).toBe(button)
+  })
+
   it('the menu keeps the whole Google address: one line, the full address in its title', async () => {
     await openApp('/management')
     await frameNav()

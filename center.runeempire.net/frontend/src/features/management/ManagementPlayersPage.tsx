@@ -9,19 +9,17 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { managementPlayerPage } from '@/features/app/nav'
 import { useIsMobile } from '@/hooks/use-mobile'
-import { formMessage } from '@/lib/api'
 import { budapestDayAndTime, budapestShortDay, countFormat, dateOrDash } from '@/lib/budapest'
 import { useAddressText } from '@/lib/addressText'
-import { useLastError } from '@/lib/lastError'
 import { cn } from '@/lib/utils'
 
 import { rowLinkClass, secondaryButtonClass, smallButtonClass, tableClass, tdClass, thClass } from './look'
 import { None } from './None'
 import { searchableText, useManagementPlayers, type PlayerRow, type PlayersFilters } from './playersApi'
-import { Card, CardFooter, Dot, EmptyState, LoadError, PageHeader, RankTag, ScrollX, SearchBox, Tag } from './ui'
+import { Card, CardFooter, Dot, EmptyState, LoadError, PageHeader, RankMark, ScrollX, SearchBox, Tag } from './ui'
 import { useCompactList } from './useCompactList'
 
-const FAILED = 'A játékosokat most nem sikerült betölteni.'
+const FAILED = 'Nem sikerült betölteni a játékosokat.'
 const REFUSED = 'Csak ékezet nélküli betűk, számok és jelek kereshetők.'
 const REFUSED_ID = 'management-players-refused'
 
@@ -99,7 +97,6 @@ export function ManagementPlayersPage() {
   const phone = useIsMobile()
   const cards = useCompactList()
   const players = useManagementPlayers(filters)
-  const error = useLastError(players)
   const data = players.data
 
   // A page past the end (rows gone meanwhile, an old link) moves to the last page; only on this request's own answer:
@@ -160,7 +157,7 @@ export function ManagementPlayersPage() {
         {!refused &&
           (!data && players.isFetched ? (
             <Card>
-              <LoadError message={formMessage(error, FAILED)} onRetry={() => void players.refetch()} retrying={players.isFetching} />
+              <LoadError message={FAILED} onRetry={() => void players.refetch()} retrying={players.isFetching} />
             </Card>
           ) : (
             <PlayersList
@@ -319,7 +316,7 @@ function Row({ player }: { player: PlayerRow }) {
         ) : player.rank.group === 'default' ? (
           <span className="text-muted-foreground">{player.rank.name}</span>
         ) : (
-          <RankTag rank={player.rank} />
+          <RankMark rank={player.rank} />
         )}
       </td>
       <td className={cn(tdClass, player.two_factor_enabled ? 'text-soft' : 'text-muted-foreground')}>
@@ -348,6 +345,9 @@ function Row({ player }: { player: PlayerRow }) {
   )
 }
 
+/** A tag in a phone card: it may wrap inside the card instead of running over the chevron at a large text size. */
+const cardTagClass = 'max-w-full whitespace-normal wrap-anywhere'
+
 /** One phone card: the head, the name with its tags, the masked e-mail, the last login; the whole card is the one link. */
 function PlayerCard({ player }: { player: PlayerRow }) {
   const login = lastLogin(player)
@@ -358,12 +358,12 @@ function PlayerCard({ player }: { player: PlayerRow }) {
       <div className="flex min-w-0 flex-1 flex-col gap-0.75">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Link to={managementPlayerPage(player.name)} className={cn(rowLinkClass, 'text-[14.5px]', stretchedLink)}>
-            <span className="truncate">{player.name}</span>
+            <span className="wrap-anywhere">{player.name}</span>
           </Link>
-          {showRank && <RankTag rank={player.rank!} />}
-          {player.locked && <Tag tone="danger">Zárolva</Tag>}
+          {showRank && <RankMark rank={player.rank!} className="max-w-full" tagClassName={cardTagClass} />}
+          {player.locked && <Tag tone="danger" className={cardTagClass}>Zárolva</Tag>}
         </div>
-        <span className="truncate">{player.email ?? <None />}</span>
+        <span className="wrap-anywhere">{player.email ?? <None />}</span>
         <span>{login ? `Utolsó belépés: ${login}` : 'Még nem lépett be'}</span>
       </div>
       <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" className="size-3.5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />

@@ -1,4 +1,4 @@
-import { faArrowRight } from '@fortawesome/free-solid-svg-icons'
+import { faArrowRight, faChevronRight, faClockRotateLeft, faHatWizard } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -6,17 +6,19 @@ import { Link } from 'react-router'
 import { focusRing } from '@/components/app/interactive'
 import { NoData } from '@/components/app/NoData'
 import { Skeleton } from '@/components/ui/skeleton'
-import { MANAGEMENT_PAGES } from '@/features/app/nav'
-import { formMessage } from '@/lib/api'
+import { MANAGEMENT_PAGES, managementRankPage } from '@/features/app/nav'
 import { countFormat } from '@/lib/budapest'
-import { useLastError } from '@/lib/lastError'
 import { cn } from '@/lib/utils'
 
 import { ActionRow } from './ActionRow'
 import { useManagementOverview, type ManagementOverview } from './overviewApi'
-import { Card, CardHeader, Dot, LoadError, PageHeader, RankImage, StatTile } from './ui'
+import { rowLinkClass, tileGridClass } from './look'
+import { Card, CardHeader, Dot, EmptyState, LoadError, PageHeader, RankImage, StatTile } from './ui'
 
-const FAILED = 'Az áttekintést most nem sikerült betölteni.'
+const FAILED = 'Nem sikerült betölteni az áttekintést.'
+
+/** Makes a link's ::after cover its whole row (the row's li is `relative`), like the players table's rows. */
+const stretchedLink = "after:absolute after:inset-0 after:content-['']"
 
 /** A count, or the dash when LuckPerms gave none. */
 function count(value: number | null) {
@@ -40,7 +42,7 @@ function RecentActions({ actions, now }: { actions: ManagementOverview['recent_a
   return (
     <Card
       aria-label="Friss staff műveletek"
-      className="flex-1"
+      className="lg:col-start-1 lg:row-start-2"
     >
       <CardHeader
         title="Friss staff műveletek"
@@ -65,7 +67,9 @@ function RecentActions({ actions, now }: { actions: ManagementOverview['recent_a
           </div>
         ))}
       {actions?.length === 0 && (
-        <div className="border-t border-border px-5 py-3.5 text-muted-foreground">Még nincs bejegyzés.</div>
+        <div className="border-t border-border">
+          <EmptyState icon={faClockRotateLeft} title="Még nincs bejegyzés" />
+        </div>
       )}
       {now && actions && actions.length > 0 && (
         <ul className="fade-in">
@@ -83,15 +87,22 @@ function RecentActions({ actions, now }: { actions: ManagementOverview['recent_a
 /** One row of the rank card: the rank's image and its holder count (muted at zero, bold foreground above). */
 function RankRow({ item }: { item: ManagementOverview['ranks']['items'][number] }) {
   return (
-    <li className="flex min-h-14 items-center justify-between gap-3 border-t border-border px-5">
-      <RankImage group={item.group} />
+    <li className="group relative flex min-h-14 items-center justify-between gap-3 border-t border-border px-5 transition-colors hover:bg-sunken">
+      <Link to={managementRankPage(item.group)} className={cn(rowLinkClass, 'gap-0', stretchedLink)}>
+        <RankImage group={item.group} />
+      </Link>
       <span
         className={cn(
-          'font-bold tabular-nums',
+          'inline-flex items-center gap-3 font-bold tabular-nums',
           item.holders !== null && item.holders > 0 ? 'text-foreground' : 'text-muted-foreground',
         )}
       >
         {count(item.holders)}
+        <FontAwesomeIcon
+          icon={faChevronRight}
+          aria-hidden="true"
+          className="size-3.5 font-normal text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
+        />
       </span>
     </li>
   )
@@ -101,7 +112,10 @@ function RankRow({ item }: { item: ManagementOverview['ranks']['items'][number] 
 function ActiveRanks({ ranks }: { ranks: ManagementOverview['ranks'] | undefined }) {
   return (
     // Its own height from lg (self-start): stretched to the left column it ended in an empty block.
-    <Card aria-label="Aktív rang" className="flex flex-col lg:self-start">
+    <Card
+      aria-label="Aktív rang"
+      className="flex flex-col lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
+    >
       <div className="p-5">
         <p className="text-[13px] font-medium text-muted-foreground">Aktív rang</p>
         <div className="mt-2 -ml-px text-4xl leading-[1.1] font-bold tracking-tight text-foreground">
@@ -118,7 +132,9 @@ function ActiveRanks({ ranks }: { ranks: ManagementOverview['ranks'] | undefined
           </div>
         ))}
       {ranks?.items.length === 0 && (
-        <p className="border-t border-border px-5 py-3.5 text-muted-foreground">Most nincs rang a boltban.</p>
+        <div className="border-t border-border">
+          <EmptyState icon={faHatWizard} title="Most nincs rang a boltban" />
+        </div>
       )}
       {ranks && ranks.items.length > 0 && (
         <ul className="fade-in">
@@ -134,7 +150,6 @@ function ActiveRanks({ ranks }: { ranks: ManagementOverview['ranks'] | undefined
 /** /management: the dashboard (artboards Main, MainAdatokkal, MobilMain). The frame gives the <main>. */
 export function ManagementOverviewPage() {
   const overview = useManagementOverview()
-  const error = useLastError(overview)
   const data = overview.data
 
   if (!data && overview.isFetched) {
@@ -142,16 +157,32 @@ export function ManagementOverviewPage() {
       <>
         <PageHeader title="Áttekintés" />
         <Card>
-          <LoadError message={formMessage(error, FAILED)} onRetry={() => void overview.refetch()} retrying={overview.isFetching} />
+          <LoadError message={FAILED} onRetry={() => void overview.refetch()} retrying={overview.isFetching} />
         </Card>
       </>
     )
   }
 
+  // The whole tile is one link to the players page (the Állapot filter has no "online" value to link to).
   const tile = (label: ReactNode, value: ReactNode | undefined, hint?: ReactNode) => (
-    <StatTile size="lg" label={label} hint={data ? hint : <Skeleton className="h-4 w-36" />}>
-      {data ? value : <ValueSkeleton />}
-    </StatTile>
+    <Link
+      to={MANAGEMENT_PAGES.players}
+      className={cn('group relative block min-w-0 rounded-[14px] outline-none', focusRing)}
+    >
+      <StatTile
+        size="lg"
+        label={label}
+        hint={data ? hint : <Skeleton className="h-4 w-36" />}
+        className="h-full transition-colors group-hover:bg-sunken"
+      >
+        {data ? value : <ValueSkeleton />}
+      </StatTile>
+      <FontAwesomeIcon
+        icon={faChevronRight}
+        aria-hidden="true"
+        className="absolute top-5 right-5 size-3.5 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
+      />
+    </Link>
   )
 
   return (
@@ -159,25 +190,23 @@ export function ManagementOverviewPage() {
       <PageHeader title="Áttekintés" />
       {!overview.isFetched && <p className="sr-only">Betöltés…</p>}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-5">
-        <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
-          <section aria-label="Számok" className="grid grid-cols-2 gap-4 lg:gap-5">
-            {tile(
-              'Regisztrált játékos',
-              data && countFormat.format(data.players.total),
-              data && <NewPlayers count={data.players.new_last_7_days} />,
-            )}
-            {tile(
-              <>
-                <Dot tone="ok" />
-                Most online
-              </>,
-              data && countFormat.format(data.online),
-            )}
-          </section>
-          <RecentActions actions={data?.recent_actions} now={data ? new Date(data.answeredAt) : undefined} />
-        </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-5">
+        <section aria-label="Számok" className={cn(tileGridClass, 'min-w-0 gap-4 lg:col-start-1 lg:row-start-1 lg:gap-5')}>
+          {tile(
+            'Regisztrált játékos',
+            data && countFormat.format(data.players.total),
+            data && <NewPlayers count={data.players.new_last_7_days} />,
+          )}
+          {tile(
+            <>
+              <Dot tone="ok" />
+              Most online
+            </>,
+            data && countFormat.format(data.online),
+          )}
+        </section>
         <ActiveRanks ranks={data?.ranks} />
+        <RecentActions actions={data?.recent_actions} now={data ? new Date(data.answeredAt) : undefined} />
       </div>
     </>
   )

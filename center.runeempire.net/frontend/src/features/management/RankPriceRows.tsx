@@ -5,7 +5,7 @@ import { useFieldArray, type UseFormReturn } from 'react-hook-form'
 
 import { cn } from '@/lib/utils'
 
-import { boxedInputClass, errorClass, fieldBoxClass, fieldLabelClass, ghostButtonClass, inputClass } from './look'
+import { boxedInputClass, errorClass, fieldBoxClass, fieldLabelClass, ghostButtonClass, hintClass, inputClass } from './look'
 import {
   MAX_PRICE_ROWS,
   priceForPercent,
@@ -63,6 +63,7 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
   const { fields, append, remove } = useFieldArray({ control: form.control, name: 'prices' })
   const errors = form.formState.errors.prices
   const id = useId()
+  const hintId = `${id}-percent-hint`
   // The % field being edited, until it loses the focus: the row's price when the edit began (an abandoned edit puts it
   // back) and the typed text. While that text is still the row's percent the field shows it, an emptied one too
   // (elsewhere an empty percent shows the real one, which would come back under the caret while the manager deletes to
@@ -223,6 +224,7 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
                     inputMode="numeric"
                     autoComplete="off"
                     maxLength={2}
+                    aria-describedby={hintId}
                     disabled={percentOff}
                     value={editing?.index === index && editing.text === row.percent ? row.percent : row.percent || realText}
                     onFocus={() => setEditing({ index, runes: row.runes, text: row.percent || realText })}
@@ -263,6 +265,11 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
         )
       })}
 
+      {fields.length > 1 && (
+        <p id={hintId} className={hintClass}>
+          A kedvezmény a legrövidebb időtartam napi árához képest számol.
+        </p>
+      )}
       {countError && (
         <p role="alert" className={errorClass}>
           {countError}

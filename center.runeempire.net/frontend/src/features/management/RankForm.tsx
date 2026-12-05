@@ -2,10 +2,11 @@ import { faLock } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { useForm, useWatch, type UseFormReturn } from 'react-hook-form'
+import { useForm, useWatch, type FieldErrors, type UseFormReturn } from 'react-hook-form'
 
 import { focusRing } from '@/components/app/interactive'
 import { FormAlert } from '@/features/auth/FormAlert'
+import { Markdown } from '@/features/ranks/Markdown'
 import { HEX_COLOR } from '@/features/ranks/shop'
 import { cn } from '@/lib/utils'
 
@@ -109,11 +110,14 @@ export function RankForm({ defaults, group, luckpermsColor, previewImages, onSub
       percent: row.percent ?? '',
     })),
   }
+  // formState is a proxy: isDirty must be read during render to be subscribed to (the page's footer reads it too).
   const { errors } = form.formState
   // isSubmitting goes false when a second, refused submit ends: a ref set before the request, and our own busy flag.
   const sending = useRef(false)
   const [busy, setBusy] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
+  // The text card's two views; the textarea stays mounted (hidden) in the preview so react-hook-form keeps it registered.
+  const [detailsView, setDetailsView] = useState<'text' | 'preview'>('text')
   // A half-typed date reads as '' (validity.badInput): zod cannot tell it from an emptied field, the input can.
   const dateInput = useRef<HTMLInputElement | null>(null)
   const season = form.register('seasonEndsOn')
@@ -140,7 +144,9 @@ export function RankForm({ defaults, group, luckpermsColor, previewImages, onSub
     }
   }
 
-  function refused() {
+  function refused(errors: FieldErrors<RankFormValues>) {
+    // The hidden textarea cannot take the focus react-hook-form gives it: show it first (the focus follows in its timeout).
+    if (errors.details) setDetailsView('text')
     // A seasonal rank's half-typed date reads as '', which zod calls missing: name the real problem instead (set after
     // zod's errors, so it is not cleared by them). Sending '' would have cleared the season.
     if (dateInput.current?.validity.badInput) {
@@ -166,8 +172,9 @@ export function RankForm({ defaults, group, luckpermsColor, previewImages, onSub
   ) : luckpermsColor ? (
     <>
       <span aria-hidden="true" className="size-3.5 shrink-0 rounded-[4px]" style={{ backgroundColor: luckpermsColor }} />
-      LuckPerms színe{' '}
-      <span className="font-mono text-xs font-medium text-soft">{luckpermsColor}</span>
+      <span className="min-w-0">
+        LuckPerms színe <span className="font-mono text-xs font-medium wrap-anywhere text-soft">{luckpermsColor}</span>
+      </span>
     </>
   ) : (
     'LuckPerms színe (nincs)'
@@ -344,15 +351,36 @@ export function RankForm({ defaults, group, luckpermsColor, previewImages, onSub
 
           <FormCard title="Mit kap a játékos?">
             <div className="flex flex-1 flex-col gap-2">
+              <Segmented
+                legend="Nézet"
+                name={`${id}-details-view`}
+                options={[
+                  { value: 'text', label: 'Szöveg' },
+                  { value: 'preview', label: 'Előnézet' },
+                ]}
+                value={detailsView}
+                onChange={setDetailsView}
+              />
               <textarea
                 id={ids.details}
                 rows={10}
+                hidden={detailsView === 'preview'}
                 aria-label="Leírás"
                 aria-invalid={errors.details ? true : undefined}
                 aria-describedby={describedBy(hint(ids.details), errors.details && error(ids.details))}
                 className={cn(inputClass, 'min-h-65 flex-1 resize-y py-3 font-mono leading-relaxed md:text-[13px]')}
+                placeholder={'# Mit kapsz?\n- Színes név a chatben\n- …'}
                 {...form.register('details')}
               />
+              {detailsView === 'preview' && (
+                <div className="min-h-65 flex-1 overflow-auto rounded-[10px] border border-field-line bg-background p-4 text-sm">
+                  {values.details.trim() ? (
+                    <Markdown>{values.details}</Markdown>
+                  ) : (
+                    <p className="text-muted-foreground">Nincs még leírás.</p>
+                  )}
+                </div>
+              )}
               <p id={hint(ids.details)} className={hintClass}>
                 Markdown: # címsor, - lista, **félkövér**.
               </p>

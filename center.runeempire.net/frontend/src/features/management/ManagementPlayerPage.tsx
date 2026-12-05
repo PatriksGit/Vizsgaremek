@@ -7,28 +7,28 @@ import { PlayerHead } from '@/components/app/PlayerHead'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MANAGEMENT_PAGES } from '@/features/app/nav'
 import { profilePath } from '@/features/players/links'
-import { ApiError, formMessage } from '@/lib/api'
+import { ApiError } from '@/lib/api'
 import { budapestDayAndTime, dateOrDash } from '@/lib/budapest'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { useLastError } from '@/lib/lastError'
 import { cn } from '@/lib/utils'
 
-import { secondaryButtonClass } from './look'
+import { secondaryButtonClass, tileGridClass } from './look'
 import { PlayerAccountCard } from './PlayerAccountCard'
 import { PlayerHistoryCard } from './PlayerHistoryCard'
 import { RunesTile, ShopRankTile } from './PlayerRankCard'
 import { PunishmentsCard, PunishmentsTile } from './PlayerSideCards'
 import { useManagementPlayer, type ManagementPlayer } from './playersApi'
 import { SameIpTile } from './SameIpDialog'
-import { BackLink, Card, DocTitle, Dot, LoadError, PageHeader, RankTag, Tag } from './ui'
+import { BackLink, Card, DocTitle, Dot, LoadError, PageHeader, RankMark, Tag } from './ui'
 
-const FAILED = 'A játékost most nem sikerült betölteni.'
+const FAILED = 'Nem sikerült betölteni a játékost.'
 
 /** The page's parts, 16 px apart on phones and 20 px from md (the canvas). */
 const stackClass = 'flex flex-col gap-4 md:gap-5'
 
 /** The four tiles: two by two, four in a row once they fit (xl: the frame's menu takes 256 px beside them). */
-const tilesClass = 'grid grid-cols-2 gap-4 md:gap-5 xl:grid-cols-4'
+const tilesClass = cn(tileGridClass, 'gap-4 md:gap-5 xl:grid-cols-4')
 
 /** Fiók and Előzmények: one column, side by side from lg (equal height, as drawn). */
 const columnsClass = 'grid items-start gap-4 md:gap-5 lg:grid-cols-2'
@@ -95,7 +95,12 @@ function PlayerRankTag({ player }: { player: ManagementPlayer }) {
     ) : null
   }
   if (player.rank.group === 'default') return <Tag tone="neutral">{player.rank.name}</Tag>
-  return <RankTag rank={player.rank} />
+  return (
+    <span className="flex max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      <span className="text-[13px] text-muted-foreground">Csoport</span>
+      <RankMark rank={player.rank} className="h-5.75 min-w-0 object-left" />
+    </span>
+  )
 }
 
 /**
@@ -184,7 +189,7 @@ function LoadFailed({ name, error, onRetry, retrying }: { name: string; error: u
     <>
       <PageHeader title={name} back={{ to: MANAGEMENT_PAGES.players, label: 'Játékosok' }} />
       <Card>
-        <LoadError message={formMessage(error, FAILED)} onRetry={onRetry} retrying={retrying} />
+        <LoadError message={FAILED} onRetry={onRetry} retrying={retrying} />
       </Card>
     </>
   )

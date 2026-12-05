@@ -79,13 +79,14 @@ function paged(all: PlayerRow[]): Handler {
 
 const requests: Record<string, unknown>[] = []
 
-function renderPage(handler: Handler, path = '/management/jatekosok') {
+function renderPage(handler: Handler, path = '/management/jatekosok', extra: Record<string, Handler> = {}) {
   requests.length = 0
   installFakeBackend({
     'GET /management/players': (config: InternalAxiosRequestConfig) => {
       requests.push({ ...config.params })
       return handler(config)
     },
+    ...extra,
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
@@ -450,6 +451,54 @@ it('a tablet (below lg) gets the card list, with the full filter labels', async 
   }
 })
 
+/** The shop's list (GET /ranks) with a prefix image for the caster group. */
+const SHOP_WITH_CASTER: Record<string, Handler> = {
+  'GET /ranks': () => ({
+    status: 200,
+    data: {
+      data: [
+        {
+          group: 'caster',
+          name: 'Caster',
+          details: '',
+          gif_url: null,
+          prefix_url: '/rank_icons/caster.png',
+          prices: [],
+          season_ends_at: null,
+          color: null,
+        },
+      ],
+    },
+  }),
+}
+
+it('the table shows a rank as its prefix image, the default group as Játékos and no rank as the dash', async () => {
+  renderPage(() => page([CLAUDE, PATRIK, FRESH]), '/management/jatekosok', SHOP_WITH_CASTER)
+
+  await screen.findByRole('link', { name: 'PatrikT' })
+  const image = await within(rowOf('PatrikT')).findByRole('img', { name: 'Caster' })
+  expect(image.getAttribute('src')).toBe('/rank_icons/caster.png')
+  expect(within(rowOf('ClaudeTeszt')).getByText('Játékos')).toBeTruthy()
+  expect(within(rowOf('ClaudeTeszt')).queryByRole('img')).toBeNull()
+  expect(within(rowOf('Fresh')).queryByRole('img')).toBeNull()
+})
+
+it('the phone card shows a rank as its prefix image, none for the default group', async () => {
+  const restore = matchOnly(TABLET)
+  try {
+    renderPage(() => page([CLAUDE, PATRIK]), '/management/jatekosok', SHOP_WITH_CASTER)
+    await screen.findByRole('link', { name: 'PatrikT' })
+
+    const patrik = screen.getByRole('link', { name: 'PatrikT' }).closest('li')!
+    expect(await within(patrik).findByRole('img', { name: 'Caster' })).toBeTruthy()
+    const claude = screen.getByRole('link', { name: 'ClaudeTeszt' }).closest('li')!
+    expect(within(claude).queryByRole('img')).toBeNull()
+    expect(within(claude).queryByText('Játékos')).toBeNull()
+  } finally {
+    restore()
+  }
+})
+
 it('the phone card shows the name, rank, masked e-mail and last login', async () => {
   const original = window.matchMedia
   window.matchMedia = ((query: string) => ({
@@ -490,7 +539,10 @@ it('the phone card shows the name, rank, masked e-mail and last login', async ()
 it('shows the failure', async () => {
   renderPage(() => ({ status: 429, data: { message: 'Túl sok kérés, várj egy kicsit.', code: 'too_many_requests' } }))
 
-  expect((await screen.findByRole('alert')).textContent).toBe('Túl sok kérés, várj egy kicsit.')
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe('Nem sikerült betölteni a játékosokat.')
+  expect(alert.textContent).not.toContain('később')
+  expect(screen.getByRole('button', { name: 'Újrapróbálás' })).toBeTruthy()
   expect(screen.queryByRole('table')).toBeNull()
 })
 

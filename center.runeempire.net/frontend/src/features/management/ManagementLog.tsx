@@ -4,7 +4,6 @@ import { PlayerHead } from '@/components/app/PlayerHead'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formMessage } from '@/lib/api'
 import { budapestClock, budapestDayKey, budapestLongDay, dateOrDash, isBudapestToday } from '@/lib/budapest'
-import { useLastError } from '@/lib/lastError'
 import { cn } from '@/lib/utils'
 
 import { ActionRow, ActionTarget } from './ActionRow'
@@ -16,6 +15,8 @@ import { Card, CardFooter, CardRow, EmptyState, LoadError, ScrollX, Tag } from '
 import { useCompactList } from './useCompactList'
 
 const FAILED = 'A naplót most nem sikerült betölteni.'
+/** The first load's card names what failed, whatever the status (owner, 2026-12-05); the older-rows line keeps FAILED. */
+const LOAD_FAILED = 'Nem sikerült betölteni a naplót.'
 
 /** A day's rows: the heading is the Budapest day upper-cased here ("2026. NOVEMBER 26."), "MA · " in front for the server's today. */
 type Day = { key: string; heading: string; rows: ManagementAction[] }
@@ -43,7 +44,6 @@ function groupByDay(actions: ManagementAction[], now: Date): Day[] {
  */
 export function ManagementLog({ filters }: { filters: ActionsFilters }) {
   const log = useManagementActions(filters)
-  const error = useLastError(log)
   const mobile = useCompactList()
   const actions = log.data?.pages.flatMap((page) => page.data)
   const filtered = Boolean(filters.q || filters.kind)
@@ -51,7 +51,7 @@ export function ManagementLog({ filters }: { filters: ActionsFilters }) {
   if (!actions || !log.data) {
     return log.isFetched ? (
       <Card>
-        <LoadError message={formMessage(error, FAILED)} onRetry={() => void log.refetch()} retrying={log.isFetching} />
+        <LoadError message={LOAD_FAILED} onRetry={() => void log.refetch()} retrying={log.isFetching} />
       </Card>
     ) : (
       <Skeletons />
@@ -76,14 +76,14 @@ export function ManagementLog({ filters }: { filters: ActionsFilters }) {
     <div className={cn(!mobile && 'min-w-205')}>
       {groupByDay(actions, now).map((day, index) => (
         <div key={day.key}>
-          <h3
+          <h2
             className={cn(
               'flex min-h-10 items-center bg-sidebar px-5 text-[11px] font-bold tracking-widest text-muted-foreground',
               index > 0 && 'border-t border-border',
             )}
           >
             {day.heading}
-          </h3>
+          </h2>
           <ul>
             {day.rows.map((action) => (
               // fade-in: rows mount once, so only a newly arrived row (the first answer, "Régebbiek") fades in.

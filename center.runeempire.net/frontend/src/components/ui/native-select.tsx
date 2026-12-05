@@ -23,7 +23,7 @@ function NativeSelect({ className, size = 'default', ...props }: NativeSelectPro
       <select
         data-slot="native-select"
         className={cn(
-          'min-h-11 w-full min-w-0 cursor-pointer appearance-none rounded-[10px] border border-line bg-card pr-9.5 pl-3.5 text-base font-semibold text-foreground transition-colors outline-none focus-visible:border-primary/60 focus-visible:ring-3 focus-visible:ring-primary/20 disabled:cursor-default disabled:opacity-60 md:text-sm',
+          'min-h-11 w-full min-w-0 cursor-pointer appearance-none rounded-[10px] border border-field-line bg-card pr-9.5 pl-3.5 text-base font-semibold text-foreground transition-colors outline-none focus-visible:border-primary/60 focus-visible:ring-3 focus-visible:ring-primary/20 disabled:cursor-default disabled:opacity-60 md:text-sm',
           size === 'sm' && 'max-md:pr-7.5 max-md:pl-3',
         )}
         {...props}

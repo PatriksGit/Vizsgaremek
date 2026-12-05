@@ -7,10 +7,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { MANAGEMENT_PAGES, managementRankPage } from '@/features/app/nav'
 import { seasonLastDayText, seasonOver } from '@/features/ranks/dates'
 import { accentVars, discountPercent } from '@/features/ranks/shop'
-import { formMessage } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
 import { blurAfterPointerClick } from '@/lib/focus'
-import { useLastError } from '@/lib/lastError'
 import { cn } from '@/lib/utils'
 
 import { goldButtonClass, tableClass, tdClass, thClass } from './look'
@@ -19,7 +17,7 @@ import { useManagementRanks, type ManagementRank } from './ranksApi'
 import { Card, CardFooter, EmptyState, IconLink, LoadError, PageHeader, ScrollX, Tag } from './ui'
 import { useCompactList } from './useCompactList'
 
-const FAILED = 'A rangokat most nem sikerült betölteni.'
+const FAILED = 'Nem sikerült betölteni a rangokat.'
 
 /** The table's columns (written in capitals by CSS, so a screen reader reads words, not letters). The last one is the pencil. */
 const COLUMNS = ['Rang', 'Súly', 'Árak', 'Kapható', 'Aktív játékos']
@@ -47,7 +45,6 @@ function EditLink({ rank }: { rank: ManagementRank }) {
  */
 export function ManagementRanksPage() {
   const ranks = useManagementRanks()
-  const error = useLastError(ranks)
   const data = ranks.data
   const mobile = useCompactList()
 
@@ -69,7 +66,7 @@ export function ManagementRanksPage() {
 
         {!data && ranks.isFetched ? (
           <Card>
-            <LoadError message={formMessage(error, FAILED)} onRetry={() => void ranks.refetch()} retrying={ranks.isFetching} />
+            <LoadError message={FAILED} onRetry={() => void ranks.refetch()} retrying={ranks.isFetching} />
           </Card>
         ) : data?.length === 0 ? (
           <Card>
@@ -79,7 +76,17 @@ export function ManagementRanksPage() {
           <Card aria-busy={!data}>
             {!data && <p className="sr-only">Betöltés…</p>}
             {mobile ? <RankCards ranks={data} /> : <RanksTable ranks={data} />}
-            {data && <CardFooter>{data.length} rang a boltban</CardFooter>}
+            {data && (
+              <CardFooter>
+                {/* Too long for one line on a phone, the note wraps under the count instead of squeezing it. */}
+                <div className="flex w-full flex-wrap items-baseline gap-x-4 gap-y-1 py-2.5">
+                  <span>{data.length} rang a boltban</span>
+                  <span className="ml-auto text-right max-sm:ml-0 max-sm:text-left">
+                    Súly: a LuckPerms-csoport súlya. A játék a nagyobb súlyú rangot mutatja.
+                  </span>
+                </div>
+              </CardFooter>
+            )}
           </Card>
         )}
       </div>
@@ -118,7 +125,7 @@ function Row({ rank, now }: { rank: ManagementRank; now: Date }) {
     <tr className="group fade-in relative transition-colors hover:bg-raised/40">
       <td className={cn(tdClass, 'min-w-57.5')}>
         <span className="flex items-center gap-3.5">
-          <RankMark rank={rank} />
+          <ListRankMark rank={rank} />
           <span className="font-mono text-[12.5px] text-muted-foreground">{rank.group}</span>
         </span>
       </td>
@@ -165,9 +172,10 @@ function RankCards({ ranks }: { ranks: ManagementRank[] | undefined }) {
           className="group fade-in relative flex flex-col gap-2.5 border-t border-border py-3.5 pr-3 pl-4 text-[13px] text-soft first:border-t-0"
         >
           <div className="flex items-center justify-between gap-3">
-            <span className="flex min-w-0 items-center gap-3">
-              <RankMark rank={rank} />
-              <span className="truncate font-mono text-[12.5px] text-muted-foreground">{rank.group}</span>
+            <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              {/* A wide prefix image shrinks to the card at a large text size (the table's cell scrolls instead). */}
+              <ListRankMark rank={rank} className="max-w-full min-w-0 shrink object-contain object-left" />
+              <span className="font-mono text-[12.5px] wrap-anywhere text-muted-foreground">{rank.group}</span>
             </span>
             <EditLink rank={rank} />
           </div>
@@ -183,9 +191,13 @@ function RankCards({ ranks }: { ranks: ManagementRank[] | undefined }) {
 }
 
 /** The prefix image, or the name plate in the rank's colour when it has none. */
-function RankMark({ rank }: { rank: ManagementRank }) {
+function ListRankMark({ rank, className }: { rank: ManagementRank; className?: string }) {
   return rank.prefixUrl ? (
-    <img src={rank.prefixUrl} alt={rank.name} className="h-5.75 w-auto max-w-none shrink-0 [image-rendering:pixelated]" />
+    <img
+      src={rank.prefixUrl}
+      alt={rank.name}
+      className={cn('h-5.75 w-auto max-w-none shrink-0 [image-rendering:pixelated]', className)}
+    />
   ) : (
     <span
       style={accentVars(rank.color)}
@@ -198,20 +210,19 @@ function RankMark({ rank }: { rank: ManagementRank }) {
 
 /**
  * Every option a rank sells for (1-4, shortest first as the API lists them), one line each: "N nap · X rúna", the
- * number bold in the foreground colour, the rest muted. The longest option's real discount follows the last line.
+ * number bold in the foreground colour, the rest muted. Every discounted option carries its real discount tag; the shortest has none.
  */
 function Prices({ rank }: { rank: ManagementRank }) {
-  const last = rank.prices.length - 1
   return (
     <ul aria-label="Árak" className="flex flex-col">
-      {rank.prices.map((option, index) => (
+      {rank.prices.map((option) => (
         // Every line as tall as the tag (min-h-6), so the last one does not stand apart.
         <li key={option.days} className="flex min-h-6 items-center gap-2.5">
           <span className="text-muted-foreground">
             {option.days} nap · <b className="font-bold text-foreground tabular-nums">{countFormat.format(option.runes)}</b>{' '}
             rúna
           </span>
-          {index === last && <Discount rank={rank} days={option.days} />}
+          <Discount rank={rank} days={option.days} />
         </li>
       ))}
     </ul>

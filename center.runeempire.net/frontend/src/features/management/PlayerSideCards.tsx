@@ -1,3 +1,6 @@
+import { faArrowDown } from '@fortawesome/free-solid-svg-icons'
+
+import { focusRing } from '@/components/app/interactive'
 import { NoData } from '@/components/app/NoData'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { budapestDayAndTime, dateOrDash } from '@/lib/budapest'
@@ -5,7 +8,7 @@ import { cn } from '@/lib/utils'
 
 import { tableClass, tdClass, thClass } from './look'
 import type { PlayerPunishment } from './playersApi'
-import { Card, ScrollX, StatTile, Tag } from './ui'
+import { Card, IconLink, ScrollX, StatTile, Tag } from './ui'
 import { useCompactList } from './useCompactList'
 
 const KIND_LABEL = { ban: 'Kitiltás', mute: 'Némítás' } as const
@@ -13,9 +16,14 @@ const KIND_LABEL = { ban: 'Kitiltás', mute: 'Némítás' } as const
 /** LiteBans writes this name for a punishment given from the console: no player, so no head. */
 const CONSOLE = 'Konzol'
 
+/** The Büntetések card's id: the tile's link points at it. */
+const SECTION_ID = 'buntetesek'
+
 /**
- * "Büntetések" (the tile): how many bans and mutes the player ever got, and how many are in force ("1 aktív"); none
- * -> "Nincs"; null (LiteBans unreadable) -> the dash.
+ * "Büntetések" (the tile): how many bans and mutes the player ever got, and how many are in force ("1 aktív"), with a
+ * link down to the card; none -> "Nincs"; null (LiteBans unreadable) -> the dash.
+ * The link does not navigate (like the skip link: a fragment would add a history entry): it scrolls the card into view
+ * and focuses it.
  */
 export function PunishmentsTile({ punishments }: { punishments: PlayerPunishment[] | null }) {
   if (punishments === null) {
@@ -34,7 +42,24 @@ export function PunishmentsTile({ punishments }: { punishments: PlayerPunishment
   }
   const active = punishments.filter((punishment) => punishment.active).length
   return (
-    <StatTile size="sm" label="Büntetések" aside={`${active} aktív`}>
+    <StatTile
+      size="sm"
+      label="Büntetések"
+      aside={`${active} aktív`}
+      action={
+        <IconLink
+          icon={faArrowDown}
+          label="Büntetések megnyitása"
+          to={`#${SECTION_ID}`}
+          onClick={(event) => {
+            event.preventDefault()
+            const section = document.getElementById(SECTION_ID)
+            section?.scrollIntoView({ block: 'start' })
+            section?.focus({ preventScroll: true })
+          }}
+        />
+      }
+    >
       {punishments.length}
     </StatTile>
   )
@@ -62,7 +87,8 @@ const COLUMNS = ['Típus', 'Indok', 'Kiosztotta', 'Időpont', 'Lejárat', 'Álla
 export function PunishmentsCard({ punishments }: { punishments: PlayerPunishment[] }) {
   const phone = useCompactList()
   return (
-    <Card title="Büntetések">
+    // The scroll margin keeps the tile link's target clear of the phone's sticky bar (4rem + its border).
+    <Card title="Büntetések" id={SECTION_ID} tabIndex={-1} className={cn(focusRing, 'max-md:scroll-mt-20')}>
       {phone ? (
         <ul>
           {punishments.map((punishment, index) => (

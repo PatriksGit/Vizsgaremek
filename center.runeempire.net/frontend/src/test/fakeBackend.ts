@@ -58,6 +58,8 @@ export function stubBrowserApis() {
   // Base UI's checkbox clicks its hidden input with a PointerEvent.
   window.PointerEvent ??= class extends MouseEvent {} as unknown as typeof PointerEvent
   window.scrollTo = () => {}
+  // jsdom has no scrollIntoView (the e-mail form scrolls itself into view); a test that checks the call spies on it.
+  Element.prototype.scrollIntoView ??= () => {}
   // The Management menu opens a sign-in popup when window.open gives a window; null (blocked) keeps the plain
   // check-and-redirect path the older tests were written for. The popup tests stub their own.
   window.open = () => null

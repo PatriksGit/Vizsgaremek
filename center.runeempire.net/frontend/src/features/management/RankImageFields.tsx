@@ -1,4 +1,4 @@
-import { faArrowUpFromBracket, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faArrowUpFromBracket } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactElement, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils'
 import { errorClass, fieldLabelClass, hintClass } from './look'
 import { checkedGif, checkedPrefix } from './rankImages'
 import { useChangeRankImage, useRemoveRankImage, type ManagementRank, type RankImagePart as Part } from './ranksApi'
-import { IconButton } from './ui'
 import { useLeaveWhenGone } from './useLeaveWhenGone'
 
 /**
@@ -25,7 +24,7 @@ const TILE_TEXTS = {
     inputLabel: 'GIF fájl',
     pickLabel: 'GIF kiválasztása',
     replaceLabel: 'Csere: GIF',
-    removeLabel: 'GIF törlése',
+    removeLabel: 'Eltávolítás: GIF',
     alt: 'GIF',
   },
   prefix: {
@@ -34,12 +33,18 @@ const TILE_TEXTS = {
     inputLabel: 'Prefix kép fájl',
     pickLabel: 'Prefix kép kiválasztása',
     replaceLabel: 'Csere: prefix kép',
-    removeLabel: 'Prefix kép törlése',
+    removeLabel: 'Eltávolítás: prefix kép',
     alt: 'prefix kép',
   },
 } as const
 
+/** How long "Visszavonás" stays up: long enough for a keyboard or screen-reader user to reach it (sonner's 4 s is not). */
+const UNDO_MS = 10_000
+
 type Busy = 'upload' | 'remove' | null
+
+/** What a write ends with: the success toast's text, and optionally what its "Visszavonás" button does. */
+type Done = string | { text: string; undo?: () => void }
 
 /** The browser's own refusal of a picked file (rankImages.ts), apart from a failed write. */
 class Refusal extends Error {}
@@ -52,16 +57,33 @@ class Refusal extends Error {}
 function useImageWrites(part: Part) {
   const leaveWhenGone = useLeaveWhenGone()
   const sending = useRef(false)
+  // The undo toast on this tile, if one is up: any later write on the tile, or leaving the page, withdraws the offer.
+  const undoToast = useRef<string | null>(null)
   const [busy, setBusy] = useState<Busy>(null)
   const [error, setError] = useState<string | null>(null)
+  const toastId = useId()
 
-  async function run(kind: Exclude<Busy, null>, write: () => Promise<string>) {
+  function withdrawUndo() {
+    if (undoToast.current === null) return
+    toast.dismiss(undoToast.current)
+    undoToast.current = null
+  }
+
+  useEffect(() => withdrawUndo, [])
+
+  async function run(kind: Exclude<Busy, null>, write: () => Promise<Done>) {
     if (sending.current) return
     sending.current = true
+    withdrawUndo()
     setBusy(kind)
     setError(null)
     try {
-      toast.success(await write())
+      const done = await write()
+      if (typeof done === 'string') toast.success(done)
+      else if (done.undo) {
+        undoToast.current = toastId
+        toast.success(done.text, { id: toastId, duration: UNDO_MS, action: { label: 'Visszavonás', onClick: done.undo } })
+      } else toast.success(done.text)
     } catch (failure) {
       if (leaveWhenGone(failure)) return
       if (failure instanceof Refusal) setError(failure.message)
@@ -87,12 +109,9 @@ function useImageWrites(part: Part) {
     })
   }
 
-  /** The image's own DELETE, at once (the X). */
-  function remove(send: () => Promise<unknown>, done: string) {
-    void run('remove', async () => {
-      await send()
-      return done
-    })
+  /** The image's own removal, at once (the X): `write` ends with the toast, and may offer an undo. */
+  function remove(write: () => Promise<Done>) {
+    void run('remove', write)
   }
 
   return { busy, error, upload, remove }
@@ -117,9 +136,9 @@ type ImageTileProps = {
 /**
  * One image of the Képek card (artboards RangSzerkeszto, UjRang; 2026-12-03 restyle): the label with "nem kötelező",
  * then a 132 px tile. Empty: a dashed button "GIF kiválasztása" that opens the file picker. Filled: the image, the whole
- * tile a button that picks a replacement ("Csere: GIF"), and the X in its corner that removes it. No drag-and-drop.
- * The X is a sibling of the tile's button, never inside it. After the X empties the tile, the focus moves to the
- * empty tile's button (the X is gone).
+ * tile a button that picks a replacement ("Csere: GIF"), and the text button "Eltávolítás" in its corner (named after
+ * removeLabel) that removes it. No drag-and-drop. It is a sibling of the tile's button, never inside it. After it
+ * empties the tile, the focus moves to the empty tile's button (it is gone).
  */
 export function ImageTile({ part, image, caption, busy = null, error, onPick, onRemove }: ImageTileProps) {
   const { title, accept, inputLabel, pickLabel, replaceLabel, removeLabel } = TILE_TEXTS[part]
@@ -162,7 +181,8 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
       </p>
       <input ref={input} type="file" accept={accept} aria-label={inputLabel} hidden onChange={picked} />
       {filled ? (
-        <div className={cn(tile, 'border-line')}>
+        // Below md the image starts under the 44 px Eltávolítás button (it covered the image's top on a phone).
+        <div className={cn(tile, 'border-line max-md:pt-14')}>
           {image}
           {caption && <span className="max-w-full truncate text-[12.5px] text-muted-foreground">{caption}</span>}
           <button
@@ -180,13 +200,20 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
           >
             {busy === 'upload' ? 'Feltöltés…' : null}
           </button>
-          <IconButton
-            icon={faXmark}
-            label={removeLabel}
+          <button
+            type="button"
+            aria-label={removeLabel}
+            title={removeLabel}
             onClick={remove}
             disabled={busy !== null}
-            className="absolute top-2 right-2 z-10 text-soft"
-          />
+            // The padding in px like the 12.5 px text: in rem a 200 % text size made the button wider than the tile.
+            className={cn(
+              'absolute top-2 right-2 z-10 cursor-pointer rounded-lg border border-line bg-card px-[10px] text-[12.5px] font-bold text-soft transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-60 max-md:min-h-11 md:h-8',
+              focusRing,
+            )}
+          >
+            Eltávolítás
+          </button>
         </div>
       ) : (
         <button
@@ -198,7 +225,7 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
           disabled={busy !== null}
           className={cn(
             tile,
-            'cursor-pointer border-dashed border-line text-center text-sm font-bold wrap-anywhere text-foreground transition-colors hover:border-primary/40 disabled:cursor-default disabled:opacity-60',
+            'cursor-pointer border-dashed border-field-line text-center text-sm font-bold wrap-anywhere text-foreground transition-colors hover:border-primary/40 disabled:cursor-default disabled:opacity-60',
             focusRing,
           )}
         >
@@ -223,22 +250,55 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
   )
 }
 
-/** What a stored image's tile does: the browser's check of a pick, and the toasts after a write. */
+/** What a stored image's tile does: the browser's check of a pick, the toasts after a write, the backup file's name and type. */
 const STORED = {
-  gif: { check: checkedGif, changed: 'GIF lecserélve.', removed: 'GIF eltávolítva.' },
-  prefix: { check: checkedPrefix, changed: 'Prefix kép lecserélve.', removed: 'Prefix kép eltávolítva.' },
+  gif: {
+    check: checkedGif,
+    changed: 'GIF lecserélve.',
+    removed: 'GIF eltávolítva.',
+    restored: 'GIF visszaállítva.',
+    file: { name: 'gif.gif', type: 'image/gif' },
+  },
+  prefix: {
+    check: checkedPrefix,
+    changed: 'Prefix kép lecserélve.',
+    removed: 'Prefix kép eltávolítva.',
+    restored: 'Prefix kép visszaállítva.',
+    file: { name: 'prefix.png', type: 'image/png' },
+  },
+}
+
+/** The stored image as a File, to put it back after a removal; null when it cannot be read (the removal goes on without an undo). */
+async function readBackup(url: string, { name, type }: { name: string; type: string }) {
+  try {
+    const response = await fetch(url)
+    // A missing seeded file answers the SPA's index.html with a 200: only a real image counts as a backup.
+    if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) return null
+    return new File([await response.blob()], name, { type })
+  } catch {
+    return null
+  }
 }
 
 /**
  * A stored image of the edit page: a pick is checked (the prefix trimmed), then uploaded at once; the X removes it at
- * once (a rank may have no GIF, owner 2026-12-03).
+ * once (a rank may have no GIF, owner 2026-12-03), after its bytes are read, so the toast's "Visszavonás" can upload it
+ * again (the owner's pick, 2026-12-04).
  */
 export function StoredImageField({ rank, part }: { rank: ManagementRank; part: Part }) {
   const change = useChangeRankImage(rank.group, part)
   const removal = useRemoveRankImage(rank.group, part)
   const writes = useImageWrites(part)
-  const { check, changed, removed } = STORED[part]
+  const { check, changed, removed, restored, file } = STORED[part]
   const url = part === 'gif' ? rank.gifUrl : rank.prefixUrl
+
+  const send = (ready: File) => change.mutateAsync(ready)
+
+  async function removeWithUndo(): Promise<Done> {
+    const backup = url ? await readBackup(url, file) : null
+    await removal.mutateAsync()
+    return backup ? { text: removed, undo: () => writes.upload(backup, check, send, restored) } : removed
+  }
 
   return (
     <ImageTile
@@ -246,8 +306,8 @@ export function StoredImageField({ rank, part }: { rank: ManagementRank; part: P
       image={url ? <TileImage part={part} url={url} name={rank.name} /> : null}
       busy={writes.busy}
       error={writes.error}
-      onPick={(file) => writes.upload(file, check, (ready) => change.mutateAsync(ready), changed)}
-      onRemove={() => writes.remove(() => removal.mutateAsync(), removed)}
+      onPick={(picked) => writes.upload(picked, check, send, changed)}
+      onRemove={() => writes.remove(removeWithUndo)}
     />
   )
 }

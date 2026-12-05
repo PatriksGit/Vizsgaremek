@@ -1,7 +1,7 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { faArrowLeft, faMagnifyingGlass, faRotateRight, faTriangleExclamation, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type MouseEventHandler, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
@@ -15,7 +15,7 @@ import { MANAGEMENT_NAV } from '@/features/app/nav'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
-import { secondaryButtonClass, tagToneClass, type TagTone } from './look'
+import { dangerButtonClass, goldButtonClass, secondaryButtonClass, tagToneClass, type TagTone } from './look'
 import { useRankLooks } from './rankLooks'
 
 /**
@@ -96,11 +96,11 @@ export function StatTile({
       )}
     >
       <span className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">{label}</span>
-      <div className={cn('flex min-w-0 items-center justify-between gap-2', large && 'mt-2')}>
+      <div className={cn('flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1', large && 'mt-2')}>
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
           <div
             className={cn(
-              'min-w-0 font-bold text-foreground',
+              'min-w-0 font-bold wrap-anywhere text-foreground',
               large ? '-ml-px text-4xl leading-[1.1] tracking-tight' : 'text-[17px] leading-tight',
             )}
           >
@@ -157,7 +157,7 @@ export function Tag({ tone, className, ...props }: ComponentProps<'span'> & { to
  * A rank as a label ("Manager", "Admin+", "Caster"): its own colour on a 14% tint of it, with a 1 px edge in a stronger
  * (30%) tint of it; without a colour the neutral tag. The players table and the player page's header.
  */
-export function RankTag({ rank }: { rank: { name: string; color: string | null } }) {
+export function RankTag({ rank, className }: { rank: { name: string; color: string | null }; className?: string }) {
   const tint = rank.color
     ? {
         ...rankColor(rank.color),
@@ -166,7 +166,7 @@ export function RankTag({ rank }: { rank: { name: string; color: string | null }
       }
     : undefined
   return (
-    <Tag tone={tint ? undefined : 'neutral'} style={tint}>
+    <Tag tone={tint ? undefined : 'neutral'} style={tint} className={className}>
       {rank.name}
     </Tag>
   )
@@ -254,8 +254,8 @@ export function LoadError({ message, onRetry, retrying }: { message: string; onR
 /**
  * The canvas's two-part switch, kept a real radio group (the site's rule: radios stay radios): a fieldset named by its
  * visually hidden legend, one radio per part, the chosen part gold-tinted. The keys are the browser's own radio-group
- * keys (no handler here). A label may hold more than text (a colour swatch). The parts wrap into rows when narrow
- * (each grows from a 190 px basis). `disabled` goes on each radio too: a radio under a disabled fieldset still
+ * keys (no handler here). A label may hold more than text (a colour swatch). Both parts share one row at any width
+ * (basis-0 grow: equal widths, their text wraps instead). `disabled` goes on each radio too: a radio under a disabled fieldset still
  * reports `disabled` false.
  */
 export function Segmented<T extends string>({
@@ -276,11 +276,11 @@ export function Segmented<T extends string>({
   return (
     <fieldset disabled={disabled} className="min-w-0">
       <legend className="sr-only">{legend}</legend>
-      <div className="flex flex-wrap gap-1 rounded-[12px] border border-line bg-background p-1">
+      <div className="flex gap-1 rounded-[12px] border border-field-line bg-background p-1">
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-10 grow basis-47.5 cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-transparent px-3 py-1.5 text-center text-[13.5px] leading-tight font-bold text-soft transition-colors select-none hover:text-foreground has-checked:border-primary/30 has-checked:bg-primary/10 has-checked:text-primary has-focus-visible:ring-2 has-focus-visible:ring-primary/60 has-disabled:cursor-default has-disabled:opacity-60 max-md:min-h-11"
+            className="flex min-h-10 min-w-0 grow basis-0 cursor-pointer flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-[8px] border border-transparent px-3 py-1.5 text-center text-[13.5px] leading-tight font-bold text-soft transition-colors select-none hover:text-foreground has-checked:border-primary/30 has-checked:bg-primary/10 has-checked:text-primary has-focus-visible:ring-2 has-focus-visible:ring-primary/60 has-disabled:cursor-default has-disabled:opacity-60 max-md:min-h-11"
           >
             <input
               type="radio"
@@ -385,15 +385,17 @@ export function IconLink({
   to,
   size = 'md',
   className,
+  onClick,
 }: {
   icon: IconDefinition
   label: string
   to: string
   size?: keyof typeof ICON_BUTTON_SIZES
   className?: string
+  onClick?: MouseEventHandler<HTMLAnchorElement>
 }) {
   return (
-    <Link to={to} aria-label={label} title={label} className={cn(iconButtonLook(size), className)}>
+    <Link to={to} aria-label={label} title={label} onClick={onClick} className={cn(iconButtonLook(size), className)}>
       <FontAwesomeIcon icon={icon} className="size-4.5" aria-hidden="true" />
     </Link>
   )
@@ -423,6 +425,37 @@ export function RankImage({ group, className }: { group: string; className?: str
   return <span className={cn('font-bold', className)}>{group}</span>
 }
 
+/**
+ * A rank in the Management lists and the player header: its prefix image (the shop's, through useRankLooks; named by the
+ * rank's name, pixelated, 18 px high unless the caller sizes it) when the shop has one for the group and it loads,
+ * otherwise the coloured text tag in the game's colour (also while the shop's list is loading).
+ */
+export function RankMark({
+  rank,
+  className,
+  tagClassName,
+}: {
+  rank: { group: string; name: string; color: string | null }
+  className?: string
+  /** For the text tag only (`className` sizes the image). */
+  tagClassName?: string
+}) {
+  const url = useRankLooks()(rank.group)?.prefixUrl
+  // The address that failed to load: a corrected address is tried again.
+  const [broken, setBroken] = useState<string | null>(null)
+  if (url && url !== broken) {
+    return (
+      <img
+        src={url}
+        alt={rank.name}
+        onError={() => setBroken(url)}
+        className={cn('h-4.5 w-auto max-w-full shrink-0 object-contain [image-rendering:pixelated]', className)}
+      />
+    )
+  }
+  return <RankTag rank={rank} className={tagClassName} />
+}
+
 /** The search field of the players page and the Napló: the magnifier inside, 44 px, 16 px text on phones. */
 export function SearchBox({
   label,
@@ -440,7 +473,7 @@ export function SearchBox({
   maxLength?: number
 }) {
   return (
-    <label className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-[10px] border border-line bg-card px-3.5 text-muted-foreground transition-colors focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/20">
+    <label className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-[10px] border border-field-line bg-card px-3.5 text-muted-foreground transition-colors focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/20">
       <FontAwesomeIcon icon={faMagnifyingGlass} className="size-4 shrink-0" aria-hidden="true" />
       <input
         type="search"
@@ -460,7 +493,7 @@ export function SearchBox({
 
 /**
  * A Management popup (`ui/dialog`; artboards AzonosIp, RangElonezet): 16 px corners, no padding or gap of its own; the
- * header row (the hairline under it) with the Manrope 15 px title (`description` under it, or `beside` it, such as a
+ * header row (the hairline under it) with the 20 px Fraunces title (`description` under it, or `beside` it, such as a
  * count) and the 44 px Bezárás X, then the body. `className` sets the width. No overflow class: the body's own
  * overflow-y-auto keeps a tall popup scrolling on a short phone (and clips the corners).
  */
@@ -486,7 +519,7 @@ export function PopupDialog({
       <DialogContent showCloseButton={false} className={cn('gap-0 rounded-[16px] border-line bg-card p-0 shadow-2xl', className)}>
         <div className="flex items-center justify-between gap-3 border-b border-border py-2 pr-2 pl-5">
           <div className={cn('flex min-w-0', description ? 'flex-col gap-1 py-1' : 'items-center gap-2.5')}>
-            <DialogTitle className="font-sans text-[15px] leading-tight font-bold text-foreground">{title}</DialogTitle>
+            <DialogTitle className={cn(dialogTitleClass, 'leading-tight text-foreground')}>{title}</DialogTitle>
             {description && <DialogDescription className="text-[13px] wrap-anywhere text-muted-foreground">{description}</DialogDescription>}
             {beside}
           </div>
@@ -505,8 +538,8 @@ const closeClass = cn(
   focusRing,
 )
 
-/** A confirmation's buttons on the site's `ui/button`: 44 px and round; the confirming one gold, or red when `danger`. */
-const confirmButtonClass = 'h-11 rounded-full px-5 font-bold'
+/** The title of every Management dialog, popup and confirm alike. */
+export const dialogTitleClass = 'font-heading text-xl font-bold wrap-anywhere'
 
 /**
  * A "Biztosan?" confirm (`ui/alert-dialog`): the title, `description` (or `children`, a description of its own),
@@ -536,14 +569,14 @@ export function ConfirmDialog({
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
       <AlertDialogContent className="gap-4 p-6 text-left sm:max-w-115">
-        <AlertDialogTitle className="font-heading text-xl font-bold wrap-anywhere">{title}</AlertDialogTitle>
+        <AlertDialogTitle className={dialogTitleClass}>{title}</AlertDialogTitle>
         {description && <AlertDialogDescription className="text-soft wrap-anywhere">{description}</AlertDialogDescription>}
         {children}
         <div className="flex justify-end gap-2.5">
-          <AlertDialogCancel variant="outline" disabled={pending} className={confirmButtonClass}>
+          <AlertDialogCancel variant="outline" disabled={pending} className={secondaryButtonClass}>
             Mégse
           </AlertDialogCancel>
-          <Button type="button" onClick={onConfirm} disabled={pending} className={cn(confirmButtonClass, danger && 'bg-danger text-background hover:bg-danger/85')}>
+          <Button type="button" onClick={onConfirm} disabled={pending} className={danger ? dangerButtonClass : goldButtonClass}>
             {pending ? `${action}…` : action}
           </Button>
         </div>

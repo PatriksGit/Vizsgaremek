@@ -120,6 +120,8 @@ it('creates the rank and opens its page', async () => {
   })
   expect(screen.getByText('A LuckPerms csoport neve, ahogy a játékban van. Később nem módosítható.')).toBeTruthy()
   expect(input('LuckPerms csoport').readOnly).toBe(false)
+  // The create page sends the images with the form: no "saved at once" line.
+  expect(screen.queryByText('A képek azonnal mentődnek, a Mentés gombtól függetlenül.')).toBeNull()
 
   fillText('vip+.x')
   const picked = gif()
@@ -184,7 +186,7 @@ it('on the create page the X clears the picked file', async () => {
   expect(within(gifTile).getByRole('img', { name: 'Vip GIF' }).getAttribute('src')).toBe('blob:preview-banner.gif')
   expect(within(gifTile).getByRole('button', { name: 'Csere: GIF' })).toBeTruthy()
 
-  fireEvent.click(within(gifTile).getByRole('button', { name: 'GIF törlése' }))
+  fireEvent.click(within(gifTile).getByRole('button', { name: 'Eltávolítás: GIF' }))
   expect(await within(gifTile).findByRole('button', { name: 'GIF kiválasztása' })).toBeTruthy()
   expect(within(gifTile).queryByRole('img')).toBeNull()
   expect(screen.queryByText('banner.gif')).toBeNull()
@@ -209,7 +211,7 @@ it('a slow prefix check cannot bring back a pick the X cleared', async () => {
   await screen.findByText('prefix.png')
   pick('Prefix kép fájl', png())
   await waitFor(() => expect(trimMock).toHaveBeenCalledTimes(2))
-  fireEvent.click(screen.getByRole('button', { name: 'Prefix kép törlése' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Eltávolítás: prefix kép' }))
   await act(async () => finish(png()))
   await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
 
@@ -671,4 +673,28 @@ it('a whole % typed and left keeps its price', () => {
   // 500 / 30 a day, 90 days, 20% off.
   expect(input('2. időtartam ára rúnában').value).toBe('1200')
   expect(percent.value).toBe('20')
+})
+
+it('explains the discount under the rows and describes every % field with it, the disabled one too', () => {
+  renderPage(() => created('vip'))
+  addDuration()
+
+  const hint = screen.getByText('A kedvezmény a legrövidebb időtartam napi árához képest számol.')
+  expect(hint.id).not.toBe('')
+  // Nothing is typed yet, so the % fields are disabled; the hint still describes them.
+  expect(input('2. időtartam kedvezménye').disabled).toBe(true)
+  for (const label of ['2. időtartam kedvezménye', '3. időtartam kedvezménye']) {
+    expect(input(label).getAttribute('aria-describedby')).toBe(hint.id)
+  }
+  type('1. időtartam ára rúnában', '1000')
+  expect(input('2. időtartam kedvezménye').disabled).toBe(false)
+  expect(input('2. időtartam kedvezménye').getAttribute('aria-describedby')).toBe(hint.id)
+})
+
+it('shows a sample of the details as the placeholder only', () => {
+  renderPage(() => created('vip'))
+
+  const details = screen.getByLabelText('Leírás') as HTMLTextAreaElement
+  expect(details.placeholder).toBe('# Mit kapsz?\n- Színes név a chatben\n- …')
+  expect(details.value).toBe('')
 })

@@ -1,7 +1,7 @@
 /**
  * The Gazdaság page's rank list (artboards Rangok, RangokSzezon, MobilRangok): the shop's ranks as a table in the API's
- * order, each row with the rank, its group, weight, every price option (one line each, the longest one with its real
- * discount), when it sells, how many hold it and a link to its own page, plus the empty and failed states.
+ * order, each row with the rank, its group, weight, every price option (one line each, every discounted one with its
+ * own real discount), when it sells, how many hold it and a link to its own page, plus the empty and failed states.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
@@ -105,7 +105,7 @@ const threePrices = [
 ]
 const threeLines = [
   `7 nap · ${countFormat.format(300)} rúna`,
-  `30 nap · ${countFormat.format(1000)} rúna`,
+  `30 nap · ${countFormat.format(1000)} rúna−22%`,
   `365 nap · ${countFormat.format(9000)} rúna−42%`,
 ]
 
@@ -151,7 +151,7 @@ it('shows the prefix image when a rank has one and a plate with its name otherwi
   expect(within(second).getByText('Beta').className).toContain('uppercase')
 })
 
-it('shows the real discount on the longest price and none without one', async () => {
+it('shows the real discount on a discounted price and none without one', async () => {
   renderPage(ok(wire('a', 'A', { prices: prices(1000, 2600) }), wire('b', 'B', { prices: prices(1000, 3000) })))
 
   const [first, second] = await bodyRows()
@@ -163,14 +163,14 @@ it('shows the real discount on the longest price and none without one', async ()
   expect(badge.className).toContain('text-ok')
 })
 
-it('lists every option of a rank, one line each, with the longest one\'s discount after the last line', async () => {
+it('lists every option of a rank, one line each, each discounted one with its own discount tag', async () => {
   renderPage(ok(wire('a', 'A', { prices: threePrices })))
 
   const [row] = await bodyRows()
   expect(priceLines(cellsOf(row)[2])).toEqual(threeLines)
   expect(within(row).getByText('−42%').className).toContain('text-ok')
-  // Only the longest option's tag: the 30-day option's own 22% is not shown.
-  expect(within(row).queryByText('−22%')).toBeNull()
+  // Both longer options carry their own tag (the middle one's 22% too), the 7-day line none.
+  expect(within(row).getByText('−22%').className).toContain('text-ok')
   // The number bold in the foreground colour, as before.
   expect(within(row).getByText(countFormat.format(9000)).tagName).toBe('B')
 })
@@ -278,13 +278,14 @@ it('a tablet (below lg) gets the cards too, no table', async () => {
   expect(screen.getAllByRole('link', { name: /^Szerkesztés:/ })).toHaveLength(2)
 })
 
-it('a phone card lists every option of a rank, with the longest one\'s discount', async () => {
+it('a phone card lists every option of a rank, each discounted one with its own discount tag', async () => {
   stubPhone()
   renderPage(ok(wire('a', 'Alpha', { prices: threePrices })))
 
   const card = (await screen.findByRole('link', { name: 'Szerkesztés: Alpha' })).closest('div.relative') as HTMLElement
   expect(priceLines(card)).toEqual(threeLines)
   expect(within(card).getByText('−42%').className).toContain('text-ok')
+  expect(within(card).getByText('−22%').className).toContain('text-ok')
 })
 
 it('links each row to its encoded page', async () => {
@@ -314,6 +315,17 @@ it('a rank without a weight or holders shows the dash', async () => {
   expect(cells[4].textContent).toContain('(most nem érhető el)')
 })
 
+it('explains the Súly in the card footer, beside the count', async () => {
+  renderPage(ok(wire('a', 'A')))
+
+  const note = await screen.findByText('Súly: a LuckPerms-csoport súlya. A játék a nagyobb súlyú rangot mutatja.')
+  expect(note.parentElement?.textContent).toContain('1 rang a boltban')
+  // Too long for one line on a phone, the note drops under the count instead of squeezing it to "1 rang a / boltban"
+  // (browser pass, Task 13; jsdom has no layout, so the classes are the only unit check).
+  expect(note.parentElement?.className).toContain('flex-wrap')
+  expect(note.className).toContain('max-sm:text-left')
+})
+
 it('says Még nincs rang', async () => {
   renderPage(ok())
 
@@ -321,10 +333,13 @@ it('says Még nincs rang', async () => {
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
-it("shows the backend's message when the list fails", async () => {
+it('names what failed when the list fails, not the backend message', async () => {
   renderPage(() => ({ status: 429, data: { message: 'Hiba a rangoknál.', code: 'too_many_requests' } }))
 
-  expect((await screen.findByRole('alert')).textContent).toBe('Hiba a rangoknál.')
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe('Nem sikerült betölteni a rangokat.')
+  expect(alert.textContent).not.toContain('később')
+  expect(screen.getByRole('button', { name: 'Újrapróbálás' })).toBeTruthy()
 })
 
 it("keeps the failure's text while it is asked again", async () => {
@@ -335,12 +350,12 @@ it("keeps the failure's text while it is asked again", async () => {
     return new Promise<Reply>(() => {})
   })
 
-  expect((await screen.findByRole('alert')).textContent).toBe('Túl sok kérés, várj egy kicsit.')
+  expect((await screen.findByRole('alert')).textContent).toBe('Nem sikerült betölteni a rangokat.')
 
   await act(async () => {
     void client.refetchQueries({ queryKey: ['management', 'ranks'] })
   })
 
   expect(calls).toBe(2)
-  expect(screen.getByRole('alert').textContent).toBe('Túl sok kérés, várj egy kicsit.')
+  expect(screen.getByRole('alert').textContent).toBe('Nem sikerült betölteni a rangokat.')
 })

@@ -19,6 +19,13 @@ export const tagToneClass: Record<TagTone, string> = {
 }
 
 /**
+ * Tiles in a grid: two across below md (and from md), but one across when a large text size makes two too narrow for a
+ * tile's value and button (a part is at least 9rem, which grows with the text; 50% less half the gap keeps two on a
+ * normal phone). Gap and any wider column count are the caller's.
+ */
+export const tileGridClass = 'grid grid-cols-[repeat(auto-fit,minmax(max(9rem,calc(50%-0.5rem-1px)),1fr))] md:grid-cols-2'
+
+/**
  * A table inside a Card: the body text 13.5 px in the soft tone. Card clips (overflow-hidden), so the caller wraps the
  * table in its own `overflow-x-auto` box to scroll it sideways when it is wider.
  */
@@ -39,7 +46,7 @@ export const rowLinkClass = cn(
 
 /** A form field: 44 px on the page's own dark, 16 px text on phones (no zoom on focus), a red edge when invalid. */
 export const inputClass =
-  'min-h-11 w-full min-w-0 rounded-[10px] border border-line bg-background px-3.5 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-primary/60 focus-visible:ring-3 focus-visible:ring-primary/20 disabled:text-muted-foreground aria-invalid:border-danger md:text-sm'
+  'min-h-11 w-full min-w-0 rounded-[10px] border border-field-line bg-background px-3.5 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-primary/60 focus-visible:ring-3 focus-visible:ring-primary/20 disabled:text-muted-foreground aria-invalid:border-danger md:text-sm'
 
 /**
  * A field that cannot be changed (the editor's LuckPerms group): the card's own colour and edge, the value in mono,
@@ -53,7 +60,7 @@ export const readOnlyInputClass =
  * input's look on the wrapper, its focus ring when the input inside has the focus, a red edge when the field is refused.
  */
 export const fieldBoxClass =
-  'flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-[10px] border border-line bg-background px-3.5 transition-colors focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/20 data-invalid:border-danger'
+  'flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-[10px] border border-field-line bg-background px-3.5 transition-colors focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/20 data-invalid:border-danger'
 
 /** The input inside such a box: no look of its own, 16 px text on phones (no zoom on focus). */
 export const boxedInputClass =

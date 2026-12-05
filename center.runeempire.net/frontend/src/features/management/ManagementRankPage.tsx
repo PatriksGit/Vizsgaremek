@@ -7,15 +7,16 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { MANAGEMENT_PAGES } from '@/features/app/nav'
 import { applyApiError } from '@/features/auth/errors'
-import { ApiError, formMessage } from '@/lib/api'
+import { ApiError } from '@/lib/api'
+import { countFormat } from '@/lib/budapest'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { useLastError } from '@/lib/lastError'
 import { toastError } from '@/lib/toastError'
-import { cn } from '@/lib/utils'
 
-import { dangerButtonClass, ghostButtonClass, goldButtonClass, secondaryButtonClass } from './look'
+import { dangerButtonClass, ghostButtonClass, goldButtonClass, hintClass, secondaryButtonClass } from './look'
 import { barActionsClass, RankForm } from './RankForm'
 import { StoredImageField } from './RankImageFields'
 import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
@@ -110,7 +111,7 @@ function LoadFailed({ error, onRetry, retrying }: { error: unknown; onRetry: () 
 
   return (
     <Card>
-      <LoadError message={formMessage(error, 'A rangot most nem sikerült betölteni.')} onRetry={onRetry} retrying={retrying} />
+      <LoadError message="Nem sikerült betölteni a rangot." onRetry={onRetry} retrying={retrying} />
     </Card>
   )
 }
@@ -124,6 +125,7 @@ function LoadFailed({ error, onRetry, retrying }: { error: unknown; onRetry: () 
 function Editor({ rank }: { rank: ManagementRank }) {
   const update = useUpdateRank(rank.group)
   const leaveWhenGone = useLeaveWhenGone()
+  const phone = useIsMobile()
 
   async function save(values: RankFormValues, form: UseFormReturn<RankFormValues>) {
     // The fields as they stood when Mentés was pressed (raw, before zod's trim): one typed further while the save is
@@ -155,36 +157,57 @@ function Editor({ rank }: { rank: ManagementRank }) {
       previewImages={{ gifUrl: rank.gifUrl, prefixUrl: rank.prefixUrl }}
       onSubmit={save}
       footer={(form, busy, openPreview) => (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* First in the DOM (left on desktop); on phones CSS order puts it last, on a full-width row of its own. */}
-          <DeleteRank rank={rank} />
-          <div className={barActionsClass}>
-            {/* Back to the saved values (the last answer); nothing to take back while nothing changed. */}
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => form.reset()}
-              disabled={busy || !form.formState.isDirty}
-              className={ghostButtonClass}
-            >
-              Elvetés
-            </Button>
-            <Button type="button" variant="ghost" onClick={openPreview} className={secondaryButtonClass}>
-              <FontAwesomeIcon icon={faEye} aria-hidden="true" />
-              Előnézet
-            </Button>
-            <Button type="submit" disabled={busy} className={goldButtonClass}>
-              {busy ? 'Mentés…' : 'Mentés'}
-            </Button>
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Left of the bar from md; on phones it leaves the bar (below), away from Mentés. */}
+            {!phone && <DeleteRank rank={rank} />}
+            <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-3 max-md:w-full">
+              {/* Always mounted, only its content comes and goes: a live region that appears with its text is often not read. */}
+              <p role="status" className="flex items-center gap-2 text-[13px] font-medium text-soft max-md:w-full">
+                {form.formState.isDirty && (
+                  <>
+                    <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary" />
+                    Nem mentett változások
+                  </>
+                )}
+              </p>
+              <div className={barActionsClass}>
+                {/* Back to the saved values (the last answer); nothing to take back while nothing changed. */}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => form.reset()}
+                  disabled={busy || !form.formState.isDirty}
+                  className={ghostButtonClass}
+                >
+                  Elvetés
+                </Button>
+                <Button type="button" variant="ghost" onClick={openPreview} className={secondaryButtonClass}>
+                  <FontAwesomeIcon icon={faEye} aria-hidden="true" />
+                  Előnézet
+                </Button>
+                <Button type="submit" disabled={busy} className={goldButtonClass}>
+                  {busy ? 'Mentés…' : 'Mentés'}
+                </Button>
+              </div>
+            </div>
           </div>
-        </div>
+          {phone && (
+            <div data-delete-block className="mt-8 border-t border-border pt-6">
+              <DeleteRank rank={rank} />
+            </div>
+          )}
+        </>
       )}
     >
       {() => (
-        <div className="grid flex-1 grid-cols-2 gap-4">
-          <StoredImageField rank={rank} part="gif" />
-          <StoredImageField rank={rank} part="prefix" />
-        </div>
+        <>
+          <p className={hintClass}>A képek azonnal mentődnek, a Mentés gombtól függetlenül.</p>
+          <div className="grid flex-1 grid-cols-2 gap-4">
+            <StoredImageField rank={rank} part="gif" />
+            <StoredImageField rank={rank} part="prefix" />
+          </div>
+        </>
       )}
     </RankForm>
   )
@@ -223,7 +246,7 @@ function DeleteRank({ rank }: { rank: ManagementRank }) {
         type="button"
         variant="ghost"
         onClick={() => setConfirming(true)}
-        className={cn(dangerButtonClass, 'max-md:order-last max-md:w-full')}
+        className={dangerButtonClass}
       >
         <FontAwesomeIcon icon={faTrashCan} aria-hidden="true" />
         Rang törlése
@@ -232,8 +255,8 @@ function DeleteRank({ rank }: { rank: ManagementRank }) {
       <ConfirmDialog
         open={confirming}
         onClose={() => setConfirming(false)}
-        title={`Biztosan törlöd a(z) ${rank.name} rangot?`}
-        description="Ez nem vonható vissza."
+        title={`Rang törlése: ${rank.name}`}
+        description={`${goneSentence(rank)} ${holdersSentence(rank.holders)} Ez nem vonható vissza.`}
         action="Törlés"
         danger
         pending={remove.isPending}
@@ -241,4 +264,20 @@ function DeleteRank({ rank }: { rank: ManagementRank }) {
       />
     </>
   )
+}
+
+/** The first line of the delete confirm: only the images the rank really has are named as going. */
+function goneSentence({ gifUrl, prefixUrl }: ManagementRank) {
+  if (gifUrl && prefixUrl) return 'A rang lekerül a boltból, a GIF-je és a prefix képe is törlődik.'
+  if (gifUrl) return 'A rang lekerül a boltból, a GIF-je is törlődik.'
+  if (prefixUrl) return 'A rang lekerül a boltból, a prefix képe is törlődik.'
+  return 'A rang lekerül a boltból.'
+}
+
+/** What a delete means for the players who hold the rank: only the shop listing goes, they keep the group in game. */
+function holdersSentence(holders: number | null) {
+  if (holders === null) return 'Most nem látszik, hány játékosnak van meg.'
+  if (holders === 0) return 'Most egyik játékosnak sincs meg.'
+  if (holders === 1) return '1 játékosnak most megvan: a játékban megtartja, amíg le nem jár.'
+  return `${countFormat.format(holders)} játékosnak most megvan: a játékban megtartják, amíg le nem jár.`
 }

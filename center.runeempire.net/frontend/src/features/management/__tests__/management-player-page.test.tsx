@@ -13,7 +13,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { MANAGEMENT_PAGES, managementPlayerPage } from '@/features/app/nav'
 import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
 import type { ManagementAction, ManagementPlayerResponse } from '@/features/management/playersApi'
-import { GENERIC_ERROR, http } from '@/lib/api'
+import { http } from '@/lib/api'
 import { budapestDayAndTime, countFormat } from '@/lib/budapest'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
 import { matchOnly, TABLET } from '@/test/media'
@@ -214,6 +214,21 @@ it('an online player shows the Online tag', async () => {
   expect(within(header()).queryByText('Online')).toBeNull()
 })
 
+it('the header shows the rank as its prefix image after a muted Csoport label', async () => {
+  renderPage(
+    { ...STEVE, rank: { group: 'caster', name: 'Caster', color: '#33CCFF', expires_at: null } },
+    { 'GET /ranks': () => ({ status: 200, data: { data: [shopRank('caster', 'Caster', '/rank_icons/caster.png')] } }) },
+  )
+
+  await loaded()
+  const image = await within(header()).findByRole('img', { name: 'Caster' })
+  expect(image.getAttribute('src')).toBe('/rank_icons/caster.png')
+  const label = within(header()).getByText('Csoport')
+  expect(label.className).toContain('text-muted-foreground')
+  expect(label.className).toContain('text-[13px]')
+  expect(label.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
 it("the default group is the neutral Játékos tag", async () => {
   renderPage({ ...STEVE, rank: { group: 'default', name: 'Játékos', color: '#AAAAAA', expires_at: null } })
 
@@ -316,6 +331,58 @@ it('a refused e-mail shows under the field', async () => {
   fireEvent.click(within(card('Fiók')).getByRole('button', { name: 'Mégse' }))
   expect(screen.queryByRole('textbox', { name: 'Új e-mail cím' })).toBeNull()
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
+})
+
+it('Escape in the e-mail field closes it and focuses Módosítás', async () => {
+  renderPage()
+
+  await loaded()
+  fireEvent.click(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
+  const field = screen.getByRole('textbox', { name: 'Új e-mail cím' })
+  fireEvent.change(field, { target: { value: 'typed@example.com' } })
+  field.focus()
+  fireEvent.keyDown(field, { key: 'Escape' })
+
+  expect(screen.queryByRole('textbox', { name: 'Új e-mail cím' })).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
+  // Opened again, the field is back at the saved (empty) value.
+  fireEvent.click(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
+  expect((screen.getByRole('textbox', { name: 'Új e-mail cím' }) as HTMLInputElement).value).toBe('')
+})
+
+it('opening the e-mail form scrolls it into view', async () => {
+  const scrollIntoView = vi.fn()
+  const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView')
+  Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scrollIntoView, configurable: true, writable: true })
+  try {
+    renderPage()
+
+    await loaded()
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('textbox', { name: 'Új e-mail cím' }).closest('form'))
+  } finally {
+    if (original) Object.defineProperty(Element.prototype, 'scrollIntoView', original)
+    else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  }
+})
+
+it('Escape while the e-mail confirmation is open closes only the dialog', async () => {
+  renderPage()
+
+  await loaded()
+  fireEvent.click(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Új e-mail cím' }), { target: { value: 'new@example.com' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
+  const confirm = await screen.findByRole('alertdialog')
+
+  fireEvent.keyDown(within(confirm).getByRole('button', { name: 'Átírás' }), { key: 'Escape' })
+
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  expect((screen.getByRole('textbox', { name: 'Új e-mail cím' }) as HTMLInputElement).value).toBe('new@example.com')
 })
 
 it('the confirm button sends once on a double click', async () => {
@@ -480,6 +547,40 @@ describe('Büntetések', () => {
     // The tile: the count and how many are in force.
     expect(tile('Büntetések').textContent).toContain('2')
     expect(tile('Büntetések').textContent).toContain('1 aktív')
+  })
+
+  it('the tile leads to the card: a link that focuses it without a history entry', async () => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+    renderPage({ ...STEVE, punishments: PUNISHMENTS })
+
+    await loaded()
+    const link = within(tile('Büntetések')).getByRole('link', { name: 'Büntetések megnyitása' })
+    expect(link.getAttribute('href')).toContain('#buntetesek')
+    const punishments = card('Büntetések')
+    expect(punishments.id).toBe('buntetesek')
+    expect(punishments.getAttribute('tabindex')).toBe('-1')
+
+    // The click is cancelled (no fragment navigation) and the card gets the focus.
+    expect(fireEvent.click(link)).toBe(false)
+    expect(document.activeElement).toBe(punishments)
+    expect(scroll).toHaveBeenCalled()
+    scroll.mockRestore()
+  })
+
+  it('the card stops below the phone bar when the link scrolls to it', async () => {
+    renderPage({ ...STEVE, punishments: PUNISHMENTS })
+
+    await loaded()
+    // Below md the sticky PhoneBar (4rem + its border) covers the top of the page: scrolled to `start`, a tall card's
+    // title landed under it (browser pass, Task 13). jsdom has no layout, so the class is the only unit check.
+    expect(card('Büntetések').className).toContain('max-md:scroll-mt-20')
+  })
+
+  it('a player without punishments has no link in the tile', async () => {
+    renderPage(STEVE)
+
+    await loaded()
+    expect(within(tile('Büntetések')).queryByRole('link')).toBeNull()
   })
 
   it('a tablet (below lg) gets the stacked rows too', async () => {
@@ -650,13 +751,16 @@ it('an unknown player says so with a way back', async () => {
 it('a failed load shows the failure', async () => {
   renderPage(STEVE, { 'GET /management/players/Steve': () => ({ status: 500 }) })
 
-  expect((await screen.findByRole('alert')).textContent).toBe(GENERIC_ERROR)
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe('Nem sikerült betölteni a játékost.')
+  expect(alert.textContent).not.toContain('később')
+  expect(screen.getByRole('button', { name: 'Újrapróbálás' })).toBeTruthy()
   expect(screen.queryByRole('heading', { name: 'Fiók' })).toBeNull()
   cleanup()
 
-  // An answer the page cannot read is no ApiError: the page's own line.
+  // An answer the page cannot read is no ApiError: the same sentence.
   renderPage(STEVE, { 'GET /management/players/Steve': () => ({ status: 200, data: {} }) })
-  expect((await screen.findByRole('alert')).textContent).toBe('A játékost most nem sikerült betölteni.')
+  expect((await screen.findByRole('alert')).textContent).toBe('Nem sikerült betölteni a játékost.')
 })
 
 it('the runes show the dash when RunePoints gave nothing', async () => {
@@ -763,7 +867,7 @@ describe('Rúna módosítása', () => {
     expect(confirm.textContent).toContain('Indok: Visszatérítés')
     expect(within(confirm).queryByRole('button', { name: 'Jóváírás' })).toBeNull()
     const levonas = within(confirm).getByRole('button', { name: 'Levonás' })
-    expect(levonas.className).toContain('bg-danger')
+    expect(levonas.className).toContain('text-danger')
     fireEvent.click(levonas)
 
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Rúnák módosítva.'))
@@ -772,14 +876,80 @@ describe('Rúna módosítása', () => {
     await waitFor(() => expect(tile('Rúna').textContent).toBe(`Rúna${countFormat.format(500)}`))
   })
 
-  it('a debit over the balance shows Nincs ennyi rúnája. under the amount', async () => {
+  it('a credit confirm shows the balance before and after as its third line', async () => {
+    renderPage()
+
+    const popup = await openPopup()
+    fill(popup, '500', 'Event')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+
+    const confirm = await screen.findByRole('alertdialog')
+    expect(confirm.textContent).toContain(`Egyenleg: ${countFormat.format(12500)} → ${countFormat.format(13000)} rúna`)
+    expect(describedBy(confirm)).toContain('Egyenleg:')
+  })
+
+  it('a debit over the balance is refused in the browser, with no confirm and no request', async () => {
+    const { calls } = renderPage()
+
+    const popup = await openPopup()
+    fireEvent.click(within(popup).getByRole('radio', { name: 'Levonás' }))
+    fill(popup, '20000', 'Teszt')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+
+    const amount = within(popup).getByRole('textbox', { name: 'Összeg' })
+    await waitFor(() => expect(describedBy(amount)).toBe('Nincs ennyi rúnája.'))
+    expect(amount.getAttribute('aria-invalid')).toBe('true')
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(calls).not.toContain(RUNES)
+  })
+
+  it('a debit equal to the balance is allowed and results in 0', async () => {
+    renderPage()
+
+    const popup = await openPopup()
+    fireEvent.click(within(popup).getByRole('radio', { name: 'Levonás' }))
+    fill(popup, '12 500', 'Mindent le')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+
+    const confirm = await screen.findByRole('alertdialog')
+    expect(confirm.textContent).toContain(`Egyenleg: ${countFormat.format(12500)} → 0 rúna`)
+  })
+
+  it('without a known balance there is no Egyenleg line and any debit opens the confirm', async () => {
+    let balance: number | null = 12500
+    renderPage(STEVE, {
+      'GET /management/players/Steve': () => ok({ ...STEVE, runes: balance }),
+      [RUNES]: () => {
+        // The change fails and RunePoints cannot be read afterwards: the popup stays open over a null balance.
+        balance = null
+        return { status: 409, data: { message: 'Nincs ennyi rúnája.', code: 'management.not_enough_runes' } }
+      },
+    })
+
+    const popup = await openPopup()
+    fill(popup, '500', 'Event')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Jóváírás' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await waitFor(() => expect(tile('Rúna').textContent).toContain('—'))
+
+    fireEvent.click(within(popup).getByRole('radio', { name: 'Levonás' }))
+    fill(popup, '1000000', 'Teszt')
+    fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
+
+    const confirm = await screen.findByRole('alertdialog')
+    expect(confirm.textContent).toContain(`-${countFormat.format(1000000)} rúna`)
+    expect(confirm.textContent).not.toContain('Egyenleg')
+  })
+
+  it('a debit the server refuses shows Nincs ennyi rúnája. under the amount', async () => {
     renderPage(STEVE, {
       [RUNES]: () => ({ status: 409, data: { message: 'Nincs ennyi rúnája.', code: 'management.not_enough_runes' } }),
     })
 
     const popup = await openPopup()
     fireEvent.click(within(popup).getByRole('radio', { name: 'Levonás' }))
-    fill(popup, '20000', 'Teszt')
+    fill(popup, '10000', 'Teszt')
     fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Levonás' }))
 
@@ -788,7 +958,7 @@ describe('Rúna módosítása', () => {
     const amount = within(screen.getByRole('dialog', { name: 'Rúna módosítása' })).getByRole('textbox', { name: 'Összeg' })
     await waitFor(() => expect(describedBy(amount)).toBe('Nincs ennyi rúnája.'))
     expect(amount.getAttribute('aria-invalid')).toBe('true')
-    expect((amount as HTMLInputElement).value).toBe('20000')
+    expect((amount as HTMLInputElement).value).toBe('10000')
     expect(toastMock.success).not.toHaveBeenCalled()
     expect(tile('Rúna').textContent).toContain(countFormat.format(12500))
   })

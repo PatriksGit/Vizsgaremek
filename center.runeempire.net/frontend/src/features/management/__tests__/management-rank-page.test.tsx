@@ -8,7 +8,7 @@
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { MANAGEMENT_PAGES } from '@/features/app/nav'
 import { ManagementRankPage } from '@/features/management/ManagementRankPage'
@@ -22,10 +22,12 @@ import {
   PREFIX_TOO_BIG,
   PREFIX_UNREADABLE,
 } from '@/features/management/ranksApi'
-import { GENERIC_ERROR, http } from '@/lib/api'
+import { http } from '@/lib/api'
+import { countFormat } from '@/lib/budapest'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import { matchOnly } from '@/test/media'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
 vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 
 // jsdom has no canvas: only the canvas half of the trim is faked, the pure trimTransparent stays real.
@@ -180,13 +182,16 @@ it('opens a group with + and . from its encoded address', async () => {
 it('shows the load failure', async () => {
   renderPage({ 'GET /management/ranks/archmage': () => ({ status: 500 }) })
 
-  expect((await screen.findByRole('alert')).textContent).toBe(GENERIC_ERROR)
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe('Nem sikerült betölteni a rangot.')
+  expect(alert.textContent).not.toContain('később')
+  expect(screen.getByRole('button', { name: 'Újrapróbálás' })).toBeTruthy()
   expect(screen.queryByLabelText('Név')).toBeNull()
   cleanup()
 
-  // An answer the page cannot read is no ApiError: the page's own line.
+  // An answer the page cannot read is no ApiError: the same sentence.
   renderPage({ 'GET /management/ranks/archmage': () => ({ status: 200, data: {} }) })
-  expect((await screen.findByRole('alert')).textContent).toBe('A rangot most nem sikerült betölteni.')
+  expect((await screen.findByRole('alert')).textContent).toBe('Nem sikerült betölteni a rangot.')
   expect(screen.queryByLabelText('Név')).toBeNull()
 })
 
@@ -479,10 +484,10 @@ it('removes the prefix', async () => {
   renderPage({ 'DELETE /management/ranks/archmage/prefix': () => ok({ ...ARCHMAGE, prefix_url: null }) })
 
   await loaded()
-  fireEvent.click(screen.getByRole('button', { name: 'Prefix kép törlése' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Eltávolítás: prefix kép' }))
 
   await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Prefix kép eltávolítva.'))
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Prefix kép törlése' })).toBeNull())
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Eltávolítás: prefix kép' })).toBeNull())
   cleanup()
 
   // A rank without a prefix: the empty tile is the upload target, with nothing to remove.
@@ -490,7 +495,7 @@ it('removes the prefix', async () => {
   await loaded()
   expect(screen.getByRole('button', { name: 'Prefix kép kiválasztása' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Csere: prefix kép' })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Prefix kép törlése' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Eltávolítás: prefix kép' })).toBeNull()
 })
 
 it('an existing rank\'s GIF can be removed and then the tile offers GIF kiválasztása', async () => {
@@ -505,7 +510,7 @@ it('an existing rank\'s GIF can be removed and then the tile offers GIF kiválas
   await loaded()
   const gifField = screen.getByRole('region', { name: 'GIF' })
   expect(within(gifField).getByRole('img', { name: 'Archmage GIF' })).toBeTruthy()
-  const remove = within(gifField).getByRole('button', { name: 'GIF törlése' })
+  const remove = within(gifField).getByRole('button', { name: 'Eltávolítás: GIF' })
   // Two clicks before any render (one act: React renders the disabled X only after both), so only the lock can stop
   // the second DELETE.
   act(() => {
@@ -519,10 +524,23 @@ it('an existing rank\'s GIF can be removed and then the tile offers GIF kiválas
   await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('GIF eltávolítva.'))
   expect(await within(gifField).findByRole('button', { name: 'GIF kiválasztása' })).toBeTruthy()
   expect(within(gifField).queryByRole('img')).toBeNull()
-  expect(within(gifField).queryByRole('button', { name: 'GIF törlése' })).toBeNull()
+  expect(within(gifField).queryByRole('button', { name: 'Eltávolítás: GIF' })).toBeNull()
   expect(calls.filter((call) => call === 'DELETE /management/ranks/archmage/gif')).toHaveLength(1)
   // The preview's banner strip stays empty: no GIF to show.
   expect(within(await openPreview()).queryByRole('img', { name: 'Archmage rang animációja' })).toBeNull()
+})
+
+it('a filled image tile keeps its image clear of the Eltávolítás button', async () => {
+  renderPage()
+
+  await loaded()
+  // Browser pass (Task 13): on a phone the 44 px button covered the image's top, and at 200 % text its rem padding
+  // made it wider than the tile. jsdom has no layout, so the classes are the only unit check.
+  for (const name of ['GIF', 'Prefix kép']) {
+    const remove = within(screen.getByRole('region', { name })).getByRole('button', { name: /^Eltávolítás: / })
+    expect(remove.parentElement?.className).toContain('max-md:pt-14')
+    expect(remove.className).toContain('px-[10px]')
+  }
 })
 
 it('deletes after the confirmation and returns to the list', async () => {
@@ -531,8 +549,7 @@ it('deletes after the confirmation and returns to the list', async () => {
   await loaded()
   fireEvent.click(screen.getByRole('button', { name: 'Rang törlése' }))
   const confirm = await screen.findByRole('alertdialog')
-  expect(within(confirm).getByText('Biztosan törlöd a(z) Archmage rangot?')).toBeTruthy()
-  expect(within(confirm).getByText('Ez nem vonható vissza.')).toBeTruthy()
+  expect(within(confirm).getByText('Rang törlése: Archmage')).toBeTruthy()
   fireEvent.click(within(confirm).getByRole('button', { name: 'Törlés' }))
 
   expect(await screen.findByRole('heading', { name: 'Rangok listája' })).toBeTruthy()
@@ -540,6 +557,82 @@ it('deletes after the confirmation and returns to the list', async () => {
   const deleted = calls.indexOf('DELETE /management/ranks/archmage')
   expect(deleted).toBeGreaterThan(-1)
   expect(calls.slice(deleted)).not.toContain('GET /management/ranks/archmage')
+})
+
+describe('delete confirm', () => {
+  async function confirmText(holders: number | null) {
+    renderPage({}, { ...ARCHMAGE, holders })
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Rang törlése' }))
+    return (await screen.findByRole('alertdialog')).textContent ?? ''
+  }
+
+  it('titles the rank and says what happens', async () => {
+    const text = await confirmText(30)
+    expect(text).toContain('Rang törlése: Archmage')
+    expect(text).not.toContain('a(z)')
+    expect(text).toContain('A rang lekerül a boltból, a GIF-je és a prefix képe is törlődik.')
+    expect(text).toContain('30 játékosnak most megvan: a játékban megtartják, amíg le nem jár.')
+    expect(text).toContain('Ez nem vonható vissza.')
+  })
+
+  it('names only the images the rank has', async () => {
+    renderPage({}, { ...ARCHMAGE, prefix_url: null })
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Rang törlése' }))
+    let text = (await screen.findByRole('alertdialog')).textContent ?? ''
+    expect(text).toContain('A rang lekerül a boltból, a GIF-je is törlődik.')
+    expect(text).not.toContain('prefix')
+    cleanup()
+
+    renderPage({}, { ...ARCHMAGE, gif_url: null })
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Rang törlése' }))
+    text = (await screen.findByRole('alertdialog')).textContent ?? ''
+    expect(text).toContain('A rang lekerül a boltból, a prefix képe is törlődik.')
+    expect(text).not.toContain('GIF-je')
+    cleanup()
+
+    renderPage({}, { ...ARCHMAGE, gif_url: null, prefix_url: null })
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Rang törlése' }))
+    text = (await screen.findByRole('alertdialog')).textContent ?? ''
+    expect(text).toContain('A rang lekerül a boltból. ')
+    expect(text).not.toContain('törlődik')
+  })
+
+  it('words the holder count for one, none and unknown', async () => {
+    expect(await confirmText(1)).toContain('1 játékosnak most megvan: a játékban megtartja, amíg le nem jár.')
+    cleanup()
+    expect(await confirmText(0)).toContain('Most egyik játékosnak sincs meg.')
+    cleanup()
+    expect(await confirmText(null)).toContain('Most nem látszik, hány játékosnak van meg.')
+  })
+
+  it('groups a large count like the rest of the site', async () => {
+    expect(await confirmText(12345)).toContain(`${countFormat.format(12345)} játékosnak most megvan`)
+  })
+
+  it('on a phone sits in its own block away from Mentés', async () => {
+    const restore = matchOnly('(max-width: 767px)')
+    try {
+      renderPage()
+      await loaded()
+      const remove = screen.getByRole('button', { name: 'Rang törlése' })
+      const bar = saveButton().parentElement as HTMLElement
+      expect(bar.contains(remove)).toBe(false)
+      expect(remove.closest('[data-delete-block]')).not.toBeNull()
+      expect(remove.closest('[data-delete-block]')?.contains(saveButton())).toBe(false)
+    } finally {
+      restore()
+    }
+  })
+
+  it('from md up stays in the bar beside Mentés', async () => {
+    renderPage()
+    await loaded()
+    expect(screen.getByRole('button', { name: 'Rang törlése' }).closest('[data-delete-block]')).toBeNull()
+  })
 })
 
 it('Mégse sends nothing', async () => {
@@ -950,7 +1043,7 @@ it('a failed answer on this visit does not fill the form from an earlier visit',
 
   renderPage({ 'GET /management/ranks/archmage': () => ({ status: 500 }) }, ARCHMAGE, undefined, client)
 
-  expect((await screen.findByRole('alert')).textContent).toBe(GENERIC_ERROR)
+  expect((await screen.findByRole('alert')).textContent).toBe('Nem sikerült betölteni a rangot.')
   expect(screen.queryByLabelText('Név')).toBeNull()
 })
 
@@ -1097,7 +1190,7 @@ it('a failed page keeps its failure while it asks again', async () => {
   })
   await waitFor(() => expect(gets).toBe(2))
 
-  expect(screen.queryByText('A rangot most nem sikerült betölteni.')).toBeNull()
+  expect(screen.queryByText('Nem sikerült betölteni a rangot.')).toBeNull()
   expect(screen.getByText('Nincs ilyen rang.')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Vissza a rangok listájához' })).toBeTruthy()
   focusManager.setFocused(undefined)
@@ -1117,4 +1210,238 @@ it('an abandoned % edit leaves the stored rank unchanged (Elvetés stays off)', 
   expect(input('2. időtartam ára rúnában').value).toBe('1300')
   expect(percent.value).toBe('13')
   await waitFor(() => expect((screen.getByRole('button', { name: 'Elvetés' }) as HTMLButtonElement).disabled).toBe(true))
+})
+
+describe('image removal undo', () => {
+  const BYTES = new Uint8Array([71, 73, 70, 56, 57, 97, 1])
+  const imageAnswer = (type = 'image/gif') => ({
+    ok: true,
+    headers: new Headers({ 'content-type': type }),
+    blob: async () => new Blob([BYTES]),
+  })
+  const removeGif = () => fireEvent.click(screen.getByRole('button', { name: 'Eltávolítás: GIF' }))
+  const withoutGif = { 'DELETE /management/ranks/archmage/gif': () => ok({ ...ARCHMAGE, gif_url: null }) }
+  /** The toast call that carries the Visszavonás action (sonner's own button is not rendered under the mocked toast). */
+  const undoAction = () => {
+    const call = toastMock.success.mock.calls.find(([text]) => text === 'GIF eltávolítva.')
+    return call?.[1]?.action as { label: string; onClick: () => void } | undefined
+  }
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('removing the GIF toasts "GIF eltávolítva." with a "Visszavonás" action', async () => {
+    const fetchMock = vi.fn(async () => imageAnswer())
+    vi.stubGlobal('fetch', fetchMock)
+    const calls = renderPage(withoutGif)
+
+    await loaded()
+    removeGif()
+
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('GIF eltávolítva.', expect.anything()))
+    expect(fetchMock).toHaveBeenCalledWith('/storage/ranks/archmage.gif')
+    expect(calls).toContain('DELETE /management/ranks/archmage/gif')
+    expect(undoAction()?.label).toBe('Visszavonás')
+  })
+
+  it('Visszavonás uploads the removed GIF again', async () => {
+    vi.stubGlobal('fetch', async () => imageAnswer())
+    let sent: FormData | undefined
+    const calls = renderPage({
+      ...withoutGif,
+      'POST /management/ranks/archmage/gif': (config) => {
+        sent = config.data as FormData
+        return ok(ARCHMAGE)
+      },
+    })
+
+    await loaded()
+    removeGif()
+    await waitFor(() => expect(undoAction()).toBeTruthy())
+    await act(async () => undoAction()?.onClick())
+
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('GIF visszaállítva.'))
+    expect(calls).toContain('POST /management/ranks/archmage/gif')
+    const file = sent?.get('gif') as File
+    expect(file).toBeInstanceOf(File)
+    expect(file.type).toBe('image/gif')
+    expect(file.size).toBe(BYTES.length)
+  })
+
+  it('when the image cannot be read first, the removal still happens without an undo', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('network down')
+    })
+    const calls = renderPage(withoutGif)
+
+    await loaded()
+    removeGif()
+
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('GIF eltávolítva.'))
+    expect(calls).toContain('DELETE /management/ranks/archmage/gif')
+    expect(toastMock.success.mock.calls[0]).toHaveLength(1)
+  })
+
+  it("a 200 that is not an image (the SPA's index.html) gives no undo", async () => {
+    vi.stubGlobal('fetch', async () => imageAnswer('text/html'))
+    const calls = renderPage(withoutGif)
+
+    await loaded()
+    removeGif()
+
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('GIF eltávolítva.'))
+    expect(calls).toContain('DELETE /management/ranks/archmage/gif')
+    expect(toastMock.success.mock.calls[0]).toHaveLength(1)
+  })
+
+  it('the undo toast stays 10 s and has an id', async () => {
+    vi.stubGlobal('fetch', async () => imageAnswer())
+    renderPage(withoutGif)
+
+    await loaded()
+    removeGif()
+
+    await waitFor(() => expect(undoAction()).toBeTruthy())
+    const options = toastMock.success.mock.calls.find(([text]) => text === 'GIF eltávolítva.')?.[1]
+    expect(options.duration).toBe(10_000)
+    expect(typeof options.id).toBe('string')
+  })
+
+  it('a new write on the tile withdraws the undo offer', async () => {
+    vi.stubGlobal('fetch', async () => imageAnswer())
+    renderPage({ ...withoutGif, 'POST /management/ranks/archmage/gif': () => ok(ARCHMAGE) })
+
+    await loaded()
+    removeGif()
+    await waitFor(() => expect(undoAction()).toBeTruthy())
+    const id = toastMock.success.mock.calls.find(([text]) => text === 'GIF eltávolítva.')?.[1].id
+    expect(toastMock.dismiss).not.toHaveBeenCalled()
+
+    pick('GIF fájl', gif())
+
+    await waitFor(() => expect(toastMock.dismiss).toHaveBeenCalledWith(id))
+  })
+
+  it('leaving the page withdraws the undo offer', async () => {
+    vi.stubGlobal('fetch', async () => imageAnswer())
+    renderPage(withoutGif)
+
+    await loaded()
+    removeGif()
+    await waitFor(() => expect(undoAction()).toBeTruthy())
+    const id = toastMock.success.mock.calls.find(([text]) => text === 'GIF eltávolítva.')?.[1].id
+
+    cleanup()
+
+    expect(toastMock.dismiss).toHaveBeenCalledWith(id)
+  })
+
+  it('undo on a rank deleted meanwhile goes back to the list', async () => {
+    vi.stubGlobal('fetch', async () => imageAnswer())
+    renderPage({ ...withoutGif, 'POST /management/ranks/archmage/gif': () => gone })
+
+    await loaded()
+    removeGif()
+    await waitFor(() => expect(undoAction()).toBeTruthy())
+    await act(async () => undoAction()?.onClick())
+
+    expect(await screen.findByRole('heading', { name: 'Rangok listája' })).toBeTruthy()
+    expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.')
+  })
+
+  it('the Képek card says images save at once', async () => {
+    renderPage()
+
+    await loaded()
+    expect(screen.getByText('A képek azonnal mentődnek, a Mentés gombtól függetlenül.')).toBeTruthy()
+  })
+})
+
+describe('Markdown preview beside the text', () => {
+  it('Előnézet hides the textarea and renders the typed Markdown; Szöveg brings the text back', async () => {
+    renderPage()
+    await loaded()
+
+    fireEvent.change(input('Leírás'), { target: { value: '# Fejléc\n- Repülés' } })
+    fireEvent.click(radio('Előnézet'))
+
+    expect(input('Leírás').hidden).toBe(true)
+    expect(await screen.findByRole('heading', { name: 'Fejléc' })).toBeTruthy()
+    expect(screen.getByText('Repülés')).toBeTruthy()
+
+    fireEvent.click(radio('Szöveg'))
+    expect(input('Leírás').hidden).toBe(false)
+    expect(input('Leírás').value).toBe('# Fejléc\n- Repülés')
+    expect(screen.queryByRole('heading', { name: 'Fejléc' })).toBeNull()
+  })
+
+  it('says so when there is no text yet', async () => {
+    renderPage()
+    await loaded()
+
+    fireEvent.change(input('Leírás'), { target: { value: '' } })
+    fireEvent.click(radio('Előnézet'))
+
+    expect(screen.getByText('Nincs még leírás.')).toBeTruthy()
+  })
+})
+
+describe('Mentés from the details preview', () => {
+  it('with empty details goes back to Szöveg and focuses Leírás', async () => {
+    renderPage()
+    await loaded()
+
+    fireEvent.change(input('Leírás'), { target: { value: '' } })
+    fireEvent.click(radio('Előnézet'))
+    expect(input('Leírás').hidden).toBe(true)
+    fireEvent.click(saveButton())
+
+    await waitFor(() => expect(input('Leírás').hidden).toBe(false))
+    await waitFor(() => expect(document.activeElement).toBe(input('Leírás')))
+  })
+
+  it('with valid details sends the typed details', async () => {
+    let body: { details?: string } = {}
+    renderPage({
+      'PUT /management/ranks/archmage': (config) => {
+        body = JSON.parse(config.data as string)
+        return ok({ ...ARCHMAGE, details: '# Új' })
+      },
+    })
+    await loaded()
+
+    fireEvent.change(input('Leírás'), { target: { value: '# Új' } })
+    fireEvent.click(radio('Előnézet'))
+    fireEvent.click(saveButton())
+
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Rang elmentve.'))
+    expect(body.details).toBe('# Új')
+  })
+})
+
+describe('unsaved changes status', () => {
+  it('shows "Nem mentett változások" after an edit and drops it on Elvetés', async () => {
+    renderPage()
+    const name = await loaded()
+    // The live region is always mounted; only its content comes and goes.
+    const status = screen.getByRole('status')
+    expect(status.textContent).toBe('')
+
+    fireEvent.change(name, { target: { value: 'Valami más' } })
+    await waitFor(() => expect(status.textContent).toBe('Nem mentett változások'))
+    expect(screen.getByRole('status')).toBe(status)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Elvetés' }))
+    await waitFor(() => expect(status.textContent).toBe(''))
+  })
+
+  it('is gone after a successful save', async () => {
+    renderPage({ 'PUT /management/ranks/archmage': () => ok({ ...ARCHMAGE, name: 'Archmage II' }) })
+
+    fireEvent.change(await loaded(), { target: { value: 'Archmage II' } })
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Nem mentett változások'))
+    fireEvent.click(saveButton())
+
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Rang elmentve.'))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(''))
+  })
 })

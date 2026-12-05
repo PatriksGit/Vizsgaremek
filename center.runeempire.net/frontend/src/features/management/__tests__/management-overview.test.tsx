@@ -240,19 +240,58 @@ it('shows a dash where LuckPerms gave nothing', async () => {
 it('says so when there is no action yet and no rank in the shop', async () => {
   renderOverview(() => answer({ recent_actions: [], ranks: { in_shop: 0, holders_total: 0, items: [] } }))
 
-  expect(await screen.findByText('Még nincs bejegyzés.')).toBeTruthy()
-  expect(screen.getByText('Most nincs rang a boltban.')).toBeTruthy()
+  // Both are EmptyStates (icon tile + title, no full stop), not plain lines.
+  const actionsTitle = await within(actionsCard()).findByText('Még nincs bejegyzés')
+  expect(actionsTitle.className).toContain('font-bold')
+  expect(actionsTitle.previousElementSibling?.querySelector('svg')).toBeTruthy()
+  const ranksTitle = within(rankCard()).getByText('Most nincs rang a boltban')
+  expect(ranksTitle.className).toContain('font-bold')
+  expect(ranksTitle.previousElementSibling?.querySelector('svg')).toBeTruthy()
+  expect(screen.queryByText('Még nincs bejegyzés.')).toBeNull()
+  expect(screen.queryByText('Most nincs rang a boltban.')).toBeNull()
+})
+
+it('the two stat tiles are links to the players page (no online filter exists there)', async () => {
+  renderOverview(() => answer())
+
+  await screen.findByText('1284')
+  const total = screen.getByRole('link', { name: /Regisztrált játékos/ })
+  expect(total.getAttribute('href')).toBe('/management/jatekosok')
+  expect(total.textContent).toContain('1284')
+  const online = screen.getByRole('link', { name: /Most online/ })
+  expect(online.getAttribute('href')).toBe('/management/jatekosok')
+  expect(online.textContent).toContain('37')
+})
+
+it('each Aktív rang row is a link to its rank page, named by the rank', async () => {
+  renderOverview(() => answer())
+
+  await screen.findByText('1284')
+  await within(rankCard()).findAllByRole('img')
+  const caster = within(rankCard()).getByRole('link', { name: 'Caster' })
+  expect(caster.getAttribute('href')).toBe('/management/gazdasag/rangok/caster')
+  expect(within(rankCard()).getByRole('link', { name: 'Sage' }).getAttribute('href')).toBe('/management/gazdasag/rangok/sage')
+  expect(within(rankCard()).getAllByRole('link')).toHaveLength(3)
+})
+
+it('puts the Aktív rang card before Friss staff műveletek in the DOM, so the phone order and the focus order agree', async () => {
+  renderOverview(() => answer())
+
+  await screen.findByText('1284')
+  expect(rankCard().compareDocumentPosition(actionsCard()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
 it('shows the failure', async () => {
   renderOverview(() => ({ status: 500, data: { message: 'Server Error' } }))
 
   const alert = await screen.findByRole('alert')
-  expect(alert.textContent?.length).toBeGreaterThan(0)
+  expect(alert.textContent).toBe('Nem sikerült betölteni az áttekintést.')
+  expect(alert.textContent).not.toContain('később')
+  expect(screen.getByRole('button', { name: 'Újrapróbálás' })).toBeTruthy()
   expect(screen.queryByText('Regisztrált játékos')).toBeNull()
 })
 
-it("keeps the failure's own text while it is asked again", async () => {
+it("keeps the page's sentence while it is asked again", async () => {
   let calls = 0
   const client = renderOverview(() => {
     calls += 1
@@ -260,14 +299,14 @@ it("keeps the failure's own text while it is asked again", async () => {
     return new Promise<Reply>(() => {})
   })
 
-  expect((await screen.findByRole('alert')).textContent).toBe('Túl sok kérés, várj egy kicsit.')
+  expect((await screen.findByRole('alert')).textContent).toBe('Nem sikerült betölteni az áttekintést.')
 
   await act(async () => {
     void client.refetchQueries({ queryKey: ['management', 'overview'] })
   })
 
   expect(calls).toBe(2)
-  expect(screen.getByRole('alert').textContent).toBe('Túl sok kérés, várj egy kicsit.')
+  expect(screen.getByRole('alert').textContent).toBe('Nem sikerült betölteni az áttekintést.')
 })
 
 it('shows skeletons while loading', async () => {

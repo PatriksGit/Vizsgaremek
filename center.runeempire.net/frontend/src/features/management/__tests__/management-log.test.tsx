@@ -105,7 +105,7 @@ it('groups the rows by Budapest day', async () => {
     ),
   )
 
-  const headings = await screen.findAllByRole('heading', { level: 3 })
+  const headings = await screen.findAllByRole('heading', { level: 2 })
   expect(headings.map((heading) => heading.textContent)).toEqual(['2026. NOVEMBER 26.', '2026. NOVEMBER 24.'])
   expect(screen.getAllByRole('listitem')).toHaveLength(3)
   // 08:00 UTC and 23:30 UTC the day before are 09:00 and 00:30 in Budapest.
@@ -261,7 +261,10 @@ it('says Nincs találat with a filter and Még nincs bejegyzés without', async 
 it('shows the failure', async () => {
   renderLog(() => ({ status: 500, data: { message: 'Boom', code: 'server_error' } }))
 
-  expect((await screen.findByRole('alert')).textContent).toBeTruthy()
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe('Nem sikerült betölteni a naplót.')
+  expect(alert.textContent).not.toContain('később')
+  expect(screen.getByRole('button', { name: 'Újrapróbálás' })).toBeTruthy()
   expect(screen.queryByRole('listitem')).toBeNull()
 })
 
@@ -275,7 +278,7 @@ it("today's group says MA, decided by the answer's own Date header", async () =>
     },
   }))
 
-  const headings = await screen.findAllByRole('heading', { level: 3 })
+  const headings = await screen.findAllByRole('heading', { level: 2 })
   expect(headings.map((heading) => heading.textContent)).toEqual(['MA · 2026. DECEMBER 3.', '2026. NOVEMBER 26.'])
 })
 
