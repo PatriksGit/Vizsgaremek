@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Management;
 
 use App\Actions\FindGroupHolders;
 use App\Models\Account;
+use App\Models\AccountCountry;
 use App\Models\ManagementAction;
 use App\Models\Rank;
 use App\Support\PluginDatabase;
@@ -73,6 +74,90 @@ class ManagementOverviewTest extends TestCase
 
         $this->getJson('/api/management/overview', self::FROM_WEBSITE)->assertOk()
             ->assertJsonPath('data.players', ['total' => 3, 'new_last_7_days' => 1]);
+    }
+
+    private function fromCountry(Account $account, string $country): void
+    {
+        AccountCountry::query()->insert(['account_id' => $account->id, 'country' => $country]);
+    }
+
+    public function test_countries_are_counted_largest_first(): void
+    {
+        foreach (['HU', 'HU', 'HU', 'RO', 'DE'] as $country) {
+            $this->fromCountry(Account::factory()->create(), $country);
+        }
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/overview', self::FROM_WEBSITE)->assertOk()
+            ->assertJsonPath('data.countries.known', [
+                ['code' => 'HU', 'count' => 3],
+                ['code' => 'DE', 'count' => 1],
+                ['code' => 'RO', 'count' => 1],
+            ]);
+    }
+
+    public function test_unknown_is_the_rest_of_the_accounts(): void
+    {
+        // The manager plus 5 more make 6 accounts; 4 have a country.
+        $accounts = Account::factory()->count(5)->create();
+        foreach ($accounts->take(4) as $account) {
+            $this->fromCountry($account, 'HU');
+        }
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/overview', self::FROM_WEBSITE)->assertOk()
+            ->assertJsonPath('data.players.total', 6)
+            ->assertJsonPath('data.countries.unknown', 2);
+    }
+
+    public function test_unknown_never_goes_below_zero(): void
+    {
+        foreach ([900001, 900002, 900003] as $id) {
+            AccountCountry::query()->insert(['account_id' => $id, 'country' => 'HU']);
+        }
+        $this->fromCountry($this->manager, 'HU');
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/overview', self::FROM_WEBSITE)->assertOk()
+            ->assertJsonPath('data.countries.unknown', 0);
+    }
+
+    public function test_the_30_day_top_counts_only_recent_registrations(): void
+    {
+        $this->travelTo('2026-12-01 12:00:00');
+        // Thirty days back from 2026-12-01 13:00 Budapest is 2026-11-01 13:00.
+        foreach (range(1, 2) as $i) {
+            $this->fromCountry(Account::factory()->create(['created_at' => '2026-11-01 12:00:00']), 'DE');
+        }
+        foreach (range(1, 2) as $i) {
+            $this->fromCountry(Account::factory()->create(['created_at' => '2026-11-20 12:00:00']), 'HU');
+        }
+        Account::factory()->create(['created_at' => '2026-11-21 12:00:00']);
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/overview', self::FROM_WEBSITE)->assertOk()
+            ->assertJsonPath('data.countries.last_30_days', ['registrations' => 3, 'top' => 'HU']);
+    }
+
+    public function test_a_30_day_tie_goes_to_the_lower_code(): void
+    {
+        $this->travelTo('2026-12-01 12:00:00');
+        $this->fromCountry(Account::factory()->create(['created_at' => '2026-11-20 12:00:00']), 'RO');
+        $this->fromCountry(Account::factory()->create(['created_at' => '2026-11-20 12:00:00']), 'AT');
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/overview', self::FROM_WEBSITE)->assertOk()
+            ->assertJsonPath('data.countries.last_30_days.top', 'AT');
+    }
+
+    public function test_no_countries_yet(): void
+    {
+        $this->signInAsManager($this->manager);
+
+        $this->getJson('/api/management/overview', self::FROM_WEBSITE)->assertOk()
+            ->assertJsonPath('data.countries.known', [])
+            ->assertJsonPath('data.countries.unknown', 1)
+            ->assertJsonPath('data.countries.last_30_days.top', null);
     }
 
     public function test_online_counts_active_accounts(): void

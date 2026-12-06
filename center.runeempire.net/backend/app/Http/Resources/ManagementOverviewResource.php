@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
 class ManagementOverviewResource extends JsonResource
 {
     /**
-     * @param  array{players: array{total: int, new_last_7_days: int}, online: int, ranks: Collection<int, Rank>, holders_total: int|null, recent_actions: Collection<int, ManagementAction>}  $overview
+     * @param  array{players: array{total: int, new_last_7_days: int}, countries: array{known: list<array{code: string, count: int}>, unknown: int, last_30_days: array{registrations: int, top: string|null}}, online: int, ranks: Collection<int, Rank>, holders_total: int|null, recent_actions: Collection<int, ManagementAction>}  $overview
      */
     public function __construct(private readonly array $overview)
     {
@@ -28,7 +28,7 @@ class ManagementOverviewResource extends JsonResource
      * ranks.items is the shop's order; each rank's color is its own colour,
      * else its LuckPerms group's. recent_actions is the staff log's newest 5.
      *
-     * @return array{players: array{total: int, new_last_7_days: int}, online: int, ranks: array{in_shop: int, holders_total: int|null, items: list<array{group: string, name: string, color: string|null, holders: int|null}>}, recent_actions: AnonymousResourceCollection<int, ManagementActionResource>}
+     * @return array{players: array{total: int, new_last_7_days: int}, countries: array{known: list<array{code: string, count: int}>, unknown: int, last_30_days: array{registrations: int, top: string|null}}, online: int, ranks: array{in_shop: int, holders_total: int|null, items: list<array{group: string, name: string, color: string|null, holders: int|null}>}, recent_actions: AnonymousResourceCollection<int, ManagementActionResource>}
      */
     public function toArray(Request $request): array
     {
@@ -36,6 +36,8 @@ class ManagementOverviewResource extends JsonResource
 
         return [
             'players' => $this->overview['players'],
+            /** @var array{known: list<array{code: string, count: int}>, unknown: int, last_30_days: array{registrations: int, top: string|null}} */
+            'countries' => $this->overview['countries'],
             'online' => $this->overview['online'],
             'ranks' => [
                 /** @var int */

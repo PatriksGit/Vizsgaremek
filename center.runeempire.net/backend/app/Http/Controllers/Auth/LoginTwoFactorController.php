@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\CheckTwoFactorCode;
+use App\Actions\RecordAccountCountry;
 use App\Exceptions\Auth\AccountLocked;
 use App\Exceptions\Auth\TwoFactorExpired;
 use App\Exceptions\Auth\WebsiteOnly;
@@ -22,7 +23,7 @@ class LoginTwoFactorController extends Controller
      * A wrong code may be tried again within the five minutes, until the
      * account's hourly budget of wrong codes runs out.
      */
-    public function __invoke(TwoFactorCodeRequest $request, CheckTwoFactorCode $checkTwoFactorCode): JsonResponse
+    public function __invoke(TwoFactorCodeRequest $request, CheckTwoFactorCode $checkTwoFactorCode, RecordAccountCountry $recordCountry): JsonResponse
     {
         if (! $request->hasSession()) {
             throw WebsiteOnly::login();
@@ -48,6 +49,9 @@ class LoginTwoFactorController extends Controller
         TwoFactorLogin::forget($request->session());
         Auth::guard('web')->login($account);
         $request->session()->regenerate();
+
+        // Best effort: a failure never breaks a login.
+        rescue(fn () => $recordCountry->handle($account, $request), report: true);
 
         return (new AccountResource($account))->response();
     }

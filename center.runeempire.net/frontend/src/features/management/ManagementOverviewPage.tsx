@@ -11,6 +11,7 @@ import { countFormat } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
 import { ActionRow } from './ActionRow'
+import { CountriesCard } from './CountriesCard'
 import { useManagementOverview, type ManagementOverview } from './overviewApi'
 import { rowLinkClass, tileGridClass } from './look'
 import { Card, CardHeader, Dot, EmptyState, LoadError, PageHeader, RankImage, StatTile } from './ui'
@@ -210,6 +211,7 @@ export function ManagementOverviewPage() {
         <ActiveRanks ranks={data?.ranks} />
         <RecentActions actions={data?.recent_actions} now={data ? new Date(data.answeredAt) : undefined} />
       </div>
+      <CountriesCard countries={data?.countries} />
     </>
   )
 }

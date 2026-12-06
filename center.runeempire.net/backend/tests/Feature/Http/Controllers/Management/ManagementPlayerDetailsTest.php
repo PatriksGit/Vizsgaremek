@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Management;
 
 use App\Actions\FindManagementPlayerDetails;
 use App\Models\Account;
+use App\Models\AccountCountry;
 use App\Models\Rank;
 use App\Support\PluginDatabase;
 use Carbon\CarbonImmutable;
@@ -90,6 +91,15 @@ class ManagementPlayerDetailsTest extends TestCase
             'same_ip_accounts' => [],
             'unavailable' => [],
         ]])->assertJsonMissingPath('data.recent_actions')->assertJsonPath('data.registered_at', $player->fresh()->created_at->toIso8601ZuluString());
+    }
+
+    public function test_the_player_details_carry_no_country(): void
+    {
+        $player = Account::factory()->create(['display_name' => 'Steve']);
+        AccountCountry::query()->insert(['account_id' => $player->id, 'country' => 'HU']);
+        $this->signInAsManager($this->manager);
+
+        $this->details('Steve')->assertOk()->assertJsonMissingPath('data.country');
     }
 
     public function test_details_of_a_bare_account(): void

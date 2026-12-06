@@ -2,16 +2,20 @@
 
 namespace Tests\Feature\Http\Controllers\Auth;
 
+use App\Actions\RecordAccountCountry;
 use App\Models\Account;
+use App\Models\AccountCountry;
 use App\Models\PendingRegistration;
 use App\Notifications\RegistrationCodeNotification;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class VerifyRegistrationControllerTest extends TestCase
@@ -71,6 +75,36 @@ class VerifyRegistrationControllerTest extends TestCase
         $this->verify('123456', headers: self::FROM_WEBSITE)->assertCreated();
 
         $this->assertAuthenticatedAs(Account::query()->sole(), 'web');
+    }
+
+    public function test_a_website_verify_records_the_country(): void
+    {
+        $this->pending();
+
+        $this->withHeader('CF-IPCountry', 'HU')->verify('123456', headers: self::FROM_WEBSITE)->assertCreated();
+
+        $this->assertSame('HU', AccountCountry::query()->find(Account::query()->sole()->id)?->country);
+    }
+
+    public function test_a_verify_without_a_session_records_nothing(): void
+    {
+        $this->pending();
+
+        $this->withHeader('CF-IPCountry', 'HU')->verify('123456')->assertCreated();
+
+        $this->assertDatabaseCount('account_countries', 0);
+    }
+
+    public function test_a_failing_country_record_still_logs_in(): void
+    {
+        Exceptions::fake();
+        $this->pending();
+        $this->mock(RecordAccountCountry::class)->shouldReceive('handle')->andThrow(new RuntimeException('country store down'));
+
+        $this->withHeader('CF-IPCountry', 'HU')->verify('123456', headers: self::FROM_WEBSITE)->assertCreated();
+
+        $this->assertAuthenticatedAs(Account::query()->sole(), 'web');
+        Exceptions::assertReported(RuntimeException::class);
     }
 
     public function test_verifying_from_outside_the_website_creates_the_account_without_login(): void

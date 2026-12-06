@@ -17,6 +17,16 @@ export type ManagementOverview = {
     items: { group: string; name: string; color: string | null; holders: number | null }[]
   }
   recent_actions: ManagementAction[]
+  /**
+   * Players by country (aggregates only): every stored code with its account count (count desc, code asc; [] when none),
+   * the accounts without a known country, and the last 30 days' registrations with their most common country (null
+   * when none of them has one).
+   */
+  countries: {
+    known: { code: string; count: number }[]
+    unknown: number
+    last_30_days: { registrations: number; top: string | null }
+  }
 }
 
 /**

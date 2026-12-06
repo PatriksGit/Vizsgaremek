@@ -3,10 +3,14 @@
 namespace Tests\Feature\Http\Controllers\Auth;
 
 use App\Actions\DisableAccountTwoFactor;
+use App\Actions\RecordAccountCountry;
 use App\Exceptions\Auth\AccountLocked;
 use App\Models\Account;
+use App\Models\AccountCountry;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Testing\TestResponse;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -70,6 +74,39 @@ class LoginTwoFactorControllerTest extends TestCase
             ->assertJsonPath('data.two_factor_enabled', true);
 
         $this->assertAuthenticatedAs($account, 'web');
+    }
+
+    public function test_the_code_step_records_the_country(): void
+    {
+        $account = $this->twoFactorAccount();
+        $this->login();
+
+        $this->withHeader('CF-IPCountry', 'HU')->code($this->totp())->assertOk();
+
+        $this->assertSame('HU', AccountCountry::query()->find($account->id)?->country);
+    }
+
+    public function test_a_wrong_code_records_nothing(): void
+    {
+        $this->twoFactorAccount();
+        $this->login();
+
+        $this->withHeader('CF-IPCountry', 'HU')->code($this->totp(5))->assertUnprocessable();
+
+        $this->assertDatabaseCount('account_countries', 0);
+    }
+
+    public function test_a_failing_country_record_still_logs_in(): void
+    {
+        Exceptions::fake();
+        $account = $this->twoFactorAccount();
+        $this->login();
+        $this->mock(RecordAccountCountry::class)->shouldReceive('handle')->andThrow(new RuntimeException('country store down'));
+
+        $this->withHeader('CF-IPCountry', 'HU')->code($this->totp())->assertOk();
+
+        $this->assertAuthenticatedAs($account, 'web');
+        Exceptions::assertReported(RuntimeException::class);
     }
 
     public function test_a_code_from_one_step_before_still_logs_in(): void

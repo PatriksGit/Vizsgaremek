@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\RecordAccountCountry;
 use App\Actions\VerifyRegistration;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\VerifyRegistrationRequest;
@@ -19,7 +20,7 @@ class VerifyRegistrationController extends Controller
      * token is only read here, never created: a browser that has none did not
      * start a registration.
      */
-    public function __invoke(VerifyRegistrationRequest $request, VerifyRegistration $verifyRegistration): JsonResponse
+    public function __invoke(VerifyRegistrationRequest $request, VerifyRegistration $verifyRegistration, RecordAccountCountry $recordCountry): JsonResponse
     {
         $ownerToken = $request->hasSession() ? $request->session()->get('registration_owner') : null;
 
@@ -35,6 +36,9 @@ class VerifyRegistrationController extends Controller
         if ($request->hasSession()) {
             Auth::guard('web')->login($account);
             $request->session()->regenerate();
+
+            // Best effort: a failure never breaks a login.
+            rescue(fn () => $recordCountry->handle($account, $request), report: true);
         }
 
         return (new AccountResource($account))->response()->setStatusCode(201);

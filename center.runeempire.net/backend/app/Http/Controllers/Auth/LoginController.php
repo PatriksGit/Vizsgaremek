@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\RecordAccountCountry;
 use App\Exceptions\Auth\AccountLocked;
 use App\Exceptions\Auth\InvalidCredentials;
 use App\Exceptions\Auth\WebsiteOnly;
@@ -28,7 +29,7 @@ class LoginController extends Controller
      * logged in by its password: 202 asks for the authenticator code, which
      * this browser session gives to LoginTwoFactorController.
      */
-    public function __invoke(LoginRequest $request): JsonResponse
+    public function __invoke(LoginRequest $request, RecordAccountCountry $recordCountry): JsonResponse
     {
         if (! $request->hasSession()) {
             throw WebsiteOnly::login();
@@ -77,6 +78,10 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
-        return (new AccountResource(Auth::guard('web')->user()))->response();
+        $account = Auth::guard('web')->user();
+        // Best effort: a failure never breaks a login.
+        rescue(fn () => $recordCountry->handle($account, $request), report: true);
+
+        return (new AccountResource($account))->response();
     }
 }

@@ -2,13 +2,17 @@
 
 namespace Tests\Feature\Http\Controllers\Auth;
 
+use App\Actions\RecordAccountCountry;
 use App\Exceptions\Auth\AccountLocked;
 use App\Exceptions\Auth\InvalidCredentials;
 use App\Models\Account;
+use App\Models\AccountCountry;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class LoginControllerTest extends TestCase
@@ -224,6 +228,65 @@ class LoginControllerTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['username' => InvalidCredentials::MESSAGE])
             ->assertJsonPath('code', 'auth.invalid_credentials');
+    }
+
+    public function test_a_login_records_the_country(): void
+    {
+        $account = $this->account();
+
+        $this->withHeader('CF-IPCountry', 'HU')->login()->assertOk();
+
+        $this->assertSame('HU', AccountCountry::query()->find($account->id)?->country);
+    }
+
+    #[DataProvider('refusedLogins')]
+    public function test_a_refused_login_records_nothing(string $case): void
+    {
+        $account = $this->account();
+        match ($case) {
+            'wrong password' => null,
+            'locked' => $this->blockAccount($account, ['locked' => true]),
+            'two-factor step' => $this->enableTwoFactor($account),
+        };
+
+        $this->withHeader('CF-IPCountry', 'HU')->login('PatrikT', $case === 'wrong password' ? 'rossz-jelszo' : 'titkos-jelszo');
+
+        $this->assertDatabaseCount('account_countries', 0);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function refusedLogins(): array
+    {
+        return [
+            'wrong password' => ['wrong password'],
+            'locked account' => ['locked'],
+            'two-factor password step (202)' => ['two-factor step'],
+        ];
+    }
+
+    public function test_a_failing_country_record_still_logs_in(): void
+    {
+        Exceptions::fake();
+        $account = $this->account();
+        $this->mock(RecordAccountCountry::class)->shouldReceive('handle')->andThrow(new RuntimeException('country store down'));
+
+        $this->withHeader('CF-IPCountry', 'HU')->login()->assertOk();
+
+        $this->assertAuthenticatedAs($account, 'web');
+        Exceptions::assertReported(RuntimeException::class);
+    }
+
+    public function test_a_later_login_keeps_the_first_country(): void
+    {
+        $account = $this->account();
+        $this->withHeader('CF-IPCountry', 'HU')->login()->assertOk();
+        $this->postJson('/api/auth/logout', [], self::FROM_WEBSITE);
+
+        $this->withHeader('CF-IPCountry', 'DE')->login()->assertOk();
+
+        $this->assertSame('HU', AccountCountry::query()->find($account->id)?->country);
     }
 
     public function test_returns_403_from_outside_the_website(): void

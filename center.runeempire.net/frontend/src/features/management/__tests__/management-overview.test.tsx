@@ -61,6 +61,14 @@ const OVERVIEW: ManagementOverview = {
       created_at: '2026-11-24T08:00:00Z',
     },
   ],
+  countries: {
+    known: [
+      { code: 'HU', count: 40 },
+      { code: 'RO', count: 7 },
+    ],
+    unknown: 1237,
+    last_30_days: { registrations: 9, top: 'HU' },
+  },
 }
 
 const SHOP_RANKS = [
@@ -279,6 +287,20 @@ it('puts the Aktív rang card before Friss staff műveletek in the DOM, so the p
 
   await screen.findByText('1284')
   expect(rankCard().compareDocumentPosition(actionsCard()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+it('the overview shows the countries card after the other cards', async () => {
+  renderOverview(() => answer())
+
+  await screen.findByText('1284')
+  const countries = screen.getByRole('heading', { name: 'Játékosok országonként' }).closest('section')!
+  expect(within(countries).getByText('47 fiók ismert országgal')).toBeTruthy()
+  expect(within(countries).getByText('Ismeretlen: 1237 fiók')).toBeTruthy()
+  for (const card of [rankCard(), actionsCard()]) {
+    expect(card.compareDocumentPosition(countries) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  }
+  // The desktop map arrives from its own chunk.
+  expect(await within(countries).findByRole('img', { name: /a legtöbb: Magyarország, 40 fiók/ })).toBeTruthy()
 })
 
 it('shows the failure', async () => {
