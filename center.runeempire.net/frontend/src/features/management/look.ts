@@ -26,6 +26,12 @@ export const tagToneClass: Record<TagTone, string> = {
 export const tileGridClass = 'grid grid-cols-[repeat(auto-fit,minmax(max(9rem,calc(50%-0.5rem-1px)),1fr))] md:grid-cols-2'
 
 /**
+ * The small stat tiles (the player page, the overview's server numbers): two across below xl, four from xl. The overview's
+ * row spans its whole grid, so ServerStats adds four across from lg.
+ */
+export const statTilesClass = cn(tileGridClass, 'gap-4 md:gap-5 xl:grid-cols-4')
+
+/**
  * A table inside a Card: the body text 13.5 px in the soft tone. Card clips (overflow-hidden), so the caller wraps the
  * table in its own `overflow-x-auto` box to scroll it sideways when it is wider.
  */

@@ -1,6 +1,7 @@
 /**
- * The Management Áttekintés (artboards Main, MainAdatokkal, MobilMain): two stat tiles, the newest staff actions as
- * Task 20's ActionRow and ONE tall "Aktív rang" card, all from the one GET /management/overview.
+ * The Management Áttekintés (artboards Main, MainAdatokkal, MobilMain): the Játékosok card's two linked numbers (its
+ * chart: players-card.test.tsx), the newest staff actions as Task 20's ActionRow and the four server stat tiles, all
+ * from the one GET /management/overview.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
@@ -10,6 +11,7 @@ import { afterEach, beforeAll, expect, it } from 'vitest'
 import { ManagementOverviewPage } from '@/features/management/ManagementOverviewPage'
 import type { ManagementOverview } from '@/features/management/overviewApi'
 import { http } from '@/lib/api'
+import { countFormat } from '@/lib/budapest'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
 
 const originalAdapter = http.defaults.adapter
@@ -20,17 +22,16 @@ afterEach(() => {
 })
 
 const OVERVIEW: ManagementOverview = {
-  players: { total: 1284, new_last_7_days: 12 },
-  online: 37,
-  ranks: {
-    in_shop: 5,
-    holders_total: 86,
-    items: [
-      { group: 'caster', name: 'Caster', color: '#A13FD6', holders: 31 },
-      { group: 'archmage', name: 'Archmage', color: null, holders: 22 },
-      { group: 'sage', name: 'Sage', color: '#3FAE78', holders: 0 },
+  players: {
+    total: 1284,
+    new_last_7_days: 12,
+    by_month: [
+      { month: '2026-11', new: 20, total: 1272 },
+      { month: '2026-12', new: 12, total: 1284 },
     ],
   },
+  online: 37,
+  stats: { active_last_30_days: 6, playtime_seconds: 418516, bans_active: 1, runes_total: 1009095738 },
   recent_actions: [
     {
       id: 3,
@@ -107,7 +108,7 @@ function renderOverview(handler: Handler, client = new QueryClient({ defaultOpti
   return client
 }
 
-const rankCard = () => screen.getByText('Aktív rang').closest('section')!
+const statsSection = () => screen.getByRole('region', { name: 'Szerver számai' })
 const actionsCard = () => screen.getByRole('heading', { name: 'Friss staff műveletek' }).closest('section')!
 
 it('shows the three numbers', async () => {
@@ -118,10 +119,9 @@ it('shows the three numbers', async () => {
   expect(screen.getByText('+12 az elmúlt 7 napban')).toBeTruthy()
   expect(screen.getByText('Most online')).toBeTruthy()
   expect(screen.getByText('37')).toBeTruthy()
-  expect(screen.getByText('Aktív rang')).toBeTruthy()
-  expect(within(rankCard()).getByText('86')).toBeTruthy()
-  expect(screen.getByText('5 rang a boltban')).toBeTruthy()
   expect(screen.queryByText(/Mai csúcs/)).toBeNull()
+  expect(screen.queryByText(/Aktív rang/)).toBeNull()
+  expect(screen.queryByText(/rang a boltban/)).toBeNull()
   // The page's own visible header (owner 2026-12-04, the "vékony fejléc").
   expect(screen.getByRole('heading', { level: 1, name: 'Áttekintés' }).className).not.toContain('sr-only')
 })
@@ -131,7 +131,7 @@ it('+N is green only above zero', async () => {
   expect((await screen.findByText('+12 az elmúlt 7 napban')).className).toContain('text-ok')
   cleanup()
 
-  renderOverview(() => answer({ players: { total: 1284, new_last_7_days: 0 } }))
+  renderOverview(() => answer({ players: { ...OVERVIEW.players, new_last_7_days: 0 } }))
   const zero = await screen.findByText('+0 az elmúlt 7 napban')
   expect(zero.className).not.toContain('text-ok')
 })
@@ -209,57 +209,49 @@ it("today's action says Ma", async () => {
   expect(within(rows[1]).getByText(/nov\. 25\./)).toBeTruthy()
 })
 
-it('lists one row per shop rank in the given order with its holders', async () => {
+it('shows the four server stats with their values', async () => {
   renderOverview(() => answer())
 
   await screen.findByText('1284')
-  // The shop's list gives each row its image (named by the rank); until then the row says the group.
-  const images = await within(rankCard()).findAllByRole('img')
-  expect(images.map((image) => image.getAttribute('alt'))).toEqual(['Caster', 'Archmage', 'Sage'])
-  const rows = within(rankCard()).getAllByRole('listitem')
-  expect(rows.map((row) => row.textContent)).toEqual(['31', '22', '0'])
-  // No bars any more.
-  expect(within(rankCard()).queryByRole('img', { name: /játékos$/ })).toBeNull()
-  // A zero count is muted, a count above zero is bold in the foreground colour.
-  const [caster, , sage] = rows.map((row) => row.lastElementChild as HTMLElement)
-  expect(caster.className).toContain('text-foreground')
-  expect(caster.className).toContain('font-bold')
-  expect(sage.className).toContain('text-muted-foreground')
-  expect(sage.className).not.toContain('text-foreground')
+  const stats = within(statsSection())
+  for (const label of ['Aktív játékos', 'Összes játékidő', 'Aktív kitiltás', 'Rúna forgalomban']) {
+    expect(stats.getByText(label)).toBeTruthy()
+  }
+  // The 30-day window is the active tile's hint, not part of its label (which wrapped at 360-390 px).
+  expect(stats.queryByText(/30 nap\)/)).toBeNull()
+  expect(stats.getByText('Aktív játékos').parentElement?.textContent).toContain('az elmúlt 30 napban')
+  expect(stats.getByText('6')).toBeTruthy()
+  expect(stats.getByText('116')).toBeTruthy()
+  expect(stats.getByText('óra')).toBeTruthy()
+  expect(stats.getByText('1')).toBeTruthy()
+  // Compared on textContent: getByText normalises the group separator's no-break space.
+  expect(stats.getByText('Rúna forgalomban').parentElement?.textContent).toContain(countFormat.format(1009095738))
+  // The tiles are not links.
+  expect(stats.queryAllByRole('link')).toHaveLength(0)
 })
 
-it('shows a dash where LuckPerms gave nothing', async () => {
-  renderOverview(() =>
-    answer({
-      ranks: {
-        in_shop: 1,
-        holders_total: null,
-        items: [{ group: 'caster', name: 'Caster', color: null, holders: null }],
-      },
-    }),
-  )
+it('shows the dash only in the tile whose stat is null', async () => {
+  renderOverview(() => answer({ stats: { ...OVERVIEW.stats, bans_active: null } }))
 
-  expect(await screen.findByText('1284')).toBeTruthy()
-  // The tile's count and the rank row's count both say it, in their own places.
-  expect(screen.getAllByText('(most nem érhető el)', { exact: false }).length).toBe(2)
-  expect(within(within(rankCard()).getByRole('listitem')).getByText('(most nem érhető el)', { exact: false })).toBeTruthy()
+  await screen.findByText('1284')
+  const stats = within(statsSection())
+  expect(stats.getAllByText('(most nem érhető el)', { exact: false })).toHaveLength(1)
+  const ban = stats.getByText('Aktív kitiltás').parentElement!
+  expect(within(ban).getByText('(most nem érhető el)', { exact: false })).toBeTruthy()
+  expect(stats.getByText('6')).toBeTruthy()
 })
 
-it('says so when there is no action yet and no rank in the shop', async () => {
-  renderOverview(() => answer({ recent_actions: [], ranks: { in_shop: 0, holders_total: 0, items: [] } }))
+it('says so when there is no action yet', async () => {
+  renderOverview(() => answer({ recent_actions: [] }))
 
-  // Both are EmptyStates (icon tile + title, no full stop), not plain lines.
+  // An EmptyState (icon tile + title, no full stop), not a plain line.
   const actionsTitle = await within(actionsCard()).findByText('Még nincs bejegyzés')
   expect(actionsTitle.className).toContain('font-bold')
   expect(actionsTitle.previousElementSibling?.querySelector('svg')).toBeTruthy()
-  const ranksTitle = within(rankCard()).getByText('Most nincs rang a boltban')
-  expect(ranksTitle.className).toContain('font-bold')
-  expect(ranksTitle.previousElementSibling?.querySelector('svg')).toBeTruthy()
   expect(screen.queryByText('Még nincs bejegyzés.')).toBeNull()
-  expect(screen.queryByText('Most nincs rang a boltban.')).toBeNull()
 })
 
-it('the stat tiles are links to the players page, Most online with the online filter', async () => {
+it("the Játékosok card's two numbers are links to the players page, Most online with the online filter", async () => {
   renderOverview(() => answer())
 
   await screen.findByText('1284')
@@ -271,22 +263,11 @@ it('the stat tiles are links to the players page, Most online with the online fi
   expect(online.textContent).toContain('37')
 })
 
-it('each Aktív rang row is a link to its rank page, named by the rank', async () => {
+it('puts the stat tiles before Friss staff műveletek in the DOM, so the phone order and the focus order agree', async () => {
   renderOverview(() => answer())
 
   await screen.findByText('1284')
-  await within(rankCard()).findAllByRole('img')
-  const caster = within(rankCard()).getByRole('link', { name: 'Caster' })
-  expect(caster.getAttribute('href')).toBe('/management/gazdasag/rangok/caster')
-  expect(within(rankCard()).getByRole('link', { name: 'Sage' }).getAttribute('href')).toBe('/management/gazdasag/rangok/sage')
-  expect(within(rankCard()).getAllByRole('link')).toHaveLength(3)
-})
-
-it('puts the Aktív rang card before Friss staff műveletek in the DOM, so the phone order and the focus order agree', async () => {
-  renderOverview(() => answer())
-
-  await screen.findByText('1284')
-  expect(rankCard().compareDocumentPosition(actionsCard()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(statsSection().compareDocumentPosition(actionsCard()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
 it('the overview shows the countries card after the other cards', async () => {
@@ -296,7 +277,7 @@ it('the overview shows the countries card after the other cards', async () => {
   const countries = screen.getByRole('heading', { name: 'Játékosok országonként' }).closest('section')!
   expect(within(countries).getByText('47 fiók ismert országgal')).toBeTruthy()
   expect(within(countries).getByText('Ismeretlen: 1237 fiók')).toBeTruthy()
-  for (const card of [rankCard(), actionsCard()]) {
+  for (const card of [statsSection(), actionsCard()]) {
     expect(card.compareDocumentPosition(countries) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   }
   // The desktop map arrives from its own chunk.
@@ -339,5 +320,6 @@ it('shows skeletons while loading', async () => {
   expect(screen.queryByRole('alert')).toBeNull()
   // The cards keep their places while loading.
   expect(screen.getByRole('heading', { name: 'Friss staff műveletek' })).toBeTruthy()
-  expect(screen.getByText('Aktív rang')).toBeTruthy()
+  // The four stat labels show, their values are skeletons.
+  expect(within(statsSection()).getByText('Összes játékidő')).toBeTruthy()
 })

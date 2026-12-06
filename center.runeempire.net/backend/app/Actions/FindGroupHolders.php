@@ -46,20 +46,6 @@ class FindGroupHolders
     }
 
     /**
-     * The number of distinct accounts holding at least one of the groups.
-     *
-     * @param  list<string>  $groups
-     */
-    public function total(array $groups): int
-    {
-        if ($groups === []) {
-            return 0;
-        }
-
-        return $this->nodes()->whereIn('held_group.name', $groups)->distinct()->count('held.uuid');
-    }
-
-    /**
      * Every group some account holds, `default` left out, sorted by name.
      *
      * @return list<string>

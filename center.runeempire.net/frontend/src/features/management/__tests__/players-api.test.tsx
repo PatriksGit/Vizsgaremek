@@ -199,9 +199,9 @@ describe('useChangePlayerRunes', () => {
 describe('answeredAt', () => {
   const DATE = 'Thu, 03 Dec 2026 10:00:00 GMT'
   const OVERVIEW = {
-    players: { total: 16, new_last_7_days: 0 },
+    players: { total: 16, new_last_7_days: 0, by_month: [] },
     online: 0,
-    ranks: { in_shop: 5, holders_total: 0, items: [] },
+    stats: { active_last_30_days: 0, playtime_seconds: 0, bans_active: 0, runes_total: 0 },
     recent_actions: [],
   }
 

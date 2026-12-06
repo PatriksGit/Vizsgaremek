@@ -13,7 +13,7 @@ import { blurAfterPointerClick } from '@/lib/focus'
 import { useLastError } from '@/lib/lastError'
 import { cn } from '@/lib/utils'
 
-import { secondaryButtonClass, tileGridClass } from './look'
+import { secondaryButtonClass, statTilesClass } from './look'
 import { PlayerAccountCard } from './PlayerAccountCard'
 import { PlayerHistoryCard } from './PlayerHistoryCard'
 import { RunesTile, ShopRankTile } from './PlayerRankCard'
@@ -26,9 +26,6 @@ const FAILED = 'Nem sikerült betölteni a játékost.'
 
 /** The page's parts, 16 px apart on phones and 20 px from md (the canvas). */
 const stackClass = 'flex flex-col gap-4 md:gap-5'
-
-/** The four tiles: two by two, four in a row once they fit (xl: the frame's menu takes 256 px beside them). */
-const tilesClass = cn(tileGridClass, 'gap-4 md:gap-5 xl:grid-cols-4')
 
 /** Fiók and Előzmények: one column, side by side from lg (equal height, as drawn). */
 const columnsClass = 'grid items-start gap-4 md:gap-5 lg:grid-cols-2'
@@ -69,7 +66,7 @@ function Loaded({ player }: { player: ManagementPlayer }) {
       <div className={stackClass}>
         <BackToPlayers />
         <PlayerHeader player={player} />
-        <div className={tilesClass}>
+        <div className={statTilesClass}>
           <ShopRankTile player={player} />
           <RunesTile player={player} />
           <PunishmentsTile punishments={player.punishments} />
@@ -222,7 +219,7 @@ function Loading({ name }: { name: string }) {
             <Skeleton className="h-6 w-36" />
           </div>
         </Card>
-        <div className={tilesClass}>
+        <div className={statTilesClass}>
           {[0, 1, 2, 3].map((tile) => (
             <Card key={tile} className="flex flex-col gap-2.5 px-5 py-4">
               <Skeleton className="h-4 w-24" />

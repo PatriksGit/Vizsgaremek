@@ -2,7 +2,7 @@ import { Hourglass } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, ReferenceArea, XAxis, YAxis } from 'recharts'
 
 import { panelLook } from '@/components/app/Panel'
-import { type ChartConfig, ChartContainer, ChartTooltip } from '@/components/ui/chart'
+import { chartAxisTick, type ChartConfig, ChartContainer, chartLineCursor, ChartTooltip, ChartTooltipBox } from '@/components/ui/chart'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DAY_NAMES, DAY_SHORT, serverTodayIndex } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
@@ -138,18 +138,18 @@ function WeekChart({ week, total, todayIndex, emptyText }: { week: number[]; tot
             tickFormatter={(minutes: number) => (minutes ? `${minutes / 60} ó` : '0')}
             tickLine={false}
             axisLine={false}
-            tick={{ className: 'fill-faint text-[11px] font-semibold' }}
+            tick={chartAxisTick}
           />
           <ChartTooltip
-            cursor={{ stroke: 'var(--primary)', strokeOpacity: 0.5, strokeDasharray: '4 4' }}
+            cursor={chartLineCursor}
             content={({ active, payload }) => {
               const row = payload?.[0]?.payload as (typeof rows)[number] | undefined
               if (!active || !row || row.minutes === null) return null
               return (
-                <div className="flex flex-col items-center gap-0.5 rounded-lg border border-popup-border bg-popover px-2.5 py-1.5 leading-tight shadow-[0_8px_20px_rgb(0_0_0/0.45)]">
+                <ChartTooltipBox className="items-center gap-0.5">
                   <span className="text-[11px] font-semibold text-muted-foreground">{DAY_NAMES[row.day]}</span>
                   <span className="text-[13px] font-extrabold text-foreground">{duration(row.minutes)}</span>
-                </div>
+                </ChartTooltipBox>
               )
             }}
           />

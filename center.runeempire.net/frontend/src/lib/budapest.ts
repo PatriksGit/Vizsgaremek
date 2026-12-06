@@ -127,5 +127,29 @@ export function serverWeek(moment: Date) {
   return Array.from({ length: 7 }, (_, index) => new Date(today.getFullYear(), today.getMonth(), monday + index))
 }
 
+/*
+ * Calendar months as the API names them ("2026-11", already on the server's clock: the Áttekintés' registrations).
+ * Written in UTC from Date.UTC, so no browser zone can move one: new Date('2026-11-01') is UTC midnight and reads as
+ * October west of UTC, and new Date(2026, 10) is local midnight and reads as October east of it.
+ */
+const monthShort = new Intl.DateTimeFormat('hu-HU', { month: 'short', timeZone: 'UTC' })
+const monthShortWithYear = new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'short', timeZone: 'UTC' })
+const monthLong = new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'long', timeZone: 'UTC' })
+
+function monthStart(month: string) {
+  const [year, number] = month.split('-').map(Number)
+  return new Date(Date.UTC(year, number - 1, 1))
+}
+
+/** A "YYYY-MM" month, short: "nov.", or "2026. jan." with `withYear` (a chart's month ticks). */
+export function calendarMonthShort(month: string, withYear = false) {
+  return (withYear ? monthShortWithYear : monthShort).format(monthStart(month))
+}
+
+/** A "YYYY-MM" month written out: "2026. november" (a tooltip, a screen reader's line). */
+export function calendarMonthLong(month: string) {
+  return monthLong.format(monthStart(month))
+}
+
 /** Every count on the site (runes, players, Discord members): "12 500". */
 export const countFormat = new Intl.NumberFormat('hu-HU')

@@ -44,4 +44,24 @@ function ChartContainer({
 
 const ChartTooltip = RechartsPrimitive.Tooltip
 
-export { ChartContainer, ChartTooltip }
+/** A value axis' tick text: 11 px semibold in the faint ink (PlaytimeCard's hours, the registrations' counts and months). */
+const chartAxisTick = { className: "fill-faint text-[11px] font-semibold" }
+
+/** A line or area chart's hover cursor: a dashed gold line at half strength. */
+const chartLineCursor = { stroke: "var(--primary)", strokeOpacity: 0.5, strokeDasharray: "4 4" }
+
+/** The site's tooltip box (the popover surface, a thin edge, a soft shadow), shared by every chart's tooltip content. */
+function ChartTooltipBox({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col rounded-lg border border-popup-border bg-popover px-2.5 py-1.5 leading-tight shadow-[0_8px_20px_rgb(0_0_0/0.45)]",
+        className
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+export { chartAxisTick, ChartContainer, chartLineCursor, ChartTooltip, ChartTooltipBox }

@@ -7,7 +7,6 @@ use App\Models\Account;
 use App\Support\PluginDatabase;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -103,7 +102,6 @@ class FindGroupHoldersTest extends TestCase
         $this->node($this->account('Alice'), $group, $overrides);
 
         $this->assertSame([$group => $held ? 1 : 0], $this->holders()->counts([$group]));
-        $this->assertSame($held ? 1 : 0, $this->holders()->total([$group]));
         $this->assertSame($held ? ['Alice'] : [], $this->constrained($group));
     }
 
@@ -123,18 +121,6 @@ class FindGroupHoldersTest extends TestCase
         $this->node($alice, 'caster', ['expiry' => now()->getTimestamp() + 3600]);
 
         $this->assertSame(['caster' => 1], $this->holders()->counts(['caster']));
-        $this->assertSame(1, $this->holders()->total(['caster']));
-    }
-
-    public function test_total_counts_an_account_with_two_groups_once(): void
-    {
-        $this->group('caster', 'sage');
-        $alice = $this->account('Alice');
-        $this->node($alice, 'caster');
-        $this->node($alice, 'sage');
-        $this->node($this->account('Bob'), 'sage');
-
-        $this->assertSame(2, $this->holders()->total(['caster', 'sage']));
     }
 
     public function test_counts_names_every_asked_group(): void
@@ -144,14 +130,6 @@ class FindGroupHoldersTest extends TestCase
         $this->node($this->account('Bob'), 'caster');
 
         $this->assertSame(['caster' => 2, 'sage' => 0], $this->holders()->counts(['caster', 'sage']));
-    }
-
-    public function test_total_of_no_groups_asks_nothing(): void
-    {
-        $this->logAuthQueries();
-
-        $this->assertSame(0, $this->holders()->total([]));
-        $this->assertSame([], DB::connection('global')->getQueryLog());
     }
 
     public function test_default_means_no_other_group(): void

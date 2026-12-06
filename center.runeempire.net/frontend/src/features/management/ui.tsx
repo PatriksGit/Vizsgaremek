@@ -67,9 +67,12 @@ export function CardFooter({ children }: { children: ReactNode }) {
  * (13 px; its room is kept when empty, so tiles side by side line up). `sm` (the player page's four tiles): 16/20 px
  * padding, the value 17 px bold with an optional muted side text beside it (`aside`: "dec. 28-ig"). Both: the label
  * 13 px medium muted (a node, so it may carry a status dot) and an optional icon button right of the value.
+ * `bare` drops the card surface (edge, colour, corners) and keeps the padding and type: a number inside a Card (the
+ * Játékosok card's header), where a tile's own card would nest a card in a card.
  */
 export function StatTile({
   size,
+  bare = false,
   label,
   children,
   hint,
@@ -78,6 +81,7 @@ export function StatTile({
   className,
 }: {
   size: 'lg' | 'sm'
+  bare?: boolean
   label: ReactNode
   children: ReactNode
   hint?: ReactNode
@@ -89,7 +93,7 @@ export function StatTile({
   return (
     <div
       className={cn(
-        cardLook,
+        bare ? 'min-w-0' : cardLook,
         'flex flex-col',
         large ? 'p-5' : cn('gap-1.5 py-4 pl-5', action ? 'pr-3.5' : 'pr-5'),
         className,

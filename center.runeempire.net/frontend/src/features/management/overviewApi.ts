@@ -5,16 +5,17 @@ import { http, serverMoment } from '@/lib/api'
 import { handingOff, type ManagementAction } from './playersApi'
 
 /**
- * GET /api/management/overview as it comes (snake_case, no mapper): a null number is a count LuckPerms could not
- * give (the page shows the dash).
+ * GET /api/management/overview as it comes (snake_case, no mapper): a null number is a stat whose source could
+ * not be read (the page shows the dash in that place only).
  */
 export type ManagementOverview = {
-  players: { total: number; new_last_7_days: number }
+  players: { total: number; new_last_7_days: number; by_month: { month: string; new: number; total: number }[] }
   online: number
-  ranks: {
-    in_shop: number
-    holders_total: number | null
-    items: { group: string; name: string; color: string | null; holders: number | null }[]
+  stats: {
+    active_last_30_days: number | null
+    playtime_seconds: number | null
+    bans_active: number | null
+    runes_total: number | null
   }
   recent_actions: ManagementAction[]
   /**
