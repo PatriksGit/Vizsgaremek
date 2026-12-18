@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useCodeForm } from '@/features/auth/useCodeForm'
 import { ApiError } from '@/lib/api'
+import { cn } from '@/lib/utils'
 
 import { enableTwoFactor, startTwoFactorSetup } from './api'
 import { useFollowTwoFactorConflict, useSetTwoFactorEnabled } from './twoFactor'
@@ -24,7 +25,9 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
   const setup = useMutation({ mutationFn: startTwoFactorSetup, onError: followConflict })
   // A mutation, so a 401 reaches the MutationCache and forgets the account (src/queryClient.ts).
   const enable = useMutation({ mutationFn: enableTwoFactor, onError: followConflict })
-  const [step, setStep] = useState<Step>(1)
+  // `moved` tells which way the step came, so it slides in from there; the first one only opens with the popup.
+  const [{ step, moved }, setPlace] = useState<{ step: Step; moved?: 'on' | 'back' }>({ step: 1 })
+  const setStep = (next: Step) => setPlace((place) => ({ step: next, moved: next < place.step ? 'back' : 'on' }))
   const [done, setDone] = useState(false)
   const [copied, setCopied] = useState(false)
   // The current password, asked with the code (owner, 2026-11-30): an open session alone must not switch 2FA on.
@@ -84,7 +87,7 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
   const reset = () => {
     setup.reset()
     codeForm.reset({ code: '' })
-    setStep(1)
+    setPlace({ step: 1 })
     setDone(false)
     setCopied(false)
     setPassword('')
@@ -122,7 +125,17 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
               <Stepper current={step} />
             </div>
 
-            <div key={step} className="min-h-72 animate-in fade-in slide-in-from-right-2 duration-200 motion-reduce:animate-none">
+            <div
+              key={step}
+              className={cn(
+                // As tall as the QR step, the tallest one from sm: the centred popup does not jump between steps.
+                'min-h-72 sm:min-h-83',
+                // fade-in-0: the site's own .fade-in class would replace this animation.
+                moved && 'animate-in fade-in-0 duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:animate-none',
+                moved === 'on' && 'slide-in-from-right-3',
+                moved === 'back' && 'slide-in-from-left-3',
+              )}
+            >
               {step === 1 && <AppsStep />}
 
               {step === 2 && (

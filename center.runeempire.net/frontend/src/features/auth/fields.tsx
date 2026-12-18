@@ -60,7 +60,7 @@ export function CodeMayBeOutHint({ offeredFor, typed, onEnter }: CodeMayBeOutHin
   )
 }
 
-/** A labelled glass input, with its hint or error below. */
+/** A labelled glass input, with its error, then its hint below. */
 export function TextField({
   label,
   icon,
@@ -73,7 +73,7 @@ export function TextField({
   const id = useId()
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
-  const describedBy = [description && hintId, error && errorId].filter(Boolean).join(' ') || undefined
+  const describedBy = [error && errorId, description && hintId].filter(Boolean).join(' ') || undefined
 
   return (
     <Field data-invalid={error ? true : undefined}>
@@ -102,8 +102,9 @@ export function TextField({
         />
         {trailing && <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div>}
       </div>
-      {description && <FieldDescription id={hintId}>{description}</FieldDescription>}
+      {/* What is wrong first, right under the input; the rules stay below it. */}
       {error && <FieldError id={errorId}>{error}</FieldError>}
+      {description && <FieldDescription id={hintId}>{description}</FieldDescription>}
     </Field>
   )
 }

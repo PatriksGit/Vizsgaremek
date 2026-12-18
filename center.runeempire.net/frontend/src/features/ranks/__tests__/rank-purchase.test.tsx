@@ -141,7 +141,10 @@ it('after a lost answer it says so, and Igen again sends the same purchase', asy
   fireEvent.click(yes())
 
   expect((await screen.findByRole('alert')).textContent).toMatch(UNKNOWN)
-  await screen.findByText('0 rúna', { selector: 'section span' })
+  // The fresh answers are in (the rank on its way shows on its card); the bar waits with the new balance for the popup to go.
+  await screen.findByText('Megvetted, hamarosan megkapod')
+  await waitFor(() => expect(times('GET /me/stats')).toBe(2))
+  expect(screen.getByText(/^2000 rúna$/, { selector: 'section span' })).toBeTruthy()
   expect(screen.getByRole('alertdialog', { name: 'Biztosan szeretnéd megvásárolni a rangot?' })).toBeTruthy()
 
   // A 429 says nothing about the first try, and a busy balance may be that try, still being written: still unknown.
@@ -153,6 +156,7 @@ it('after a lost answer it says so, and Igen again sends the same purchase', asy
 
   fireEvent.click(yes())
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  expect(await screen.findByText('0 rúna', { selector: 'section span' })).toBeTruthy()
   expect(new Set(sent.map((body) => body.purchase_id)).size).toBe(1)
 })
 

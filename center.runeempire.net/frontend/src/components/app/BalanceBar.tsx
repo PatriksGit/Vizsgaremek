@@ -1,9 +1,11 @@
 import { faCoins } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { useState } from 'react'
 
 import { NoData } from '@/components/app/NoData'
 import { panelLook } from '@/components/app/Panel'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useCountUp } from '@/hooks/useCountUp'
 import { countFormat } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
@@ -13,18 +15,20 @@ import { cn } from '@/lib/utils'
  * carries a price, so the balance is in view too) and above the Napló. No top-up link: rune buying
  * is hidden until there is a company (owner, 2026-11-22).
  * undefined while the stats load (a skeleton), null when they cannot be read (a dash).
- * `sticky` (the rank shop): on phones it stays under the top bar while the cards scroll, so the balance
- * is in view when a price is tapped (review 2026-11-17). Elsewhere it would only cover the page.
+ * `sticky` (the rank shop): it stays in view while the cards scroll, on phones under the top bar, so the balance
+ * is there when a price is pressed (review 2026-11-17) and when it changes. Elsewhere it would only cover the page.
  */
 export function BalanceBar({ balance, sticky = false }: { balance: number | null | undefined; sticky?: boolean }) {
   return (
     <section
       aria-label="Egyenleged"
+      // index.css puts the toasts under a sticky bar, so a purchase's toast does not cover the number it changed.
+      data-sticky-balance={sticky || undefined}
       style={enterAfter(150)}
       className={cn(
         panelLook,
         'content-in flex items-center px-4 py-3 md:px-5',
-        sticky && 'max-md:sticky max-md:top-15 max-md:z-20 max-md:shadow-[0_10px_20px_rgb(0_0_0/0.5)]',
+        sticky && 'sticky top-15 z-20 shadow-[0_10px_20px_rgb(0_0_0/0.5)] md:top-3',
       )}
     >
       <div className="flex items-center gap-3">
@@ -43,10 +47,27 @@ export function BalanceBar({ balance, sticky = false }: { balance: number | null
               <NoData />
             </span>
           ) : (
-            <span className="text-lg leading-tight font-extrabold text-foreground">{countFormat.format(balance)} rúna</span>
+            <Runes balance={balance} />
           )}
         </div>
       </div>
     </section>
+  )
+}
+
+/** The number itself: still as the page opens; a change (a purchase, a transfer) is counted through, lit gold for a moment. */
+function Runes({ balance }: { balance: number }) {
+  const [last, setLast] = useState({ balance, changed: false })
+  if (last.balance !== balance) setLast({ balance, changed: true })
+  const shown = useCountUp(balance, { startAt: balance, durationMs: 600 })
+
+  return (
+    // Keyed by the balance, so every change lights it again.
+    <span
+      key={balance}
+      className={cn('text-lg leading-tight font-extrabold text-foreground tabular-nums', last.changed && 'balance-changed')}
+    >
+      {`${countFormat.format(shown)} rúna`}
+    </span>
   )
 }

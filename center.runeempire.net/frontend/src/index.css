@@ -132,6 +132,8 @@
         /* Thin, dark scrollbars instead of the browser's light grey ones. */
         scrollbar-width: thin;
         scrollbar-color: rgb(255 255 255 / 0.16) var(--bedrock);
+        /* Its place is always kept: a page that outgrew the window while loading moved sideways as the bar appeared. */
+        scrollbar-gutter: stable;
     }
     /*
      * No lone short word on a text's last line ("is.", "itt.", "el"): the browser evens out the last lines (review
@@ -385,6 +387,40 @@
     animation: drop-in 200ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
+/* A toast comes in under the rank shop's balance bar (BalanceBar `sticky`), not over the number a purchase just changed. */
+body:has([data-sticky-balance]) [data-sonner-toaster][data-y-position='top'] {
+    top: 9.25rem;
+
+    @media (width >= 48rem) {
+        top: 6.25rem;
+    }
+}
+
+/* A changed balance (BalanceBar) lights up gold and cools down; a colour, no movement, so it stays under reduced motion. */
+@keyframes balance-changed {
+    from,
+    40% {
+        color: var(--primary);
+    }
+}
+
+.balance-changed {
+    animation: balance-changed 1.2s ease-out;
+}
+
+/* The price of the duration just chosen (BuyBox). */
+@keyframes value-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+.value-in {
+    display: inline-block;
+    animation: value-in 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 /* The rail's gold bar gliding to the open page (Rail): the one authored moment of the frame. */
 .rail-bar {
     transition:
@@ -430,6 +466,7 @@
     .content-in,
     .popup-icon,
     .rank-reveal,
+    .value-in,
     .today-pulse,
     .ping::after {
         animation: none;

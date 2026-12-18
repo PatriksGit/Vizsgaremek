@@ -1,7 +1,7 @@
 import { faCalendarDays, faCheck, faClock, faHourglassEnd, faHourglassHalf } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
-import { useId, useState } from 'react'
+import { type CSSProperties, useId, useState } from 'react'
 
 import { Pill } from '@/components/app/Pill'
 import { RuneCoin } from '@/components/app/RuneCoin'
@@ -31,7 +31,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
 /** The "Szezonális" tag over the banner strip's top-left corner (the strip is the positioned parent). */
 export function SeasonPill() {
   return (
-    <Pill tone="gold" className="absolute top-2 left-2 z-1 h-5.5 border border-primary/35 bg-primary/15 font-extrabold">
+    <Pill tone="gold" className="absolute top-2 left-2 z-1 h-5.5 border border-primary/35 bg-background/85 font-extrabold">
       Szezonális
     </Pill>
   )
@@ -40,9 +40,10 @@ export function SeasonPill() {
 /** A seasonal rank's fixed last date, e.g. "Még vásárolható: 2026.12.26-ig" (the shop's card and the editor's preview). */
 export function SeasonDate({ text }: { text: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-primary">
-      <FontAwesomeIcon icon={faCalendarDays} aria-hidden="true" className="size-3.5" />
-      Még vásárolható: {text}
+    <span className="text-[13px] font-bold text-balance text-primary">
+      {/* Inside the text, so it stays beside the words; a line breaks only between the label and the date. */}
+      <FontAwesomeIcon icon={faCalendarDays} aria-hidden="true" className="mr-1.5 size-3.5" />
+      Még{'\u00a0'}vásárolható: {text.replace(' ', '\u00a0')}
     </span>
   )
 }
@@ -95,6 +96,17 @@ const SWITCH_COLUMNS: Record<number, string> = {
   4: 'grid-cols-2 gap-y-3',
 }
 
+/** The chosen option's place in the switch: the same columns, gaps and 0.25rem padding as SWITCH_COLUMNS. */
+function highlightPlace(index: number, count: number): CSSProperties {
+  const columns = count === 4 ? 2 : count
+  const rows = Math.ceil(count / columns)
+  return {
+    width: `calc((100% - 0.5rem - ${columns - 1} * 0.25rem) / ${columns})`,
+    height: `calc((100% - 0.5rem - ${rows - 1} * 0.75rem) / ${rows})`,
+    translate: `calc(${index % columns} * (100% + 0.25rem)) calc(${Math.floor(index / columns)} * (100% + 0.75rem))`,
+  }
+}
+
 /**
  * How a rank is bought (owner, 2026-11-17; any number of durations since
  * 2026-12-04): a switch of the rank's 1-4 durations ("N nap", radio buttons, so
@@ -137,17 +149,23 @@ export function BuyBox({
         <legend className="sr-only">Időtartam</legend>
         <div
           className={cn(
-            'grid gap-x-1 rounded-xl border border-line bg-sunken p-1',
+            'relative grid gap-x-1 rounded-xl border border-line bg-sunken p-1',
             SWITCH_COLUMNS[options.length] ?? SWITCH_COLUMNS[4],
           )}
         >
+          {/* One highlight that slides to the chosen option, like the login card's tabs. */}
+          <span
+            aria-hidden="true"
+            style={highlightPlace(options.indexOf(chosen), options.length)}
+            className="absolute top-1 left-1 rounded-lg bg-(--c) transition-[translate] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
+          />
           {options.map((option) => {
             const off = discountPercent(rank.prices, option.days)
             return (
               <label
                 key={option.days}
                 // nowrap: "+365 nap" in a third of the card must never break into two lines.
-                className="relative flex min-h-10 cursor-pointer items-center justify-center rounded-lg text-sm font-extrabold whitespace-nowrap text-soft transition-colors select-none hover:text-foreground has-checked:bg-(--c) has-checked:text-(--on-c) has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--c) max-md:min-h-11"
+                className="relative flex min-h-10 cursor-pointer items-center justify-center rounded-lg text-sm font-extrabold whitespace-nowrap text-soft transition-colors motion-reduce:transition-none select-none hover:text-foreground has-checked:text-(--on-c) has-focus-visible:ring-2 has-focus-visible:ring-primary has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-card max-md:min-h-11"
               >
                 <input
                   type="radio"
@@ -173,7 +191,10 @@ export function BuyBox({
 
       <p className="flex items-center justify-center gap-1.5 text-xl font-extrabold text-foreground tabular-nums">
         <RuneCoin className="size-6" />
-        {countFormat.format(chosen.runes)} rúna
+        {/* Keyed by the duration: its price arrives as the switch is turned. */}
+        <span key={chosen.days} className="value-in">
+          {countFormat.format(chosen.runes)} rúna
+        </span>
       </p>
 
       <button
@@ -185,7 +206,7 @@ export function BuyBox({
         // Which rank and how long, for a screen reader: ten "Megveszem" buttons must not sound alike.
         // It starts with the visible text, so a voice command "Megveszem" still finds it.
         aria-label={`${verb}: ${rank.name}, ${chosen.days} nap`}
-        className="min-h-12 w-full rounded-xl bg-(--c) px-3 text-[15px] font-extrabold text-(--on-c) transition-[filter,translate] hover:brightness-115 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--c) active:translate-y-px motion-reduce:active:translate-y-0 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:translate-y-0"
+        className="min-h-12 w-full rounded-xl bg-(--c) px-3 text-[15px] font-extrabold text-(--on-c) transition-[filter,translate] hover:brightness-115 outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card active:translate-y-px motion-reduce:active:translate-y-0 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:translate-y-0"
       >
         {verb}
       </button>
@@ -204,7 +225,7 @@ export function OwnedStatus({ ownership: { until, pending } }: { ownership: Owne
         </span>
       )}
       {pending && (
-        <span className="flex items-center justify-center gap-1.5 text-[13px] font-bold text-soft">
+        <span className="fade-in flex items-center justify-center gap-1.5 text-[13px] font-bold text-soft">
           <FontAwesomeIcon icon={faHourglassHalf} aria-hidden="true" className="size-3.5" />
           Megvetted, hamarosan megkapod
         </span>

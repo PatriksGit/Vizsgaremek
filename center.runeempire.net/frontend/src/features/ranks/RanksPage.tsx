@@ -1,7 +1,9 @@
+import { faHatWizard } from '@fortawesome/free-solid-svg-icons'
 import { useRef, useState } from 'react'
 
 import { BalanceBar } from '@/components/app/BalanceBar'
-import { Panel } from '@/components/app/Panel'
+import { EmptyState } from '@/components/app/EmptyState'
+import { Panel, panelLook } from '@/components/app/Panel'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { site } from '@/config/site'
@@ -63,6 +65,23 @@ function useRankDialog(ranks: Rank[] | undefined) {
   }
 }
 
+/** A rank card's own shape while the ranks load (the banner, the name, the in-game look, the price and the button). */
+function LoadingCard() {
+  return (
+    <div className={cn(cellClass, panelLook, 'flex flex-col overflow-hidden p-0')}>
+      <Skeleton className="aspect-5/2 rounded-none" />
+      <div className="flex flex-col items-center gap-4 p-4 sm:px-5">
+        <Skeleton className="h-7 w-32" />
+        <Skeleton className="h-16.5 w-full rounded-xl" />
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="mt-1 h-12.5 w-full rounded-xl" />
+        <Skeleton className="h-6 w-28" />
+        <Skeleton className="h-12 w-full rounded-xl" />
+      </div>
+    </div>
+  )
+}
+
 /**
  * The rank shop (owner's design, Claude Design "Asztali – Rangok"): every rank
  * on sale as a card, "Mit kapsz?" for its text, and the purchase dialog. The
@@ -79,6 +98,9 @@ export function RanksPage() {
   const now = useNow()
   const details = useRankDialog(ranks)
   const purchase = useRankDialog(ranks)
+  // The bar keeps the old balance until the purchase popup is gone, so the runes are seen leaving, not behind the popup.
+  const [barBalance, setBarBalance] = useState(balance)
+  if (purchase.rank === null && barBalance !== balance) setBarBalance(balance)
   /** A new one for every opened purchase popup, and the same for each press of Igen in it (useBuyRank). */
   const [purchaseId, setPurchaseId] = useState('')
   // The "Mit kapsz?" button that opened the details, and where the purchase's
@@ -103,12 +125,12 @@ export function RanksPage() {
       <title>{`Rangok | ${site.name}`}</title>
       <h1 className="sr-only">Rangok</h1>
 
-      <BalanceBar balance={balance} sticky />
+      <BalanceBar balance={barBalance} sticky />
 
       {ranks?.length === 0 ? (
         // A fresh database, or every rank removed in the management section.
-        <Panel as="section">
-          <p className="text-muted-foreground">Most nincs megvásárolható rang.</p>
+        <Panel as="section" className="flex flex-col">
+          <EmptyState icon={faHatWizard} title="Most nincs megvásárolható rang" text="Nézz vissza később." />
         </Panel>
       ) : ranks ? (
         <div className={listClass}>
@@ -133,8 +155,11 @@ export function RanksPage() {
         </div>
       ) : ranksFailed ? (
         <Panel as="section" className="flex flex-col items-start gap-4">
-          <p className="text-muted-foreground">A rangokat most nem sikerült betölteni.</p>
-          <Button disabled={isFetching} onClick={() => refetch()}>
+          <p role="alert" className="text-muted-foreground">
+            A rangokat most nem sikerült betölteni.
+          </p>
+          {/* Keeps the keyboard focus while it asks again (like the Napló's). */}
+          <Button disabled={isFetching} focusableWhenDisabled onClick={() => void refetch()} className="h-10 rounded-full px-5 font-extrabold data-disabled:opacity-50">
             Újrapróbálás
           </Button>
         </Panel>
@@ -142,8 +167,8 @@ export function RanksPage() {
         <div className={listClass} aria-busy="true">
           <span className="sr-only">betöltés…</span>
           <div className={rowClass}>
-            {[0, 1, 2].map((index) => (
-              <Skeleton key={index} className={cn(cellClass, 'h-105 rounded-2xl')} />
+            {[0, 1, 2, 3].map((index) => (
+              <LoadingCard key={index} />
             ))}
           </div>
         </div>

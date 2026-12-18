@@ -1,8 +1,9 @@
-import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { faMagnifyingGlass, faUserSlash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
+import { EmptyState } from '@/components/app/EmptyState'
 import { playerCardHover, playerGridColumns, playerHeadGrow, textBoxLook } from '@/components/app/interactive'
 import { PageTitle } from '@/components/app/PageTitle'
 import { panelLook } from '@/components/app/Panel'
@@ -107,9 +108,9 @@ function Results({ query, search }: ResultsProps) {
   // A character no name has can match nobody: no need to ask. Otherwise "none" only from this query's own answer.
   if (!searchable(query) || (shown?.exact && shown.players.length === 0)) {
     return (
-      <p role="status" className="content-in text-center text-muted-foreground">
-        Erre a névre nincs találat
-      </p>
+      <div role="status" className="content-in">
+        <EmptyState icon={faUserSlash} title="Erre a névre nincs találat" text="Nézd meg, jól írtad-e, vagy próbáld kevesebb betűvel." />
+      </div>
     )
   }
 
@@ -139,6 +140,9 @@ function Results({ query, search }: ResultsProps) {
     )
   }
 
+  // One or two cards would stand at the left edge, away from the centred box: they take the box's own column instead.
+  const few = shown.players.length + shown.more <= 2
+
   return (
     <>
       {shown.exact && (
@@ -148,7 +152,7 @@ function Results({ query, search }: ResultsProps) {
           {countFormat.format(shown.players.length + shown.more)} találat
         </p>
       )}
-      <ul aria-label="Találatok" className={cn(gridClass, 'transition-opacity', !shown.exact && 'opacity-70')}>
+      <ul aria-label="Találatok" className={cn(gridClass, few && 'mx-auto w-full max-w-xl', 'transition-opacity', !shown.exact && 'opacity-70')}>
         {shown.players.map((player, index) => (
           <li key={player.name} className="content-in" style={enterAfter(staggerDelay(index, CARD_STEP))}>
             <Link

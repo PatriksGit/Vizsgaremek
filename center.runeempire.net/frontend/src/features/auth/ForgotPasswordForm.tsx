@@ -264,7 +264,7 @@ export function ForgotPasswordForm() {
 /** A section sliding in under the previous one (still under reduced motion). */
 function Reveal({ ref, children }: { ref: Ref<HTMLDivElement>; children: ReactNode }) {
   return (
-    <div ref={ref} className="animate-in fade-in slide-in-from-top-2 duration-300 motion-reduce:animate-none">
+    <div ref={ref} className="animate-in fade-in-0 slide-in-from-top-2 duration-300 motion-reduce:animate-none">
       {children}
     </div>
   )

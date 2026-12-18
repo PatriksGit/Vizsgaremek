@@ -11,8 +11,8 @@ import { ACCOUNT_NAV, isAccountArea, isActive, TAB_NAV } from './nav'
 
 const tabBase = 'flex h-full min-h-11 flex-col items-center justify-center gap-1 text-[11px] leading-none'
 
-/** The icon's pill: gold-tinted under the open page's icon, like the sidebar's tiles. */
-const pill = 'grid h-7 w-12 place-items-center rounded-full transition-colors'
+/** The icon's place; the open page's gold-tinted pill lies under it. */
+const pill = 'grid h-7 w-12 place-items-center rounded-full'
 
 /**
  * Phones: the pages along the bottom edge, in thumb reach. Rúnák leads to
@@ -23,14 +23,31 @@ export function MobileTabBar() {
   const { pathname } = useLocation()
   const { data: account } = useAccount()
 
+  // The Fiók tab is marked on Beállítások (Management has its own frame without this bar).
+  const currentIndex = TAB_NAV.findIndex((item) => (item.to === ACCOUNT_NAV.to ? isAccountArea(pathname) : isActive(item, pathname)))
+
   return (
     <nav
       aria-label="Főmenü"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-sidebar px-2 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden"
     >
       {/* The border, pt-2, h-13 and the bottom padding: AppLayout's spacer under the footer is the same height. */}
-      <ul className="grid h-13 grid-cols-5">
-        {TAB_NAV.map((item) => {
+      <ul className="relative grid h-13 grid-cols-5">
+        {/* One pill that glides to the open page, like the rail's gold bar; laid out as a tab, so it stays under the icons. */}
+        <li
+          aria-hidden="true"
+          role="presentation"
+          style={{ translate: `${Math.max(currentIndex, 0) * 100}%` }}
+          className={cn(
+            tabBase,
+            'pointer-events-none absolute inset-y-0 left-0 w-1/5 transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
+            currentIndex < 0 && 'opacity-0',
+          )}
+        >
+          <span className={cn(pill, 'bg-primary/15')} />
+          {'\u00a0'}
+        </li>
+        {TAB_NAV.map((item, index) => {
           const icon =
             item.to === ACCOUNT_NAV.to ? (
               <PlayerHead name={account?.display_name} className="size-6 rounded-[5px]" />
@@ -38,8 +55,7 @@ export function MobileTabBar() {
               <FontAwesomeIcon icon={item.icon} className="size-4.75" aria-hidden="true" />
             )
 
-          // The Fiók tab is marked on Beállítások (Management has its own frame without this bar).
-          const current = item.to === ACCOUNT_NAV.to ? isAccountArea(pathname) : isActive(item, pathname)
+          const current = index === currentIndex
           return (
             <li key={item.label}>
               <Link
@@ -49,12 +65,12 @@ export function MobileTabBar() {
                 className={cn(
                   tabBase,
                   // The app's gold keyboard ring like the sidebar's rows; the faint fill stays under it (review 2026-11-24 VI-K4).
-                  'rounded-lg transition-colors focus-visible:bg-white/6',
+                  'relative rounded-lg transition-colors focus-visible:bg-white/6',
                   focusRing,
                   current ? 'font-extrabold text-primary' : 'font-semibold text-muted-foreground hover:text-foreground',
                 )}
               >
-                <span className={cn(pill, current && 'bg-primary/15')}>{icon}</span>
+                <span className={pill}>{icon}</span>
                 {item.label}
               </Link>
             </li>

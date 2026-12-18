@@ -50,9 +50,12 @@ export function FriendsCard({
         {friends ? (
           <span className="flex items-center gap-2 text-xs text-muted-foreground md:text-[13px]">
             {online > 0 && <span aria-hidden="true" className="ping size-2 rounded-full bg-ok" />}
-            <strong className="text-foreground">{countFormat.format(online)}</strong> online
-            <span className="max-md:hidden">
-              · <strong className="text-foreground">{countFormat.format(friends.length)}</strong> barát
+            <span>
+              <strong className="text-foreground">{countFormat.format(online)}</strong> online
+              <span className="max-md:hidden">
+                {' · '}
+                <strong className="text-foreground">{countFormat.format(friends.length)}</strong> barát
+              </span>
             </span>
           </span>
         ) : friends === null ? (
@@ -113,7 +116,8 @@ const rowClass =
 function FriendRow({ friend }: { friend: Friend }) {
   return (
     <>
-      <span className="relative shrink-0">
+      {/* grid: an inline head sits on the text's baseline, which made the card taller and dropped the dot below it. */}
+      <span className="relative grid shrink-0">
         <PlayerHead name={friend.name} className={cn('size-8 rounded-sm', friend.has_profile && playerHeadGrow)} />
         <span
           aria-hidden="true"
@@ -123,13 +127,14 @@ function FriendRow({ friend }: { friend: Friend }) {
           )}
         />
       </span>
-      <span className="min-w-0 shrink-0 truncate font-bold text-foreground" style={rankColor(friend.rank?.color ?? null)}>
+      <span className="min-w-0 truncate font-bold text-foreground" style={rankColor(friend.rank?.color ?? null)}>
         {friend.name}
       </span>
       {friend.rank && (
         <Pill
           tone={friend.rank.color ? undefined : 'neutral'}
-          className="ml-auto block min-w-0 truncate px-2 py-0.5"
+          // Gives way long before the name does, but never to nothing.
+          className="ml-auto block min-w-14 shrink-99 truncate px-2 py-0.5"
           style={
             friend.rank.color
               ? { color: friend.rank.color, backgroundColor: `color-mix(in srgb, ${friend.rank.color} 14%, transparent)` }

@@ -228,7 +228,7 @@ describe('the rank cards', { timeout: 15_000 }, () => {
     backend(statsWith(null))
     renderPage()
     await screen.findByRole('heading', { name: 'Mage' })
-    const price = within(card('Mage')).getByText(/\d rúna$/)
+    const price = within(card('Mage')).getByText(/\d rúna$/).closest('p')!
 
     const coin = price.querySelector('img')
     expect(coin?.getAttribute('src')).toBe('/rune-coin.png')
@@ -330,7 +330,7 @@ describe('the rank cards', { timeout: 15_000 }, () => {
     backend(statsWith(null), [])
     renderPage()
 
-    expect(await screen.findByText('Most nincs megvásárolható rang.')).toBeTruthy()
+    expect(await screen.findByText('Most nincs megvásárolható rang')).toBeTruthy()
     expect(screen.queryAllByRole('article')).toHaveLength(0)
   })
 
@@ -364,7 +364,8 @@ describe('the rank cards', { timeout: 15_000 }, () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Újrapróbálás' }))
 
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Újrapróbálás' })).toHaveProperty('disabled', true))
+    // aria-disabled, not disabled: the button keeps the keyboard focus.
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Újrapróbálás' }).getAttribute('aria-disabled')).toBe('true'))
     expect(screen.getByText('A rangokat most nem sikerült betölteni.')).toBeTruthy()
 
     release()

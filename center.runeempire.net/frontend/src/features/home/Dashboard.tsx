@@ -72,50 +72,53 @@ export function Dashboard({ wording, name, registeredAt, stats: statsQuery, frie
 
       {children}
 
-      <ul aria-label="Statisztikák" className="grid grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] md:gap-5">
-        <StatCard
-          label={wording.runes}
-          icon={faCoins}
-          value={shown('runes', (loaded) => (loaded.runes === null ? null : countFormat.format(loaded.runes)))}
-          unit="rúna"
-          className="content-in"
-          style={enterAfter(560)}
-        />
-        <StatCard
-          label={wording.playtime}
-          icon={faClock}
-          value={shown('playtime', (loaded) => loaded.playtime && hoursFormat.format(loaded.playtime.total_seconds / 3600))}
-          unit="óra"
-          className="content-in"
-          style={enterAfter(620)}
-        />
-        <StatCard
-          label={wording.rank}
-          icon={faHatWizard}
-          value={shown('rank', (loaded) =>
-            loaded.rank ? <span style={rankColor(loaded.rank.color)}>{loaded.rank.name}</span> : null,
-          )}
-          className="content-in"
-          style={enterAfter(680)}
-        >
-          {stats?.rank?.expires_at && (
-            // Like the "Csatlakozott" pill (V1): it may grow and break once, only between the label and the date.
-            <Pill tone="gold" className="min-h-6.5 self-start py-1">
-              <Clock className="size-3.25 shrink-0" aria-hidden="true" />
-              <span>
-                Lejár: <span className="whitespace-nowrap">{shortDate(stats.rank.expires_at)}</span>
-              </span>
-            </Pill>
-          )}
-        </StatCard>
-        <PunishmentCard
-          label={wording.punishment}
-          punishment={stats?.punishment}
-          unavailable={missing('punishment')}
-          className="content-in"
-          style={enterAfter(740)}
-        />
-      </ul>
+      {/* Two by two or all four in a row, by the room beside the rail: never three and one alone under them. */}
+      <div className="@container">
+        <ul aria-label="Statisztikák" className="grid grid-cols-1 gap-2.5 @min-[28rem]:grid-cols-2 @min-[54rem]:grid-cols-4 md:gap-5">
+          <StatCard
+            label={wording.runes}
+            icon={faCoins}
+            value={shown('runes', (loaded) => (loaded.runes === null ? null : countFormat.format(loaded.runes)))}
+            unit="rúna"
+            className="content-in"
+            style={enterAfter(560)}
+          />
+          <StatCard
+            label={wording.playtime}
+            icon={faClock}
+            value={shown('playtime', (loaded) => loaded.playtime && hoursFormat.format(loaded.playtime.total_seconds / 3600))}
+            unit="óra"
+            className="content-in"
+            style={enterAfter(620)}
+          />
+          <StatCard
+            label={wording.rank}
+            icon={faHatWizard}
+            value={shown('rank', (loaded) =>
+              loaded.rank ? <span style={rankColor(loaded.rank.color)}>{loaded.rank.name}</span> : null,
+            )}
+            className="content-in"
+            style={enterAfter(680)}
+          >
+            {stats?.rank?.expires_at && (
+              // Like the "Csatlakozott" pill (V1): it may grow and break once, only between the label and the date.
+              <Pill tone="gold" className="min-h-6.5 self-start py-1">
+                <Clock className="size-3.25 shrink-0" aria-hidden="true" />
+                <span>
+                  Lejár: <span className="whitespace-nowrap">{shortDate(stats.rank.expires_at)}</span>
+                </span>
+              </Pill>
+            )}
+          </StatCard>
+          <PunishmentCard
+            label={wording.punishment}
+            punishment={stats?.punishment}
+            unavailable={missing('punishment')}
+            className="content-in"
+            style={enterAfter(740)}
+          />
+        </ul>
+      </div>
 
       <div className="flex flex-wrap gap-3.5 md:gap-5">
         <PlaytimeCard

@@ -16,6 +16,9 @@ const LOOK: Record<StreakDayStatus, { box: string; date: string; text?: string }
   before: { box: 'border border-dashed border-line', date: 'text-faint', text: 'regisztráció előtt' },
 }
 
+/** Square, but no taller than its two lines need on a wide card; a little taller than wide on the narrowest phones. */
+const boxShape = 'aspect-square max-h-14 w-full rounded-lg max-[359px]:aspect-3/4 md:rounded-[9px]'
+
 /** A day of a streak that could not be read: its date only. */
 const PLAIN = { box: 'border border-line bg-sunken', date: 'text-faint' }
 
@@ -88,7 +91,7 @@ export function StreakPanel({ streak, text, asOf, className }: StreakPanelProps)
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'flex aspect-square w-full flex-col items-center justify-center gap-0.5 rounded-lg md:rounded-[9px]',
+                    boxShape, 'flex flex-col items-center justify-center gap-0.5',
                     look.box,
                     today && status === 'done' && 'border-2 border-ok',
                   )}
@@ -99,7 +102,7 @@ export function StreakPanel({ streak, text, asOf, className }: StreakPanelProps)
                   <span className={cn('text-[10px] leading-none font-bold max-[359px]:text-[9px] md:text-[11px]', look.date)}>{monthDay(date)}</span>
                 </span>
               ) : (
-                <Skeleton className="aspect-square w-full rounded-lg md:rounded-[9px]" />
+                <Skeleton className={boxShape} />
               )}
               <span aria-hidden="true" className={cn('text-[11px]', today ? 'font-extrabold text-primary' : 'font-semibold text-faint')}>
                 {today ? 'Ma' : DAY_SHORT[index]}

@@ -1,11 +1,14 @@
+import { faUserSlash } from '@fortawesome/free-solid-svg-icons'
 import { useLocation, useParams } from 'react-router'
 
 import { BackLink } from '@/components/app/BackLink'
+import { EmptyState } from '@/components/app/EmptyState'
 import { Panel } from '@/components/app/Panel'
 import { site } from '@/config/site'
 import { NAME_PATTERN } from '@/features/auth/schemas'
 import { Dashboard } from '@/features/home/Dashboard'
 import { PROFILE_WORDING } from '@/features/home/wording'
+import { enterAfter } from '@/lib/motion'
 
 import { isMissingPlayer, usePlayerFriends, usePlayerProfile } from './api'
 import { profileBack } from './links'
@@ -38,12 +41,11 @@ function Profile({ name }: { name: string }) {
 
   if (!NAME_PATTERN.test(name) || isMissingPlayer(profile.error)) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 lg:mt-10">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 lg:mt-6">
         <title>{`Játékosok | ${site.name}`}</title>
         {backLink}
-        <Panel as="section" className="card-rise flex flex-col gap-2">
-          <h1 className="font-heading text-3xl font-bold text-foreground">Nincs ilyen játékos</h1>
-          <p className="text-muted-foreground">Ezzel a névvel senki sem regisztrált a szerveren.</p>
+        <Panel as="section" className="content-in flex flex-col" style={enterAfter(150)}>
+          <EmptyState as="h1" icon={faUserSlash} title="Nincs ilyen játékos" text="Ezzel a névvel senki sem regisztrált a szerveren." />
         </Panel>
       </div>
     )

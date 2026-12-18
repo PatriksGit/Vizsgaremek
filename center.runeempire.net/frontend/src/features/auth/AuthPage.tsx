@@ -37,7 +37,8 @@ export function AuthPage() {
   const mode = modeFor(pathname)
 
   return (
-    <div className="relative isolate flex min-h-dvh items-center justify-center bg-background px-4 py-10 sm:px-6">
+    // Phones: from the top, since the card is as tall as the open form: centred, the tabs jumped away under the finger.
+    <div className="relative isolate flex min-h-dvh justify-center bg-background px-4 py-10 sm:px-6 items-start md:items-center">
       <title>{`${TITLES[mode]} | ${site.name}`}</title>
       <ServerBackdrop />
 
@@ -85,16 +86,20 @@ function FormSlide({ mode, active, from, header, children }: FormSlideProps) {
         'col-start-1 row-start-1 flex flex-col justify-start gap-6 p-6 sm:p-8',
         'transition-[translate,opacity]', slideTiming,
         active
-          ? cn(
-              'translate-x-0 opacity-100',
-              'max-md:animate-in max-md:fade-in max-md:duration-500 max-md:ease-out motion-reduce:animate-none',
-              from === 'left' ? 'max-md:slide-in-from-left-8' : 'max-md:slide-in-from-right-8',
-            )
+          ? 'translate-x-0 opacity-100'
           : cn('opacity-0 max-md:hidden', from === 'left' ? '-translate-x-full' : 'translate-x-full'),
       )}
     >
       {header ?? <AuthTabs mode={mode} />}
-      {children}
+      {/* Phones: only the form glides in; the tabs just tapped stay still above it. */}
+      <div
+        className={cn(
+          'max-md:animate-in max-md:fade-in max-md:duration-300 max-md:ease-out max-md:motion-reduce:animate-none',
+          from === 'left' ? 'max-md:slide-in-from-left-8' : 'max-md:slide-in-from-right-8',
+        )}
+      >
+        {children}
+      </div>
     </div>
   )
 }

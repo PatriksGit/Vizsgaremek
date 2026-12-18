@@ -1,7 +1,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 import { Logo } from '@/components/Logo'
-import { site } from '@/config/site'
+import { externalLink, site } from '@/config/site'
 
 export function SiteFooter() {
   return (
@@ -14,8 +14,8 @@ export function SiteFooter() {
             {site.socialLinks.map((link) => (
               <li key={link.label}>
                 <a
-                  href={link.href}
-                  aria-label={link.label}
+                  {...externalLink(link.href)}
+                  aria-label={link.href === '#' ? link.label : `${link.label} (új lapon nyílik)`}
                   className="grid size-10 place-items-center rounded-lg border border-white/10 bg-white/3 text-muted-foreground outline-none transition-colors hover:border-primary/40 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50 max-md:size-11"
                 >
                   <FontAwesomeIcon icon={link.icon} className="size-4" aria-hidden="true" />

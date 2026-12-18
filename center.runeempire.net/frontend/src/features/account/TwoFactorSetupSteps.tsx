@@ -59,7 +59,14 @@ export function Stepper({ current }: { current: Step }) {
               </span>
             </span>
             {index < STEPS.length - 1 && (
-              <span aria-hidden="true" className={cn('h-px min-w-4 flex-1 transition-colors', done ? 'bg-primary/50' : 'bg-line')} />
+              <span aria-hidden="true" className="h-px min-w-4 flex-1 bg-line">
+                <span
+                  className={cn(
+                    'block h-full origin-left bg-primary/50 transition-transform duration-200 ease-out motion-reduce:transition-none',
+                    done ? 'scale-x-100' : 'scale-x-0',
+                  )}
+                />
+              </span>
             )}
           </li>
         )

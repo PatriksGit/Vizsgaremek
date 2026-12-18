@@ -21,6 +21,13 @@ const legalLinks = [
   { label: 'Impresszum', href: '#', icon: faCircleInfo },
 ]
 
+const discordInviteUrl = 'https://discord.com/invite/dJg46dtc'
+
+/** A footer link's address; one that leads to another site opens in a new tab. '#' (no page yet) stays a plain link. */
+export function externalLink(href: string) {
+  return href.startsWith('https://') ? { href, target: '_blank', rel: 'noopener noreferrer' } : { href }
+}
+
 /**
  * Site-wide content: server info, footer links and the auth background.
  * Placeholder values until the backend serves them; links are '#' until
@@ -30,7 +37,7 @@ export const site = {
   name: 'RuneEmpire',
   tagline: 'Magyar survival szerver, ahol a birodalmadat te építed fel.',
   /** A lasting invite to the Discord server, for when the widget (and its own invite) cannot be fetched. */
-  discordInviteUrl: 'https://discord.com/invite/dJg46dtc',
+  discordInviteUrl,
 
   /** Where players can write to the team; null hides the e-mail button on the error page. */
   contactEmail: null as string | null,
@@ -91,7 +98,7 @@ export const site = {
   legalLinks,
 
   socialLinks: [
-    { label: 'Discord', href: '#', icon: faDiscord },
+    { label: 'Discord', href: discordInviteUrl, icon: faDiscord },
     { label: 'YouTube', href: '#', icon: faYoutube },
     { label: 'TikTok', href: '#', icon: faTiktok },
   ],

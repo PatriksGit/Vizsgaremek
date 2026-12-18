@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Link } from 'react-router'
 
 import { FitLine } from '@/components/app/FitLine'
+import { PageTitle } from '@/components/app/PageTitle'
 import { panelLook } from '@/components/app/Panel'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -31,11 +32,9 @@ export function AccountPage() {
   const managementLogout = useManagementLogout()
 
   return (
-    <div className="mx-auto flex w-full max-w-220 flex-col gap-6 lg:mt-4">
+    <div className="mx-auto flex w-full max-w-220 flex-col gap-6 lg:mt-6">
       <title>{`Beállítások | ${site.name}`}</title>
-      <h1 style={enterAfter(50)} className="content-in font-heading text-3xl font-bold text-foreground md:text-4xl">
-        Beállítások
-      </h1>
+      <PageTitle>Beállítások</PageTitle>
 
       <ProfileCard account={account} />
 
@@ -107,7 +106,7 @@ export function AccountPage() {
 /** The player: their head, name and own e-mail address. */
 function ProfileCard({ account }: { account: Account }) {
   return (
-    <section aria-label="Profil" style={enterAfter(100)} className={cn(panelLook, 'content-in flex items-center gap-4 md:gap-5')}>
+    <section aria-label="Profil" style={enterAfter(150)} className={cn(panelLook, 'content-in flex items-center gap-4 md:gap-5')}>
       <PlayerHead name={account.display_name} className="size-14 flex-none md:size-16" />
       <div className="flex min-w-0 flex-col gap-0.5">
         {/* One line like the overview's name, shrunk instead of cut; the address wraps anywhere, never "…" (VI-9). */}
@@ -134,7 +133,7 @@ function LogoutButton() {
       onClick={() => logout.mutate()}
       disabled={logout.isPending}
       style={enterAfter(300)}
-      className="content-in h-11 self-start px-4 hover:border-redstone/40 hover:bg-redstone/10 hover:text-redstone md:hidden"
+      className="content-in h-11 self-start rounded-full px-4.5 font-bold hover:border-redstone/40 hover:bg-redstone/10 hover:text-redstone md:hidden"
     >
       <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" />
       {logout.isPending ? 'Kijelentkezés…' : 'Kijelentkezés'}

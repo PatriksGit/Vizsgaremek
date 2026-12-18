@@ -50,7 +50,8 @@ export function RankDetailsDialog({
     >
       <DialogContent
         style={accentVars(rank?.color ?? null)}
-        className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-160"
+        // The corner X lies on the banner, so it gets a dark ground of its own.
+        className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-160 *:data-[slot=dialog-close]:rounded-full *:data-[slot=dialog-close]:bg-background/80"
       >
         {rank && (
           <>

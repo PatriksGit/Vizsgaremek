@@ -62,7 +62,9 @@ export function DiscordCard({ className }: { className?: string }) {
         {widget ? (
           <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
             <span aria-hidden="true" className="ping size-2 rounded-full bg-ok" />
-            <strong className="text-foreground">{countFormat.format(widget.presence_count)}</strong> online
+            <span>
+              <strong className="text-foreground">{countFormat.format(widget.presence_count)}</strong> online
+            </span>
           </span>
         ) : (
           firstLoad && <Skeleton className="h-4 w-16" />
@@ -77,7 +79,7 @@ export function DiscordCard({ className }: { className?: string }) {
       ) : (
         <div className="flex flex-col items-start gap-3">
           <p className="text-sm text-muted-foreground">Most nem sikerült betölteni a Discordot.</p>
-          <Button variant="outline" onClick={() => refetch()} disabled={isFetching} className="h-11 px-4 md:h-9">
+          <Button variant="outline" onClick={() => refetch()} disabled={isFetching} className="h-11 rounded-full px-4.5 md:h-10">
             <FontAwesomeIcon icon={faRotateRight} className={cn(isFetching && 'motion-safe:animate-spin')} aria-hidden="true" />
             {isFetching ? 'Próbálkozás…' : 'Újrapróbálás'}
           </Button>

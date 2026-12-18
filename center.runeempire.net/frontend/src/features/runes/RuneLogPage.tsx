@@ -133,13 +133,13 @@ export function RuneLogPage() {
   )
 }
 
-/** The log's own shape while it loads: a day's heading and its rows. */
+/** The log's own shape while it loads: a day's heading and its rows, enough to keep the footer below the window, so it does not jump. */
 function LoadingRows() {
   return (
     <Panel aria-busy="true" className="overflow-hidden p-0">
       <span className="sr-only">betöltés…</span>
       <div className="h-10 bg-sidebar" />
-      {Array.from({ length: 6 }, (_, index) => (
+      {Array.from({ length: 8 }, (_, index) => (
         <div key={index} className="flex items-center gap-3 border-t border-border px-4 py-3.5 md:gap-4 md:px-5">
           <Skeleton className="size-10 shrink-0 rounded-xl" />
           <div className="flex flex-1 flex-col gap-2">

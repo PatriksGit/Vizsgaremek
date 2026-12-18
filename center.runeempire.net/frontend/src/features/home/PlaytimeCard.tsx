@@ -66,13 +66,13 @@ export function PlaytimeCard({ week, asOf, emptyText, className }: PlaytimeCardP
       {week ? (
         <WeekChart week={week} total={total} todayIndex={todayIndex} emptyText={emptyText} />
       ) : week === null ? (
-        <div className="grid h-47 place-items-center rounded-xl border border-dashed border-line text-3xl font-extrabold text-muted-foreground md:h-62">
+        <div className="grid min-h-47 flex-1 place-items-center rounded-xl border border-dashed border-line text-3xl font-extrabold text-muted-foreground md:min-h-62">
           {NO_DATA}
           <span className="sr-only">A játékidő most nem érhető el.</span>
         </div>
       ) : (
-        <div aria-busy="true">
-          <Skeleton className="h-47 w-full rounded-xl md:h-62" />
+        <div aria-busy="true" className="flex flex-1 flex-col">
+          <Skeleton className="min-h-47 w-full flex-1 rounded-xl md:min-h-62" />
           <span className="sr-only">A játékidő betöltése…</span>
         </div>
       )}
@@ -91,10 +91,11 @@ function WeekChart({ week, total, todayIndex, emptyText }: { week: number[]; tot
   }))
 
   return (
-    <div className="relative">
+    // The chart is laid over its place, not in it: it follows the card's height (the Discord card beside it), up and down.
+    <div className="relative min-h-47 flex-1 md:min-h-62">
       <ChartContainer
         config={chartConfig}
-        className="aspect-auto h-47 w-full md:h-62"
+        className="absolute inset-0 aspect-auto"
         role="img"
         aria-label={`Játékidő ezen a héten, összesen ${duration(total)}`}
       >
