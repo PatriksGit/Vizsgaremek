@@ -888,6 +888,22 @@ describe('Rúna módosítása', () => {
     expect(describedBy(confirm)).toContain('Egyenleg:')
   })
 
+  it('the amount field says the balance, and what the typed amount leaves', async () => {
+    renderPage()
+
+    const popup = await openPopup()
+    const amount = within(popup).getByRole('textbox', { name: 'Összeg' })
+    const most = `Most ${countFormat.format(12500)} rúnája van`
+    expect(describedBy(amount)).toBe(`${most}.`)
+    fill(popup, '500', 'Event')
+    expect(describedBy(amount)).toBe(`${most}, utána ${countFormat.format(13000)} lesz.`)
+    fireEvent.click(within(popup).getByRole('radio', { name: 'Levonás' }))
+    expect(describedBy(amount)).toBe(`${most}, utána ${countFormat.format(12000)} lesz.`)
+    // More than there is: no negative balance is promised.
+    fill(popup, '20000', 'Event')
+    expect(describedBy(amount)).toBe(`${most}.`)
+  })
+
   it('a debit over the balance is refused in the browser, with no confirm and no request', async () => {
     const { calls } = renderPage()
 
@@ -897,7 +913,7 @@ describe('Rúna módosítása', () => {
     fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
 
     const amount = within(popup).getByRole('textbox', { name: 'Összeg' })
-    await waitFor(() => expect(describedBy(amount)).toBe('Nincs ennyi rúnája.'))
+    await waitFor(() => expect(describedBy(amount)).toBe(`Most ${countFormat.format(12500)} rúnája van. Nincs ennyi rúnája.`))
     expect(amount.getAttribute('aria-invalid')).toBe('true')
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(calls).not.toContain(RUNES)
@@ -956,7 +972,7 @@ describe('Rúna módosítása', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     // The popup stays open with what was typed, the refusal under Összeg.
     const amount = within(screen.getByRole('dialog', { name: 'Rúna módosítása' })).getByRole('textbox', { name: 'Összeg' })
-    await waitFor(() => expect(describedBy(amount)).toBe('Nincs ennyi rúnája.'))
+    await waitFor(() => expect(describedBy(amount)).toBe(`Most ${countFormat.format(12500)} rúnája van. Nincs ennyi rúnája.`))
     expect(amount.getAttribute('aria-invalid')).toBe('true')
     expect((amount as HTMLInputElement).value).toBe('10000')
     expect(toastMock.success).not.toHaveBeenCalled()
@@ -1079,7 +1095,7 @@ describe('Rúna módosítása', () => {
     for (const value of ['', '0', '1000001', '1 000 001', '1.5', '1,5', '-5', '1e3', '12a']) {
       fill(popup, value, 'Event')
       fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
-      await waitFor(() => expect(describedBy(amount)).toBe('Az összeg 1 és 1 000 000 közötti egész szám legyen.'))
+      await waitFor(() => expect(describedBy(amount)).toBe(`Most ${countFormat.format(12500)} rúnája van. Az összeg 1 és 1 000 000 közötti egész szám legyen.`))
       expect(amount.getAttribute('aria-invalid')).toBe('true')
       expect(screen.queryByRole('alertdialog')).toBeNull()
     }

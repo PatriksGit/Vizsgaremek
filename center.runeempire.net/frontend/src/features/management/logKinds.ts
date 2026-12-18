@@ -1,3 +1,5 @@
+import { countFormat } from '@/lib/budapest'
+
 import type { TagTone } from './look'
 import type { ManagementAction } from './playersApi'
 
@@ -23,4 +25,10 @@ export const LOG_KINDS: (LogKind & { action: ManagementAction['action'] })[] = [
 /** The entry of an action; one this list does not know yet (a newer backend) is neutral, labelled with its own name. */
 export function kindOf(action: string): LogKind {
   return LOG_KINDS.find((kind) => kind.action === action) ?? { action, label: action, tone: 'neutral' }
+}
+
+/** The new value as shown. A rune change is stored as "-12000 · <reason>": its amount is grouped, with a true minus. */
+export function newValueText({ action, new_value }: ManagementAction) {
+  if (action !== 'runes_changed' || !new_value) return new_value
+  return new_value.replace(/^([+-])(\d+)/, (_, sign: string, amount: string) => `${sign === '-' ? '−' : '+'}${countFormat.format(Number(amount))}`)
 }

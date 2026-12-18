@@ -52,7 +52,7 @@ export const rowLinkClass = cn(
 
 /** A form field: 44 px on the page's own dark, 16 px text on phones (no zoom on focus), a red edge when invalid. */
 export const inputClass =
-  'min-h-11 w-full min-w-0 rounded-[10px] border border-field-line bg-background px-3.5 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-primary/60 focus-visible:ring-3 focus-visible:ring-primary/20 disabled:text-muted-foreground aria-invalid:border-danger md:text-sm'
+  'min-h-11 w-full min-w-0 rounded-[10px] border border-field-line bg-background px-3.5 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/30 disabled:text-muted-foreground aria-invalid:border-danger md:text-sm'
 
 /**
  * A field that cannot be changed (the editor's LuckPerms group): the card's own colour and edge, the value in mono,
@@ -66,7 +66,7 @@ export const readOnlyInputClass =
  * input's look on the wrapper, its focus ring when the input inside has the focus, a red edge when the field is refused.
  */
 export const fieldBoxClass =
-  'flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-[10px] border border-field-line bg-background px-3.5 transition-colors focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/20 data-invalid:border-danger'
+  'flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-[10px] border border-field-line bg-background px-3.5 transition-colors focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/30 data-invalid:border-danger'
 
 /** The input inside such a box: no look of its own, 16 px text on phones (no zoom on focus). */
 export const boxedInputClass =

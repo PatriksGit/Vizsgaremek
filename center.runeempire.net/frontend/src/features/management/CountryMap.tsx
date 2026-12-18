@@ -2,7 +2,7 @@ import { countFormat } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
 import { countryName, fillStep, topCountries, type CountryRow } from './countries'
-import { WORLD_SHAPES, WORLD_VIEWBOX } from './worldMap'
+import { WORLD_SHAPES } from './worldMap'
 
 /**
  * The fill steps, 1 (fewest players, the faintest gold) to 4 (most players, the strongest gold): one hue, the site gold,
@@ -13,6 +13,9 @@ import { WORLD_SHAPES, WORLD_VIEWBOX } from './worldMap'
 const STEP_FILL = { 1: 'fill-primary/40', 2: 'fill-primary/60', 3: 'fill-primary/80', 4: 'fill-primary' } as const
 const STEP_SWATCH = { 1: 'bg-primary/40', 2: 'bg-primary/60', 3: 'bg-primary/80', 4: 'bg-primary' } as const
 const STEPS = [1, 2, 3, 4] as const
+
+/** The drawn part of the 1000 x 500 world: without Antarctica its lowest fifth is empty. */
+const LAND_VIEWBOX = '0 12 1000 398'
 
 /**
  * "Játékosok országonként" as a world map (its own lazy chunk, with the path data): each country with players filled in
@@ -32,7 +35,7 @@ export default function CountryMap({ known }: { known: CountryRow[] }) {
 
   return (
     <div>
-      <svg role="img" aria-label={label} viewBox={WORLD_VIEWBOX} className="block h-auto w-full">
+      <svg role="img" aria-label={label} viewBox={LAND_VIEWBOX} className="block h-auto w-full">
         {Object.entries(WORLD_SHAPES).map(([code, path]) => {
           const count = counts.get(code)
           const step = top && count ? fillStep(count, top.count) : undefined

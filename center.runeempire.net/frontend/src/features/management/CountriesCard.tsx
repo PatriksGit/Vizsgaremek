@@ -26,42 +26,39 @@ function MapUnavailable({ onUnavailable }: MapProps) {
 // (a dropped request, or a deploy that replaced the chunk) leaves the list, like SkinFigure's viewer.
 const CountryMap = lazy<ComponentType<MapProps>>(() => import('./CountryMap').catch(() => ({ default: MapUnavailable })))
 
-/** The strip under the map and the list: known accounts, countries, the last 30 days' registrations. */
+/**
+ * The one line under the map and the list: known accounts, countries, the last 30 days' registrations and their most
+ * common country (in the nominative: Intl gives no Hungarian case endings).
+ */
 function Strip({ countries }: { countries: ManagementOverview['countries'] }) {
   const knownTotal = countries.known.reduce((sum, row) => sum + row.count, 0)
-  const joined = countries.last_30_days.registrations
+  const { registrations: joined, top } = countries.last_30_days
   return (
     <CardFooter>
-      <p className="flex flex-wrap gap-x-5 gap-y-1 py-3">
+      <div className="flex w-full flex-wrap gap-x-5 gap-y-1 py-3">
         <span>{countFormat.format(knownTotal)} fiók ismert országgal</span>
         <span>{countFormat.format(countries.known.length)} országból</span>
         {/* Green only above zero, like the tile's 7-day line. */}
         <span className={cn(joined > 0 && 'font-semibold text-ok')}>+{countFormat.format(joined)} új (30 nap)</span>
-      </p>
+        <p className="text-soft lg:ml-auto">
+          {top ? (
+            <>
+              Az elmúlt 30 nap legtöbb regisztrációja: <strong className="font-bold text-foreground">{countryName(top)}</strong>.
+            </>
+          ) : (
+            'Az elmúlt 30 napban nem volt regisztráció ismert országból.'
+          )}
+        </p>
+      </div>
     </CardFooter>
-  )
-}
-
-/** The last 30 days' most common country, in the nominative (Intl gives no Hungarian case endings). */
-function Highlight({ top }: { top: string | null }) {
-  return (
-    <p className="border-t border-border px-5 py-3.5 text-[13.5px] text-soft">
-      {top ? (
-        <>
-          Az elmúlt 30 nap legtöbb regisztrációja: <strong className="font-bold text-foreground">{countryName(top)}</strong>.
-        </>
-      ) : (
-        'Az elmúlt 30 napban nem volt regisztráció ismert országból.'
-      )}
-    </p>
   )
 }
 
 /**
  * The Áttekintés' "Játékosok országonként" card: from lg the map (2/3) beside "Top országok" (1/3), from md to lg
- * stacked, map first; below md only the list (the map's chunk is not even asked for). Then the strip and the highlight.
- * No known country: the empty map (owner, 2026-12-05) beside the empty state with the unknown count, no strip or
- * highlight; on a phone, or when the map's chunk failed, the empty state alone.
+ * stacked, map first; below md only the list (the map's chunk is not even asked for). Then the strip.
+ * No known country: the empty map (owner, 2026-12-05) beside the empty state with the unknown count, no strip;
+ * on a phone, or when the map's chunk failed, the empty state alone.
  */
 export function CountriesCard({ countries }: { countries: ManagementOverview['countries'] | undefined }) {
   const phone = useIsMobile()
@@ -106,8 +103,8 @@ export function CountriesCard({ countries }: { countries: ManagementOverview['co
       <CardHeader title={TITLE} />
       <div className={cn('border-t border-border', map && 'lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]')}>
         {map && (
-          <div data-map="" className="p-5">
-            <Suspense fallback={<Skeleton className="aspect-2/1 w-full rounded-[10px]" />}>
+          <div data-map="" className="p-5 lg:flex lg:flex-col lg:justify-center">
+            <Suspense fallback={<Skeleton className="aspect-1000/398 w-full rounded-[10px]" />}>
               <CountryMap known={countries.known} onUnavailable={dropMap} />
             </Suspense>
           </div>
@@ -123,12 +120,7 @@ export function CountriesCard({ countries }: { countries: ManagementOverview['co
           )}
         </div>
       </div>
-      {!empty && (
-        <>
-          <Strip countries={countries} />
-          <Highlight top={countries.last_30_days.top} />
-        </>
-      )}
+      {!empty && <Strip countries={countries} />}
     </Card>
   )
 }

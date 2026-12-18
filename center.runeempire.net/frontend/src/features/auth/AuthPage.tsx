@@ -38,7 +38,7 @@ export function AuthPage() {
 
   return (
     // Phones: from the top, since the card is as tall as the open form: centred, the tabs jumped away under the finger.
-    <div className="relative isolate flex min-h-dvh justify-center bg-background px-4 py-10 sm:px-6 items-start md:items-center">
+    <main className="relative isolate flex min-h-dvh justify-center bg-background px-4 py-10 sm:px-6 items-start md:items-center">
       <title>{`${TITLES[mode]} | ${site.name}`}</title>
       <ServerBackdrop />
 
@@ -59,7 +59,7 @@ export function AuthPage() {
           </FormSlide>
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 

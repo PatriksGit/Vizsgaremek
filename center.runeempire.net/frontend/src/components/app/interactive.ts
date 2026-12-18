@@ -11,7 +11,7 @@ export const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-p
  * head); a press sinks it back. No lift under reduced motion.
  */
 export const playerCardHover =
-  'group/player transition-[border-color,translate,box-shadow,background-color] duration-200 outline-none hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_10px_24px_-14px_var(--primary)] active:translate-y-0 focus-visible:border-primary/60 focus-visible:ring-3 focus-visible:ring-primary/20 motion-reduce:hover:translate-y-0'
+  'group/player transition-[border-color,translate,box-shadow,background-color] duration-200 outline-none hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_10px_24px_-14px_var(--primary)] active:translate-y-0 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/30 motion-reduce:hover:translate-y-0'
 
 /**
  * The grid of player cards (the friends list and the players search): one column on phones (minmax(0, 1fr), so a 16-letter
@@ -27,4 +27,4 @@ export const playerHeadGrow = 'transition-transform duration-200 group-hover/pla
  * `field-line`: the cards' own line is about 1.2:1 here, so an empty box could hardly be seen.
  */
 export const textBoxLook =
-  'w-full rounded-xl border border-field-line bg-sunken text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-primary/60 focus-visible:ring-3 focus-visible:ring-primary/20 aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/40'
+  'w-full rounded-xl border border-field-line bg-sunken text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/30 aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/40'

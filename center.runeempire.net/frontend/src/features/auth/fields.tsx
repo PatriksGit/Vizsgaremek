@@ -14,6 +14,8 @@ type TextFieldProps = Omit<ComponentProps<'input'>, 'id'> & {
   /** Shown inside the input, at its left edge. */
   icon?: IconDefinition
   description?: ReactNode
+  /** The id of a hint that stands elsewhere (one rule under two fields). */
+  hintId?: string
   error?: string
   /** Placed inside the input, at its right edge. */
   trailing?: ReactNode
@@ -65,6 +67,7 @@ export function TextField({
   label,
   icon,
   description,
+  hintId: sharedHintId,
   error,
   trailing,
   className,
@@ -73,7 +76,7 @@ export function TextField({
   const id = useId()
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
-  const describedBy = [error && errorId, description && hintId].filter(Boolean).join(' ') || undefined
+  const describedBy = [error && errorId, description && hintId, sharedHintId].filter(Boolean).join(' ') || undefined
 
   return (
     <Field data-invalid={error ? true : undefined}>

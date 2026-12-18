@@ -127,11 +127,13 @@ function FriendRow({ friend }: { friend: Friend }) {
           )}
         />
       </span>
-      <span className="min-w-0 truncate font-bold text-foreground" style={rankColor(friend.rank?.color ?? null)}>
+      {/* The titles: a long name or rank is cut on a narrow card. */}
+      <span title={friend.name} className="min-w-0 truncate font-bold text-foreground" style={rankColor(friend.rank?.color ?? null)}>
         {friend.name}
       </span>
       {friend.rank && (
         <Pill
+          title={friend.rank.name}
           tone={friend.rank.color ? undefined : 'neutral'}
           // Gives way long before the name does, but never to nothing.
           className="ml-auto block min-w-14 shrink-99 truncate px-2 py-0.5"

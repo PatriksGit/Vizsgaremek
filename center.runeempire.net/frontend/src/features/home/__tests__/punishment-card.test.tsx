@@ -42,6 +42,13 @@ const reasonShown = () => screen.queryByText('Spam a chaten') !== null
 beforeEach(stubBrowserApis)
 afterEach(cleanup)
 
+it('says in words what the coloured date is, once to a screen reader', () => {
+  const button = renderCard()
+  const pill = screen.getByText('Némítás vége')
+  expect(pill.getAttribute('aria-hidden')).toBe('true')
+  expect(button.contains(pill)).toBe(false)
+})
+
 describe('the punishment details', () => {
   it('a tap opens them, and a second tap closes them', async () => {
     const button = renderCard()

@@ -13,7 +13,7 @@ import { blurAfterPointerClick } from '@/lib/focus'
 import { useHere } from '@/lib/here'
 
 import { ghostButtonClass, goldButtonClass, secondaryButtonClass } from './look'
-import { barActionsClass, RankForm } from './RankForm'
+import { barActionsClass, RankForm, StickyActions } from './RankForm'
 import { ImageTile, TileImage } from './RankImageFields'
 import { checkedGif, checkedPrefix } from './rankImages'
 import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
@@ -125,18 +125,20 @@ export function ManagementNewRankPage() {
         previewImages={{ gifUrl: gif.picked?.url ?? null, prefixUrl: prefix.picked?.url ?? null }}
         onSubmit={save}
         footer={(_form, busy, openPreview) => (
-          <div className={barActionsClass}>
-            <Link to={MANAGEMENT_PAGES.economy} onClick={blurAfterPointerClick} className={ghostButtonClass}>
-              Elvetés
-            </Link>
-            <Button type="button" variant="ghost" onClick={openPreview} className={secondaryButtonClass}>
-              <FontAwesomeIcon icon={faEye} aria-hidden="true" />
-              Előnézet
-            </Button>
-            <Button type="submit" disabled={busy || gif.checking || prefix.checking} className={goldButtonClass}>
-              {busy ? 'Létrehozás…' : 'Létrehozás'}
-            </Button>
-          </div>
+          <StickyActions>
+            <div className={barActionsClass}>
+              <Link to={MANAGEMENT_PAGES.economy} onClick={blurAfterPointerClick} className={ghostButtonClass}>
+                Elvetés
+              </Link>
+              <Button type="button" variant="ghost" onClick={openPreview} className={secondaryButtonClass}>
+                <FontAwesomeIcon icon={faEye} aria-hidden="true" />
+                Előnézet
+              </Button>
+              <Button type="submit" disabled={busy || gif.checking || prefix.checking} className={goldButtonClass}>
+                {busy ? 'Létrehozás…' : 'Létrehozás'}
+              </Button>
+            </div>
+          </StickyActions>
         )}
       >
         {(values) => {

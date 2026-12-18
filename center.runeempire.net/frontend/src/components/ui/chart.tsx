@@ -44,8 +44,8 @@ function ChartContainer({
 
 const ChartTooltip = RechartsPrimitive.Tooltip
 
-/** A value axis' tick text: 11 px semibold in the faint ink (PlaytimeCard's hours, the registrations' counts and months). */
-const chartAxisTick = { className: "fill-faint text-[11px] font-semibold" }
+/** A value axis' tick text: 11 px semibold in the faint ink (PlaytimeCard's hours, the registrations' counts and months). A `fill`, not a class: recharts writes its own grey inline, which beat the class (3.2:1). */
+const chartAxisTick = { fill: "var(--faint)", className: "text-[11px] font-semibold" }
 
 /** A line or area chart's hover cursor: a dashed gold line at half strength. */
 const chartLineCursor = { stroke: "var(--primary)", strokeOpacity: 0.5, strokeDasharray: "4 4" }

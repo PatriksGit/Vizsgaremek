@@ -191,3 +191,22 @@ it('a refused search shows the backend message', async () => {
 
   expect((await screen.findByRole('alert')).textContent).toBe('Túl sok próbálkozás. Próbáld újra 1 perc múlva.')
 })
+
+it('a failed search is asked again with the button, which keeps the focus meanwhile', async () => {
+  getMock.mockRejectedValue(new ApiError(429, 'Túl sok próbálkozás.', {}, { code: 'too_many_requests' }))
+  renderPage()
+  type('pa')
+  const retry = await screen.findByRole('button', { name: 'Újrapróbálás' })
+  retry.focus()
+
+  let answer: (reply: unknown) => void = () => {}
+  getMock.mockImplementation(() => new Promise((resolve) => (answer = resolve)))
+  fireEvent.click(retry)
+  await waitFor(() => expect(retry.getAttribute('aria-disabled')).toBe('true'))
+  expect(document.activeElement).toBe(retry)
+  expect(screen.getByRole('alert').textContent).toBe('Túl sok próbálkozás.')
+
+  answer({ data: { data: [{ name: 'Patrik' }], meta: { more: 0 } } })
+  expect(await screen.findByRole('link', { name: 'Patrik' })).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+})

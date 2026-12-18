@@ -45,6 +45,7 @@ export function RankCard({
   enterDelay,
 }: RankCardProps) {
   const buyable = !ownership.permanent && !seasonOver(rank, now)
+  const hasStatus = rank.seasonEndsAt !== null || isExtending(ownership)
 
   return (
     // The hover belongs to this still wrapper: on the card itself, the lift took it out from under a pointer at its bottom
@@ -72,11 +73,11 @@ export function RankCard({
             >
               {rank.name}
             </h2>
-            {(statusRow || rank.seasonEndsAt || isExtending(ownership)) && (
+            {(statusRow || hasStatus) && (
               // The status line: the season and until when it is the player's. Every card keeps it
               // when any card has one, so a row's cards stay alike (review 2026-11-17: the others
-              // got an empty hole above their buttons next to the owned rank).
-              <div className="flex min-h-5 flex-col items-center gap-1">
+              // got an empty hole above their buttons next to the owned rank). In one column there is no row to keep alike.
+              <div className={cn('flex min-h-5 flex-col items-center gap-1', !hasStatus && 'hidden @min-[40rem]:flex')}>
                 {rank.seasonEndsAt && <SeasonInfo endsAt={rank.seasonEndsAt} now={now} />}
                 <OwnedStatus ownership={ownership} />
               </div>

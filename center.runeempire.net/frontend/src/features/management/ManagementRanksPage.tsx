@@ -82,7 +82,7 @@ export function ManagementRanksPage() {
                 {/* Too long for one line on a phone, the note wraps under the count instead of squeezing it. */}
                 <div className="flex w-full flex-wrap items-baseline gap-x-4 gap-y-1 py-2.5">
                   <span>{data.length} rang a boltban</span>
-                  <span className="ml-auto text-right max-sm:ml-0 max-sm:text-left">
+                  <span className="ml-auto text-right max-lg:ml-0 max-lg:text-left">
                     Súly: a LuckPerms-csoport súlya. A játék a nagyobb súlyú rangot mutatja.
                   </span>
                 </div>
@@ -123,7 +123,7 @@ function RanksTable({ ranks }: { ranks: ManagementRank[] | undefined }) {
 
 function Row({ rank, now }: { rank: ManagementRank; now: Date }) {
   return (
-    <tr className="group fade-in relative transition-colors hover:bg-raised/40">
+    <tr className="group fade-in relative transition-colors hover:bg-raised">
       <td className={cn(tdClass, 'min-w-57.5')}>
         <span className="flex items-center gap-3.5">
           <ListRankMark rank={rank} />

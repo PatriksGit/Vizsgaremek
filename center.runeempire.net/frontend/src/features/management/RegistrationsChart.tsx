@@ -173,7 +173,7 @@ export function RegistrationsChart({ months }: { months: Month[] }) {
               tick={chartAxisTick}
             />
             {/* No box of its own (the upper panel shows it): this tooltip only lights the month and tells the upper panel. */}
-            <ChartTooltip cursor={{ fill: 'var(--primary)', fillOpacity: 0.08 }} content={() => null} />
+            <ChartTooltip cursor={{ fill: 'var(--primary)', fillOpacity: 0.08, stroke: 'none' }} content={() => null} />
             <Bar dataKey="new" fill="var(--color-new)" fillOpacity={0.6} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
           </BarChart>
         </ChartContainer>

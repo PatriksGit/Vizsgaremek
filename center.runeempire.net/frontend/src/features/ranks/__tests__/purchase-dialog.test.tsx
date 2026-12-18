@@ -98,10 +98,16 @@ describe('with enough runes: are you sure?', () => {
     expect(within(unread).queryByText(/ejárat:/)).toBeNull()
   })
 
+  it('says what the purchase leaves', () => {
+    const { dialog } = renderDialog({ balance: 2100 })
+    expect(text(within(dialog).getByText(/^Utána/))).toBe('Utána 100 rúnád marad.')
+  })
+
   it('a balance that could not be read does not claim the runes are short', () => {
     const { dialog } = renderDialog({ balance: null })
 
     expect(within(dialog).getByRole('heading', { name: 'Biztosan szeretnéd megvásárolni a rangot?' })).toBeTruthy()
+    expect(within(dialog).queryByText(/^Utána/)).toBeNull()
   })
 })
 

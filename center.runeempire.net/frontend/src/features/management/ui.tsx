@@ -100,8 +100,9 @@ export function StatTile({
       )}
     >
       <span className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">{label}</span>
-      <div className={cn('flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1', large && 'mt-2')}>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+      {/* With a button the value side shrinks (its FitLine) before the button would drop under the number. */}
+      <div className={cn('flex min-w-0 items-center justify-between gap-x-2 gap-y-1', !action && 'flex-wrap', large && 'mt-2')}>
+        <div className={cn('flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1', action && 'flex-1')}>
           <div
             className={cn(
               'min-w-0 font-bold wrap-anywhere text-foreground',
@@ -463,7 +464,7 @@ export function SearchBox({
   maxLength?: number
 }) {
   return (
-    <label className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-[10px] border border-field-line bg-card px-3.5 text-muted-foreground transition-colors focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/20">
+    <label className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-[10px] border border-field-line bg-card px-3.5 text-muted-foreground transition-colors focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/30">
       <FontAwesomeIcon icon={faMagnifyingGlass} className="size-4 shrink-0" aria-hidden="true" />
       <input
         type="search"

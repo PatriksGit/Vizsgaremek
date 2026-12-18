@@ -5,7 +5,7 @@ import { Controller, useFormContext, useWatch } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Field, FieldContent, FieldError, FieldGroup } from '@/components/ui/field'
+import { Field, FieldContent, FieldDescription, FieldError, FieldGroup } from '@/components/ui/field'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -29,6 +29,7 @@ type RegisterDetailsStepProps = {
 export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode }: RegisterDetailsStepProps) {
   const form = useFormContext<RegisterValues>()
   const { errors, isSubmitting } = form.formState
+  const passwordHintId = useId()
   // A code went to this address a moment ago (not just any 429: a per-IP throttle says nothing about the mailbox).
   // The address it came for: "Írd be" belongs to that address only, not to one typed after it.
   const [codeMayBeOut, setCodeMayBeOut] = useState<string | null>(null)
@@ -80,10 +81,14 @@ export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode 
           <PasswordField
             label="Jelszó"
             autoComplete="new-password"
-            description={PASSWORD_HINT}
+            hintId={passwordHintId}
             error={errors.password?.message}
             {...form.register('password')}
           />
+          {/* Under both fields where they stand side by side: in the narrow first column it took four lines. */}
+          <FieldDescription id={passwordHintId} className="-mt-2 sm:order-last sm:col-span-2">
+            {PASSWORD_HINT}
+          </FieldDescription>
           <PasswordField
             label="Jelszó újra"
             autoComplete="new-password"

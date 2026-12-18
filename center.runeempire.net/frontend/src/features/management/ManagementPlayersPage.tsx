@@ -14,7 +14,7 @@ import { budapestDayAndTime, budapestShortDay, countFormat, dateOrDash } from '@
 import { useAddressText } from '@/lib/addressText'
 import { cn } from '@/lib/utils'
 
-import { rowLinkClass, secondaryButtonClass, smallButtonClass, tableClass, tdClass, thClass } from './look'
+import { ghostButtonClass, rowLinkClass, secondaryButtonClass, smallButtonClass, tableClass, tdClass, thClass } from './look'
 import { None } from './None'
 import { searchableText, useManagementPlayers, type PlayerRow, type PlayersFilters } from './playersApi'
 import { Card, CardFooter, Dot, LoadError, PageHeader, RankMark, ScrollX, SearchBox, Tag } from './ui'
@@ -127,14 +127,19 @@ export function ManagementPlayersPage() {
 
   // A search or filter is set: an empty answer is "nothing fits", not "nobody yet".
   const filtered = Boolean(filters.q || filters.rang || filters.twoFactor || filters.allapot)
-  const clear = () => setParams(() => new URLSearchParams())
+  // The box too, not only the address: text typed a moment ago would write itself back.
+  const clear = () => {
+    setText('')
+    setParams(() => new URLSearchParams())
+  }
 
   return (
     <>
       <PageHeader title="Játékosok" />
       <div className="flex flex-col gap-4 md:gap-5">
         <section aria-label="Keresés és szűrők" className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:gap-3">
-          <div className="flex min-w-0 flex-col gap-2 md:flex-[1_1_17.5rem]">
+          {/* md to lg: the search on its own line, the filters in equal parts under it (2 + 2 otherwise). */}
+          <div className="flex min-w-0 flex-col gap-2 md:basis-full lg:flex-[1_1_17.5rem]">
             <SearchBox
               label="Keresés"
               placeholder="Név, e-mail vagy IP-cím"
@@ -153,6 +158,12 @@ export function ManagementPlayersPage() {
             <FilterSelect label="Rang" short={phone} value={filters.rang} options={rankOptions} onChange={change('rang')} />
             <FilterSelect label="2FA" short={phone} value={filters.twoFactor} options={TWO_FACTOR_OPTIONS} onChange={change('2fa')} />
             <FilterSelect label="Állapot" short={phone} value={filters.allapot} options={STATE_OPTIONS} onChange={change('allapot')} />
+            {/* Not over an empty list, whose own message has the button; phones clear there or in the filters. */}
+            {filtered && !phone && data && data.total > 0 && (
+              <button type="button" onClick={clear} className={ghostButtonClass}>
+                Szűrők törlése
+              </button>
+            )}
           </div>
         </section>
 
@@ -197,7 +208,7 @@ function FilterSelect({ label, short, value, options, onChange }: FilterSelectPr
       size="sm"
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="min-w-26 flex-1 md:min-w-37.5 md:shrink md:grow-0 md:basis-47.5"
+      className="min-w-26 flex-1 md:min-w-37.5 lg:shrink lg:grow-0 lg:basis-47.5"
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>
@@ -279,10 +290,11 @@ function PlayersList({ data, stale, page, onPage, cards, filtered, onClear }: Li
 
       {data && !loading && (
         <CardFooter>
-          <span>{`${countFormat.format(data.total)} játékos`}</span>
+          <span className={cn(data.total > data.perPage && 'max-md:hidden')}>{`${countFormat.format(data.total)} játékos`}</span>
           {data.total > data.perPage && (
-            <div className="ml-auto flex items-center gap-3">
-              <span className="max-md:sr-only">{`${range} / ${countFormat.format(data.total)}`}</span>
+            <div className="ml-auto flex items-center gap-3 max-md:w-full">
+              {/* On a phone the range stands in the count's place: it says the page and the total at once. */}
+              <span className="tabular-nums max-md:mr-auto">{`${range} / ${countFormat.format(data.total)}`}</span>
               <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)} className={smallButtonClass}>
                 Előző
               </button>
@@ -304,14 +316,14 @@ function lastLogin(player: PlayerRow) {
 function Row({ player }: { player: PlayerRow }) {
   const login = lastLogin(player)
   return (
-    <tr className="group fade-in relative transition-colors hover:bg-sunken">
+    <tr className="group fade-in relative transition-colors hover:bg-raised">
       <td className={tdClass}>
-        <Link to={managementPlayerPage(player.name)} className={cn(rowLinkClass, stretchedLink)}>
+        <Link to={managementPlayerPage(player.name)} className={cn(rowLinkClass, 'group-hover:text-primary', stretchedLink)}>
           <PlayerHead name={player.name} className="size-7 shrink-0 rounded-[5px]" />
           <span className="truncate">{player.name}</span>
         </Link>
       </td>
-      <td className={cn(tdClass, 'max-w-48 truncate xl:max-w-60')}>{player.email ?? <None />}</td>
+      <td title={player.email ?? undefined} className={cn(tdClass, 'max-w-48 truncate xl:max-w-60')}>{player.email ?? <None />}</td>
       <td className={tdClass}>
         {!player.rank ? (
           <NoData />
@@ -350,7 +362,11 @@ function Row({ player }: { player: PlayerRow }) {
 /** A tag in a phone card: it may wrap inside the card instead of running over the chevron at a large text size. */
 const cardTagClass = 'max-w-full whitespace-normal wrap-anywhere'
 
-/** One phone card: the head, the name with its tags, the masked e-mail, the last login; the whole card is the one link. */
+/**
+ * One phone card: the head, the name (and Online), the tags on a line of their own, the e-mail, the last login; the whole
+ * card is the one link, so the name needs no 44 px of its own. The tags never share the name's line -- why: a rank image
+ * has no width until it loads, so the line wrapped again and the list jumped (layout shift 0.16 at 390 px).
+ */
 function PlayerCard({ player }: { player: PlayerRow }) {
   const login = lastLogin(player)
   const showRank = player.rank && player.rank.group !== 'default'
@@ -359,11 +375,9 @@ function PlayerCard({ player }: { player: PlayerRow }) {
       <PlayerHead name={player.name} className="size-9 shrink-0 rounded-md" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.75">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Link to={managementPlayerPage(player.name)} className={cn(rowLinkClass, 'text-[14.5px]', stretchedLink)}>
+          <Link to={managementPlayerPage(player.name)} className={cn(rowLinkClass, 'text-[14.5px] max-md:min-h-0', stretchedLink)}>
             <span className="wrap-anywhere">{player.name}</span>
           </Link>
-          {showRank && <RankMark rank={player.rank!} className="max-w-full" tagClassName={cardTagClass} />}
-          {player.locked && <Tag tone="danger" className={cardTagClass}>Zárolva</Tag>}
           {player.online && (
             <span className="inline-flex items-center gap-1.5 text-soft">
               <Dot tone="ok" />
@@ -371,6 +385,12 @@ function PlayerCard({ player }: { player: PlayerRow }) {
             </span>
           )}
         </div>
+        {(showRank || player.locked) && (
+          <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">
+            {player.locked && <Tag tone="danger" className={cardTagClass}>Zárolva</Tag>}
+            {showRank && <RankMark rank={player.rank!} className="max-w-full" tagClassName={cardTagClass} />}
+          </div>
+        )}
         <span className="wrap-anywhere">{player.email ?? <None />}</span>
         <span>{login ? `Utolsó belépés: ${login}` : 'Még nem lépett be'}</span>
       </div>

@@ -345,7 +345,7 @@ it('a rune change shows its signed amount and reason', async () => {
 
   const desktop = await screen.findAllByRole('listitem')
   expect(within(desktop[0]).getByText('+500 · Event nyeremény')).toBeTruthy()
-  expect(within(desktop[1]).getByText('-500 · Event nyeremény')).toBeTruthy()
+  expect(within(desktop[1]).getByText('−500 · Event nyeremény')).toBeTruthy()
   expect(document.querySelector('del, ins')).toBeNull()
   cleanup()
 
@@ -354,7 +354,7 @@ it('a rune change shows its signed amount and reason', async () => {
     renderLog(rows())
     const phone = await screen.findAllByRole('listitem')
     expect(phone[0].querySelector('[data-slot="action-values"]')?.textContent).toBe('+500 · Event nyeremény')
-    expect(phone[1].querySelector('[data-slot="action-values"]')?.textContent).toBe('-500 · Event nyeremény')
+    expect(phone[1].querySelector('[data-slot="action-values"]')?.textContent).toBe('−500 · Event nyeremény')
     expect(phone[0].textContent).not.toContain('→')
   } finally {
     restore()
@@ -394,4 +394,69 @@ it('renders one tree: the phone shows the shared rows with the clock last, the d
   } finally {
     restore()
   }
+})
+
+it('a large rune change is grouped like every other rune count', async () => {
+  renderLog(answer(action(1, { action: 'runes_changed', old_value: null, new_value: '-12000 · 3000 helyett' })))
+
+  expect(await screen.findByText(/^−12\s000 · 3000 helyett$/)).toBeTruthy()
+})
+
+it('a new filter keeps the old rows, dimmed, until its answer comes', async () => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  renderLog(async (config) => {
+    if (config.params?.kind) await held
+    return { status: 200, data: { data: [action(config.params?.kind ? 2 : 1)], meta: { next_cursor: null } } }
+  })
+  await screen.findByText('Player1')
+
+  fireEvent.change(select(), { target: { value: 'email_changed' } })
+  await waitFor(() => expect(requests).toHaveLength(2))
+  expect(screen.getByText('Player1').closest('section')?.getAttribute('aria-busy')).toBe('true')
+
+  release()
+  expect(await screen.findByText('Player2')).toBeTruthy()
+  expect(screen.queryByText('Player1')).toBeNull()
+  expect(screen.getByText('Player2').closest('section')?.getAttribute('aria-busy')).toBe('false')
+})
+
+it('an empty filtered log offers to clear the search and the filter', async () => {
+  renderLog(answer(), '/management/naplo?q=senki&muvelet=email_changed')
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Szűrők törlése' }))
+  expect(address()).toBe('')
+  expect(box().value).toBe('')
+  expect(await screen.findByText('Még nincs bejegyzés')).toBeTruthy()
+})
+
+it('clearing also drops text typed a moment ago, before it reached the address', async () => {
+  renderLog(answer(), '/management/naplo?muvelet=email_changed')
+
+  const clear = await screen.findByRole('button', { name: 'Szűrők törlése' })
+  fireEvent.change(box(), { target: { value: 'senki' } })
+  fireEvent.click(clear)
+  await pause(400)
+  expect(address()).toBe('')
+  expect(box().value).toBe('')
+})
+
+it("an empty answer does not stand in for the next filter's", async () => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  renderLog(async (config) => {
+    if (config.params?.kind === 'email_changed') return { status: 200, data: { data: [], meta: { next_cursor: null } } }
+    await held
+    return { status: 200, data: { data: [action(1)], meta: { next_cursor: null } } }
+  }, '/management/naplo?muvelet=email_changed')
+  await screen.findByText('Nincs találat')
+
+  fireEvent.change(select(), { target: { value: 'rank_created' } })
+  await waitFor(() => expect(screen.queryByText('Nincs találat')).toBeNull())
+  release()
+  expect(await screen.findByText('Player1')).toBeTruthy()
 })

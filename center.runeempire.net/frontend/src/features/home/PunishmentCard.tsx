@@ -4,6 +4,7 @@ import { type CSSProperties, useRef, useState } from 'react'
 import { FitLine } from '@/components/app/FitLine'
 import { focusRing } from '@/components/app/interactive'
 import { popupLook } from '@/components/app/Panel'
+import { Pill } from '@/components/app/Pill'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { budapestDayAndTime, dateOrDash, shortDate } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
@@ -15,10 +16,10 @@ import { StatCard } from './StatCard'
 export type Punishment = Omit<NonNullable<MyStats['punishment']>, 'kind'> & { kind: 'mute' | 'ban' | 'lock' }
 
 const KIND = {
-  mute: { text: 'text-warn', title: 'Némítás', sr: 'Némítva eddig' },
-  ban: { text: 'text-danger', title: 'Kitiltás', sr: 'Kitiltva eddig' },
-  lock: { text: 'text-lock', title: 'Zárolás', sr: 'A fiók zárolva' },
-} satisfies Record<Punishment['kind'], { text: string; title: string; sr: string }>
+  mute: { text: 'text-warn', pill: 'bg-warn/12 text-warn', title: 'Némítás', sr: 'Némítva eddig' },
+  ban: { text: 'text-danger', pill: 'bg-danger/12 text-danger', title: 'Kitiltás', sr: 'Kitiltva eddig' },
+  lock: { text: 'text-lock', pill: '', title: 'Zárolás', sr: 'A fiók zárolva' },
+} satisfies Record<Punishment['kind'], { text: string; pill: string; title: string; sr: string }>
 
 type PunishmentCardProps = {
   /** undefined while it loads (a skeleton), null when the player has none. */
@@ -33,7 +34,7 @@ type PunishmentCardProps = {
 
 /**
  * The punishment tile: "Nincsen" in green, or the end date of a mute (yellow)
- * or ban (red), or "Zárolva" with a red edge. Hovering, focusing or tapping the
+ * or ban (red) with what it is under it (a colour alone told nobody), or "Zárolva" with a red edge. Hovering, focusing or tapping the
  * value shows when it was given, by whom and why.
  */
 export function PunishmentCard({ punishment, unavailable = false, label, className, style }: PunishmentCardProps) {
@@ -115,6 +116,13 @@ export function PunishmentCard({ punishment, unavailable = false, label, classNa
           </HoverCard>
         )
       }
-    />
+    >
+      {look && punishment && punishment.kind !== 'lock' && (
+        // For the eye only: the value's own sr-only words say it to a screen reader.
+        <Pill aria-hidden="true" className={cn('min-h-6.5 self-start py-1', look.pill)}>
+          {punishment.until ? `${look.title} vége` : look.title}
+        </Pill>
+      )}
+    </StatCard>
   )
 }

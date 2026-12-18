@@ -9,9 +9,9 @@ import { NO_DATA } from '@/lib/noData'
 import { cn } from '@/lib/utils'
 
 import { ActionRow, ActionTarget } from './ActionRow'
-import { kindOf } from './logKinds'
+import { kindOf, newValueText } from './logKinds'
 import { useManagementActions, type ActionsFilters } from './logApi'
-import { smallButtonClass } from './look'
+import { secondaryButtonClass, smallButtonClass } from './look'
 import type { ManagementAction } from './playersApi'
 import { Card, CardFooter, CardRow, LoadError, ScrollX, Tag } from './ui'
 import { useCompactList } from './useCompactList'
@@ -32,7 +32,7 @@ function dayHeading(date: Date | null, now: Date) {
  * (time, manager, kind, target, values), below lg Task 20's ActionRow (one tree each, chosen with useCompactList). The
  * footer is "Régebbiek betöltése" while there are older rows, else the count of all the entries.
  */
-export function ManagementLog({ filters }: { filters: ActionsFilters }) {
+export function ManagementLog({ filters, onClear }: { filters: ActionsFilters; onClear: () => void }) {
   const log = useManagementActions(filters)
   const mobile = useCompactList()
   const actions = log.data?.pages.flatMap((page) => page.data)
@@ -47,11 +47,17 @@ export function ManagementLog({ filters }: { filters: ActionsFilters }) {
       <Skeletons />
     )
   }
+  // The previous filter had nothing: that says nothing about this one.
+  if (actions.length === 0 && log.isPlaceholderData) return <Skeletons />
   if (actions.length === 0) {
     return (
       <Card>
         {filtered ? (
-          <EmptyState icon={faMagnifyingGlass} title="Nincs találat" text="Erre a keresésre és szűrésre egy bejegyzés sem illik." />
+          <EmptyState icon={faMagnifyingGlass} title="Nincs találat" text="Erre a keresésre és szűrésre egy bejegyzés sem illik.">
+            <button type="button" onClick={onClear} className={secondaryButtonClass}>
+              Szűrők törlése
+            </button>
+          </EmptyState>
         ) : (
           <EmptyState icon={faClockRotateLeft} title="Még nincs bejegyzés" text="A staff műveletei itt jelennek meg." />
         )}
@@ -63,7 +69,8 @@ export function ManagementLog({ filters }: { filters: ActionsFilters }) {
   const now = new Date(log.data.pages[0].answeredAt)
 
   const days = (
-    <div className={cn(!mobile && 'min-w-205')}>
+    // Dimmed while the previous filter's rows stand in for the next answer (logApi keepPreviousData).
+    <div className={cn('transition-opacity', !mobile && 'min-w-205', log.isPlaceholderData && 'opacity-70')}>
       {groupByBudapestDay(actions, (action) => action.created_at).map((day, index) => (
         <div key={day.key}>
           <h2
@@ -86,12 +93,12 @@ export function ManagementLog({ filters }: { filters: ActionsFilters }) {
   )
 
   return (
-    <Card>
+    <Card aria-busy={log.isPlaceholderData}>
       {mobile ? days : <ScrollX>{days}</ScrollX>}
       <CardFooter>
         {log.hasNextPage ? (
           <div className="mx-auto flex flex-col items-center gap-2 py-2">
-            <button type="button" onClick={() => void log.fetchNextPage()} disabled={log.isFetchingNextPage} className={cn(smallButtonClass, 'disabled:cursor-not-allowed disabled:text-faint')}>
+            <button type="button" onClick={() => void log.fetchNextPage()} disabled={log.isFetchingNextPage || log.isPlaceholderData} className={cn(smallButtonClass, 'disabled:cursor-not-allowed disabled:text-faint')}>
               Régebbiek betöltése
             </button>
             {/* The older rows did not come (a 429, a timeout): say why; the button asks again. */}
@@ -125,7 +132,7 @@ function Entry({ action }: { action: ManagementAction }) {
         <Tag tone={kind.tone}>{kind.label}</Tag>
       </span>
       <ActionTarget action={action} className="font-bold text-foreground" />
-      <Values oldValue={action.old_value} newValue={action.new_value} />
+      <Values oldValue={action.old_value} newValue={newValueText(action)} />
     </div>
   )
 }

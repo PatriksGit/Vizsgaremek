@@ -6,7 +6,7 @@ import { managementPlayerPage, managementRankPage } from '@/features/app/nav'
 import { budapestClock, budapestRecent, dateOrDash } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
-import { kindOf } from './logKinds'
+import { kindOf, newValueText } from './logKinds'
 import type { ManagementAction } from './playersApi'
 import { RankImage, Tag } from './ui'
 
@@ -16,8 +16,14 @@ import { RankImage, Tag } from './ui'
  */
 type ActionRowLook = { hideTarget?: boolean; clockOnly?: boolean }
 
-/** A link in a staff-log row: the text's own size, 44 px tall below md. */
-const targetLinkClass = cn('inline-flex items-center rounded-sm transition-colors hover:text-primary max-md:min-h-11', focusRing)
+/**
+ * A link in a staff-log row: the text's own size, so it stays on the manager's line; below md an invisible ::after makes
+ * the tap area at least 44 px -- why: a 44 px tall link pushed the line down, away from the head beside it.
+ */
+const targetLinkClass = cn(
+  'relative inline-flex items-center rounded-sm transition-colors hover:text-primary max-md:after:absolute max-md:after:-inset-x-2.5 max-md:after:-inset-y-3',
+  focusRing,
+)
 
 /**
  * One staff-log entry as the canvas draws it (the Áttekintés, the player's Előzmények, the phone Napló): the manager's
@@ -44,7 +50,7 @@ export function ActionRow({ action, now, look = {} }: { action: ManagementAction
             {time}
           </time>
         </div>
-        <ActionValues oldValue={action.old_value} newValue={action.new_value} />
+        <ActionValues oldValue={action.old_value} newValue={newValueText(action)} />
       </div>
     </div>
   )

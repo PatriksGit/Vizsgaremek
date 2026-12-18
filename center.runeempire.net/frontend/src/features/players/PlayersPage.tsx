@@ -8,11 +8,13 @@ import { playerCardHover, playerGridColumns, playerHeadGrow, textBoxLook } from 
 import { PageTitle } from '@/components/app/PageTitle'
 import { panelLook } from '@/components/app/Panel'
 import { PlayerHead } from '@/components/app/PlayerHead'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { site } from '@/config/site'
 import { formMessage } from '@/lib/api'
 import { useAddressText } from '@/lib/addressText'
 import { countFormat } from '@/lib/budapest'
+import { useLastError } from '@/lib/lastError'
 import { enterAfter, staggerDelay } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
@@ -95,6 +97,7 @@ type ResultsProps = {
 }
 
 function Results({ query, search }: ResultsProps) {
+  const lastError = useLastError(search)
   if (query.length < SEARCH_MIN_LENGTH) {
     return (
       <p className="content-in text-center text-sm text-muted-foreground" style={enterAfter(BELOW_DELAY)}>
@@ -115,11 +118,23 @@ function Results({ query, search }: ResultsProps) {
   }
 
   // A failed background refresh keeps its answer on screen (like the overview's cards), also while typing on from it.
-  if (search.error && !search.isFetching && !shown) {
+  // Asked again, a failed search is pending or shows the previous answer (TanStack): still failed, so the button keeps the focus.
+  const failed = search.isFetched && (search.error !== null || search.isPending || search.isPlaceholderData)
+  if (failed && !shown) {
     return (
-      <p role="alert" className="content-in text-center text-muted-foreground">
-        {formMessage(search.error, 'A keresés most nem sikerült, próbáld újra.')}
-      </p>
+      <div className="content-in flex flex-col items-center gap-4">
+        <p role="alert" className="text-center text-muted-foreground">
+          {formMessage(lastError, 'A keresés most nem sikerült, próbáld újra.')}
+        </p>
+        <Button
+          disabled={search.isFetching}
+          focusableWhenDisabled
+          onClick={() => void search.refetch()}
+          className="h-11 rounded-full px-5 font-extrabold data-disabled:opacity-50 md:h-10"
+        >
+          Újrapróbálás
+        </Button>
+      </div>
     )
   }
 

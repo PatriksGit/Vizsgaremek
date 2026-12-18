@@ -37,7 +37,7 @@ const CHANGES: { value: RuneChange['change']; label: string }[] = [
 type Errors = Partial<Record<'change' | 'amount' | 'reason' | 'form', string>>
 
 /** The balance after the asked change. */
-function after(balance: number, { change, amount }: RuneChange) {
+function after(balance: number, { change, amount }: Omit<RuneChange, 'reason'>) {
   return change === 'debit' ? balance - amount : balance + amount
 }
 
@@ -141,6 +141,10 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
 
   const errorId = (field: keyof Errors) => `${id}-${field}-error`
   const counterId = `${id}-counter`
+  const balanceId = `${id}-balance`
+  // What the typed amount would leave, as soon as it is one the popup accepts.
+  const typed = parseRuneAmount(amountText, MAX_AMOUNT)
+  const left = typed === null || player.runes === null || errors.amount ? null : after(player.runes, { change: direction, amount: typed })
 
   return (
     <>
@@ -164,11 +168,17 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
                 value={amountText}
                 onChange={(event) => setAmountText(event.target.value)}
                 aria-invalid={errors.amount !== undefined}
-                aria-describedby={errors.amount ? errorId('amount') : undefined}
+                aria-describedby={cn(player.runes !== null && balanceId, errors.amount && errorId('amount')) || undefined}
                 className={cn(inputClass, 'pr-14 tabular-nums')}
               />
               <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[13px] text-muted-foreground">rúna</span>
             </div>
+            {player.runes !== null && (
+              <p id={balanceId} className={cn(hintClass, 'tabular-nums')}>
+                Most {countFormat.format(player.runes)} rúnája van
+                {left !== null && left >= 0 && `, utána ${countFormat.format(left)} lesz`}.
+              </p>
+            )}
             <FieldError id={errorId('amount')} message={errors.amount} />
           </div>
 

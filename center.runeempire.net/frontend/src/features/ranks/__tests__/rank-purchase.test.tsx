@@ -147,9 +147,13 @@ it('after a lost answer it says so, and Igen again sends the same purchase', asy
   expect(screen.getByText(/^2000 rúna$/, { selector: 'section span' })).toBeTruthy()
   expect(screen.getByRole('alertdialog', { name: 'Biztosan szeretnéd megvásárolni a rangot?' })).toBeTruthy()
 
+  // What is left cannot be told any more, not while it asks again either.
+  expect(screen.queryByText(/^Utána/)).toBeNull()
+
   // A 429 says nothing about the first try, and a busy balance may be that try, still being written: still unknown.
   for (const tries of [2, 3]) {
     fireEvent.click(yes())
+    expect(screen.queryByText(/^Utána/)).toBeNull()
     await waitFor(() => expect(sent).toHaveLength(tries))
     expect((await screen.findByRole('alert')).textContent).toMatch(UNKNOWN)
   }

@@ -323,7 +323,7 @@ it('explains the Súly in the card footer, beside the count', async () => {
   // Too long for one line on a phone, the note drops under the count instead of squeezing it to "1 rang a / boltban"
   // (browser pass, Task 13; jsdom has no layout, so the classes are the only unit check).
   expect(note.parentElement?.className).toContain('flex-wrap')
-  expect(note.className).toContain('max-sm:text-left')
+  expect(note.className).toContain('max-lg:text-left')
 })
 
 it('says Még nincs rang', async () => {

@@ -389,14 +389,19 @@
 
 /* A toast comes in under the rank shop's balance bar (BalanceBar `sticky`), not over the number a purchase just changed. */
 body:has([data-sticky-balance]) [data-sonner-toaster][data-y-position='top'] {
-    top: 9.25rem;
+    top: 13rem;
 
     @media (width >= 48rem) {
-        top: 6.25rem;
+        top: 11.5rem;
     }
 }
 
-/* A changed balance (BalanceBar) lights up gold and cools down; a colour, no movement, so it stays under reduced motion. */
+/* A field reached with Tab scrolls clear of the rank editor's sticky bar (RankForm StickyActions), not under it. */
+html:has([data-sticky-actions]) {
+    scroll-padding-bottom: 8rem;
+}
+
+/* A changed balance (BalanceBar, the Management Rúna tile) lights up gold and cools down; a colour, no movement, so it stays under reduced motion. */
 @keyframes balance-changed {
     from,
     40% {
@@ -451,6 +456,22 @@ body:has([data-sticky-balance]) [data-sonner-toaster][data-y-position='top'] {
 
 .scroll-fade[data-more-right] {
     --fade-right: 3rem;
+}
+
+/* A page already opened since the app loaded (AppLayout data-again): the same build-up, a third as long, so going back is quick. */
+[data-again] .content-in {
+    animation-duration: 0.25s;
+    animation-delay: calc(var(--delay, 0) * 0.3ms);
+}
+
+[data-again] .card-rise {
+    animation-duration: 0.3s;
+    animation-delay: 0s;
+}
+
+[data-again] .rank-reveal {
+    animation-duration: 0.3s;
+    animation-delay: calc((var(--delay, 0) + 150) * 0.3ms);
 }
 
 /* A page reached with router state {quiet: true} (AppLayout data-quiet): no build-up, e.g. home after a refused management sign-in. */

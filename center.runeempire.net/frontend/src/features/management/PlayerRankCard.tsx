@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { FitLine } from '@/components/app/FitLine'
 import { NoData } from '@/components/app/NoData'
 import { budapestUntil, countFormat, dateOrDash } from '@/lib/budapest'
+import { cn } from '@/lib/utils'
 
 import type { ManagementPlayer } from './playersApi'
 import { RuneChangeDialog } from './RuneChangeDialog'
@@ -44,6 +45,9 @@ export function ShopRankTile({ player }: { player: ManagementPlayer }) {
 export function RunesTile({ player }: { player: ManagementPlayer }) {
   const [open, setOpen] = useState(false)
   const runes = player.runes
+  // A changed balance lights up like the player's own (BalanceBar); the first one shown does not.
+  const [last, setLast] = useState({ runes, changed: false })
+  if (last.runes !== runes) setLast({ runes, changed: last.runes !== null && runes !== null })
   return (
     <>
       <StatTile
@@ -67,7 +71,7 @@ export function RunesTile({ player }: { player: ManagementPlayer }) {
           <NoData />
         ) : (
           // One line that shrinks to the tile (FitLine): "9 950 100" beside the 44 px phone button was cut to "9 950 10".
-          <FitLine lineClassName="inline-flex items-center gap-2 tabular-nums">
+          <FitLine key={runes} lineClassName={cn('inline-flex items-center gap-2 tabular-nums', last.changed && 'balance-changed')}>
             <FontAwesomeIcon icon={faCoins} aria-hidden="true" className="size-4 text-primary" />
             {countFormat.format(runes)}
           </FitLine>

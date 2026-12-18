@@ -46,6 +46,22 @@ const fieldPair = 'grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))]
 export const barActionsClass =
   'flex flex-wrap items-center justify-end gap-2.5 max-md:w-full max-md:gap-2 max-md:*:flex-1 max-md:*:px-2'
 
+/**
+ * The bar itself sticks to the window's bottom while the form is longer than the window -- why: at 1440 x 900 Mentés and
+ * "Nem mentett változások" stood below the fold, so the one sign of unsaved text was out of sight while typing.
+ * `data-sticky-actions`: index.css keeps a focused field clear of it.
+ */
+export function StickyActions({ children }: { children: ReactNode }) {
+  return (
+    <div
+      data-sticky-actions=""
+      className="sticky bottom-0 z-20 -mx-4 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-8 md:px-8"
+    >
+      {children}
+    </div>
+  )
+}
+
 /** The ids that describe a field (its hint, its error), or undefined when there are none. */
 function describedBy(...ids: Array<string | false | undefined>) {
   return ids.filter(Boolean).join(' ') || undefined
@@ -255,7 +271,7 @@ export function RankForm({ defaults, group, luckpermsColor, previewImages, onSub
                 />
                 {own && (
                   <>
-                    <div data-invalid={errors.color ? '' : undefined} className={cn(fieldBoxClass, 'mt-1')}>
+                    <div data-invalid={errors.color ? '' : undefined} className={cn(fieldBoxClass, 'drop-in mt-1')}>
                       {/* The swatch IS the picker, bound to the same field as the hex: a pick writes the hex, a typed hex
                           moves the swatch. Drawn 20 px, its tap area 44 px. */}
                       <input
@@ -315,7 +331,7 @@ export function RankForm({ defaults, group, luckpermsColor, previewImages, onSub
                   onChange={(choice) => chooseSeason(choice === 'season')}
                 />
                 {values.seasonal && (
-                  <div className="mt-1.5">
+                  <div className="drop-in mt-1.5">
                     <LabeledField
                       label="Szezon vége"
                       htmlFor={ids.season}

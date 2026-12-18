@@ -39,6 +39,12 @@ export function ManagementLogPage() {
   const kind = LOG_KINDS.find((entry) => entry.action === muvelet)?.action ?? ''
   const filters: ActionsFilters = { q: askedText.length < MIN_SEARCH ? '' : askedText, kind }
 
+  // The box too, not only the address: text typed a moment ago would write itself back.
+  const clear = () => {
+    setText('')
+    setParams(new URLSearchParams())
+  }
+
   return (
     <>
       <PageHeader title="Napló" />
@@ -62,7 +68,7 @@ export function ManagementLogPage() {
           </NativeSelect>
         </section>
 
-        <ManagementLog filters={filters} />
+        <ManagementLog filters={filters} onClear={clear} />
       </div>
     </>
   )

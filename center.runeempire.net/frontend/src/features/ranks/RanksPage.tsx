@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 
 import { BalanceBar } from '@/components/app/BalanceBar'
 import { EmptyState } from '@/components/app/EmptyState'
+import { PageTitle } from '@/components/app/PageTitle'
 import { Panel, panelLook } from '@/components/app/Panel'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -28,7 +29,7 @@ const CARD_STEP = 70
 /**
  * The cards wrap by the room they have (owner, 2026-11-17): one column on a
  * phone, then two, three and four in a row (a 1920 px screen: 4 + 1, the last
- * row centred), and never wider than 21rem (the owner: wider cards looked too
+ * row centred; a laptop 3 + 2 -- why: at 1440 px the fifth card stood alone), and never wider than 21rem (the owner: wider cards looked too
  * wide). A card is kept at ~300 px or more -- why: the in-game look stays on
  * one line (head, the widest prefix and a 16-character name) and shrinks to
  * fit, and narrower it would get unreadably small (review 2026-11-17). A
@@ -37,7 +38,7 @@ const CARD_STEP = 70
 const listClass = '@container'
 const rowClass = 'flex flex-wrap justify-center gap-5'
 const cellClass =
-  'w-full @min-[40rem]:w-[calc((100%-1.25rem)/2)] @min-[40rem]:max-w-84 @min-[58rem]:w-[calc((100%-2.5rem)/3)] @min-[78rem]:w-[calc((100%-3.75rem)/4)]'
+  'w-full @min-[40rem]:w-[calc((100%-1.25rem)/2)] @min-[40rem]:max-w-84 @min-[58rem]:w-[calc((100%-2.5rem)/3)] @min-[84rem]:w-[calc((100%-3.75rem)/4)]'
 
 /**
  * One dialog's rank. The dialog keeps the rank's group (and the purchase its duration), not the rank: a refetch (a new
@@ -123,7 +124,7 @@ export function RanksPage() {
   return (
     <div className="flex flex-col gap-5">
       <title>{`Rangok | ${site.name}`}</title>
-      <h1 className="sr-only">Rangok</h1>
+      <PageTitle>Rangok</PageTitle>
 
       <BalanceBar balance={barBalance} sticky />
 

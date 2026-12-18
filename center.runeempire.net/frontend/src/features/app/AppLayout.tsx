@@ -22,11 +22,16 @@ export function AppLayout() {
   // Decided once per page: a later entry of the same page (its own menu link, the logo) has no state,
   // and dropping data-quiet then would replay the build-up on a page already shown.
   const { pathname, state } = useLocation()
-  const [arrival, setArrival] = useState({ pathname, quiet: isQuiet(state) })
-  if (arrival.pathname !== pathname) setArrival({ pathname, quiet: isQuiet(state) })
+  // A page opened again since the app loaded builds up in a third of the time ([data-again]): the full one is for the first look.
+  const [arrival, setArrival] = useState({ pathname, quiet: isQuiet(state), again: false, seen: [pathname] })
+  if (arrival.pathname !== pathname) {
+    const { seen } = arrival
+    const again = seen.includes(pathname)
+    setArrival({ pathname, quiet: isQuiet(state), again, seen: again ? seen : [...seen, pathname] })
+  }
 
   return (
-    <div data-quiet={arrival.quiet || undefined} className="flex min-h-svh w-full">
+    <div data-quiet={arrival.quiet || undefined} data-again={arrival.again || undefined} className="flex min-h-svh w-full">
       <SkipLink />
 
       <AppRail />

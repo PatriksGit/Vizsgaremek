@@ -188,7 +188,7 @@ function EmailForm({ id, player, onDone }: EmailFormProps) {
   }
 
   return (
-    <form id={id} ref={form} onSubmit={ask} onKeyDown={closeOnEscape} noValidate className="flex flex-col gap-2 px-5 pb-3.5">
+    <form id={id} ref={form} onSubmit={ask} onKeyDown={closeOnEscape} noValidate className="drop-in flex flex-col gap-2 px-5 pb-3.5">
       <label htmlFor={fieldId} className={fieldLabelClass}>
         Új e-mail cím
       </label>

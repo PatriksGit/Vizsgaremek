@@ -6,7 +6,7 @@ import { useLastError } from '@/lib/lastError'
 import { ActionRow } from './ActionRow'
 import { useManagementActions } from './logApi'
 import { smallButtonClass } from './look'
-import { Card, CardRow } from './ui'
+import { Card, CardRow, LoadError } from './ui'
 
 /**
  * Előzmények (artboards Adatlap, AdatlapAktiv): the staff log entries about this player, newest first, 25 at a time
@@ -32,9 +32,9 @@ export function PlayerHistoryCard({ name, now }: { name: string; now: Date }) {
         </div>
       )}
       {!actions && log.isFetched && (
-        <CardRow role="alert" className="text-muted-foreground">
-          {formMessage(error, 'Az előzményeket most nem sikerült betölteni.')}
-        </CardRow>
+        <div className="border-t border-border">
+          <LoadError message={formMessage(error, 'Az előzményeket most nem sikerült betölteni.')} onRetry={() => void log.refetch()} retrying={log.isFetching} />
+        </div>
       )}
       {actions?.length === 0 && <CardRow className="py-4 text-muted-foreground">Még nincs előzmény.</CardRow>}
       {actions && actions.length > 0 && (

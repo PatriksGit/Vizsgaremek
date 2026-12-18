@@ -69,7 +69,7 @@ export default function SkinViewer3D({ url, width, height, onError }: SkinViewer
       ref={canvasRef}
       className={cn(
         // Fades in and rises a little into place once the skin is on it, instead of popping up.
-        'cursor-grab transition-[opacity,translate,scale] duration-700 ease-out active:cursor-grabbing motion-reduce:transition-none',
+        'cursor-grab transition-[opacity,translate,scale] duration-700 in-data-again:duration-250 ease-out active:cursor-grabbing motion-reduce:transition-none',
         shownKey === viewerKey ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-3 scale-95 opacity-0',
       )}
     />

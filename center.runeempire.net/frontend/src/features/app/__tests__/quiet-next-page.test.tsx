@@ -54,3 +54,15 @@ it('a quiet home: the next page (Rangok, no state) is not quiet', () => {
 
   expect(screen.getByRole('heading', { name: 'Rangok tartalma' }).closest('[data-quiet]')).toBeNull()
 })
+
+it('a page opened again builds up quickly (data-again), a page seen first does not', () => {
+  renderHome(null)
+  const again = (name: string) => screen.getByRole('heading', { name }).closest('[data-again]') !== null
+  expect(again('Főoldal tartalma')).toBe(false)
+
+  fireEvent.click(screen.getAllByRole('link', { name: /Rangok/ })[0])
+  expect(again('Rangok tartalma')).toBe(false)
+
+  fireEvent.click(screen.getAllByRole('link', { name: /Főoldal/ })[0])
+  expect(again('Főoldal tartalma')).toBe(true)
+})

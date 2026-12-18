@@ -49,12 +49,15 @@ export function PunishmentsTile({ punishments }: { punishments: PlayerPunishment
       action={
         <IconLink
           icon={faArrowDown}
+          size="sm"
           label="Büntetések megnyitása"
+          className="-my-1"
           to={`#${SECTION_ID}`}
           onClick={(event) => {
             event.preventDefault()
             const section = document.getElementById(SECTION_ID)
-            section?.scrollIntoView({ block: 'start' })
+            const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            section?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
             section?.focus({ preventScroll: true })
           }}
         />
@@ -99,7 +102,8 @@ export function PunishmentsCard({ punishments }: { punishments: PlayerPunishment
               </span>
               <span className="wrap-anywhere text-soft">{punishment.reason}</span>
               <span className="text-[13px] wrap-anywhere text-muted-foreground">
-                Kiosztotta: {punishment.issued_by} · {issuedAt(punishment)} – {until(punishment)}
+                Kiosztotta: {punishment.issued_by} · <span className="whitespace-nowrap">{issuedAt(punishment)}</span> –{' '}
+                <span className="whitespace-nowrap">{until(punishment)}</span>
               </span>
             </li>
           ))}

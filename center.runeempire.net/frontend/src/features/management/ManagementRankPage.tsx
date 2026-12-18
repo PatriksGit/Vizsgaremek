@@ -17,7 +17,7 @@ import { useLastError } from '@/lib/lastError'
 import { toastError } from '@/lib/toastError'
 
 import { dangerButtonClass, ghostButtonClass, goldButtonClass, hintClass, secondaryButtonClass } from './look'
-import { barActionsClass, RankForm } from './RankForm'
+import { barActionsClass, RankForm, StickyActions } from './RankForm'
 import { StoredImageField } from './RankImageFields'
 import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
 import { useDeleteRank, useManagementRank, useUpdateRank, type ManagementRank } from './ranksApi'
@@ -158,40 +158,42 @@ function Editor({ rank }: { rank: ManagementRank }) {
       onSubmit={save}
       footer={(form, busy, openPreview) => (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Left of the bar from md; on phones it leaves the bar (below), away from Mentés. */}
-            {!phone && <DeleteRank rank={rank} />}
-            <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-3 max-md:w-full">
-              {/* Always mounted, only its content comes and goes: a live region that appears with its text is often not read. */}
-              <p role="status" className="flex items-center gap-2 text-[13px] font-medium text-soft max-md:w-full">
-                {form.formState.isDirty && (
-                  <>
-                    <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary" />
-                    Nem mentett változások
-                  </>
-                )}
-              </p>
-              <div className={barActionsClass}>
-                {/* Back to the saved values (the last answer); nothing to take back while nothing changed. */}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => form.reset()}
-                  disabled={busy || !form.formState.isDirty}
-                  className={ghostButtonClass}
-                >
-                  Elvetés
-                </Button>
-                <Button type="button" variant="ghost" onClick={openPreview} className={secondaryButtonClass}>
-                  <FontAwesomeIcon icon={faEye} aria-hidden="true" />
-                  Előnézet
-                </Button>
-                <Button type="submit" disabled={busy} className={goldButtonClass}>
-                  {busy ? 'Mentés…' : 'Mentés'}
-                </Button>
+          <StickyActions>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              {/* Left of the bar from md; on phones it leaves the bar (below), away from Mentés. */}
+              {!phone && <DeleteRank rank={rank} />}
+              <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-3 max-md:w-full">
+                {/* Always mounted, only its content comes and goes: a live region that appears with its text is often not read. */}
+                <p role="status" className="text-[13px] font-medium text-soft max-md:w-full">
+                  {form.formState.isDirty && (
+                    <span className="fade-in flex items-center gap-2">
+                      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary" />
+                      Nem mentett változások
+                    </span>
+                  )}
+                </p>
+                <div className={barActionsClass}>
+                  {/* Back to the saved values (the last answer); nothing to take back while nothing changed. */}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => form.reset()}
+                    disabled={busy || !form.formState.isDirty}
+                    className={ghostButtonClass}
+                  >
+                    Elvetés
+                  </Button>
+                  <Button type="button" variant="ghost" onClick={openPreview} className={secondaryButtonClass}>
+                    <FontAwesomeIcon icon={faEye} aria-hidden="true" />
+                    Előnézet
+                  </Button>
+                  <Button type="submit" disabled={busy} className={goldButtonClass}>
+                    {busy ? 'Mentés…' : 'Mentés'}
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
+          </StickyActions>
           {phone && (
             <div data-delete-block className="mt-8 border-t border-border pt-6">
               <DeleteRank rank={rank} />

@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 
 import { http, serverMoment } from '@/lib/api'
 
@@ -40,6 +40,8 @@ export function useManagementActions(filters: ActionsFilters = {}) {
       }),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.meta.next_cursor ?? undefined,
+    // A new filter keeps the old rows (dimmed) until its answer comes, like the players list: no flash of skeletons.
+    placeholderData: keepPreviousData,
     retry: false,
   })
 }

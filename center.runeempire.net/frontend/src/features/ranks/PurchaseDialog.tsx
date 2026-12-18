@@ -42,6 +42,8 @@ type Attempt = {
   /** `unknown`: it was sent, and nobody told how it ended. `refused`: the server said no, nothing was taken. */
   state: 'sending' | 'unknown' | 'refused' | 'done'
   message?: string
+  /** An earlier press may have taken the price already, so what is left cannot be told. */
+  unsure: boolean
   /** What the popup knew when Igen was pressed. */
   balance: number | null | undefined
   ownership: Ownership
@@ -97,7 +99,7 @@ export function PurchaseDialog({
     if (!rank || !ownership || sending.current) return
     sending.current = true
     const afterUnknown = attempt?.state === 'unknown'
-    const sent = { purchaseId, balance, ownership }
+    const sent = { purchaseId, balance, ownership, unsure: afterUnknown }
     setAttempt({ ...sent, state: 'sending' })
     buy.mutate(
       { rank, days, price, purchaseId },
@@ -109,8 +111,8 @@ export function PurchaseDialog({
         onError: (error) =>
           setAttempt(
             isRefusal(error, afterUnknown, 'ranks.purchase_busy')
-              ? { ...sent, state: 'refused', message: error.fieldErrors.purchase_id || error.message }
-              : { ...sent, state: 'unknown', message: UNKNOWN_OUTCOME },
+              ? { ...sent, unsure: false, state: 'refused', message: error.fieldErrors.purchase_id || error.message }
+              : { ...sent, unsure: true, state: 'unknown', message: UNKNOWN_OUTCOME },
           ),
         onSettled: () => {
           sending.current = false
@@ -159,6 +161,9 @@ export function PurchaseDialog({
                 <>
                   <span>{`${rank.name} · ${days} nap`}</span>
                   <span className="text-2xl font-extrabold text-foreground">{countFormat.format(price)} rúna</span>
+                  {typeof balance === 'number' && !attempt?.unsure && (
+                    <span>Utána {countFormat.format(balance - price)} rúnád marad.</span>
+                  )}
                   <Expiry ownership={ownership} days={days} now={now} />
                   <span className="mt-1 font-semibold text-foreground">A vásárlás nem visszavonható.</span>
                 </>
