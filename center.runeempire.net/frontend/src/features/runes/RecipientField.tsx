@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useState } from 'react'
 
 import { FitLine } from '@/components/app/FitLine'
-import { focusRing } from '@/components/app/interactive'
+import { focusRing, textBoxLook } from '@/components/app/interactive'
 import { popupLook } from '@/components/app/Panel'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { useAccount } from '@/features/auth/queries'
@@ -15,10 +15,13 @@ import { countFormat } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
 /** Cards shown at once: the list stays a short dropdown, and each one loads a skin. */
-const SHOWN = 8
+const SHOWN = 6
 
 /** Above this the backend stops counting the matches (PlayerSearchController::MORE_CAP). */
 const MORE_SHOWN_UP_TO = 999
+
+/** The search knows the website's accounts only: a friend who never registered is not among them. */
+const NO_SUCH_PLAYER = 'Nincs ilyen regisztrált játékos.'
 
 type RecipientFieldProps = {
   /** The label's target. */
@@ -38,15 +41,24 @@ type RecipientFieldProps = {
  * player takes the box's place until the X puts the search back.
  */
 export function RecipientField({ id, label, recipient, onChange, invalid, describedBy }: RecipientFieldProps) {
-  // After the X the caret goes back into the search box; on arrival it does not.
+  // After the X the caret goes back into the search box; on arrival, or when a sent transfer empties the form, it does not.
   const [cleared, setCleared] = useState(false)
 
   if (recipient === null) {
-    return <RecipientSearch id={id} label={label} onPick={onChange} invalid={invalid} describedBy={describedBy} autoFocus={cleared} />
+    const pick = (name: string) => {
+      setCleared(false)
+      onChange(name)
+    }
+    return <RecipientSearch id={id} label={label} onPick={pick} invalid={invalid} describedBy={describedBy} autoFocus={cleared} />
   }
 
   return (
-    <div className="fade-in flex min-h-14 items-center gap-3 rounded-xl border border-primary/45 bg-sunken py-1.5 pr-1.5 pl-3">
+    <div
+      className={cn(
+        'fade-in flex min-h-14 items-center gap-3 rounded-xl border bg-sunken py-1.5 pr-1.5 pl-3',
+        invalid ? 'border-danger' : 'border-primary/45',
+      )}
+    >
       <PlayerHead name={recipient} className="size-9 shrink-0 rounded-md" />
       {/* The whole name, never cut: it says who gets the runes. */}
       <FitLine className="min-w-0 flex-1 font-bold text-foreground">{recipient}</FitLine>
@@ -54,6 +66,7 @@ export function RecipientField({ id, label, recipient, onChange, invalid, descri
         type="button"
         id={id}
         aria-label={`${recipient} a címzett. Másik játékos választása`}
+        aria-describedby={describedBy}
         onClick={() => {
           setCleared(true)
           onChange(null)
@@ -93,12 +106,15 @@ function RecipientSearch({
   const more = (result?.more ?? 0) + others.length - names.length
 
   const status = (() => {
-    if (!searchable(query)) return 'Nincs ilyen játékos.'
+    if (query.length < SEARCH_MIN_LENGTH) return `Írj be legalább ${SEARCH_MIN_LENGTH} betűt a névből.`
+    if (!searchable(query)) return NO_SUCH_PLAYER
     if (names.length > 0) return null
-    if (result?.exact) return result.players.length > 0 ? 'Magadnak nem küldhetsz rúnát.' : 'Nincs ilyen játékos.'
+    if (result?.exact) return result.players.length > 0 ? 'Magadnak nem küldhetsz rúnát.' : NO_SUCH_PLAYER
     if (search.error && !search.isFetching) return formMessage(search.error, 'A keresés most nem sikerült, próbáld újra.')
     return 'Keresés…'
   })()
+  // Only the query's own answer is counted, and never as exact when there are more than the cards show.
+  const found = !result?.exact ? 'Keresés…' : more > 0 ? `Több mint ${names.length} találat` : `${names.length} találat`
 
   return (
     <Combobox.Root
@@ -110,7 +126,7 @@ function RecipientSearch({
       inputValue={text}
       // Only what the player types: on closing, the box would empty itself because nothing is picked.
       onInputValueChange={(typed, { reason }) => reason === 'input-change' && setText(typed)}
-      open={open && query.length >= SEARCH_MIN_LENGTH}
+      open={open && query !== ''}
       onOpenChange={setOpen}
       autoHighlight
     >
@@ -131,7 +147,7 @@ function RecipientSearch({
           autoFocus={autoFocus}
           aria-invalid={invalid}
           aria-describedby={describedBy}
-          className="h-14 w-full rounded-xl border border-line bg-sunken pr-4 pl-11 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-primary/60 focus-visible:ring-3 focus-visible:ring-primary/20 aria-invalid:border-danger"
+          className={cn(textBoxLook, 'h-14 pr-4 pl-11 text-base')}
         />
       </div>
 
@@ -140,16 +156,18 @@ function RecipientSearch({
           <Combobox.Popup
             className={cn(
               popupLook,
-              'drop-in max-h-[min(22rem,var(--available-height))] w-(--anchor-width) overflow-y-auto overscroll-contain rounded-xl bg-popover p-1.5',
+              'drop-in max-h-[min(24rem,var(--available-height))] w-(--anchor-width) [scrollbar-width:thin] overflow-y-auto overscroll-contain rounded-xl bg-popover p-1.5',
             )}
           >
-            <Combobox.Status>{status && <p className="px-3 py-2.5 text-sm text-muted-foreground">{status}</p>}</Combobox.Status>
+            <Combobox.Status>
+              {status ? <p className="px-3 py-2.5 text-sm text-muted-foreground">{status}</p> : <span className="sr-only">{found}</span>}
+            </Combobox.Status>
             <Combobox.List className={cn('flex flex-col gap-1 outline-none empty:hidden transition-opacity', !result?.exact && 'opacity-70')}>
               {(name: string) => (
                 <Combobox.Item
                   key={name}
                   value={name}
-                  className="flex min-h-13 cursor-pointer items-center gap-3 rounded-lg border border-transparent px-2.5 py-1.5 outline-none select-none data-highlighted:border-primary/45 data-highlighted:bg-raised"
+                  className="flex min-h-13 cursor-pointer items-center gap-3 rounded-lg border border-transparent px-2.5 py-1.5 outline-none select-none data-highlighted:border-primary/60 data-highlighted:bg-raised"
                 >
                   <PlayerHead name={name} className="size-9 shrink-0 rounded-md" />
                   {/* Whole here too: two long names may differ only at their end. */}

@@ -303,20 +303,6 @@ export function Segmented<T extends string>({
   )
 }
 
-/** The centred block of an empty list (artboard JatekosokUres): the icon tile, the title, one line, an optional action. */
-export function EmptyState({ icon, title, text, children }: { icon: IconDefinition; title: string; text?: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-5 py-12 text-center">
-      <span className="grid size-12 place-items-center rounded-[12px] border border-line bg-raised text-muted-foreground">
-        <FontAwesomeIcon icon={icon} className="size-5" aria-hidden="true" />
-      </span>
-      <p className="text-base font-bold text-foreground">{title}</p>
-      {text && <p className="max-w-85 text-muted-foreground">{text}</p>}
-      {children && <div className="mt-1.5">{children}</div>}
-    </div>
-  )
-}
-
 /** The icon button's drawn squares: 32 px (a tile's "Fiókok megnyitása"), 40 px (a row's copy), 44 px; always 44 below md. */
 const ICON_BUTTON_SIZES = { sm: 'size-8', md: 'size-10', lg: 'size-11' } as const
 

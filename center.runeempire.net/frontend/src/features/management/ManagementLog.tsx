@@ -1,9 +1,11 @@
 import { faClockRotateLeft, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 
+import { EmptyState } from '@/components/app/EmptyState'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formMessage } from '@/lib/api'
-import { budapestClock, budapestDayKey, budapestLongDay, dateOrDash, isBudapestToday } from '@/lib/budapest'
+import { budapestClock, budapestLongDay, dateOrDash, groupByBudapestDay, isBudapestToday } from '@/lib/budapest'
+import { NO_DATA } from '@/lib/noData'
 import { cn } from '@/lib/utils'
 
 import { ActionRow, ActionTarget } from './ActionRow'
@@ -11,30 +13,18 @@ import { kindOf } from './logKinds'
 import { useManagementActions, type ActionsFilters } from './logApi'
 import { smallButtonClass } from './look'
 import type { ManagementAction } from './playersApi'
-import { Card, CardFooter, CardRow, EmptyState, LoadError, ScrollX, Tag } from './ui'
+import { Card, CardFooter, CardRow, LoadError, ScrollX, Tag } from './ui'
 import { useCompactList } from './useCompactList'
 
 const FAILED = 'A naplót most nem sikerült betölteni.'
 /** The first load's card names what failed, whatever the status (owner, 2026-12-05); the older-rows line keeps FAILED. */
 const LOAD_FAILED = 'Nem sikerült betölteni a naplót.'
 
-/** A day's rows: the heading is the Budapest day upper-cased here ("2026. NOVEMBER 26."), "MA · " in front for the server's today. */
-type Day = { key: string; heading: string; rows: ManagementAction[] }
-
-function groupByDay(actions: ManagementAction[], now: Date): Day[] {
-  const days: Day[] = []
-  for (const action of actions) {
-    const date = new Date(action.created_at)
-    const key = Number.isNaN(date.getTime()) ? '' : budapestDayKey(date)
-    const last = days.at(-1)
-    if (last && last.key === key) {
-      last.rows.push(action)
-    } else {
-      const long = key ? budapestLongDay(date).toLocaleUpperCase('hu-HU') : '—'
-      days.push({ key, heading: key && isBudapestToday(date, now) ? `MA · ${long}` : long, rows: [action] })
-    }
-  }
-  return days
+/** The Budapest day upper-cased here ("2026. NOVEMBER 26."), "MA · " in front for the server's today. */
+function dayHeading(date: Date | null, now: Date) {
+  if (!date) return NO_DATA
+  const long = budapestLongDay(date).toLocaleUpperCase('hu-HU')
+  return isBudapestToday(date, now) ? `MA · ${long}` : long
 }
 
 /**
@@ -74,7 +64,7 @@ export function ManagementLog({ filters }: { filters: ActionsFilters }) {
 
   const days = (
     <div className={cn(!mobile && 'min-w-205')}>
-      {groupByDay(actions, now).map((day, index) => (
+      {groupByBudapestDay(actions, (action) => action.created_at).map((day, index) => (
         <div key={day.key}>
           <h2
             className={cn(
@@ -82,7 +72,7 @@ export function ManagementLog({ filters }: { filters: ActionsFilters }) {
               index > 0 && 'border-t border-border',
             )}
           >
-            {day.heading}
+            {dayHeading(day.date, now)}
           </h2>
           <ul>
             {day.rows.map((action) => (

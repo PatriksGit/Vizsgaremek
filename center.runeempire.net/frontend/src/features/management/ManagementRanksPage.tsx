@@ -2,6 +2,7 @@ import { faHatWizard, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Link } from 'react-router'
 
+import { EmptyState } from '@/components/app/EmptyState'
 import { NoData } from '@/components/app/NoData'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MANAGEMENT_PAGES, managementRankPage } from '@/features/app/nav'
@@ -14,7 +15,7 @@ import { cn } from '@/lib/utils'
 import { goldButtonClass, tableClass, tdClass, thClass } from './look'
 import { None } from './None'
 import { useManagementRanks, type ManagementRank } from './ranksApi'
-import { Card, CardFooter, EmptyState, IconLink, LoadError, PageHeader, ScrollX, Tag } from './ui'
+import { Card, CardFooter, IconLink, LoadError, PageHeader, ScrollX, Tag } from './ui'
 import { useCompactList } from './useCompactList'
 
 const FAILED = 'Nem sikerült betölteni a rangokat.'

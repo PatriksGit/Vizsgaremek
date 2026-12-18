@@ -1,9 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 
 import { useAccount } from '@/features/auth/queries'
-import { http } from '@/lib/api'
-import { countFormat } from '@/lib/budapest'
+import { http, serverMoment } from '@/lib/api'
 import { postData } from '@/lib/resource'
 
 /** One rune movement of the player, as GET /api/me/rune-log sends it (the backend's FindRuneLog). */
@@ -22,7 +20,8 @@ export type RuneMovement = {
   at: string
 }
 
-type RuneLogPage = { data: RuneMovement[]; meta: { next_cursor: string | null } }
+/** One page, plus the server's moment of it (its Date header): the Napló says "Ma" on the server's day. */
+type RuneLogPage = { data: RuneMovement[]; meta: { next_cursor: string | null }; answeredAt: number }
 
 /** Every account's rune log query starts with it: a rank purchase or a transfer marks them old. */
 export const runeLogKey = ['rune-log'] as const
@@ -33,8 +32,10 @@ export function useRuneLog() {
 
   return useInfiniteQuery({
     queryKey: [...runeLogKey, account?.uuid],
-    queryFn: async ({ pageParam }) =>
-      (await http.get<RuneLogPage>('/me/rune-log', { params: pageParam === null ? {} : { cursor: pageParam } })).data,
+    queryFn: async ({ pageParam }): Promise<RuneLogPage> => {
+      const response = await http.get<Omit<RuneLogPage, 'answeredAt'>>('/me/rune-log', { params: pageParam === null ? {} : { cursor: pageParam } })
+      return { ...response.data, answeredAt: serverMoment(response.headers?.date) }
+    },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.meta.next_cursor ?? undefined,
     enabled: Boolean(account),
@@ -58,9 +59,7 @@ export function useSendRunes() {
     mutationFn: ({ recipient, amount, id }: RuneTransfer) => postData('/me/rune-transfers', { recipient, amount, transfer_id: id }),
     // Offline it fails at once. By default it would wait, and send whenever the connection comes back.
     networkMode: 'always',
-    // Here, not on mutate(): the player may have left the page by the time it answers.
-    onSuccess: (_, { recipient, amount }) => toast.success(`Elküldtél ${countFormat.format(amount)} rúnát neki: ${recipient}.`),
-    // A failure too: a lost answer may have been a transfer, and a refusal means this page showed an old balance.
+    // Here, not on mutate(): the player may have left the page by the time it answers. A failure too: a lost answer may have been a transfer, and a refusal means this page showed an old balance.
     onSettled: () => {
       for (const queryKey of [['stats'], runeLogKey]) void client.invalidateQueries({ queryKey })
     },

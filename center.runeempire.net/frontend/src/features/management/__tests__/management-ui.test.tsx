@@ -10,13 +10,13 @@ import { useState, type ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { EmptyState } from '@/components/app/EmptyState'
 import { NativeSelect } from '@/components/ui/native-select'
 import { fieldBoxClass, inputClass } from '@/features/management/look'
 import { kindOf, LOG_KINDS } from '@/features/management/logKinds'
 import type { ManagementAction } from '@/features/management/playersApi'
 import { ActionRow } from '@/features/management/ActionRow'
 import {
-  EmptyState,
   FormCard,
   IconButton,
   IconLink,

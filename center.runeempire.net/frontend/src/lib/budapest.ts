@@ -46,6 +46,30 @@ export function budapestLongDay(date: Date) {
   return longDay.format(date)
 }
 
+/** A list's heading over a day's rows: "Ma", "Tegnap", else the day written out; `now` is the server's moment. */
+export function budapestDayHeading(date: Date, now: Date) {
+  // The keys as UTC midnights: exactly a day apart also where the clocks change.
+  const daysAgo = (Date.parse(budapestDayKey(now)) - Date.parse(budapestDayKey(date))) / DAY_MS
+  return daysAgo === 0 ? 'Ma' : daysAgo === 1 ? 'Tegnap' : budapestLongDay(date)
+}
+
+/**
+ * Rows in the order they come, the neighbours of one Budapest day together. `key` is the day ("2026-11-26"); an API date
+ * that cannot be read has the key '' and no date.
+ */
+export function groupByBudapestDay<Row>(rows: Row[], isoOf: (row: Row) => string) {
+  const days: { key: string; date: Date | null; rows: Row[] }[] = []
+  for (const row of rows) {
+    const read = new Date(isoOf(row))
+    const date = Number.isNaN(read.getTime()) ? null : read
+    const key = date ? budapestDayKey(date) : ''
+    const last = days.at(-1)
+    if (last?.key === key) last.rows.push(row)
+    else days.push({ key, date, rows: [row] })
+  }
+  return days
+}
+
 /** The Budapest day and time: "2026. nov. 14. 4:30" (a punishment's "Kapta"). */
 export function budapestDayAndTime(date: Date) {
   return dayAndTime.format(date)

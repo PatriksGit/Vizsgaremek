@@ -1,15 +1,11 @@
-import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Link, useLocation, useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
 
-import { focusRing } from '@/components/app/interactive'
+import { BackLink } from '@/components/app/BackLink'
 import { Panel } from '@/components/app/Panel'
 import { site } from '@/config/site'
 import { NAME_PATTERN } from '@/features/auth/schemas'
 import { Dashboard } from '@/features/home/Dashboard'
 import { PROFILE_WORDING } from '@/features/home/wording'
-import { enterAfter } from '@/lib/motion'
-import { cn } from '@/lib/utils'
 
 import { isMissingPlayer, usePlayerFriends, usePlayerProfile } from './api'
 import { profileBack } from './links'
@@ -34,20 +30,10 @@ function Profile({ name }: { name: string }) {
   const friends = usePlayerFriends(name)
 
   const backLink = (
-    <Link
-      to={back.to}
-      // Back to a profile: with its own back link, so the chain still ends at the search it started from (K2).
-      state={back.back && { back: back.back }}
-      // The app's gold keyboard ring (focusRing), like the menu's links (review 2026-11-24 UX-K7).
-      className={cn(
-        'content-in inline-flex items-center gap-2 self-start rounded-md text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground max-md:-my-3 max-md:min-h-11',
-        focusRing,
-      )}
-      style={enterAfter(100)}
-    >
-      <FontAwesomeIcon icon={faArrowLeft} className="size-3.5" aria-hidden="true" />
+    // Back to a profile: with its own back link, so the chain still ends at the search it started from (K2).
+    <BackLink to={back.to} state={back.back && { back: back.back }}>
       {back.label}
-    </Link>
+    </BackLink>
   )
 
   if (!NAME_PATTERN.test(name) || isMissingPlayer(profile.error)) {

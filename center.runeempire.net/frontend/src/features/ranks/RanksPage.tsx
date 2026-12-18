@@ -103,7 +103,7 @@ export function RanksPage() {
       <title>{`Rangok | ${site.name}`}</title>
       <h1 className="sr-only">Rangok</h1>
 
-      <BalanceBar balance={balance} />
+      <BalanceBar balance={balance} sticky />
 
       {ranks?.length === 0 ? (
         // A fresh database, or every rank removed in the management section.

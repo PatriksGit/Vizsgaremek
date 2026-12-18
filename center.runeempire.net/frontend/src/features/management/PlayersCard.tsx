@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
+import { EmptyState } from '@/components/app/EmptyState'
 import { focusRing } from '@/components/app/interactive'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MANAGEMENT_PAGES } from '@/features/app/nav'
@@ -11,7 +12,7 @@ import { cn } from '@/lib/utils'
 
 import type { ManagementOverview } from './overviewApi'
 import { RegistrationsChart, RegistrationsChartSkeleton } from './RegistrationsChart'
-import { Card, Dot, EmptyState, StatTile } from './ui'
+import { Card, Dot, StatTile } from './ui'
 
 /** The "+N az elmúlt 7 napban" line: green only above zero, muted at zero. */
 function NewPlayers({ count: joined }: { count: number }) {

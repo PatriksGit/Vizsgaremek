@@ -16,7 +16,9 @@ const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopp
 const movement = (id: string, values: Partial<RuneMovement> = {}): RuneMovement => ({
   id, kind: 'credit', amount: 200, balance_before: 800, balance_after: 1000, by: null, rank: null, at: '2026-12-10T19:36:22Z', ...values,
 })
-const page = (data: RuneMovement[], next: string | null = null): Reply => ({ status: 200, data: { data, meta: { next_cursor: next } } })
+const page = (data: RuneMovement[], next: string | null = null, date?: string): Reply => ({
+  status: 200, data: { data, meta: { next_cursor: next } }, ...(date && { headers: { date } }),
+})
 
 let log: (cursor: string | undefined) => Reply
 
@@ -41,7 +43,7 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-const rows = async () => within(await screen.findByRole('list', { name: 'Rúnamozgások' })).getAllByRole('listitem')
+const rows = async () => within(await screen.findByRole('region', { name: 'Rúnamozgások' })).getAllByRole('listitem')
 const text = (element: HTMLElement) => element.textContent?.replace(/\s/g, ' ')
 
 it('says each movement in words, with its sign and the balance around it', async () => {
@@ -55,15 +57,15 @@ it('says each movement in words, with its sign and the balance around it', async
       movement('5', { kind: 'rank', amount: -200, balance_before: 1200, rank: { ...rank, status: 'delivered' } }),
       movement('6', { kind: 'rank', amount: -200, balance_before: 1200, rank: { ...rank, status: 'failed' } }),
       movement('7', { kind: 'rank', amount: -200, balance_before: 1200 }),
-      movement('8', { kind: 'sent', amount: -200, balance_before: 1200 }),
-      movement('9', { kind: 'received' }),
+      movement('8', { kind: 'sent', amount: -200, balance_before: 1200, by: 'Steve' }),
+      movement('9', { kind: 'received', by: 'Alex' }),
       movement('10', { kind: 'set', amount: null, balance_before: null }),
       movement('11', { kind: 'valami' as RuneMovement['kind'], amount: null, balance_before: null }),
     ])
 
   const [credit, debit, shop, pending, delivered, failed, unnamed, sent, received, set, other] = (await rows()).map(text)
   // 19:36 UTC is 20:36 in Budapest.
-  expect(credit).toBe('JóváírásBoss · 2026. dec. 10. 20:36+200 rúnaEgyenleg: 800 → 1000')
+  expect(credit).toBe('Jóváírás20:36 · Staff: Boss+200 rúnaEgyenleg: 800 → 1000')
   expect(debit).toContain('Levonás')
   expect(debit).toContain('−200 rúnaEgyenleg: 1200 → 1000')
   expect(shop).toContain('Játékbeli vásárlás')
@@ -72,11 +74,27 @@ it('says each movement in words, with its sign and the balance around it', async
   expect(delivered).toContain('Dragon rang · 30 napMegkaptad')
   expect(failed).toContain('Dragon rang · 30 napSikertelen')
   expect(failed).toContain('A rangot nem kaptad meg. Írj nekünk Discordon.')
+  expect(screen.getByRole('link', { name: 'Discordon' }).getAttribute('href')).toMatch(/^https:\/\/discord\.com\//)
   expect(unnamed).toContain('Rangvásárlás')
-  expect(sent).toContain('Rúnát küldtél')
-  expect(received).toContain('Rúnát kaptál')
-  expect(set).toBe('Egyenleg beállítva2026. dec. 10. 20:361000 rúna')
+  expect(sent).toContain('Rúnát küldtél20:36 · Neki: Steve')
+  expect(received).toContain('Rúnát kaptál20:36 · Tőle: Alex')
+  expect(set).toBe('Egyenleg beállítva20:361000 rúna')
   expect(other).toContain('Rúnamozgás')
+})
+
+it("stands under its Budapest day, Ma and Tegnap by the server's clock, and an older page goes on with the last day", async () => {
+  log = (cursor) =>
+    cursor === undefined
+      ? // 23:30 UTC is already the 18th in Budapest.
+        page([movement('1', { at: '2026-12-17T23:30:00Z' }), movement('2', { at: '2026-12-17T22:30:00Z' })], 'next', 'Fri, 18 Dec 2026 10:00:00 GMT')
+      : page([movement('3', { at: '2026-12-17T08:00:00Z' }), movement('4', { at: '2025-03-02T08:00:00Z' })])
+  await rows()
+  expect(screen.getAllByRole('heading', { level: 2 }).map((day) => day.textContent)).toEqual(['Ma', 'Tegnap'])
+
+  fireEvent.click(screen.getByRole('button', { name: 'Régebbiek betöltése' }))
+  await waitFor(async () => expect(await rows()).toHaveLength(4))
+  expect(screen.getAllByRole('heading', { level: 2 }).map((day) => day.textContent)).toEqual(['Ma', 'Tegnap', '2025. március 2.'])
+  expect(within(screen.getByRole('list', { name: 'Tegnap' })).getAllByRole('listitem')).toHaveLength(2)
 })
 
 it('loads the older ones under the newer ones, and says when that fails', async () => {
@@ -94,14 +112,14 @@ it('loads the older ones under the newer ones, and says when that fails', async 
 
   down = false
   fireEvent.click(more)
-  await waitFor(async () => expect((await rows()).map((row) => text(row)?.slice(0, 12))).toEqual(['Jóváírás2026', 'Rúnát kaptál']))
+  await waitFor(async () => expect((await rows()).map((row) => text(row)?.slice(0, 12))).toEqual(['Jóváírás20:3', 'Rúnát kaptál']))
   expect(screen.queryByRole('button', { name: 'Régebbiek betöltése' })).toBeNull()
 })
 
 it('an empty log says so', async () => {
   log = () => page([])
 
-  expect(await screen.findByText('Még nincs rúnamozgásod.')).toBeTruthy()
+  expect(await screen.findByText('Még nincs rúnamozgásod')).toBeTruthy()
 })
 
 it('a failed load says so and can be tried again', async () => {

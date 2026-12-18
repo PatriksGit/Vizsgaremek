@@ -3,9 +3,11 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Link } from 'react-router'
 
 import { IconBadge } from '@/components/app/IconBadge'
+import { PageTitle } from '@/components/app/PageTitle'
 import { panelLook } from '@/components/app/Panel'
 import { site } from '@/config/site'
 import { blurAfterPointerClick } from '@/lib/focus'
+import { enterAfter, staggerDelay } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 import type { NavItem } from './nav'
@@ -16,28 +18,28 @@ import type { NavItem } from './nav'
  */
 export function SectionPage({ item }: { item: NavItem }) {
   return (
-    <section className="flex flex-col gap-5">
+    <section className="mx-auto flex w-full max-w-220 flex-col gap-5 md:gap-6 lg:mt-6">
       <title>{`${item.label} | ${site.name}`}</title>
-      <h1 className="font-heading text-4xl text-foreground">{item.label}</h1>
+      <PageTitle>{item.label}</PageTitle>
 
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {item.children?.map((child) => (
-          <li key={child.label}>
+      <ul className="grid gap-4 sm:grid-cols-2">
+        {item.children?.map((child, index) => (
+          <li key={child.label} className="content-in" style={enterAfter(200 + staggerDelay(index, 70))}>
             <Link
               to={child.to}
               onClick={blurAfterPointerClick}
               className={cn(
                 panelLook,
-                'group flex h-full items-center gap-4 transition-colors hover:border-primary/30',
+                'group flex h-full items-center gap-4 transition-colors hover:border-primary/30 active:bg-sunken md:gap-5 md:px-7 md:py-9',
                 'outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
               )}
             >
               <IconBadge icon={child.icon} />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-heading text-xl text-foreground">{child.label}</span>
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <h2 className="font-heading text-xl font-bold text-foreground md:text-2xl">{child.label}</h2>
                 {/* Balanced: the global text-wrap: pretty alone left a lone last word (review 2026-11-24 VI-8). */}
                 {child.description && <span className="text-sm text-balance text-muted-foreground">{child.description}</span>}
-              </span>
+              </div>
               <FontAwesomeIcon
                 icon={faChevronRight}
                 className="size-3.5 text-muted-foreground transition-colors group-hover:text-primary"

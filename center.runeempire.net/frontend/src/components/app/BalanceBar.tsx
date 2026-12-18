@@ -13,15 +13,19 @@ import { cn } from '@/lib/utils'
  * carries a price, so the balance is in view too) and above the Napló. No top-up link: rune buying
  * is hidden until there is a company (owner, 2026-11-22).
  * undefined while the stats load (a skeleton), null when they cannot be read (a dash).
- * On phones it stays under the top bar while the cards scroll, so the balance
- * is in view when a price is tapped (review 2026-11-17).
+ * `sticky` (the rank shop): on phones it stays under the top bar while the cards scroll, so the balance
+ * is in view when a price is tapped (review 2026-11-17). Elsewhere it would only cover the page.
  */
-export function BalanceBar({ balance }: { balance: number | null | undefined }) {
+export function BalanceBar({ balance, sticky = false }: { balance: number | null | undefined; sticky?: boolean }) {
   return (
     <section
       aria-label="Egyenleged"
       style={enterAfter(150)}
-      className={cn(panelLook, 'content-in flex max-md:sticky max-md:top-15 max-md:z-20 max-md:shadow-[0_10px_20px_rgb(0_0_0/0.5)] items-center px-4 py-3 md:px-5')}
+      className={cn(
+        panelLook,
+        'content-in flex items-center px-4 py-3 md:px-5',
+        sticky && 'max-md:sticky max-md:top-15 max-md:z-20 max-md:shadow-[0_10px_20px_rgb(0_0_0/0.5)]',
+      )}
     >
       <div className="flex items-center gap-3">
         <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-lg bg-raised text-soft">

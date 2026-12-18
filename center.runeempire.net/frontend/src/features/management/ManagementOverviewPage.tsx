@@ -2,6 +2,7 @@ import { faArrowRight, faClockRotateLeft } from '@fortawesome/free-solid-svg-ico
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Link } from 'react-router'
 
+import { EmptyState } from '@/components/app/EmptyState'
 import { focusRing } from '@/components/app/interactive'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MANAGEMENT_PAGES } from '@/features/app/nav'
@@ -12,7 +13,7 @@ import { CountriesCard } from './CountriesCard'
 import { useManagementOverview, type ManagementOverview } from './overviewApi'
 import { PlayersCard } from './PlayersCard'
 import { ServerStats } from './ServerStats'
-import { Card, CardHeader, EmptyState, LoadError, PageHeader } from './ui'
+import { Card, CardHeader, LoadError, PageHeader } from './ui'
 
 const FAILED = 'Nem sikerült betölteni az áttekintést.'
 

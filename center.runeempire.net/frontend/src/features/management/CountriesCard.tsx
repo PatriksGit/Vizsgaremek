@@ -1,6 +1,7 @@
 import { faEarthEurope } from '@fortawesome/free-solid-svg-icons'
 import { type ComponentType, lazy, Suspense, useCallback, useEffect, useState } from 'react'
 
+import { EmptyState } from '@/components/app/EmptyState'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { countFormat } from '@/lib/budapest'
@@ -9,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { countryName, type CountryRow } from './countries'
 import { CountryList } from './CountryList'
 import type { ManagementOverview } from './overviewApi'
-import { Card, CardFooter, CardHeader, EmptyState } from './ui'
+import { Card, CardFooter, CardHeader } from './ui'
 
 const TITLE = 'Játékosok országonként'
 

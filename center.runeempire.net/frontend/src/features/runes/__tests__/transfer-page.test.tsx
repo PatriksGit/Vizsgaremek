@@ -7,7 +7,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 
-import { Toaster } from '@/components/ui/sonner'
 import { TransferPage } from '@/features/runes/TransferPage'
 import { installFakeBackend, type Reply, stubBrowserApis } from '@/test/fakeBackend'
 
@@ -51,7 +50,6 @@ beforeEach(() => {
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })}>
       <MemoryRouter>
         <TransferPage />
-        <Toaster />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -59,6 +57,7 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+const MAY_HAVE_GONE = /^Nem kaptunk biztos választ/
 const plain = (element: Element | null) => element?.textContent?.replace(/\s/g, ' ')
 const box = () => screen.getByRole('combobox', { name: 'Kinek küldesz?' })
 const amountBox = () => screen.getByRole('textbox', { name: 'Mennyit?' })
@@ -87,24 +86,26 @@ async function askFor(name: string, amount: string) {
 
 it('lists the matching players from the second letter, without the player themselves', async () => {
   type('s')
-  expect(screen.queryByRole('listbox')).toBeNull()
+  expect(await screen.findByText('Írj be legalább 2 betűt a névből.')).toBeTruthy()
 
   type('st')
   expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['Steve', 'Steven'])
   expect(searches).toEqual(['st'])
+  expect(screen.getByText('2 találat')).toBeTruthy()
 
   type('shopper')
   expect(await screen.findByText('Magadnak nem küldhetsz rúnát.')).toBeTruthy()
   type('nobody')
-  expect(await screen.findByText('Nincs ilyen játékos.')).toBeTruthy()
+  expect(await screen.findByText('Nincs ilyen regisztrált játékos.')).toBeTruthy()
 })
 
-it('shows at most eight cards and says how many more there are', async () => {
+it('shows at most six cards and says how many more there are', async () => {
   players = Array.from({ length: 35 }, (_, index) => `Steve_${index}`)
   type('steve')
 
-  expect(await screen.findAllByRole('option')).toHaveLength(8)
-  expect(screen.getByText('Még 27 játékos – írj be többet a névből')).toBeTruthy()
+  expect(await screen.findAllByRole('option')).toHaveLength(6)
+  expect(screen.getByText('Több mint 6 találat')).toBeTruthy()
+  expect(screen.getByText('Még 29 játékos – írj be többet a névből')).toBeTruthy()
 })
 
 it('sends to the picked player after the popup, then starts over', async () => {
@@ -114,11 +115,33 @@ it('sends to the picked player after the popup, then starts over', async () => {
   expect(sent).toEqual([])
 
   yes()
-  expect(await screen.findByText(/^Elküldtél 1000 rúnát neki: Steve\.$/)).toBeTruthy()
+  expect(plain(await screen.findByText(/^Elküldtél/))).toBe('Elküldtél 1000 rúnát neki: Steve.')
+  expect(screen.getByRole('link', { name: 'Megnézem a Naplóban' }).getAttribute('href')).toBe('/runak/naplo')
   expect(sent).toEqual([{ recipient: 'Steve', amount: 1000, transfer_id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string }])
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect((box() as HTMLInputElement).value).toBe('')
   expect((amountBox() as HTMLInputElement).value).toBe('')
+
+  // The line stays until the form is used again.
+  write('5')
+  expect(screen.queryByText(/^Elküldtél/)).toBeNull()
+})
+
+it('after a success the focus is on its line, also when the X was used before', async () => {
+  await screen.findByText(/1000 rúna/)
+  await pick('Steven')
+  fireEvent.click(screen.getByRole('button', { name: /Másik játékos választása/ }))
+  await askFor('Steve', '100')
+  yes()
+
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  await waitFor(() => expect(plain(document.activeElement)).toContain('Elküldtél 100 rúnát neki: Steve.'))
+})
+
+it('the popup itself takes the focus, so the Enter that opened it cannot press Igen', async () => {
+  const popup = await askFor('Steve', '100')
+
+  await waitFor(() => expect(document.activeElement).toBe(popup))
 })
 
 it('a typed name that was not picked sends nothing', async () => {
@@ -131,6 +154,7 @@ it('a typed name that was not picked sends nothing', async () => {
   submit()
 
   expect(screen.getByText('Válassz egy játékost a listából.')).toBeTruthy()
+  expect(document.activeElement).toBe(box())
   expect(screen.queryByRole('alertdialog')).toBeNull()
 })
 
@@ -144,20 +168,43 @@ it('the picked player can be changed', async () => {
 })
 
 it.each([
-  ['', /Az összeg 1 és/],
-  ['0', /Az összeg 1 és/],
-  ['-5', /Az összeg 1 és/],
-  ['1,5', /Az összeg 1 és/],
-  ['1001', 'Nincs ennyi rúnád.'],
+  ['', 'Írd be, hány rúnát küldesz.'],
+  ['0', 'Egész számot írj be, legalább 1-et.'],
+  ['-5', 'Egész számot írj be, legalább 1-et.'],
+  ['1,5', 'Egész számot írj be, legalább 1-et.'],
+  ['1001', 'Nincs ennyi rúnád. Legfeljebb 1000 rúnát küldhetsz.'],
+  ['9999999999', 'Nincs ennyi rúnád. Legfeljebb 1000 rúnát küldhetsz.'],
 ])('an amount of "%s" is refused on the page', async (amount, message) => {
   await screen.findByText(/1000 rúna/)
   await pick('Steve')
   write(amount)
   submit()
 
-  expect(screen.getByText(message)).toBeTruthy()
+  expect(plain(screen.getByRole('alert'))).toBe(message)
+  expect(document.activeElement).toBe(amountBox())
   expect(screen.queryByRole('alertdialog')).toBeNull()
   expect(sent).toEqual([])
+})
+
+it('with no runes it says so', async () => {
+  runes = 0
+  await screen.findByText(/^0 rúna$/)
+  await pick('Steve')
+  write('5')
+  submit()
+
+  expect(screen.getByText('Nincs rúnád, amit elküldhetnél.')).toBeTruthy()
+})
+
+it('a recipient the backend refuses is marked, and takes the focus', async () => {
+  reply = () => ({ status: 404, data: { code: 'players.not_found', message: 'Nincs ilyen játékos.' } })
+  await askFor('Steve', '100')
+  yes()
+
+  const error = await screen.findByText('Nincs ilyen játékos.')
+  const picked = await screen.findByRole('button', { name: /Másik játékos választása/ })
+  expect(picked.getAttribute('aria-describedby')).toBe(error.id)
+  await waitFor(() => expect(document.activeElement).toBe(picked))
 })
 
 it.each([
@@ -183,7 +230,7 @@ it('an unknown outcome is sent again as the same transfer, also after Mégse', a
   reply = () => ({ status: 500, data: { code: 'server_error', message: 'x' } })
   await askFor('Steve', '800')
   yes()
-  expect(await screen.findByText(/Nem biztos, hogy az átutalás sikerült/)).toBeTruthy()
+  expect(await screen.findByText(MAY_HAVE_GONE)).toBeTruthy()
 
   // Neither says how the first one ended.
   for (const answer of [{ status: 409, data: { code: 'runes.transfer_busy', message: 'x' } }, { status: 429, data: { code: 'too_many_requests', message: 'x' } }]) {
@@ -191,7 +238,7 @@ it('an unknown outcome is sent again as the same transfer, also after Mégse', a
     const before = sent.length
     yes()
     await waitFor(() => expect(sent).toHaveLength(before + 1))
-    expect(await screen.findByText(/Nem biztos, hogy az átutalás sikerült/)).toBeTruthy()
+    expect(await screen.findByText(MAY_HAVE_GONE)).toBeTruthy()
   }
 
   // It had gone through: the balance is too small for a second one, but this is not a second one.
@@ -204,7 +251,30 @@ it('an unknown outcome is sent again as the same transfer, also after Mégse', a
   yes()
 
   expect(await screen.findByText(/^Elküldtél 800 rúnát neki: Steve\.$/)).toBeTruthy()
+  expect(screen.queryByText(/Lehet, hogy elment/)).toBeNull()
   expect(new Set(sent.map((body) => body.transfer_id)).size).toBe(1)
+})
+
+it('after Mégse the form keeps saying that an unanswered transfer may have gone', async () => {
+  reply = () => ({ status: 500, data: { code: 'server_error', message: 'x' } })
+  await askFor('Steve', '800')
+  yes()
+  await screen.findByText(MAY_HAVE_GONE)
+  expect(screen.getByText('Nem tudjuk, sikerült-e')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Mégse' }))
+
+  expect(plain(await screen.findByText(/^Lehet, hogy elment/))).toBe('Lehet, hogy elment: 800 rúna neki: Steve.')
+  expect(screen.getByRole('link', { name: 'Megnyitom a Naplót' })).toBeTruthy()
+
+  // Neither an edit nor another transfer's success is an answer to it.
+  reply = ({ recipient, amount }) => ({ status: 201, data: { data: { recipient, amount } } })
+  write('100')
+  submit()
+  await screen.findByRole('alertdialog')
+  yes()
+  await screen.findByText(/^Elküldtél/)
+  expect(await screen.findByText(/^Lehet, hogy elment/)).toBeTruthy()
+  expect(sent[1].transfer_id).not.toBe(sent[0].transfer_id)
 })
 
 it('the same transfer asked for again after a success is a new one', async () => {

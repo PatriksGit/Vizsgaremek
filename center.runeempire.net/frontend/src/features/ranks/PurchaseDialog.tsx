@@ -160,7 +160,7 @@ export function PurchaseDialog({
                   <span>{`${rank.name} · ${days} nap`}</span>
                   <span className="text-2xl font-extrabold text-foreground">{countFormat.format(price)} rúna</span>
                   <Expiry ownership={ownership} days={days} now={now} />
-                  <span className="mt-1 text-xs font-semibold text-soft">A vásárlás nem visszavonható.</span>
+                  <span className="mt-1 font-semibold text-foreground">A vásárlás nem visszavonható.</span>
                 </>
               }
             >

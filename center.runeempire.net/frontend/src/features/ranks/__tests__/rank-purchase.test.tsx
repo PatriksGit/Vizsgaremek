@@ -114,7 +114,7 @@ it('a double click sends one request, and the popup cannot be closed while it ru
   })
 
   await waitFor(() => expect(sent).toHaveLength(1))
-  expect(within(popup).getByRole('button', { name: 'Vásárlás…' })).toHaveProperty('disabled', true)
+  expect(within(popup).getByRole('button', { name: 'Vásárlás…' }).getAttribute('aria-disabled')).toBe('true')
   expect(within(popup).getByRole('button', { name: 'Mégse' })).toHaveProperty('disabled', true)
   fireEvent.keyDown(popup, { key: 'Escape' })
   expect(screen.queryByRole('alertdialog')).toBeTruthy()

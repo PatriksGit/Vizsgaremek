@@ -3,7 +3,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
-import { playerCardHover, playerGridColumns, playerHeadGrow } from '@/components/app/interactive'
+import { playerCardHover, playerGridColumns, playerHeadGrow, textBoxLook } from '@/components/app/interactive'
+import { PageTitle } from '@/components/app/PageTitle'
 import { panelLook } from '@/components/app/Panel'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -32,7 +33,6 @@ const gridClass = cn(playerGridColumns, 'gap-3')
  * shop; a card that stays while the player types on keeps its place without
  * arriving again (keyed by name).
  */
-const TITLE_DELAY = 100
 const SEARCH_DELAY = 200
 const BELOW_DELAY = 300
 const CARD_STEP = 50
@@ -58,9 +58,7 @@ export function PlayersPage() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 md:gap-6 lg:mt-6">
       <title>{`Játékosok | ${site.name}`}</title>
-      <h1 className="content-in text-center font-heading text-4xl font-bold text-foreground md:text-5xl" style={enterAfter(TITLE_DELAY)}>
-        Játékosok
-      </h1>
+      <PageTitle>Játékosok</PageTitle>
 
       <div className="content-in relative mx-auto w-full max-w-xl" style={enterAfter(SEARCH_DELAY)}>
         <FontAwesomeIcon
@@ -79,7 +77,7 @@ export function PlayersPage() {
           spellCheck={false}
           // Only an empty search: back from a profile (?q= kept) a phone's keyboard would cover the kept results (RK-K3).
           autoFocus={!asked}
-          className="h-12 w-full rounded-xl border border-line bg-sunken pr-4 pl-11 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-primary/60 focus-visible:ring-3 focus-visible:ring-primary/20"
+          className={cn(textBoxLook, 'h-12 pr-4 pl-11 text-base')}
         />
       </div>
 
