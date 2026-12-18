@@ -110,16 +110,18 @@ it('a group opens on click, not on hover', async () => {
   expect(screen.queryByRole('menu')).toBeNull()
   fireEvent.click(runes)
   const panel = await screen.findByRole('menu')
-  expect(within(panel).getByRole('menuitem', { name: 'Rúnák' }).getAttribute('href')).toBe('/runak')
+  // The group's name heads the panel but is no link: its own page is only the phone tab bar's (owner, 2026-12-18).
+  expect(within(panel).getByText('Rúnák')).toBeTruthy()
+  expect(within(panel).getAllByRole('menuitem').map((row) => row.getAttribute('href'))).toEqual(['/runak/atutalas', '/runak/naplo'])
 })
 
 it('a keyboard user sees the gold focus ring on the panel rows', async () => {
   renderRail()
   fireEvent.click(screen.getByRole('button', { name: 'Rúnák' }))
-  await waitFor(() => expect(document.activeElement?.textContent).toBe('Rúnák'))
+  await waitFor(() => expect(document.activeElement?.textContent).toBe('Átutalás'))
   expect(hasFocusRing(document.activeElement)).toBe(true)
   fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
-  await waitFor(() => expect(document.activeElement?.textContent).toBe('Átutalás'))
+  await waitFor(() => expect(document.activeElement?.textContent).toBe('Napló'))
   expect(hasFocusRing(document.activeElement)).toBe(true)
 })
 

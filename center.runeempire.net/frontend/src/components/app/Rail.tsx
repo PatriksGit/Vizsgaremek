@@ -8,7 +8,7 @@ import { popupLook } from '@/components/app/Panel'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { site } from '@/config/site'
-import { isActive, isPage, type NavGroupItem, type NavLinkItem } from '@/features/app/nav'
+import { isActive, type NavGroupItem, type NavLinkItem } from '@/features/app/nav'
 import { useOpenOnThisPage } from '@/hooks/useOpenOnThisPage'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
@@ -150,14 +150,13 @@ export function RailLink({ item, current }: { item: NavLinkItem; current: boolea
 }
 
 /**
- * A group (today Rúnák): its icon opens a panel to the right on a click, Enter or Space, never on hover. The panel's
- * title is a link to the group's own page, then its pages on a thin tree line. Not modal, so a click on another rail
+ * A group (today Rúnák): its icon opens a panel to the right on a click, Enter or Space, never on hover. The panel has
+ * the group's name, then its pages on a thin tree line. The name is not a link: the group's own page only lists the same
+ * pages, for the phone tab bar, which has no panel (owner, 2026-12-18). Not modal, so a click on another rail
  * icon follows it at once; Escape or a click outside closes it and hands the focus back to the icon.
  */
 export function RailGroup({ item, current }: { item: NavGroupItem; current: boolean }) {
-  const { pathname } = useLocation()
   const [open, setOpen] = useOpenOnThisPage()
-  const onItsPage = isPage(item.to, pathname)
 
   return (
     <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
@@ -179,24 +178,18 @@ export function RailGroup({ item, current }: { item: NavGroupItem; current: bool
         sideOffset={16}
         className={cn('w-auto min-w-52 rounded-[18px] p-2.5 ring-0', popupLook)}
       >
-        <MenuPrimitive.LinkItem
-          closeOnClick
-          render={<Link to={item.to} aria-current={onItsPage ? 'page' : undefined} />}
-          className={cn(
-            'flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-[11px] font-bold tracking-widest uppercase select-none data-highlighted:bg-sunken data-highlighted:text-foreground',
-            focusRing,
-            onItsPage ? 'bg-raised text-foreground' : 'text-faint',
-          )}
-        >
-          {item.label}
-        </MenuPrimitive.LinkItem>
-        {/* The tree line runs down from under the title to the middle of the last row; each row has a short tick. */}
-        <div className="relative mt-0.5 flex flex-col gap-0.5 pl-5.5">
-          <span aria-hidden="true" className="absolute top-0 bottom-5 left-3 border-l border-line" />
-          {item.children.map((child) => (
-            <GroupRow key={child.label} item={child} />
-          ))}
-        </div>
+        <MenuPrimitive.Group>
+          <MenuPrimitive.GroupLabel className="px-3 pt-1.5 pb-2 text-[11px] font-bold tracking-widest text-faint uppercase select-none">
+            {item.label}
+          </MenuPrimitive.GroupLabel>
+          {/* The tree line runs down from under the title to the middle of the last row; each row has a short tick. */}
+          <div className="relative mt-0.5 flex flex-col gap-0.5 pl-5.5">
+            <span aria-hidden="true" className="absolute top-0 bottom-5 left-3 border-l border-line" />
+            {item.children.map((child) => (
+              <GroupRow key={child.label} item={child} />
+            ))}
+          </div>
+        </MenuPrimitive.Group>
       </DropdownMenuContent>
     </DropdownMenu>
   )

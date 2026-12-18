@@ -13,8 +13,8 @@ import { cn } from '@/lib/utils'
 import type { NavItem } from './nav'
 
 /**
- * The landing page of a menu group (Rúnák): its pages as cards. On
- * phones the tab bar leads here, since it has no groups.
+ * The landing page of a menu group (Rúnák): its pages as cards. Only the
+ * phone tab bar leads here, since it has no groups; the rail opens a panel.
  */
 export function SectionPage({ item }: { item: NavItem }) {
   return (

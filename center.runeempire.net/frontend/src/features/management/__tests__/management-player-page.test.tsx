@@ -576,6 +576,16 @@ describe('Büntetések', () => {
     expect(card('Büntetések').className).toContain('max-md:scroll-mt-20')
   })
 
+  it('the card stands above Fiók and Előzmények', async () => {
+    renderPage({ ...STEVE, punishments: PUNISHMENTS })
+
+    await loaded()
+    const isBefore = (first: Element, second: Element) =>
+      Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(isBefore(card('Büntetések'), card('Fiók'))).toBe(true)
+    expect(isBefore(card('Fiók'), card('Előzmények'))).toBe(true)
+  })
+
   it('a player without punishments has no link in the tile', async () => {
     renderPage(STEVE)
 

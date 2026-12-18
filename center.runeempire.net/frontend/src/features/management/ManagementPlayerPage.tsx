@@ -53,8 +53,8 @@ function PlayerPage({ name }: { name: string }) {
 }
 
 /**
- * Top to bottom: the header card, the four tiles, Fiók beside Előzmények, then Büntetések across the full width only
- * when the player has any (none or unreadable: the tile says so). Above it "← Játékosok" (owner 2026-12-04, the
+ * Top to bottom: the header card, the four tiles, Büntetések across the full width only when the player has any (none or
+ * unreadable: the tile says so), then Fiók beside Előzmények (owner, 2026-12-18: an active punishment is seen at once). Above it "← Játékosok" (owner 2026-12-04, the
  * "vékony fejléc"); the name in the header card stays the h1. Fiók and Előzmények keep their own heights (items-start):
  * stretched to a long history, Fiók ended in an empty block.
  */
@@ -72,11 +72,11 @@ function Loaded({ player }: { player: ManagementPlayer }) {
           <PunishmentsTile punishments={player.punishments} />
           <SameIpTile accounts={player.same_ip_accounts} />
         </div>
+        {player.punishments && player.punishments.length > 0 && <PunishmentsCard punishments={player.punishments} />}
         <div className={columnsClass}>
           <PlayerAccountCard player={player} />
           <PlayerHistoryCard name={player.name} now={new Date(player.answeredAt)} />
         </div>
-        {player.punishments && player.punishments.length > 0 && <PunishmentsCard punishments={player.punishments} />}
       </div>
     </>
   )

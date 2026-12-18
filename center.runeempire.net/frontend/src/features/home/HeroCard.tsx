@@ -12,7 +12,7 @@ import type { Streak } from './api'
 import { StreakPanel, type StreakText } from './StreakPanel'
 
 /**
- * The top of the overview, on a banner of the server's spawn: the greeting,
+ * The top of the overview, on a picture of the server's lit spawn: the greeting,
  * the player's name and the day they joined on the left, their skin as a 3D
  * figure to the right of the name (the middle of the card on wide screens),
  * and this week's login streak in a small box of its own on the right
@@ -51,18 +51,18 @@ export function HeroCard({
       {/* In a layer of its own: a bare <picture> (its <source>) would take a slot in the row and push the name inwards. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20">
         <picture>
-          <source media="(min-width: 768px)" srcSet="/backgrounds/hero-banner.webp" />
-          <img src="/backgrounds/hero-banner-mobile.webp" alt="" className="size-full object-cover md:object-[center_40%]" />
+          <source media="(min-width: 768px)" srcSet="/backgrounds/hero-spawn.webp" />
+          <img src="/backgrounds/hero-spawn-mobile.webp" alt="" className="size-full object-cover object-[center_60%] md:object-center" />
         </picture>
       </div>
       {/* Darkest behind the text: from the top on phones, from the left on wide screens. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-background/55 via-background/60 to-background/90 xl:bg-linear-to-r xl:from-background/92 xl:via-background/60 xl:to-background/30"
+        className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-background/65 via-background/50 to-background/85 xl:bg-linear-to-r xl:from-background/90 xl:via-background/20 xl:via-60% xl:to-background/30"
       />
 
       <div className="content-in flex min-w-0 flex-[1_1_0] flex-col gap-1 md:gap-2 xl:max-w-md xl:flex-none" style={enterAfter(400)}>
-        <p className="text-[13px] font-semibold text-muted-foreground">{greeting}</p>
+        <p className="text-[13px] font-semibold text-soft">{greeting}</p>
         {/* A Minecraft name is one word: never broken mid-word ("ClaudeTes / zt"), it shrinks to the column (V1). */}
         <h1 className="font-heading text-4xl leading-[1.05] font-bold tracking-tight text-foreground md:text-[52px]">
           <FitLine>{name}</FitLine>
@@ -70,7 +70,7 @@ export function HeroCard({
         {registeredAt && (
           <>
             {/* Phones: a plain line. */}
-            <p className="text-xs text-muted-foreground md:hidden">
+            <p className="text-xs text-soft md:hidden">
               Csatlakozott: <strong className="whitespace-nowrap text-foreground">{joinedDay(registeredAt)}</strong>
             </p>
             {/* At most one break, between the label and the date (a narrow column at 768 px), and it grows with it (V1). */}
@@ -90,7 +90,7 @@ export function HeroCard({
         streak={streak}
         text={streakText}
         asOf={asOf}
-        className="content-in basis-full rounded-xl border border-line bg-background/65 p-4 backdrop-blur-sm xl:shrink-0 xl:basis-96"
+        className="content-in basis-full rounded-xl border border-line bg-background/82 p-4 backdrop-blur-sm max-[359px]:p-3 xl:shrink-0 xl:basis-96"
       />
     </section>
   )

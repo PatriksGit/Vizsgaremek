@@ -78,7 +78,7 @@ export function StreakPanel({ streak, text, asOf, className }: StreakPanelProps)
         {streak && <span className="text-xs whitespace-nowrap text-faint">Rekord: {dayCount(streak.best)}</span>}
       </div>
 
-      <ol aria-label="Napi sorozat ezen a héten" aria-busy={streak === undefined} className="grid grid-cols-7 gap-1.25 md:gap-1.5">
+      <ol aria-label="Napi sorozat ezen a héten" aria-busy={streak === undefined} className="grid grid-cols-7 gap-1.25 max-[359px]:gap-0.75 md:gap-1.5">
         {dates.map((date, index) => {
           const status = streak?.week[index]
           const today = index === todayIndex
@@ -99,7 +99,7 @@ export function StreakPanel({ streak, text, asOf, className }: StreakPanelProps)
                   {status === 'done' && <Check className="size-3.5 text-ok md:size-4" strokeWidth={3} />}
                   {status === 'missed' && <X className="size-3.25 text-danger md:size-3.75" strokeWidth={3} />}
                   {status === 'pending' && <Clock className="size-3.25 text-primary md:size-3.75" strokeWidth={2.5} />}
-                  <span className={cn('text-[10px] leading-none font-bold max-[359px]:text-[9px] md:text-[11px]', look.date)}>{monthDay(date)}</span>
+                  <span className={cn('text-[10px] leading-none font-bold max-[389px]:tracking-tighter max-[359px]:text-[9px] md:text-[11px]', look.date)}>{monthDay(date)}</span>
                 </span>
               ) : (
                 <Skeleton className={boxShape} />
