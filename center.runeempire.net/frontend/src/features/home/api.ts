@@ -91,6 +91,14 @@ export function useMyStats() {
   })
 }
 
+/** The player's runes from the stats: undefined while they load, null when they cannot be read. */
+export function useMyBalance(): number | null | undefined {
+  const { data: stats, isFetched } = useMyStats()
+  // Failed = answered without data, not isError (see the Queries rule: a refetch would be pending again).
+  if (!stats) return isFetched ? null : undefined
+  return stats.unavailable.includes('runes') ? null : stats.runes
+}
+
 function fetchMyFriends(): Promise<Friend[]> {
   return getData<Friend[]>('/me/friends')
 }

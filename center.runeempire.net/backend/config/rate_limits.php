@@ -147,6 +147,22 @@ return [
     ],
 
     /*
+     * POST /api/ranks/{group}/purchase, per account. A retry after a lost
+     * answer counts too, so it leaves room for a few.
+     */
+    'rank_purchase' => [
+        'per_minute' => max(1, (int) env('RATE_LIMITS_RANK_PURCHASE_PER_MINUTE', 10)),
+    ],
+
+    /*
+     * GET /api/me/rune-log, per account: each page is a read of the game
+     * servers' shared database.
+     */
+    'rune_log' => [
+        'per_minute' => max(1, (int) env('RATE_LIMITS_RUNE_LOG_PER_MINUTE', 60)),
+    ],
+
+    /*
      * The management area's Google sign-in (GET /api/management/google/redirect
      * and /callback together), per account. One sign-in is two requests.
      */

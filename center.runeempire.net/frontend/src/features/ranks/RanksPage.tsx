@@ -1,16 +1,16 @@
 import { useRef, useState } from 'react'
 
+import { BalanceBar } from '@/components/app/BalanceBar'
 import { Panel } from '@/components/app/Panel'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { site } from '@/config/site'
 import { staggerDelay } from '@/lib/motion'
 import { cn } from '@/lib/utils'
-import { useMyStats } from '@/features/home/api'
+import { useMyBalance } from '@/features/home/api'
 
-import { type Rank, useRanks } from './api'
-import { BalanceBar } from './BalanceBar'
-import { ownedUntil } from './dates'
+import { type Rank, useMyRanks, useRanks } from './api'
+import { isExtending, ownershipOf } from './dates'
 import { PurchaseDialog } from './PurchaseDialog'
 import { RankCard } from './RankCard'
 import { RankDetailsDialog } from './RankDetailsDialog'
@@ -66,19 +66,21 @@ function useRankDialog(ranks: Rank[] | undefined) {
 /**
  * The rank shop (owner's design, Claude Design "Asztali – Rangok"): every rank
  * on sale as a card, "Mit kapsz?" for its text, and the purchase dialog. The
- * ranks come from GET /api/ranks (the database), the balance and the player's
- * rank from GET /api/me/stats; the final purchase button is off for now.
+ * ranks come from GET /api/ranks (the database), the balance from GET
+ * /api/me/stats and what the player has of each rank from GET /api/me/ranks.
  */
 export function RanksPage() {
   const { data: ranks, isFetched: ranksFetched, isFetching, refetch } = useRanks()
-  const { data: stats, isFetched: statsFetched } = useMyStats()
+  const { data: mine } = useMyRanks()
+  const balance = useMyBalance()
   // Failed = answered without data. Not isError: TanStack v5 makes a refetch of a failed query without data
   // pending again, which swapped "Újrapróbálás" for skeletons mid-retry (review 2026-11-17).
   const ranksFailed = !ranks && ranksFetched
-  const statsFailed = !stats && statsFetched
   const now = useNow()
   const details = useRankDialog(ranks)
   const purchase = useRankDialog(ranks)
+  /** A new one for every opened purchase popup, and the same for each press of Igen in it (useBuyRank). */
+  const [purchaseId, setPurchaseId] = useState('')
   // The "Mit kapsz?" button that opened the details, and where the purchase's
   // focus goes back to: a purchase started in the details returns to that
   // button, since the one that opened it is gone by then (review 2026-11-17,
@@ -86,15 +88,13 @@ export function RanksPage() {
   const detailsTrigger = useRef<HTMLElement | null>(null)
   const purchaseReturn = useRef<HTMLElement | null>(null)
 
-  /** undefined while the stats load, null when the balance cannot be read. */
-  const balance = stats ? (stats.unavailable.includes('runes') ? null : stats.runes) : statsFailed ? null : undefined
-  const until = (rank: Rank | null) => (rank ? ownedUntil(rank, stats, now) : null)
   // Any card with a season or owned line: the others keep its place, so the cards stay alike.
-  const statusRow = ranks?.some((rank) => rank.seasonEndsAt !== null || until(rank) !== null) ?? false
+  const statusRow = ranks?.some((rank) => rank.seasonEndsAt !== null || isExtending(ownershipOf(rank, mine, now))) ?? false
 
   const buy = (rank: Rank, days: number, fromDetails = false) => {
     purchaseReturn.current = fromDetails ? detailsTrigger.current : null
     details.close()
+    setPurchaseId(crypto.randomUUID())
     purchase.show(rank.group, days)
   }
 
@@ -119,7 +119,7 @@ export function RanksPage() {
                   enterDelay={staggerDelay(index, CARD_STEP)}
                   rank={rank}
                   statusRow={statusRow}
-                  ownedUntil={until(rank)}
+                  ownership={ownershipOf(rank, mine, now)}
                   now={now}
                   onDetails={(trigger) => {
                     detailsTrigger.current = trigger
@@ -151,7 +151,7 @@ export function RanksPage() {
 
       <RankDetailsDialog
         rank={details.rank}
-        ownedUntil={until(details.rank)}
+        mine={mine}
         balance={balance}
         now={now}
         open={details.open}
@@ -162,7 +162,8 @@ export function RanksPage() {
       <PurchaseDialog
         rank={purchase.rank}
         days={purchase.days}
-        ownedUntil={until(purchase.rank)}
+        purchaseId={purchaseId}
+        mine={mine}
         balance={balance}
         now={now}
         open={purchase.open}

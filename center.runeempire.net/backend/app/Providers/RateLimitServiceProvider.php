@@ -57,6 +57,10 @@ class RateLimitServiceProvider extends ServiceProvider
 
         RateLimiter::for('player-profile', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.player_profile.per_minute'))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts()));
 
+        RateLimiter::for('rank-purchase', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.rank_purchase.per_minute'))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts()));
+
+        RateLimiter::for('rune-log', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.rune_log.per_minute'))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts()));
+
         RateLimiter::for('management', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.management.per_minute'))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts()));
 
         RateLimiter::for('management-search', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.management_search.per_minute'))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts()));

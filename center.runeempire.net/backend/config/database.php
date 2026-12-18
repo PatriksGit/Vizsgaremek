@@ -93,6 +93,7 @@ return [
         'luckperms' => env('DB_LUCKPERMS_DATABASE', 'LuckPerms'),
         'litebans' => env('DB_LITEBANS_DATABASE', 'LiteBans'),
         'runefriends' => env('DB_RUNEFRIENDS_DATABASE', 'RuneFriends'),
+        'runeweb' => env('DB_RUNEWEB_DATABASE', 'RuneWeb'),
     ],
 
     /*

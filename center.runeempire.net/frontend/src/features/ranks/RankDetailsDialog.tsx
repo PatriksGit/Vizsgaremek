@@ -2,16 +2,17 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { rankColor } from '@/components/app/rankColor'
 import { countFormat } from '@/lib/budapest'
 
-import type { Rank } from './api'
+import type { MyRank, Rank } from './api'
+import { ownershipOf } from './dates'
 import { Markdown } from './Markdown'
-import { BuyBox, OwnedUntil, RankBanner, SeasonInfo } from './RankParts'
+import { BuyBox, OwnedStatus, RankBanner, SeasonInfo } from './RankParts'
 import { accentVars } from './shop'
 
 type RankDetailsDialogProps = {
   /** The rank shown; null keeps the dialog shut. */
   rank: Rank | null
-  /** Until when the player has it already, or null. */
-  ownedUntil: Date | null
+  /** The player's ranks; undefined when they are not read. */
+  mine: MyRank[] | undefined
   /** The player's runes: undefined while loading, null when they cannot be read. */
   balance: number | null | undefined
   now: Date
@@ -33,7 +34,7 @@ type RankDetailsDialogProps = {
  */
 export function RankDetailsDialog({
   rank,
-  ownedUntil,
+  mine,
   balance,
   now,
   onClose,
@@ -64,7 +65,7 @@ export function RankDetailsDialog({
                     {rank.name}
                   </DialogTitle>
                   {rank.seasonEndsAt && <SeasonInfo endsAt={rank.seasonEndsAt} now={now} />}
-                  {ownedUntil && <OwnedUntil until={ownedUntil} />}
+                  <OwnedStatus ownership={ownershipOf(rank, mine, now)} />
                 </div>
                 <Markdown>{rank.details}</Markdown>
               </div>
@@ -75,7 +76,7 @@ export function RankDetailsDialog({
                   Egyenleged: <strong className="text-foreground">{countFormat.format(balance)} rúna</strong>
                 </span>
               )}
-              <BuyBox key={rank.group} rank={rank} owned={ownedUntil !== null} now={now} onBuy={onBuy} />
+              <BuyBox key={rank.group} rank={rank} ownership={ownershipOf(rank, mine, now)} now={now} onBuy={onBuy} />
             </div>
           </>
         )}

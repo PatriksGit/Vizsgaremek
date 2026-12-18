@@ -139,6 +139,7 @@ class ConfigDefaultsTest extends TestCase
             'DB_LUCKPERMS_DATABASE' => null,
             'DB_LITEBANS_DATABASE' => null,
             'DB_RUNEFRIENDS_DATABASE' => null,
+            'DB_RUNEWEB_DATABASE' => null,
         ]);
 
         $this->assertSame([
@@ -148,6 +149,7 @@ class ConfigDefaultsTest extends TestCase
             'luckperms' => 'LuckPerms',
             'litebans' => 'LiteBans',
             'runefriends' => 'RuneFriends',
+            'runeweb' => 'RuneWeb',
         ], $config['plugins']);
     }
 

@@ -1,4 +1,4 @@
-import { faCalendarDays, faCheck, faClock, faHourglassEnd } from '@fortawesome/free-solid-svg-icons'
+import { faCalendarDays, faCheck, faClock, faHourglassEnd, faHourglassHalf } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 import { useId, useState } from 'react'
@@ -9,7 +9,7 @@ import { budapestDay, countFormat, DAY_MS } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
 import type { Rank } from './api'
-import { seasonEndText, seasonOver, timeLeft } from './dates'
+import { isExtending, type Ownership, seasonEndText, seasonOver, timeLeft } from './dates'
 import { discountPercent } from './shop'
 
 /**
@@ -101,21 +101,22 @@ const SWITCH_COLUMNS: Record<number, string> = {
  * arrow keys work), the chosen duration's price ("N rúna"), a small
  * real-discount badge on every longer duration (computed from the prices
  * against the shortest one), then one full-width "Megveszem"
- * ("Meghosszabbítom" when owned) in the rank colour (--c / --on-c from
+ * ("Meghosszabbítom" when it adds to a rank they have) in the rank colour (--c / --on-c from
  * accentVars on an ancestor). The shortest duration is chosen first; nothing
  * is pushed. Once a seasonal rank's time is over (against `now`), "Már nem
- * vásárolható" in its place. `preview` (the rank editor's live preview, no
+ * vásárolható" in its place; "Örökre a tiéd" for a permanent one. `preview` (the rank editor's live preview, no
  * season): the switch works, "Megveszem" is disabled and never calls onBuy.
  */
 export function BuyBox({
   rank,
-  owned,
+  ownership,
   now,
   onBuy,
   preview = false,
 }: {
   rank: Rank
-  owned: boolean
+  /** What the player has of it; left out in the preview. */
+  ownership?: Ownership
   now?: Date
   onBuy: (days: number) => void
   preview?: boolean
@@ -124,8 +125,10 @@ export function BuyBox({
   const [days, setDays] = useState(options[0]?.days ?? 0)
   const name = useId()
   const chosen = options.find((option) => option.days === days) ?? options[0]
-  if (now && seasonOver(rank, now)) return <NoLongerSold />
+  if (ownership?.permanent) return <InsteadOfBuying className="text-ok">Örökre a tiéd</InsteadOfBuying>
+  if (now && seasonOver(rank, now)) return <InsteadOfBuying className="text-faint">Már nem vásárolható</InsteadOfBuying>
   if (!chosen) return null
+  const owned = ownership !== undefined && isExtending(ownership)
   const verb = owned ? 'Meghosszabbítom' : 'Megveszem'
 
   return (
@@ -190,22 +193,32 @@ export function BuyBox({
   )
 }
 
-/** Until when the player has this rank, in green; on the card and in "Mit kapsz?". */
-export function OwnedUntil({ until }: { until: Date }) {
+/** Until when the player has this rank, and that a bought one is on its way; on the card and in "Mit kapsz?". */
+export function OwnedStatus({ ownership: { until, pending } }: { ownership: Ownership }) {
   return (
-    <span className="flex items-center justify-center gap-1.5 text-sm font-bold text-ok">
-      <FontAwesomeIcon icon={faCheck} aria-hidden="true" className="size-3.5" />
-      Aktív eddig: {budapestDay(until)}
-    </span>
+    <>
+      {until && (
+        <span className="flex items-center justify-center gap-1.5 text-sm font-bold text-ok">
+          <FontAwesomeIcon icon={faCheck} aria-hidden="true" className="size-3.5" />
+          Aktív eddig: {budapestDay(until)}
+        </span>
+      )}
+      {pending && (
+        <span className="flex items-center justify-center gap-1.5 text-[13px] font-bold text-soft">
+          <FontAwesomeIcon icon={faHourglassHalf} aria-hidden="true" className="size-3.5" />
+          Megvetted, hamarosan megkapod
+        </span>
+      )}
+    </>
   )
 }
 
-/** In place of the buy button once a seasonal rank's time is over. */
-function NoLongerSold() {
+/** In place of the buy button: a seasonal rank's time is over, or the player has the rank for good. */
+function InsteadOfBuying({ className, children }: { className: string; children: string }) {
   return (
     // No aria-disabled: on a span (no role) it means nothing to a screen reader; the text says it (review 2026-11-24 RK-K4).
-    <span className="flex min-h-12 w-full items-center justify-center rounded-xl border border-line bg-sunken text-[15px] font-bold text-faint">
-      Már nem vásárolható
+    <span className={cn('flex min-h-12 w-full items-center justify-center rounded-xl border border-line bg-sunken text-[15px] font-bold', className)}>
+      {children}
     </span>
   )
 }

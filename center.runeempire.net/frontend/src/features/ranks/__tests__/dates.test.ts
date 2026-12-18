@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { addDays, ownedUntil, seasonEndText, seasonLastDayText, seasonOver, timeLeft } from '@/features/ranks/dates'
+import { addDays, ownershipOf, seasonEndText, seasonLastDayText, seasonOver, timeLeft } from '@/features/ranks/dates'
 import { budapestDay } from '@/lib/budapest'
-import type { Rank } from '@/features/ranks/api'
-import type { MyStats } from '@/features/home/api'
+import type { MyRank, Rank } from '@/features/ranks/api'
 
 const dragon: Rank = { group: 'dragon', name: 'Dragon', details: '', gifUrl: null, prefixUrl: null, prices: [{ days: 30, runes: 1000 }], seasonEndsAt: null, color: null }
 const NOW = new Date('2026-11-16T12:00:00Z')
-
-function stats(rank: MyStats['rank']): MyStats {
-  return { runes: 0, playtime: null, streak: null, rank, punishment: null, unavailable: [] }
-}
 
 describe('rank shop dates', () => {
   it('names the Budapest day, even late in the evening in UTC', () => {
@@ -28,15 +23,16 @@ describe('rank shop dates', () => {
     expect(timeLeft(-5000)).toEqual({ hours: 0, minutes: 0, seconds: 0 })
   })
 
-  it('a rank is owned only when the stats name it with a future expiry', () => {
-    const future = '2026-11-20T12:00:00Z'
-    expect(ownedUntil(dragon, stats({ group: 'dragon', name: 'Dragon', expires_at: future, color: null }), NOW)).toEqual(new Date(future))
-    expect(ownedUntil(dragon, stats({ group: 'mage', name: 'Mage', expires_at: future, color: null }), NOW)).toBeNull()
-    // A permanent rank (no expiry) has nothing to extend or show.
-    expect(ownedUntil(dragon, stats({ group: 'dragon', name: 'Dragon', expires_at: null, color: null }), NOW)).toBeNull()
-    expect(ownedUntil(dragon, stats({ group: 'dragon', name: 'Dragon', expires_at: '2026-11-01T00:00:00Z', color: null }), NOW)).toBeNull()
-    expect(ownedUntil(dragon, stats(null), NOW)).toBeNull()
-    expect(ownedUntil(dragon, undefined, NOW)).toBeNull()
+  it('says what the player has of a rank', () => {
+    const held: MyRank = { group: 'dragon', expires_at: '2026-11-20T12:00:00Z', permanent: false, pending: false }
+    const none = { until: null, permanent: false, pending: false, unknown: false }
+
+    expect(ownershipOf(dragon, [held], NOW)).toEqual({ ...none, until: new Date('2026-11-20T12:00:00Z') })
+    expect(ownershipOf(dragon, [{ ...held, group: 'mage' }], NOW)).toEqual(none)
+    expect(ownershipOf(dragon, [{ ...held, expires_at: '2026-11-01T00:00:00Z' }], NOW)).toEqual(none)
+    expect(ownershipOf(dragon, [{ ...held, expires_at: null, permanent: true }], NOW)).toEqual({ ...none, permanent: true })
+    expect(ownershipOf(dragon, [{ ...held, expires_at: null, pending: true }], NOW)).toEqual({ ...none, pending: true })
+    expect(ownershipOf(dragon, undefined, NOW)).toEqual({ ...none, unknown: true })
   })
 
   it('names the last day a seasonal rank sells, or the exact time when it does not end at midnight', () => {

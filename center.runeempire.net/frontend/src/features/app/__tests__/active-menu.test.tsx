@@ -12,7 +12,7 @@
  * menu page as its child.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -75,9 +75,15 @@ it('the open page is marked in the menu', async () => {
   expect(currentLinks()).toEqual(['Rangok', 'Rangok'])
 })
 
-// The Rúnák group has no open page of its own yet (Vásárlás is hidden, owner 2026-11-22;
-// Átutalás and Napló are coming soon): once Átutalás is built, test that it marks itself
-// in the rail's Rúnák panel and Rúnák on the tab bar.
+it('the Napló marks itself in the Rúnák panel, and Rúnák on the tab bar', async () => {
+  renderMenuOn('/runak/naplo', 'runak/naplo')
+
+  expect(await screen.findByText('Megnyitott oldal')).toBeTruthy()
+  expect(tabBar().querySelector('[aria-current]')?.textContent).toBe('Rúnák')
+  fireEvent.click(within(rail()).getByRole('button', { name: 'Rúnák' }))
+  expect((await screen.findByRole('menuitem', { name: 'Napló' })).getAttribute('aria-current')).toBe('page')
+})
+
 it('the Rúnák page marks Rúnák on the tab bar', async () => {
   renderMenuOn('/runak/', 'runak')
 

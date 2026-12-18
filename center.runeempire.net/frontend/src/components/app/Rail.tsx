@@ -5,7 +5,6 @@ import { Link, useLocation } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
 import { popupLook } from '@/components/app/Panel'
-import { Pill } from '@/components/app/Pill'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { site } from '@/config/site'
@@ -206,27 +205,9 @@ export function RailGroup({ item, current }: { item: NavGroupItem; current: bool
 /** The tick from the tree line to a row. */
 const tick = 'relative before:absolute before:top-1/2 before:-left-2.5 before:w-2 before:border-t before:border-line'
 
-/**
- * A page in a group's panel. One that is not built yet is no menu item at all, only its name with the "Hamarosan" pill,
- * as the old sidebar showed it -- why: Base UI 1.9 keeps a disabled Menu.Item focusable for the arrow keys
- * (menu/root/MenuRoot.js:403), and the arrows must never stop on a page that cannot be opened. No aria-disabled: it
- * means nothing on a span without a role (review 2026-11-24 RK-K4); the visible "Hamarosan" says it.
- */
+/** A page in a group's panel. */
 function GroupRow({ item }: { item: NavLinkItem }) {
   const { pathname } = useLocation()
-
-  if (item.comingSoon) {
-    return (
-      <span className={cn(railMenuRow, tick, 'min-h-11 cursor-not-allowed text-muted-foreground')}>
-        <FontAwesomeIcon icon={item.icon} className="size-3.75 shrink-0" aria-hidden="true" />
-        <span className="flex-1">{item.label}</span>
-        <Pill tone="quiet" className="h-5 shrink-0 border border-transparent px-2 py-0.5 text-[11px] whitespace-nowrap">
-          Hamarosan
-        </Pill>
-      </span>
-    )
-  }
-
   const current = isActive(item, pathname)
   return (
     <MenuPrimitive.LinkItem

@@ -7,6 +7,7 @@ use App\Exceptions\Management\RunesBusy;
 use Closure;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -31,6 +32,9 @@ class RunePointsWriter
     public const string KIND_CREDIT = 'WEB_GIVE';
 
     public const string KIND_DEBIT = 'WEB_TAKE';
+
+    /** A rank bought with runes; the row's id is the RuneWeb order's `purchase_ref`. */
+    public const string KIND_RANK = 'WEB_RANK';
 
     /** `transactions.source` of every website change. */
     public const string SOURCE = 'website';
@@ -62,11 +66,38 @@ class RunePointsWriter
      */
     public function debit(string $uuid, int $amount, string $actor): int
     {
-        return $this->write($uuid, self::KIND_DEBIT, $amount, $actor, function (Connection $db, string $balances) use ($uuid, $amount): void {
+        return $this->write($uuid, self::KIND_DEBIT, $amount, $actor, $this->take($uuid, $amount));
+    }
+
+    /**
+     * Takes the price of a purchase and, in the same transaction, writes what
+     * was bought ($order, on the same connection): both stand or neither does.
+     *
+     * @param  string  $purchaseId  the `transactions` id; a repeated one is refused by the primary key
+     * @param  Closure(Connection): void  $order
+     * @return int the balance after
+     *
+     * @throws NotEnoughRunes when the balance is smaller, or the player has no balance row
+     * @throws RunesBusy when the row stayed held by another transaction past 1 s, or in a deadlock
+     * @throws UniqueConstraintViolationException when the purchase id is taken; nothing changed
+     */
+    public function purchase(string $uuid, int $amount, string $actor, string $purchaseId, Closure $order): int
+    {
+        return $this->write($uuid, self::KIND_RANK, $amount, $actor, $this->take($uuid, $amount), $purchaseId, $order);
+    }
+
+    /**
+     * The conditional debit, decided by the affected rows.
+     *
+     * @return Closure(Connection, string): void
+     */
+    private function take(string $uuid, int $amount): Closure
+    {
+        return function (Connection $db, string $balances) use ($uuid, $amount): void {
             if ($db->update("UPDATE {$balances} SET points = points - ? WHERE uuid = ? AND points >= ?", [$amount, $uuid, $amount]) === 0) {
                 throw new NotEnoughRunes;
             }
-        });
+        };
     }
 
     /**
@@ -94,10 +125,12 @@ class RunePointsWriter
      * reaches the catch here, so nothing of the change stays.
      *
      * @param  Closure(Connection, string): void  $change  the one balance statement
+     * @param  string|null  $id  the `transactions` id, or null for a fresh one
+     * @param  (Closure(Connection): void)|null  $alongside  written in the same transaction, after the `transactions` row
      *
      * @throws RunesBusy
      */
-    private function write(string $uuid, string $kind, int $amount, string $actor, Closure $change): int
+    private function write(string $uuid, string $kind, int $amount, string $actor, Closure $change, ?string $id = null, ?Closure $alongside = null): int
     {
         if ($amount < 1) {
             // A negative debit would be an unchecked credit, a negative credit an unchecked debit.
@@ -108,7 +141,7 @@ class RunePointsWriter
         $database = (string) config('database.plugins.runepoints');
 
         try {
-            return $this->transaction($db, $database, $uuid, $kind, $amount, $actor, $change);
+            return $this->transaction($db, $database, $uuid, $kind, $amount, $actor, $change, $id, $alongside);
         } catch (Throwable $exception) {
             throw self::isBusy($exception) ? new RunesBusy($exception) : $exception;
         }
@@ -133,10 +166,11 @@ class RunePointsWriter
 
     /**
      * @param  Closure(Connection, string): void  $change
+     * @param  (Closure(Connection): void)|null  $alongside
      */
-    private function transaction(Connection $db, string $database, string $uuid, string $kind, int $amount, string $actor, Closure $change): int
+    private function transaction(Connection $db, string $database, string $uuid, string $kind, int $amount, string $actor, Closure $change, ?string $id = null, ?Closure $alongside = null): int
     {
-        return $db->transaction(function () use ($db, $database, $uuid, $kind, $amount, $actor, $change): int {
+        return $db->transaction(function () use ($db, $database, $uuid, $kind, $amount, $actor, $change, $id, $alongside): int {
             // The first statement inside the transaction, not before it: if the
             // connection dropped in between, beginTransaction() would reconnect
             // to a new session with the server's 50 s again. A session variable
@@ -148,7 +182,7 @@ class RunePointsWriter
             $balanceAfter = (int) $db->table("{$database}.balances")->where('uuid', $uuid)->value('points');
 
             $db->table("{$database}.transactions")->insert([
-                'id' => $this->transactionId(),
+                'id' => $id ?? $this->transactionId(),
                 'uuid' => $uuid,
                 'kind' => $kind,
                 'amount' => $amount,
@@ -156,6 +190,10 @@ class RunePointsWriter
                 'actor' => $actor,
                 'source' => self::SOURCE,
             ]);
+
+            if ($alongside !== null) {
+                $alongside($db);
+            }
 
             return $balanceAfter;
         });

@@ -1,0 +1,416 @@
+<?php
+
+namespace Tests\Feature\Http\Controllers;
+
+use App\Actions\BuyRank;
+use App\Actions\CheckSellableGroup;
+use App\Models\Account;
+use App\Models\Rank;
+use App\Support\GameRedis;
+use App\Support\PluginDatabase;
+use App\Support\RunePointsWriter;
+use Closure;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\FakeGameRedis;
+use Tests\TestCase;
+
+/**
+ * POST /api/ranks/{group}/purchase (2026-12-18): RuneWeb's README "Website
+ * contract". The runes, their `transactions` row and the order are written
+ * together or not at all, and the same purchase id never charges twice.
+ */
+class BuyRankControllerTest extends TestCase
+{
+    use LazilyRefreshDatabase;
+
+    private const string ID = '3f0c1f5e-6a57-4b4c-9a5e-0d9f0e6f7a11';
+
+    private Account $player;
+
+    private Rank $rank;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->player = Account::factory()->create(['display_name' => 'Steve']);
+        $this->rank = Rank::factory()->withPrices([30 => 1000, 90 => 2600])->create(['group' => 'dragon', 'name' => 'Dragon']);
+        PluginDatabase::table('luckperms', 'luckperms_groups')->insert(['name' => 'dragon']);
+        $this->groupNode('dragon', 'weight.20');
+        PluginDatabase::table('runepoints', 'balances')->insert(['uuid' => $this->player->uuid, 'name' => 'Steve', 'points' => 1500]);
+    }
+
+    private function groupNode(string $group, string $permission): void
+    {
+        PluginDatabase::table('luckperms', 'luckperms_group_permissions')->insert([
+            'name' => $group, 'permission' => $permission, 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{}',
+        ]);
+    }
+
+    private function playerHolds(string $group, int $expiry): void
+    {
+        PluginDatabase::table('luckperms', 'luckperms_user_permissions')->insert([
+            'uuid' => $this->player->uuid, 'permission' => "group.{$group}", 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => $expiry, 'contexts' => '{}',
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $body
+     */
+    private function buy(array $body = [], string $group = 'dragon'): TestResponse
+    {
+        return $this->actingAs($this->player)->postJson("/api/ranks/{$group}/purchase", $body + ['days' => 30, 'price' => 1000, 'purchase_id' => self::ID], self::FROM_WEBSITE);
+    }
+
+    private function points(): int
+    {
+        return (int) PluginDatabase::table('runepoints', 'balances')->where('uuid', $this->player->uuid)->value('points');
+    }
+
+    private function redis(): FakeGameRedis
+    {
+        $redis = app(GameRedis::class);
+        $this->assertInstanceOf(FakeGameRedis::class, $redis);
+
+        return $redis;
+    }
+
+    private function assertNothingHappened(): void
+    {
+        $this->assertSame(1500, $this->points());
+        $this->assertSame(0, PluginDatabase::table('runepoints', 'transactions')->count());
+        $this->assertSame(0, PluginDatabase::table('runeweb', 'orders')->count());
+        $this->assertSame([], $this->redis()->published);
+    }
+
+    public function test_a_guest_cannot_buy(): void
+    {
+        $this->postJson('/api/ranks/dragon/purchase', [], self::FROM_WEBSITE)->assertUnauthorized();
+
+        $this->assertNothingHappened();
+    }
+
+    public function test_it_takes_the_runes_and_queues_the_order(): void
+    {
+        $this->buy()->assertCreated()->assertExactJson(['data' => ['group' => 'dragon', 'name' => 'Dragon', 'days' => 30]]);
+
+        $this->assertSame(500, $this->points());
+
+        $transaction = PluginDatabase::table('runepoints', 'transactions')->sole();
+        $this->assertSame(
+            [self::ID, $this->player->uuid, 'WEB_RANK', 1000, 500, 'Steve', 'website'],
+            [$transaction->id, $transaction->uuid, $transaction->kind, (int) $transaction->amount, (int) $transaction->balance_after, $transaction->actor, $transaction->source],
+        );
+
+        $order = (array) PluginDatabase::table('runeweb', 'orders')->sole();
+        $this->assertEquals([
+            'purchase_ref' => self::ID, 'line' => 1, 'server' => 'global', 'type' => 'rank', 'item' => 'dragon', 'quantity' => 1,
+            'duration_seconds' => 2592000, 'player_uuid' => $this->player->uuid, 'player_name' => 'Steve', 'buyer_uuid' => null,
+            'price' => 1000, 'currency' => 'rune', 'status' => 'pending', 'attempts' => 0, 'claimed_by' => null, 'claimed_at' => null,
+            'delivered_at' => null, 'delivered_by' => null, 'reason' => null,
+        ], array_diff_key($order, ['id' => 0, 'created_at' => 0]));
+    }
+
+    /** The plugin gives the rank: the website writes no LuckPerms row. */
+    public function test_luckperms_is_not_written(): void
+    {
+        $this->buy()->assertCreated();
+
+        $this->assertSame(0, PluginDatabase::table('luckperms', 'luckperms_user_permissions')->count());
+    }
+
+    public function test_the_game_is_told_after_the_commit(): void
+    {
+        $redis = new class extends FakeGameRedis
+        {
+            /** @var list<int> */
+            public array $levels = [];
+
+            protected function send(string $channel, string $message): void
+            {
+                $this->levels[] = DB::connection('global')->transactionLevel();
+                parent::send($channel, $message);
+            }
+        };
+        $this->app->instance(GameRedis::class, $redis);
+        $outside = DB::connection('global')->transactionLevel();
+
+        $this->buy()->assertCreated();
+
+        $this->assertSame([['runepoints:changed', $this->player->uuid], ['runeweb:orders', '1']], $redis->published);
+        $this->assertSame([$outside, $outside], $redis->levels);
+    }
+
+    public function test_a_dead_redis_is_still_a_purchase(): void
+    {
+        Exceptions::fake();
+        $this->redis()->down = true;
+
+        $this->buy()->assertCreated();
+
+        $this->assertSame(500, $this->points());
+    }
+
+    public function test_the_same_purchase_sent_again_is_charged_once(): void
+    {
+        $this->buy()->assertCreated();
+        // Whatever changed since, the purchase stands: too few runes for a second one, and a new price.
+        $this->rank->prices()->where('days', 30)->update(['runes' => 1200]);
+
+        $this->buy(['purchase_id' => strtoupper(self::ID)])->assertCreated()->assertJsonPath('data.days', 30);
+
+        $this->assertSame(500, $this->points());
+        $this->assertSame(1, PluginDatabase::table('runepoints', 'transactions')->count());
+        $this->assertSame(1, PluginDatabase::table('runeweb', 'orders')->count());
+    }
+
+    /**
+     * A double click: the first request commits after the second one looked for
+     * the order, and took the runes the second one would need.
+     */
+    #[DataProvider('balancesForTheRace')]
+    public function test_a_parallel_copy_answers_the_first_ones_purchase(int $balance): void
+    {
+        PluginDatabase::table('runepoints', 'balances')->where('uuid', $this->player->uuid)->update(['points' => $balance]);
+        $this->app->instance(RunePointsWriter::class, new class extends RunePointsWriter
+        {
+            private bool $raced = false;
+
+            public function purchase(string $uuid, int $amount, string $actor, string $purchaseId, Closure $order): int
+            {
+                if (! $this->raced) {
+                    $this->raced = true;
+                    parent::purchase($uuid, $amount, $actor, $purchaseId, $order);
+                }
+
+                return parent::purchase($uuid, $amount, $actor, $purchaseId, $order);
+            }
+        });
+
+        $this->buy()->assertCreated();
+
+        $this->assertSame($balance - 1000, $this->points());
+        $this->assertSame(1, PluginDatabase::table('runeweb', 'orders')->count());
+    }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function balancesForTheRace(): array
+    {
+        return ['enough for two (the id is taken)' => [5000], 'enough for one only' => [1500]];
+    }
+
+    /** The first request commits while the second one is being checked, and the price changes right after it. */
+    public function test_a_refusal_never_hides_a_purchase_that_was_made_meanwhile(): void
+    {
+        $this->app->instance(CheckSellableGroup::class, new class($this->player, $this->rank) extends CheckSellableGroup
+        {
+            private bool $raced = false;
+
+            public function __construct(private readonly Account $player, private readonly Rank $rank) {}
+
+            public function handle(string $group): void
+            {
+                if (! $this->raced) {
+                    $this->raced = true;
+                    app(BuyRank::class)->handle($this->player, $this->rank, 30, 1000, '3f0c1f5e-6a57-4b4c-9a5e-0d9f0e6f7a11');
+
+                    throw ValidationException::withMessages(['group' => 'x']);
+                }
+            }
+        });
+
+        $this->buy()->assertCreated();
+
+        $this->assertSame(500, $this->points());
+        $this->assertSame(1, PluginDatabase::table('runeweb', 'orders')->count());
+    }
+
+    public function test_an_id_used_for_another_duration_is_refused(): void
+    {
+        $this->buy()->assertCreated();
+
+        $this->buy(['days' => 90, 'price' => 2600])->assertUnprocessable()->assertJsonValidationErrors('purchase_id');
+
+        $this->assertSame(500, $this->points());
+        $this->assertSame(1, PluginDatabase::table('runeweb', 'orders')->count());
+    }
+
+    public function test_another_players_purchase_id_is_refused(): void
+    {
+        PluginDatabase::table('runeweb', 'orders')->insert([
+            'purchase_ref' => self::ID, 'server' => 'global', 'type' => 'rank', 'item' => 'dragon', 'duration_seconds' => 2592000,
+            'player_uuid' => Account::factory()->create()->uuid, 'player_name' => 'Other', 'price' => 1000, 'currency' => 'rune',
+        ]);
+
+        $this->buy()->assertUnprocessable()->assertJsonValidationErrors('purchase_id');
+
+        $this->assertSame(1500, $this->points());
+        $this->assertSame(0, PluginDatabase::table('runepoints', 'transactions')->count());
+    }
+
+    public function test_the_id_of_a_game_transaction_is_refused_and_changes_nothing(): void
+    {
+        PluginDatabase::table('runepoints', 'transactions')->insert([
+            'id' => self::ID, 'uuid' => $this->player->uuid, 'kind' => 'GIVE', 'amount' => 1, 'balance_after' => 1500, 'actor' => 'CONSOLE', 'source' => 'lobby',
+        ]);
+
+        $this->buy()->assertUnprocessable()->assertJsonValidationErrors('purchase_id');
+
+        $this->assertSame(1500, $this->points());
+        $this->assertSame(0, PluginDatabase::table('runeweb', 'orders')->count());
+    }
+
+    public function test_too_few_runes(): void
+    {
+        $this->buy(['days' => 90, 'price' => 2600])->assertConflict()->assertJsonPath('code', 'ranks.not_enough_runes');
+
+        $this->assertNothingHappened();
+    }
+
+    public function test_a_changed_price_is_refused(): void
+    {
+        $this->buy(['price' => 900])->assertConflict()->assertJsonPath('code', 'ranks.price_changed');
+
+        $this->assertNothingHappened();
+
+        // The refused id is not used up: the popup sends it again with the new price.
+        $this->buy()->assertCreated();
+    }
+
+    public function test_a_duration_that_is_not_sold_is_refused(): void
+    {
+        $this->buy(['days' => 60])->assertConflict()->assertJsonPath('code', 'ranks.not_for_sale');
+
+        $this->assertNothingHappened();
+    }
+
+    public function test_an_unknown_rank_is_not_found(): void
+    {
+        $this->buy(group: 'nincs')->assertNotFound()->assertJsonPath('code', 'ranks.not_found');
+    }
+
+    public function test_a_season_sells_until_its_last_moment(): void
+    {
+        $this->freezeTime();
+        $this->rank->update(['season_ends_at' => now()]);
+        $this->buy()->assertConflict()->assertJsonPath('code', 'ranks.not_for_sale');
+        $this->assertNothingHappened();
+
+        $this->rank->update(['season_ends_at' => now()->addSecond()]);
+        $this->buy()->assertCreated();
+    }
+
+    public function test_a_permanent_holder_cannot_buy_but_a_timed_one_can(): void
+    {
+        $this->playerHolds('dragon', now()->addDays(5)->getTimestamp());
+        $this->buy()->assertCreated();
+
+        $this->playerHolds('dragon', 0);
+        $this->buy(['purchase_id' => '3f0c1f5e-6a57-4b4c-9a5e-0d9f0e6f7a12'])->assertConflict()->assertJsonPath('code', 'ranks.already_permanent');
+
+        $this->assertSame(500, $this->points());
+    }
+
+    /** RuneWeb would fail the paid order of a deleted group, and staff power is never for sale. */
+    #[DataProvider('unsellableGroups')]
+    public function test_a_group_that_may_not_be_sold_any_more_is_refused(string $change): void
+    {
+        Exceptions::fake();
+        if ($change === 'deleted') {
+            PluginDatabase::table('luckperms', 'luckperms_groups')->delete();
+        } else {
+            $this->groupNode('dragon', '*');
+        }
+
+        $this->buy()->assertConflict()->assertJsonPath('code', 'ranks.not_for_sale');
+
+        $this->assertNothingHappened();
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function unsellableGroups(): array
+    {
+        return ['deleted' => ['deleted'], 'given staff power' => ['staff']];
+    }
+
+    #[DataProvider('pluginsThePurchaseNeeds')]
+    public function test_an_unreadable_plugin_is_503_and_changes_nothing(string $plugin): void
+    {
+        Exceptions::fake();
+        $database = config("database.plugins.{$plugin}");
+        config(["database.plugins.{$plugin}" => 'center_missing_test']);
+
+        $this->buy()->assertServiceUnavailable()->assertJsonPath('code', 'ranks.purchase_unavailable');
+
+        config(["database.plugins.{$plugin}" => $database]);
+        $this->assertNothingHappened();
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function pluginsThePurchaseNeeds(): array
+    {
+        return ['LuckPerms' => ['luckperms'], 'RunePoints' => ['runepoints'], 'RuneWeb' => ['runeweb']];
+    }
+
+    /** The order's insert fails after the debit (a missing grant, a full disk): the runes come back. */
+    public function test_a_failed_order_gives_the_runes_back(): void
+    {
+        Exceptions::fake();
+        $this->app->instance(RunePointsWriter::class, new class extends RunePointsWriter
+        {
+            public function purchase(string $uuid, int $amount, string $actor, string $purchaseId, Closure $order): int
+            {
+                return parent::purchase($uuid, $amount, $actor, $purchaseId, fn ($db) => $db->table('center_missing_test.orders')->insert(['line' => 1]));
+            }
+        });
+
+        $this->buy()->assertServiceUnavailable()->assertJsonPath('code', 'ranks.purchase_unavailable');
+
+        $this->assertNothingHappened();
+    }
+
+    /**
+     * @param  array<string, mixed>  $body
+     */
+    #[DataProvider('invalidBodies')]
+    public function test_validation(array $body, string $field): void
+    {
+        $this->buy($body)->assertUnprocessable()->assertJsonValidationErrors($field);
+
+        $this->assertNothingHappened();
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, string}>
+     */
+    public static function invalidBodies(): array
+    {
+        return [
+            'no days' => [['days' => null], 'days'],
+            'no price' => [['price' => null], 'price'],
+            'no purchase id' => [['purchase_id' => null], 'purchase_id'],
+            'a purchase id that is no UUID' => [['purchase_id' => 'abc'], 'purchase_id'],
+        ];
+    }
+
+    public function test_it_is_limited_per_account(): void
+    {
+        for ($i = 0; $i < 10; $i++) {
+            $this->buy(['days' => 60])->assertConflict();
+        }
+
+        $this->buy()->assertTooManyRequests();
+        $this->assertNothingHappened();
+    }
+}

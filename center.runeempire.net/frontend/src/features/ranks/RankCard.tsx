@@ -6,7 +6,8 @@ import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 import type { Rank } from './api'
-import { BuyBox, OwnedUntil, RankBanner, SeasonInfo, SeasonPill } from './RankParts'
+import { isExtending, type Ownership } from './dates'
+import { BuyBox, OwnedStatus, RankBanner, SeasonInfo, SeasonPill } from './RankParts'
 import { RankPreview } from './RankPreview'
 import { accentVars } from './shop'
 
@@ -14,8 +15,8 @@ type RankCardProps = {
   rank: Rank
   /** Some card of the page has a status line (season or owned): keep its place on this one too. */
   statusRow: boolean
-  /** Until when the player has this rank; null when they don't. */
-  ownedUntil: Date | null
+  /** What the player has of it. */
+  ownership: Ownership
   now: Date
   /** Opens the rank text ("Tudj meg többet a rangról"); gets its button, so focus can come back to it. */
   onDetails: (trigger: HTMLElement) => void
@@ -36,7 +37,7 @@ type RankCardProps = {
 export function RankCard({
   rank,
   statusRow,
-  ownedUntil,
+  ownership,
   now,
   onDetails,
   onBuy,
@@ -65,13 +66,13 @@ export function RankCard({
           >
             {rank.name}
           </h2>
-          {(statusRow || rank.seasonEndsAt || ownedUntil) && (
+          {(statusRow || rank.seasonEndsAt || isExtending(ownership)) && (
             // The status line: the season and until when it is the player's. Every card keeps it
             // when any card has one, so a row's cards stay alike (review 2026-11-17: the others
             // got an empty hole above their buttons next to the owned rank).
             <div className="flex min-h-5 flex-col items-center gap-1">
               {rank.seasonEndsAt && <SeasonInfo endsAt={rank.seasonEndsAt} now={now} />}
-              {ownedUntil && <OwnedUntil until={ownedUntil} />}
+              <OwnedStatus ownership={ownership} />
             </div>
           )}
         </div>
@@ -94,7 +95,7 @@ export function RankCard({
         </button>
 
         <div className="mt-auto flex flex-col gap-3 border-t border-border pt-3">
-          <BuyBox rank={rank} owned={ownedUntil !== null} now={now} onBuy={onBuy} />
+          <BuyBox rank={rank} ownership={ownership} now={now} onBuy={onBuy} />
         </div>
       </div>
     </article>

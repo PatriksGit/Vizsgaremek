@@ -182,6 +182,37 @@ abstract class TestCase extends BaseTestCase
                 )
                 SQL,
         ],
+        // RuneWeb: the website's order queue (its Schema.java).
+        'runeweb' => [
+            <<<'SQL'
+                CREATE TABLE orders (
+                  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                  purchase_ref VARCHAR(64) NOT NULL,
+                  line SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+                  server VARCHAR(32) NOT NULL,
+                  type VARCHAR(16) NOT NULL,
+                  item VARCHAR(64) NOT NULL,
+                  quantity INT UNSIGNED NOT NULL DEFAULT 1,
+                  duration_seconds BIGINT UNSIGNED NULL,
+                  player_uuid CHAR(36) NOT NULL,
+                  player_name VARCHAR(16) NOT NULL,
+                  buyer_uuid CHAR(36) NULL,
+                  price BIGINT UNSIGNED NOT NULL,
+                  currency VARCHAR(8) NOT NULL,
+                  created_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+                  status VARCHAR(16) NOT NULL DEFAULT 'pending',
+                  claimed_by VARCHAR(32) NULL,
+                  claimed_at DATETIME(3) NULL,
+                  attempts INT UNSIGNED NOT NULL DEFAULT 0,
+                  delivered_at DATETIME(3) NULL,
+                  delivered_by VARCHAR(32) NULL,
+                  reason VARCHAR(255) NULL,
+                  UNIQUE KEY purchase_line (purchase_ref, line),
+                  KEY server_status (server, status),
+                  KEY player_status (player_uuid, status)
+                )
+                SQL,
+        ],
         // LuckPerms: the player's groups (primary, and by permission, maybe expiring) and each group's weight.
         'luckperms' => [
             <<<'SQL'

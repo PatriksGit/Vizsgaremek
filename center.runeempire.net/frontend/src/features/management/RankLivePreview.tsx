@@ -79,7 +79,7 @@ export function RankLivePreview({ values, group, luckpermsColor, gifUrl, prefixU
         )}
         <RankPreview rank={rank} />
         <div className="flex flex-col gap-3 border-t border-border pt-3">
-          <BuyBox rank={rank} owned={false} onBuy={() => {}} preview />
+          <BuyBox rank={rank} onBuy={() => {}} preview />
         </div>
         <div className="border-t border-border pt-4 wrap-anywhere">
           <Markdown>{rank.details}</Markdown>

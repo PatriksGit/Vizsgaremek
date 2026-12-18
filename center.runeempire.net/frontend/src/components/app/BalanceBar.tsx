@@ -9,8 +9,8 @@ import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 /**
- * The player's runes above the rank cards (owner, 2026-11-17): every button
- * carries a price, so the balance is in view too. No top-up link: rune buying
+ * The player's runes above the rank cards (owner, 2026-11-17: every button
+ * carries a price, so the balance is in view too) and above the Napló. No top-up link: rune buying
  * is hidden until there is a company (owner, 2026-11-22).
  * undefined while the stats load (a skeleton), null when they cannot be read (a dash).
  * On phones it stays under the top bar while the cards scroll, so the balance

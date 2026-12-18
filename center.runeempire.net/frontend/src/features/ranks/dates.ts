@@ -1,7 +1,6 @@
-import type { MyStats } from '@/features/home/api'
 import { budapestClock, budapestDay, budapestShortDay, dateOrDash, DAY_MS } from '@/lib/budapest'
 
-import type { Rank } from './api'
+import type { MyRank, Rank } from './api'
 
 export function addDays(from: Date, days: number) {
   return new Date(from.getTime() + days * DAY_MS)
@@ -16,16 +15,32 @@ export function timeLeft(ms: number) {
   return { hours, minutes, seconds: left - minutes * 60 }
 }
 
-/**
- * Until when the player has this rank, or null. The stats name only the
- * player's highest rank, so a bought rank under a higher one does not show; a
- * permanent rank (no expiry) has nothing to extend.
- */
-export function ownedUntil(rank: Rank, stats: MyStats | undefined, now: Date): Date | null {
-  const current = stats?.rank
-  if (!current || current.group !== rank.group || current.expires_at === null) return null
-  const until = new Date(current.expires_at)
-  return until > now ? until : null
+/** What the player has of one rank. */
+export type Ownership = {
+  /** When it runs out; null when they don't have it, or have it for good. */
+  until: Date | null
+  permanent: boolean
+  /** Bought, but the game has not given it yet. */
+  pending: boolean
+  /** The player's ranks could not be read (or are on their way): the rest says "no" only for want of an answer. */
+  unknown: boolean
+}
+
+/** What the player has of this rank, from GET /api/me/ranks (undefined: not read). */
+export function ownershipOf(rank: Rank, mine: MyRank[] | undefined, now: Date): Ownership {
+  const held = mine?.find((own) => own.group === rank.group)
+  const until = held?.expires_at ? new Date(held.expires_at) : null
+  return {
+    until: until !== null && until > now ? until : null,
+    permanent: held?.permanent ?? false,
+    pending: held?.pending ?? false,
+    unknown: mine === undefined,
+  }
+}
+
+/** Whether buying it adds days to a rank they have, or have bought already. */
+export function isExtending({ until, pending }: Ownership) {
+  return until !== null || pending
 }
 
 /**

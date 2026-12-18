@@ -5,7 +5,6 @@ import {
   faGear,
   faHatWizard,
   faHouse,
-  faRightLeft,
   faStore,
   faTableCellsLarge,
   faUsers,
@@ -20,8 +19,6 @@ export type NavLinkItem = {
   to: string
   /** The faint line under the label on its group's page (SectionPage). */
   description?: string
-  /** Not built yet: shown faded, not clickable, marked "Hamarosan" (only a group's pages use it). */
-  comingSoon?: true
 }
 
 export type NavItem = NavLinkItem & {
@@ -74,8 +71,8 @@ export function managementRankPage(group: string) {
 
 /**
  * The logged-in pages: the one list the rail and the phone tab bar are
- * both built from. For now only these (owner, 2026-11-13): the runes with
- * sending and their log, the ranks, and the players. No rune buying for real
+ * both built from. For now only these: the runes with their log (sending them,
+ * Átutalás, is not built and so not listed), the ranks, and the players. No rune buying for real
  * money (owner, 2026-11-22): it needs a company, so it is out of the exam and
  * hidden until then.
  */
@@ -87,14 +84,7 @@ export const NAV: NavItem[] = [
     icon: faCoins,
     to: '/runak',
     children: [
-      {
-        label: 'Átutalás',
-        icon: faRightLeft,
-        to: '/runak/atutalas',
-        description: 'Rúnák küldése egy másik játékosnak',
-        comingSoon: true,
-      },
-      { label: 'Napló', icon: faClockRotateLeft, to: '/runak/naplo', description: 'Hova mentek a rúnáid', comingSoon: true },
+      { label: 'Napló', icon: faClockRotateLeft, to: '/runak/naplo', description: 'Honnan jöttek és hova mentek a rúnáid' },
     ],
   },
   { label: 'Rangok', icon: faHatWizard, to: '/rangok' },

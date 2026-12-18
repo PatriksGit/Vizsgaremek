@@ -1,6 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 
-import { getData } from '@/lib/resource'
+import { useAccount } from '@/features/auth/queries'
+import { runeLogKey } from '@/features/runes/api'
+import { getData, postData } from '@/lib/resource'
 
 /** One way to buy a rank: how many days, for how many runes. */
 export type RankPrice = { days: number; runes: number }
@@ -57,4 +60,59 @@ async function fetchRanks(): Promise<Rank[]> {
 /** The ranks on sale, in shop order. */
 export function useRanks() {
   return useQuery({ queryKey: ['ranks'], queryFn: fetchRanks, staleTime: 60_000 })
+}
+
+/** A shop rank the player holds or has bought and not got yet (GET /api/me/ranks). */
+export type MyRank = {
+  group: string
+  /** When the rank they have now runs out (ISO 8601); null for a permanent or a not yet given one. */
+  expires_at: string | null
+  permanent: boolean
+  /** Bought, and the game has not given it yet: `expires_at` does not hold its days. */
+  pending: boolean
+}
+
+/**
+ * The player's own shop ranks, every one of them (the stats name only the heaviest). Asked again every minute, so a
+ * bought rank that has arrived in game shows without a page refresh.
+ */
+export function useMyRanks() {
+  const { data: account } = useAccount()
+
+  return useQuery({
+    queryKey: ['my-ranks', account?.uuid],
+    queryFn: () => getData<MyRank[]>('/me/ranks'),
+    enabled: Boolean(account),
+    retry: 1,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+  })
+}
+
+export type RankPurchase = {
+  rank: Pick<Rank, 'group' | 'name'>
+  days: number
+  /** The price the player said yes to: the server refuses another one. */
+  price: number
+  /** One per opened purchase popup. Sent again it is the same purchase: the server never charges it twice. */
+  purchaseId: string
+}
+
+/** POST /api/ranks/{group}/purchase: takes the runes and orders the rank, which the game gives a little later. */
+export function useBuyRank() {
+  const client = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ rank, days, price, purchaseId }: RankPurchase) =>
+      postData(`/ranks/${encodeURIComponent(rank.group)}/purchase`, { days, price, purchase_id: purchaseId }),
+    // Offline it fails at once. By default it would wait, and buy whenever the connection comes back.
+    networkMode: 'always',
+    // Here, not on mutate(): the player may have left the page by the time it answers. It does not say the rank is
+    // theirs already: the game gives it when it next takes the order.
+    onSuccess: (_, { rank, days }) => toast.success(`Megvetted: ${rank.name}, ${days} nap. Hamarosan megkapod a szerveren.`),
+    // A failure too: a lost answer may have been a purchase, and a refusal means this page showed something old.
+    onSettled: () => {
+      for (const queryKey of [['stats'], ['my-ranks'], ['ranks'], runeLogKey]) void client.invalidateQueries({ queryKey })
+    },
+  })
 }

@@ -1,10 +1,10 @@
 /**
  * The icon rail (spec 2026-12-03-icon-rail-design.md): every item is named by its label for the keyboard and screen
- * readers, a group opens only on a click, its panel never stops on a page that is not built yet, and a page change from
+ * readers, a group opens only on a click, and a page change from
  * anywhere (a row followed, a link on the page, Back) closes an open panel or menu for good.
  */
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
-import { faClockRotateLeft, faCoins, faHatWizard } from '@fortawesome/free-solid-svg-icons'
+import { faHatWizard } from '@fortawesome/free-solid-svg-icons'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Link, MemoryRouter, useLocation, useNavigate } from 'react-router'
 import { afterEach, beforeEach, expect, it } from 'vitest'
@@ -16,16 +16,8 @@ import { stubBrowserApis } from '@/test/fakeBackend'
 
 const RANKS: NavLinkItem = { label: 'Rangok', icon: faHatWizard, to: '/rangok' }
 
-/** NAV's own Rúnák: Átutalás and Napló are both coming soon. */
+/** NAV's own Rúnák: one page, the Napló. */
 const RUNES = NAV.find(isNavGroup)!
-
-/** A Rúnák whose Napló is built, so a row of its panel is a real link. */
-const BUILT_RUNES: NavGroupItem = {
-  label: 'Rúnák',
-  icon: faCoins,
-  to: '/runak',
-  children: [{ label: 'Napló', icon: faClockRotateLeft, to: '/runak/naplo' }],
-}
 
 /** Whether the element carries the site's keyboard focus ring (components/app/interactive.ts focusRing). */
 function hasFocusRing(element: Element | null) {
@@ -121,20 +113,8 @@ it('a group opens on click, not on hover', async () => {
   expect(within(panel).getByRole('menuitem', { name: 'Rúnák' }).getAttribute('href')).toBe('/runak')
 })
 
-it('arrow keys skip coming-soon rows', async () => {
-  renderRail()
-  fireEvent.click(screen.getByRole('button', { name: 'Rúnák' }))
-  const panel = await screen.findByRole('menu')
-  expect(within(panel).getByText('Átutalás').closest('a')).toBeNull()
-  expect(within(panel).getAllByText('Hamarosan')).toHaveLength(2)
-  // The focus goes to the title link on open, and ArrowDown does not move it onto a row that cannot be opened.
-  await waitFor(() => expect(document.activeElement?.textContent).toBe('Rúnák'))
-  fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
-  expect(document.activeElement?.textContent).toBe('Rúnák')
-})
-
 it('a keyboard user sees the gold focus ring on the panel rows', async () => {
-  renderRail({ group: BUILT_RUNES })
+  renderRail()
   fireEvent.click(screen.getByRole('button', { name: 'Rúnák' }))
   await waitFor(() => expect(document.activeElement?.textContent).toBe('Rúnák'))
   expect(hasFocusRing(document.activeElement)).toBe(true)
@@ -173,7 +153,7 @@ it('a press outside the panel closes it and returns the focus to the icon', asyn
 })
 
 it('following a page closes the panel', async () => {
-  renderRail({ group: BUILT_RUNES })
+  renderRail()
   fireEvent.click(screen.getByRole('button', { name: 'Rúnák' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Napló' }))
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())

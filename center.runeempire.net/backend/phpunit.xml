@@ -43,6 +43,10 @@
               CREATE DATABASE center_runepoints_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
               GRANT ALL PRIVILEGES ON center_runepoints_test.* TO 'center_test'@'%';
               GRANT SELECT, INSERT, UPDATE ON runepoints_local.* TO 'global'@'%';
+            RuneWeb's orders are written by the website too (local copy runeweb_local):
+              CREATE DATABASE center_runeweb_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+              GRANT ALL PRIVILEGES ON center_runeweb_test.* TO 'center_test'@'%';
+              GRANT SELECT, INSERT ON runeweb_local.orders TO 'global'@'%';
         -->
         <!-- Empty: the game connection follows the default Redis (no test reaches a real one: TestCase binds a fake GameRedis). -->
         <env name="REDIS_GAME_HOST" value="" force="true"/>
@@ -71,11 +75,14 @@
         <env name="DB_LUCKPERMS_DATABASE" value="center_luckperms_test" force="true"/>
         <env name="DB_LITEBANS_DATABASE" value="center_litebans_test" force="true"/>
         <env name="DB_RUNEFRIENDS_DATABASE" value="center_runefriends_test" force="true"/>
+        <env name="DB_RUNEWEB_DATABASE" value="center_runeweb_test" force="true"/>
         <env name="RUNEACTIVITY_TIMEZONE" value="Europe/Budapest" force="true"/>
         <env name="RATE_LIMITS_SKINS_PER_MINUTE" value="120" force="true"/>
         <env name="RATE_LIMITS_RANK_IMAGES_PER_MINUTE" value="240" force="true"/>
         <env name="RATE_LIMITS_PLAYER_SEARCH_PER_MINUTE" value="60" force="true"/>
         <env name="RATE_LIMITS_PLAYER_PROFILE_PER_MINUTE" value="120" force="true"/>
+        <env name="RATE_LIMITS_RANK_PURCHASE_PER_MINUTE" value="10" force="true"/>
+        <env name="RATE_LIMITS_RUNE_LOG_PER_MINUTE" value="60" force="true"/>
         <env name="PASSWORD_ARGON2_MEMORY_KIB" value="1024" force="true"/>
         <env name="PASSWORD_ARGON2_ITERATIONS" value="1" force="true"/>
         <env name="PASSWORD_ARGON2_PARALLELISM" value="1" force="true"/>

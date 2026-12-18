@@ -1,8 +1,8 @@
 /**
  * The rank shop (owner's design, Claude Design "Asztali – Rangok"): the ranks
  * come from GET /api/ranks (the database), "Mit kapsz?" shows each rank's
- * Markdown text, and the purchase dialog's final button stays off until buying
- * is wired.
+ * Markdown text, and GET /api/me/ranks says what the player has of each. Buying
+ * itself: rank-purchase.test.tsx.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -53,6 +53,10 @@ function backend(stats: MyStats | 'fails', ranks: typeof RANKS | 'fails' = RANKS
     if (url === '/me/stats') {
       if (stats === 'fails') throw new Error('stats down')
       return { data: { data: stats } }
+    }
+    if (url === '/me/ranks') {
+      if (stats === 'fails') throw new Error('ranks of mine down')
+      return { data: { data: stats.rank ? [{ group: stats.rank.group, expires_at: stats.rank.expires_at, permanent: false, pending: false }] : [] } }
     }
     throw new Error(`unexpected GET ${url}`)
   })

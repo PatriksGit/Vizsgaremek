@@ -31,6 +31,7 @@ return [
     'required' => ':Attribute megadása kötelező.',
     'string' => ':Attribute csak szöveg lehet.',
     'unique' => ':Attribute már foglalt.',
+    'uuid' => ':Attribute érvénytelen.',
     // A file over upload_max_filesize never reaches the size rule: PHP drops it on the way in.
     'uploaded' => ':Attribute feltöltése nem sikerült, valószínűleg túl nagy a fájl.',
 
@@ -109,6 +110,7 @@ return [
         'code' => 'kód',
         'color' => 'szín',
         'current_password' => 'jelenlegi jelszó',
+        'days' => 'nap',
         'details' => 'leírás',
         'display_name' => 'játékosnév',
         'email' => 'e-mail cím',
@@ -117,10 +119,12 @@ return [
         'name' => 'név',
         'password' => 'jelszó',
         'prefix' => 'prefix kép',
+        'price' => 'ár',
         'prices' => 'időtartamok',
         'prices.*' => 'időtartam',
         'prices.*.days' => 'nap',
         'prices.*.runes' => 'ár',
+        'purchase_id' => 'vásárlás azonosítója',
         'reason' => 'indok',
         'season_ends_on' => 'szezon vége',
         'terms' => 'ÁSZF',

@@ -13,6 +13,7 @@ use App\Http\Controllers\Auth\StartRegistrationController;
 use App\Http\Controllers\Auth\StartTwoFactorSetupController;
 use App\Http\Controllers\Auth\VerifyPasswordResetCodeController;
 use App\Http\Controllers\Auth\VerifyRegistrationController;
+use App\Http\Controllers\BuyRankController;
 use App\Http\Controllers\DiscordWidgetController;
 use App\Http\Controllers\Management\ChangePlayerEmailController;
 use App\Http\Controllers\Management\ChangePlayerRunesController;
@@ -35,6 +36,8 @@ use App\Http\Controllers\Management\RemoveRankGifController;
 use App\Http\Controllers\Management\RemoveRankPrefixController;
 use App\Http\Controllers\Management\UpdateRankController;
 use App\Http\Controllers\MyFriendsController;
+use App\Http\Controllers\MyRanksController;
+use App\Http\Controllers\MyRuneLogController;
 use App\Http\Controllers\MyStatsController;
 use App\Http\Controllers\PlayerFriendsController;
 use App\Http\Controllers\PlayerSearchController;
@@ -72,9 +75,15 @@ Route::get('/rank-images/{rankImage}', RankImageController::class)
 // Public: the ranks the shop sells (the management section will edit them later).
 Route::get('/ranks', RanksController::class)->name('ranks');
 
+// Buying a rank with runes: RuneWeb gives it in game.
+Route::post('/ranks/{rank}/purchase', BuyRankController::class)->middleware(['auth:sanctum', 'throttle:rank-purchase'])->name('ranks.purchase');
+
 // The logged-in player's numbers and friends for the overview.
 Route::get('/me/stats', MyStatsController::class)->middleware('auth:sanctum')->name('me.stats');
 Route::get('/me/friends', MyFriendsController::class)->middleware('auth:sanctum')->name('me.friends');
+// Which shop ranks the player holds and until when (the shop), and their rune history (the Napló).
+Route::get('/me/ranks', MyRanksController::class)->middleware('auth:sanctum')->name('me.ranks');
+Route::get('/me/rune-log', MyRuneLogController::class)->middleware(['auth:sanctum', 'throttle:rune-log'])->name('me.rune-log');
 
 // The Játékosok page, only for logged-in players (owner, 2026-11-18): the name search and another
 // player's profile, which shows what that player's overview shows.

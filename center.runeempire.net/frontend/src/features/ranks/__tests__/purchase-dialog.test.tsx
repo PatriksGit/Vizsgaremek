@@ -3,13 +3,14 @@
  * checks the runes first. Too few -> an X in a circle and "Nincs elég rúnád a
  * rang megvásárlásához."; enough -> a ? in a circle, "Biztosan szeretnéd
  * megvásárolni a rangot?", the price and the expiry, then Igen / Mégse.
- * Buying is not wired yet, so Igen stays off.
+ * What Igen does: rank-purchase.test.tsx.
  */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { Rank } from '@/features/ranks/api'
+import type { MyRank, Rank } from '@/features/ranks/api'
 import { PurchaseDialog } from '@/features/ranks/PurchaseDialog'
 
 const dragon: Rank = {
@@ -26,13 +27,16 @@ const dragon: Rank = {
   color: null
 }
 const NOW = new Date('2026-11-16T12:00:00Z')
+const held: MyRank = { group: 'dragon', expires_at: '2026-11-20T12:00:00Z', permanent: false, pending: false }
 
 function renderDialog(props: Partial<Parameters<typeof PurchaseDialog>[0]> = {}) {
   const onClose = vi.fn()
   render(
-    <MemoryRouter>
-      <PurchaseDialog rank={dragon} days={30} ownedUntil={null} balance={10_000} now={NOW} onClose={onClose} open onClosed={() => {}} {...props} />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <PurchaseDialog rank={dragon} days={30} purchaseId="p1" mine={[]} balance={10_000} now={NOW} onClose={onClose} open onClosed={() => {}} {...props} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
   return { dialog: screen.getByRole('alertdialog'), onClose }
 }
@@ -63,24 +67,35 @@ describe('with enough runes: are you sure?', () => {
   })
 
   it('extending asks about extending and counts from the current expiry', () => {
-    const { dialog } = renderDialog({ ownedUntil: new Date('2026-11-20T12:00:00Z') })
+    const { dialog } = renderDialog({ mine: [held] })
 
     expect(within(dialog).getByRole('heading', { name: 'Biztosan szeretnéd meghosszabbítani a rangot?' })).toBeTruthy()
     expect(text(within(dialog).getByText(/Új lejárat/))).toBe('Új lejárat: 2026.12.20.')
   })
 
   /** "Igen v Mégse" (owner, 2026-11-17): Igen first. */
-  it('Igen comes first and is off for now, saying why; Mégse closes it', () => {
+  it('Igen comes first; Mégse closes it', () => {
     const { dialog, onClose } = renderDialog()
     const yes = within(dialog).getByRole('button', { name: 'Igen' }) as HTMLButtonElement
     const cancel = within(dialog).getByRole('button', { name: 'Mégse' })
 
-    expect(yes.disabled).toBe(true)
+    expect(yes.disabled).toBe(false)
     expect(yes.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(document.getElementById(yes.getAttribute('aria-describedby') ?? '')?.textContent).toBe('A vásárlás hamarosan indul.')
 
     fireEvent.click(cancel)
     expect(onClose).toHaveBeenCalled()
+  })
+
+  /** The date would be wrong: a bought rank's days are not in the expiry yet, and an unread one is not known. */
+  it('says that the days add up instead of a date it cannot know', () => {
+    const { dialog } = renderDialog({ mine: [{ ...held, pending: true }] })
+    expect(within(dialog).getByText('A napok hozzáadódnak ahhoz, amit már megvettél.')).toBeTruthy()
+    expect(within(dialog).queryByText(/ejárat:/)).toBeNull()
+    cleanup()
+
+    const unread = renderDialog({ mine: undefined }).dialog
+    expect(within(unread).getByText('Ha már megvan ez a rangod, a napok hozzáadódnak.')).toBeTruthy()
+    expect(within(unread).queryByText(/ejárat:/)).toBeNull()
   })
 
   it('a balance that could not be read does not claim the runes are short', () => {
@@ -110,7 +125,7 @@ describe('with too few runes', () => {
   })
 
   it('extending says extending', () => {
-    const { dialog } = renderDialog({ balance: 1500, ownedUntil: new Date('2026-11-20T12:00:00Z') })
+    const { dialog } = renderDialog({ balance: 1500, mine: [held] })
 
     expect(within(dialog).getByRole('heading', { name: 'Nincs elég rúnád a rang meghosszabbításához.' })).toBeTruthy()
   })

@@ -19,10 +19,19 @@ class GameRedis
     /** RunePoints' feed: the message is the player's uuid alone. */
     private const RUNES_CHANGED = 'runepoints:changed';
 
+    /** RuneWeb's wake-up for a new row in its `orders` table. */
+    private const ORDERS = 'runeweb:orders';
+
     /** Tell the game servers that a player's rune balance changed in the database. */
     public function runesChanged(string $uuid): void
     {
         $this->publish(self::RUNES_CHANGED, $uuid);
+    }
+
+    /** Wake RuneWeb up: an order waits in its queue. The payload is ignored (Redis needs one). */
+    public function orderPlaced(): void
+    {
+        $this->publish(self::ORDERS, '1');
     }
 
     public function publish(string $channel, string $message): void

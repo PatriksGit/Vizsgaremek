@@ -10,7 +10,7 @@ const TONES = {
 } as const
 
 /**
- * The site's one small rounded label (review 2026-11-23 ui S3/K3): "Hamarosan", "Csatlakozott", "Lejár:", a friend's
+ * The site's one small rounded label (review 2026-11-23 ui S3/K3): a bought rank's state, "Csatlakozott", "Lejár:", a friend's
  * rank, Bekapcsolva/Kikapcsolva, "Szezonális", the "-13%" discount. The height and the weight stay with each caller
  * (they differ on purpose); without a tone the caller colours it (a rank colour, the solid discount badge).
  */
