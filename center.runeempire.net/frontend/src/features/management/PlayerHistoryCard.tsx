@@ -1,3 +1,4 @@
+import { LoadMoreError } from '@/components/app/LoadError'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formMessage } from '@/lib/api'
@@ -59,9 +60,7 @@ export function PlayerHistoryCard({ name, now }: { name: string; now: Date }) {
             Több
           </Button>
           {log.isFetchNextPageError && (
-            <p role="alert" className="text-center text-danger">
-              {formMessage(log.error, 'Az előzményeket most nem sikerült betölteni.')}
-            </p>
+            <LoadMoreError message={formMessage(log.error, 'Az előzményeket most nem sikerült betölteni.')} />
           )}
         </CardRow>
       )}

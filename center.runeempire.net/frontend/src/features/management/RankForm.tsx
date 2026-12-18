@@ -5,12 +5,12 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useForm, useWatch, type FieldErrors, type UseFormReturn } from 'react-hook-form'
 
 import { focusRing } from '@/components/app/interactive'
-import { FormAlert } from '@/features/auth/FormAlert'
+import { FieldError } from '@/components/ui/field'
 import { Markdown } from '@/features/ranks/Markdown'
 import { HEX_COLOR } from '@/features/ranks/shop'
 import { cn } from '@/lib/utils'
 
-import { boxedInputClass, errorClass, fieldBoxClass, fieldLabelClass, hintClass, inputClass, readOnlyInputClass } from './look'
+import { boxedInputClass, fieldBoxClass, fieldLabelClass, hintClass, inputClass, readOnlyInputClass } from './look'
 import { RankPreviewDialog } from './RankPreviewDialog'
 import { RankPriceRows } from './RankPriceRows'
 import { PICKER_START, rankSchema, type RankFormValues } from './rankSchema'
@@ -36,7 +36,7 @@ type RankFormProps = {
 }
 
 /** The grid of two fields side by side, each at least 220 px wide (one under the other when narrower), as drawn. */
-const fieldPair = 'grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] items-start gap-4'
+const fieldPair = 'grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] items-start gap-x-4 gap-y-7'
 
 /**
  * The bottom bar's buttons, both pages (artboards RangSzerkeszto, UjRang): 10 px apart on the right; on phones one row
@@ -67,7 +67,7 @@ function describedBy(...ids: Array<string | false | undefined>) {
   return ids.filter(Boolean).join(' ') || undefined
 }
 
-/** A field: the label above it (13 px, muted), the field, its hint and its refusal under it. */
+/** A field: the label above it, the field, its hint, and what is wrong with it in the gap under them. */
 function LabeledField({
   label,
   htmlFor,
@@ -97,9 +97,9 @@ function LabeledField({
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className={errorClass}>
+        <FieldError id={errorId}>
           {error}
-        </p>
+        </FieldError>
       )}
     </div>
   )
@@ -304,9 +304,9 @@ export function RankForm({ defaults, group, luckpermsColor, previewImages, onSub
                       />
                     </div>
                     {errors.color?.message && (
-                      <p id={error(ids.hex)} role="alert" className={errorClass}>
+                      <FieldError id={error(ids.hex)}>
                         {errors.color.message}
-                      </p>
+                      </FieldError>
                     )}
                   </>
                 )}
@@ -401,15 +401,15 @@ export function RankForm({ defaults, group, luckpermsColor, previewImages, onSub
                 Markdown: # címsor, - lista, **félkövér**.
               </p>
               {errors.details?.message && (
-                <p id={error(ids.details)} role="alert" className={errorClass}>
+                // Its own line, the box above gives the room: under it is only the card's edge.
+                <FieldError id={error(ids.details)} className="mb-0">
                   {errors.details.message}
-                </p>
+                </FieldError>
               )}
             </div>
           </FormCard>
         </div>
 
-        <FormAlert message={errors.root?.server?.message} />
         {footer(form, busy, () => setPreviewOpen(true))}
       </form>
 

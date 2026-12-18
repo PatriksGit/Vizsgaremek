@@ -1,15 +1,17 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import { faArrowLeft, faMagnifyingGlass, faRotateRight, faTriangleExclamation, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faArrowLeft, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useEffect, useRef, useState, type ComponentProps, type MouseEventHandler, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
+import { LoadError as SharedLoadError } from '@/components/app/LoadError'
 import { Pill } from '@/components/app/Pill'
+import { PopupHeader } from '@/components/app/PopupHeader'
 import { rankColor } from '@/components/app/rankColor'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { site } from '@/config/site'
 import { MANAGEMENT_NAV } from '@/features/app/nav'
 import { blurAfterPointerClick } from '@/lib/focus'
@@ -106,7 +108,7 @@ export function StatTile({
           <div
             className={cn(
               'min-w-0 font-bold wrap-anywhere text-foreground',
-              large ? '-ml-px text-4xl leading-[1.1] tracking-tight' : 'text-[17px] leading-tight',
+              large ? '-ml-px text-4xl leading-[1.1] tracking-tight' : 'text-lg leading-tight',
             )}
           >
             {children}
@@ -131,8 +133,8 @@ export function StatTile({
 export function FormCard({ title, children, className }: { title: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cn(cardLook, 'flex flex-col', className)}>
-      <div className="flex flex-1 flex-col gap-4.5 p-5">
-        <h2 className="text-[15px] font-bold text-foreground">{title}</h2>
+      <div className="flex flex-1 flex-col gap-7 p-5">
+        <h2 className="-mb-2 text-[15px] font-bold text-foreground">{title}</h2>
         {children}
       </div>
     </section>
@@ -196,7 +198,7 @@ export function BackLink({ to, label }: { to: string; label: string }) {
       to={to}
       onClick={blurAfterPointerClick}
       className={cn(
-        'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-sm text-[13.5px] font-semibold text-muted-foreground transition-colors hover:text-foreground [&:hover_svg]:-translate-x-0.5',
+        'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-sm text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground [&:hover_svg]:-translate-x-0.5',
         focusRing,
       )}
     >
@@ -233,27 +235,9 @@ export function PageHeader({ title, heading, back }: { title: string; heading?: 
   )
 }
 
-/**
- * A page part that could not be loaded: the warning tile, the message (the alert) and "Újrapróbálás" while a retry is
- * possible (disabled while it is on its way). Centred in its card like EmptyState.
- */
-export function LoadError({ message, onRetry, retrying }: { message: string; onRetry?: () => void; retrying?: boolean }) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-5 py-12 text-center">
-      <span className="grid size-12 place-items-center rounded-[12px] border border-danger/30 bg-danger/10 text-danger">
-        <FontAwesomeIcon icon={faTriangleExclamation} className="size-5" aria-hidden="true" />
-      </span>
-      <p role="alert" className="max-w-90 font-semibold text-foreground">
-        {message}
-      </p>
-      {onRetry && (
-        <button type="button" onClick={onRetry} disabled={retrying} className={cn(secondaryButtonClass, 'mt-1.5')}>
-          <FontAwesomeIcon icon={faRotateRight} className={cn('size-3.5', retrying && 'animate-spin')} aria-hidden="true" />
-          Újrapróbálás
-        </button>
-      )}
-    </div>
-  )
+/** The site's LoadError with Management's button. */
+export function LoadError(props: Omit<ComponentProps<typeof SharedLoadError>, 'buttonClassName'>) {
+  return <SharedLoadError {...props} buttonClassName={secondaryButtonClass} />
 }
 
 /**
@@ -285,7 +269,7 @@ export function Segmented<T extends string>({
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-10 min-w-0 grow basis-0 cursor-pointer flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-[8px] border border-transparent px-3 py-1.5 text-center text-[13.5px] leading-tight font-bold text-soft transition-colors select-none hover:text-foreground has-checked:border-primary/30 has-checked:bg-primary/10 has-checked:text-primary has-focus-visible:ring-2 has-focus-visible:ring-primary/60 has-disabled:cursor-default has-disabled:opacity-60 max-md:min-h-11"
+            className="flex min-h-10 min-w-0 grow basis-0 cursor-pointer flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-[8px] border border-transparent px-3 py-1.5 text-center text-sm leading-tight font-bold text-soft transition-colors select-none hover:text-foreground has-checked:border-primary/30 has-checked:bg-primary/10 has-checked:text-primary has-focus-visible:ring-2 has-focus-visible:ring-primary/60 has-disabled:cursor-default has-disabled:opacity-60 max-md:min-h-11"
           >
             <input
               type="radio"
@@ -483,9 +467,8 @@ export function SearchBox({
 }
 
 /**
- * A Management popup (`ui/dialog`; artboards AzonosIp, RangElonezet): 16 px corners, no padding or gap of its own; the
- * header row (the hairline under it) with the 20 px Fraunces title (`description` under it, or `beside` it, such as a
- * count) and the 44 px Bezárás X, then the body. `className` sets the width. No overflow class: the body's own
+ * A Management popup (`ui/dialog`; artboards AzonosIp, RangElonezet): no padding or gap of its own; the site's
+ * PopupHeader (`description` under the title, or `beside` it, such as a count), then the body. `className` sets the width. No overflow class: the body's own
  * overflow-y-auto keeps a tall popup scrolling on a short phone (and clips the corners).
  */
 export function PopupDialog({
@@ -507,30 +490,13 @@ export function PopupDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className={cn('gap-0 rounded-[16px] border-line bg-card p-0 shadow-2xl', className)}>
-        <div className="flex items-center justify-between gap-3 border-b border-border py-2 pr-2 pl-5">
-          <div className={cn('flex min-w-0', description ? 'flex-col gap-1 py-1' : 'items-center gap-2.5')}>
-            <DialogTitle className={cn(dialogTitleClass, 'leading-tight text-foreground')}>{title}</DialogTitle>
-            {description && <DialogDescription className="text-[13px] wrap-anywhere text-muted-foreground">{description}</DialogDescription>}
-            {beside}
-          </div>
-          <DialogClose aria-label="Bezárás" title="Bezárás" className={closeClass}>
-            <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="size-4.5" />
-          </DialogClose>
-        </div>
+      <DialogContent showCloseButton={false} className={cn('gap-0 p-0 shadow-2xl', className)}>
+        <PopupHeader title={title} description={description} beside={beside} />
         {children}
       </DialogContent>
     </Dialog>
   )
 }
-
-const closeClass = cn(
-  'grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-raised hover:text-foreground',
-  focusRing,
-)
-
-/** The title of every Management dialog, popup and confirm alike. */
-export const dialogTitleClass = 'font-heading text-xl font-bold wrap-anywhere'
 
 /**
  * A "Biztosan?" confirm (`ui/alert-dialog`): the title, `description` (or `children`, a description of its own),
@@ -560,7 +526,7 @@ export function ConfirmDialog({
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
       <AlertDialogContent className="gap-4 p-6 text-left sm:max-w-115">
-        <AlertDialogTitle className={dialogTitleClass}>{title}</AlertDialogTitle>
+        <AlertDialogTitle className="wrap-anywhere">{title}</AlertDialogTitle>
         {description && <AlertDialogDescription className="text-soft wrap-anywhere">{description}</AlertDialogDescription>}
         {children}
         <div className="flex justify-end gap-2.5">

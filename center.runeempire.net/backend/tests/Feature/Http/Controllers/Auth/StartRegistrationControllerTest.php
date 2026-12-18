@@ -260,7 +260,7 @@ class StartRegistrationControllerTest extends TestCase
 
         $this->register(['terms' => $terms])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['terms' => 'A regisztrációhoz el kell fogadnod az ÁSZF-et.']);
+            ->assertJsonValidationErrors(['terms' => 'El kell fogadnod az ÁSZF-et.']);
 
         $this->assertDatabaseCount('pending_registrations', 0);
         Notification::assertNothingSent();
@@ -274,7 +274,7 @@ class StartRegistrationControllerTest extends TestCase
 
         $this->register(['age_confirmed' => $confirmed])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['age_confirmed' => 'A regisztrációhoz 16 évesnek kell lenned, vagy a szülőd hozzájárulása kell.']);
+            ->assertJsonValidationErrors(['age_confirmed' => '16 év alatt szülői hozzájárulás kell.']);
 
         $this->assertDatabaseCount('pending_registrations', 0);
         Notification::assertNothingSent();

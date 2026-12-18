@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 
 import { TransferPage } from '@/features/runes/TransferPage'
+import { watchErrorToast } from '@/test/errorToast'
 import { installFakeBackend, type Reply, stubBrowserApis } from '@/test/fakeBackend'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
@@ -172,8 +173,8 @@ it.each([
   ['0', 'Egész számot írj be, legalább 1-et.'],
   ['-5', 'Egész számot írj be, legalább 1-et.'],
   ['1,5', 'Egész számot írj be, legalább 1-et.'],
-  ['1001', 'Nincs ennyi rúnád. Legfeljebb 1000 rúnát küldhetsz.'],
-  ['9999999999', 'Nincs ennyi rúnád. Legfeljebb 1000 rúnát küldhetsz.'],
+  ['1001', 'Legfeljebb 1000 rúnát küldhetsz.'],
+  ['9999999999', 'Legfeljebb 1000 rúnát küldhetsz.'],
 ])('an amount of "%s" is refused on the page', async (amount, message) => {
   await screen.findByText(/1000 rúna/)
   await pick('Steve')
@@ -208,15 +209,17 @@ it('a recipient the backend refuses is marked, and takes the focus', async () =>
 })
 
 it.each([
-  ['runes.not_enough', 409, 'Nincs ennyi rúnád.'],
-  ['runes.transfer_busy', 409, 'A rúnák most foglaltak.'],
-  ['too_many_requests', 429, 'Túl sok kérés.'],
-])('a refusal (%s) closes the popup, shows on the form, and the next try is a new transfer', async (code, status, message) => {
+  ['runes.not_enough', 409, 'Nincs ennyi rúnád.', 'under the amount'],
+  ['runes.transfer_busy', 409, 'A rúnák most foglaltak.', 'in a toast'],
+  ['too_many_requests', 429, 'Túl sok kérés.', 'in a toast'],
+])('a refusal (%s) closes the popup, says why, and the next try is a new transfer', async (code, status, message, where) => {
+  const errorToast = watchErrorToast()
   reply = () => ({ status, data: { code, message } })
   await askFor('Steve', '500')
   yes()
 
-  expect((await screen.findByText(message)).getAttribute('role')).toBe('alert')
+  if (where === 'in a toast') expect(await errorToast()).toBe(message)
+  else expect((await screen.findByText(message)).getAttribute('role')).toBe('alert')
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
 
   submit()

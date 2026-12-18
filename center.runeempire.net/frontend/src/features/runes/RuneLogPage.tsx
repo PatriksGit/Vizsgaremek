@@ -17,6 +17,7 @@ import { BackLink } from '@/components/app/BackLink'
 import { BalanceBar } from '@/components/app/BalanceBar'
 import { EmptyState } from '@/components/app/EmptyState'
 import { focusRing } from '@/components/app/interactive'
+import { LoadError, LoadMoreError } from '@/components/app/LoadError'
 import { PageTitle } from '@/components/app/PageTitle'
 import { Panel, quietTileLook } from '@/components/app/Panel'
 import { Pill } from '@/components/app/Pill'
@@ -48,7 +49,6 @@ const KINDS: Record<RuneMovement['kind'], { title: string; icon: IconDefinition;
 }
 
 /** The page's buttons: a pill, like the other player pages' ones. */
-const buttonClass = 'h-10 rounded-full px-5 font-bold'
 
 /**
  * The player's Napló (owner, 2026-12-18: the credits, the debits, the rank purchases "meg ilyenek"): their rune
@@ -104,27 +104,21 @@ export function RuneLogPage() {
                   // Disabled it would drop the focus while the older ones load, back to the top of the page.
                   focusableWhenDisabled
                   onClick={() => void log.fetchNextPage()}
-                  className={cn(buttonClass, 'data-disabled:opacity-50')}
+                  size="pill"
+                  className="data-disabled:opacity-50"
                 >
                   {log.isFetchingNextPage ? 'Betöltés…' : 'Régebbiek betöltése'}
                 </Button>
                 {log.isFetchNextPageError && (
-                  <p role="alert" className="text-center text-sm text-danger">
-                    {formMessage(log.error)}
-                  </p>
+                  <LoadMoreError message={formMessage(log.error)} />
                 )}
               </div>
             )}
           </>
         )
       ) : log.isFetched ? (
-        <Panel as="section" className="flex flex-col items-start gap-4">
-          <p role="alert" className="text-muted-foreground">
-            A naplót most nem sikerült betölteni.
-          </p>
-          <Button disabled={log.isFetching} focusableWhenDisabled onClick={() => void log.refetch()} className={cn(buttonClass, 'data-disabled:opacity-50')}>
-            Újrapróbálás
-          </Button>
+        <Panel as="section" className="p-0">
+          <LoadError message="A naplót most nem sikerült betölteni." onRetry={() => void log.refetch()} retrying={log.isFetching} />
         </Panel>
       ) : (
         <LoadingRows />

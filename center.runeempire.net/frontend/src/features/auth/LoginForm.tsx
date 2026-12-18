@@ -7,12 +7,13 @@ import { Link, useLocation } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
-import { ApiError, formMessage } from '@/lib/api'
+import { ApiError } from '@/lib/api'
+import { toastMessage } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
 import { CodeField } from './CodeField'
+import { applyApiError } from './errors'
 import { PasswordField, TextField } from './fields'
-import { FormAlert } from './FormAlert'
 import { useFromState } from './fromState'
 import { useLogin, useLoginWithTwoFactor } from './queries'
 import { loginSchema, TOTP_LENGTH, type LoginValues } from './schemas'
@@ -83,7 +84,7 @@ export function LoginForm() {
     setAskingCode(false)
     codeForm.reset({ code: '' })
     form.setValue('password', '')
-    if (message) form.setError('root.server', { message })
+    if (message) toastMessage(message)
   }
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -92,8 +93,8 @@ export function LoginForm() {
       const result = await login.mutateAsync(values)
       if (result.twoFactorRequired) setAskingCode(true)
     } catch (error) {
-      // Wrong credentials come back on the username field, but they are about both.
-      form.setError('root.server', { message: formMessage(error) })
+      // Wrong credentials come back on the username, but they are about both: said under the password, the last one typed.
+      applyApiError(error, form.setError, { username: 'password' })
     }
   })
 
@@ -105,7 +106,6 @@ export function LoginForm() {
             <h2 className="font-heading text-xl font-bold text-foreground">Kétlépcsős azonosítás</h2>
             <p className="text-sm text-muted-foreground">Írd be a hitelesítő alkalmazásodban látható {TOTP_LENGTH} jegyű kódot.</p>
           </div>
-          <FormAlert message={codeForm.formState.errors.root?.server?.message} />
           <CodeField
             id="login-two-factor-code"
             label="Kód az alkalmazásból"
@@ -134,7 +134,6 @@ export function LoginForm() {
   return (
     <form onSubmit={onSubmit} noValidate>
       <FieldGroup>
-        <FormAlert message={errors.root?.server?.message} />
         <TextField
           label="Játékosnév"
           icon={faUser}
@@ -145,15 +144,16 @@ export function LoginForm() {
           error={errors.username?.message}
           {...form.register('username')}
         />
-        <div className="flex flex-col gap-2">
+        <div className="relative">
           <PasswordField
             label="Jelszó"
             autoComplete="current-password"
             error={errors.password?.message}
             {...form.register('password')}
           />
-          {/* The panel slides in on the same card, so what was typed here stays; the page asked for comes along. */}
-          <Link to="/forgot-password" state={fromState} className={cn('self-end', quietLinkClass)}>
+          {/* The panel slides in on the same card, so what was typed here stays; the page asked for comes along.
+              Beside the label like on Beállítások: under the input is the error's place. After it in the Tab order. */}
+          <Link to="/forgot-password" state={fromState} className={cn('absolute top-0 right-0 text-[13px] max-md:-top-3', quietLinkClass, 'max-md:my-0')}>
             Elfelejtetted a jelszavad?
           </Link>
         </div>

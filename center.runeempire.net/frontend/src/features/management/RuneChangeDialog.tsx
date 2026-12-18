@@ -1,8 +1,10 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
+import { Notice } from '@/components/app/Notice'
 import { AlertDialogDescription } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { FieldError } from '@/components/ui/field'
 import { ApiError } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
 import { parseRuneAmount } from '@/lib/runeAmount'
@@ -25,7 +27,7 @@ const MAX_REASON = 200
 
 /** The backend's own text for management.not_enough_runes, said by the browser first for a debit over the balance. */
 const NOT_ENOUGH_RUNES = 'Nincs ennyi rúnája.'
-const AMOUNT_ERROR = 'Az összeg 1 és 1 000 000 közötti egész szám legyen.'
+const AMOUNT_ERROR = '1 és 1 000 000 közötti egész szám kell.'
 
 /** The two relative changes; there is no "set to" on purpose (the RunePoints contract: never an absolute value). */
 const CHANGES: { value: RuneChange['change']; label: string }[] = [
@@ -149,10 +151,10 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
   return (
     <>
       <form onSubmit={ask} noValidate>
-        <div className="flex flex-col gap-4.5 p-5">
-          <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-7 p-6">
+          <div className="flex flex-col gap-2">
             <Segmented legend="Módosítás iránya" name={`${id}-change`} options={CHANGES} value={direction} onChange={setDirection} />
-            <FieldError id={errorId('change')} message={errors.change} />
+            <FieldError id={errorId('change')}>{errors.change}</FieldError>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -179,7 +181,7 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
                 {left !== null && left >= 0 && `, utána ${countFormat.format(left)} lesz`}.
               </p>
             )}
-            <FieldError id={errorId('amount')} message={errors.amount} />
+            <FieldError id={errorId('amount')}>{errors.amount}</FieldError>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -201,13 +203,18 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
               aria-describedby={errors.reason ? `${counterId} ${errorId('reason')}` : counterId}
               className={inputClass}
             />
-            <FieldError id={errorId('reason')} message={errors.reason} />
+            <FieldError id={errorId('reason')}>{errors.reason}</FieldError>
           </div>
 
-          <FieldError id={errorId('form')} message={errors.form} />
+          {errors.form && (
+            // Kept in the popup, not a toast: "maybe it went through" must stay in sight until the manager has looked.
+            <Notice tone="danger" id={errorId('form')} role="alert">
+              {errors.form}
+            </Notice>
+          )}
         </div>
 
-        <div className="flex justify-end gap-2.5 border-t border-border px-5 py-4">
+        <div className="flex justify-end gap-2.5 border-t border-border px-6 py-4">
           <Button type="button" variant="outline" onClick={onDone} className={secondaryButtonClass}>
             Mégse
           </Button>
@@ -242,15 +249,5 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
         )}
       </ConfirmDialog>
     </>
-  )
-}
-
-/** A refusal under its field (or the popup's own line); nothing when there is none. */
-function FieldError({ id, message }: { id: string; message: string | undefined }) {
-  if (!message) return null
-  return (
-    <p id={id} role="alert" className="text-sm text-danger">
-      {message}
-    </p>
   )
 }

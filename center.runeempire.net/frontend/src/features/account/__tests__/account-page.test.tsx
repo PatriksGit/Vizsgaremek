@@ -9,6 +9,7 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import { PASSWORD_EXAMPLE } from '@/features/auth/schemas'
+import { watchErrorToast } from '@/test/errorToast'
 import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
@@ -140,14 +141,15 @@ it('puts a wrong current password on its field', async () => {
   expect(toastMock.success).not.toHaveBeenCalled()
 })
 
-it('shows a refusal without a field (too many tries) on the form', async () => {
+it('shows a refusal without a field (too many tries) in a toast', async () => {
+  const errorToast = watchErrorToast()
   renderPage(() => ({ status: 429, data: { message: 'Túl sok próbálkozás. Próbáld újra később.', code: 'too_many_requests' } }))
   openPasswordForm()
 
   fillAll()
   submit()
 
-  expect((await screen.findByRole('alert')).textContent).toBe('Túl sok próbálkozás. Próbáld újra később.')
+  expect(await errorToast()).toBe('Túl sok próbálkozás. Próbáld újra később.')
 })
 
 it('catches mistakes before a request: two different new passwords, or the same as the current one', async () => {

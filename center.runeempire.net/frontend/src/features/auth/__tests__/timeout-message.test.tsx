@@ -13,6 +13,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
 import { http } from '@/lib/api'
+import { watchErrorToast } from '@/test/errorToast'
 import { answer, stubBrowserApis } from '@/test/fakeBackend'
 
 /**
@@ -36,6 +37,7 @@ function backendThatNeverAnswers(kind: 'timeout' | 'offline') {
 }
 
 async function sendRegistration() {
+  const errorToast = watchErrorToast()
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={['/register']}>
@@ -49,7 +51,7 @@ async function sendRegistration() {
   fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
   for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
-  return (await screen.findByRole('alert')).textContent ?? ''
+  return errorToast()
 }
 
 describe('what the page says when the answer does not come', () => {

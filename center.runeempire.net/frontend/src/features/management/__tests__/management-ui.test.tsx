@@ -28,7 +28,6 @@ import {
   StatTile,
   Tag,
   ConfirmDialog,
-  dialogTitleClass,
   PopupDialog,
 } from '@/features/management/ui'
 import { http } from '@/lib/api'
@@ -98,7 +97,7 @@ it('a large stat tile and a small one with its side text', () => {
 
   expect(screen.getByText('16').className).toContain('text-4xl')
   expect(screen.getByText('+3 az elmúlt 7 napban')).toBeTruthy()
-  expect(screen.getByText('Caster').className).toContain('text-[17px]')
+  expect(screen.getByText('Caster').className).toContain('text-lg')
   expect(screen.getByText('dec. 28-ig').className).toContain('text-muted-foreground')
 })
 
@@ -504,7 +503,6 @@ describe('a staff-log row', () => {
 })
 
 it('the popup and the confirm dialog share one title class', () => {
-  expect(dialogTitleClass).toBe('font-heading text-xl font-bold wrap-anywhere')
   render(
     <>
       <PopupDialog title="Előnézet" open onOpenChange={() => {}}>
@@ -516,7 +514,7 @@ it('the popup and the confirm dialog share one title class', () => {
 
   for (const name of ['Előnézet', 'Biztosan?']) {
     const classes = screen.getByText(name).className
-    for (const cls of dialogTitleClass.split(' ')) expect(classes).toContain(cls)
+    for (const cls of ['font-heading', 'text-xl', 'font-bold', 'wrap-anywhere']) expect(classes).toContain(cls)
   }
 })
 

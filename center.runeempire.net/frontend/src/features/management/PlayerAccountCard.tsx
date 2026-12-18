@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent,
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { ApiError, formMessage } from '@/lib/api'
+import { FieldError } from '@/components/ui/field'
+import { ApiError } from '@/lib/api'
 import { budapestDayAndTime, budapestRecent, dateOrDash } from '@/lib/budapest'
 import { toastError } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
@@ -31,7 +32,7 @@ const smallDangerButtonClass = cn(dangerButtonClass, 'h-10 px-3 text-[13px] hove
 function AccountRow({ label, children, action }: { label: string; children: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-5 py-2">
-      <span className="text-[13.5px] text-muted-foreground max-md:basis-full md:w-30 md:shrink-0">{label}</span>
+      <span className="text-sm text-muted-foreground max-md:basis-full md:w-30 md:shrink-0">{label}</span>
       <div className="flex min-w-0 flex-[1_1_9.5rem] flex-wrap items-baseline gap-x-3 gap-y-1">{children}</div>
       {action}
     </div>
@@ -47,7 +48,7 @@ function Value({ quiet, className, children }: { quiet?: boolean; className?: st
 function Ip({ ip }: { ip: string | null }) {
   return (
     <span className="text-[13px] text-muted-foreground">
-      IP: {ip ? <span className="font-mono text-[12.5px] wrap-anywhere">{ip}</span> : <None />}
+      IP: {ip ? <span className="font-mono text-[13px] wrap-anywhere">{ip}</span> : <None />}
     </span>
   )
 }
@@ -83,7 +84,7 @@ export function PlayerAccountCard({ player }: { player: ManagementPlayer }) {
   return (
     <Card title="Fiók">
       <AccountRow label="UUID" action={<IconButton icon={faCopy} label="UUID másolása" onClick={() => void copy()} />}>
-        <Value className="font-mono text-[12.5px] font-medium max-md:text-[11px]">{player.uuid}</Value>
+        <Value className="font-mono text-[13px] font-medium max-md:text-[11px]">{player.uuid}</Value>
       </AccountRow>
       <AccountRow
         label="E-mail"
@@ -182,7 +183,9 @@ function EmailForm({ id, player, onDone }: EmailFormProps) {
       },
       onError: (failure) => {
         setConfirming(false)
-        setError((failure instanceof ApiError && failure.fieldErrors.email) || formMessage(failure))
+        const refused = failure instanceof ApiError && failure.fieldErrors.email
+        if (refused) setError(refused)
+        else toastError(failure)
       },
     })
   }
@@ -215,11 +218,10 @@ function EmailForm({ id, player, onDone }: EmailFormProps) {
           </Button>
         </div>
       </div>
-      {error && (
-        <p id={errorId} role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
+      {/* Its own line here: nothing is under it but the card's edge. */}
+      <FieldError id={errorId} className="mb-0">
+        {error}
+      </FieldError>
 
       <ConfirmDialog
         open={confirming}

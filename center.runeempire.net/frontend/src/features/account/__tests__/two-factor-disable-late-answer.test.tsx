@@ -12,7 +12,7 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { AccountPage } from '@/features/account/AccountPage'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 
-const WRONG = 'Hibás kód. Nézd meg újra az alkalmazásban, a kód 30 másodpercenként változik.'
+const WRONG = 'Hibás kód. Írd be az app mostani kódját.'
 const ACCOUNT = {
   uuid: 'u-1',
   username: 'steve_01',

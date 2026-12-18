@@ -21,6 +21,9 @@ const buttonVariants = cva(
           "h-8 gap-1.5 px-2.5",
         sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-9 gap-1.5 px-2.5",
+        // The player pages' round button, and the wide one that ends a form or a popup.
+        pill: "h-10 gap-2 rounded-full px-5 font-bold",
+        "pill-lg": "h-12 w-full gap-2 rounded-full px-5 text-[15px] font-extrabold",
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)]",
       },

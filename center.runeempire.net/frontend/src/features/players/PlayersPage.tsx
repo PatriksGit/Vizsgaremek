@@ -5,10 +5,10 @@ import { Link, useSearchParams } from 'react-router'
 
 import { EmptyState } from '@/components/app/EmptyState'
 import { playerCardHover, playerGridColumns, playerHeadGrow, textBoxLook } from '@/components/app/interactive'
+import { LoadError } from '@/components/app/LoadError'
 import { PageTitle } from '@/components/app/PageTitle'
 import { panelLook } from '@/components/app/Panel'
 import { PlayerHead } from '@/components/app/PlayerHead'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { site } from '@/config/site'
 import { formMessage } from '@/lib/api'
@@ -122,18 +122,12 @@ function Results({ query, search }: ResultsProps) {
   const failed = search.isFetched && (search.error !== null || search.isPending || search.isPlaceholderData)
   if (failed && !shown) {
     return (
-      <div className="content-in flex flex-col items-center gap-4">
-        <p role="alert" className="text-center text-muted-foreground">
-          {formMessage(lastError, 'A keresés most nem sikerült, próbáld újra.')}
-        </p>
-        <Button
-          disabled={search.isFetching}
-          focusableWhenDisabled
-          onClick={() => void search.refetch()}
-          className="h-11 rounded-full px-5 font-extrabold data-disabled:opacity-50 md:h-10"
-        >
-          Újrapróbálás
-        </Button>
+      <div className="content-in">
+        <LoadError
+          message={formMessage(lastError, 'A keresés most nem sikerült, próbáld újra.')}
+          onRetry={() => void search.refetch()}
+          retrying={search.isFetching}
+        />
       </div>
     )
   }

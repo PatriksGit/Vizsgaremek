@@ -1105,7 +1105,7 @@ describe('Rúna módosítása', () => {
     for (const value of ['', '0', '1000001', '1 000 001', '1.5', '1,5', '-5', '1e3', '12a']) {
       fill(popup, value, 'Event')
       fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
-      await waitFor(() => expect(describedBy(amount)).toBe(`Most ${countFormat.format(12500)} rúnája van. Az összeg 1 és 1 000 000 közötti egész szám legyen.`))
+      await waitFor(() => expect(describedBy(amount)).toBe(`Most ${countFormat.format(12500)} rúnája van. 1 és 1 000 000 közötti egész szám kell.`))
       expect(amount.getAttribute('aria-invalid')).toBe('true')
       expect(screen.queryByRole('alertdialog')).toBeNull()
     }

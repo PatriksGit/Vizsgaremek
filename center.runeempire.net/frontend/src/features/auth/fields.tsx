@@ -5,6 +5,7 @@ import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { dismissError } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
 import { linkButtonClass } from './styles'
@@ -39,7 +40,7 @@ export function HoneypotField(props: Omit<ComponentProps<'input'>, 'type'>) {
 
 /**
  * "Már megkaptad a kódot? Írd be" after the cooldown's 429 (a code went to this
- * address a moment ago): shown only while the typed address is the one it came for.
+ * address a moment ago): shown only while the typed address is the one it came for. Under the button, so the fields keep their place.
  */
 type CodeMayBeOutHintProps = {
   /** The address the cooldown's 429 came for; null: no hint. */
@@ -55,14 +56,17 @@ export function CodeMayBeOutHint({ offeredFor, typed, onEnter }: CodeMayBeOutHin
   return (
     <p className="text-sm text-muted-foreground">
       Már megkaptad a kódot?{' '}
-      <button type="button" onClick={() => onEnter(offeredFor)} className={linkButtonClass}>
+      <button type="button" onClick={() => {
+          dismissError()
+          onEnter(offeredFor)
+        }} className={linkButtonClass}>
         Írd be
       </button>
     </p>
   )
 }
 
-/** A labelled glass input, with its error, then its hint below. */
+/** A labelled input, with its hint and what is wrong with it below. */
 export function TextField({
   label,
   icon,
@@ -80,9 +84,7 @@ export function TextField({
 
   return (
     <Field data-invalid={error ? true : undefined}>
-      <FieldLabel htmlFor={id} className="text-foreground">
-        {label}
-      </FieldLabel>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="relative">
         {icon && (
           <FontAwesomeIcon
@@ -95,19 +97,14 @@ export function TextField({
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={cn(
-            'h-11 rounded-lg border-white/10 bg-black/40 px-3.5 text-base text-foreground shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)] md:h-10 md:text-base',
-            icon && 'pl-10',
-            trailing && 'pr-12',
-            className,
-          )}
+          className={cn('h-11 bg-black/40 px-3.5 text-base', icon && 'pl-10', trailing && 'pr-12', className)}
           {...inputProps}
         />
         {trailing && <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div>}
       </div>
-      {/* What is wrong first, right under the input; the rules stay below it. */}
-      {error && <FieldError id={errorId}>{error}</FieldError>}
+      {/* The rules stay where they are; what is wrong comes in the gap under them. */}
       {description && <FieldDescription id={hintId}>{description}</FieldDescription>}
+      {error && <FieldError id={errorId}>{error}</FieldError>}
     </Field>
   )
 }

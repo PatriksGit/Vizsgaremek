@@ -1,9 +1,10 @@
-import { faArrowLeft, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'
+import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useNavigate, useSearchParams } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
+import { Notice } from '@/components/app/Notice'
 import { Panel } from '@/components/app/Panel'
 import { site } from '@/config/site'
 import { ApiError, formMessage } from '@/lib/api'
@@ -118,10 +119,9 @@ function FailedCard({ error }: { error: unknown }) {
     <div className="flex w-full max-w-md flex-col items-center gap-4">
       <h1 className="sr-only">Management</h1>
       <Panel as="section" style={enterAfter(50)} className="content-in w-full">
-        <div role="alert" className="flex items-start gap-3 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
-          <FontAwesomeIcon icon={faTriangleExclamation} className="mt-0.5 size-4 flex-none" aria-hidden="true" />
+        <Notice tone="danger" role="alert">
           <p className="font-semibold">{errorText(code, formMessage(error))}</p>
-        </div>
+        </Notice>
       </Panel>
       {/* No app menu here: the one way on, back to the website. */}
       <Link

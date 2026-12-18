@@ -371,11 +371,11 @@ function PlayerCard({ player }: { player: PlayerRow }) {
   const login = lastLogin(player)
   const showRank = player.rank && player.rank.group !== 'default'
   return (
-    <li className="group fade-in relative flex min-h-19 items-center gap-3 border-t border-border py-2.5 pr-3 pl-4 text-[12.5px] text-muted-foreground first:border-t-0">
+    <li className="group fade-in relative flex min-h-19 items-center gap-3 border-t border-border py-2.5 pr-3 pl-4 text-[13px] text-muted-foreground first:border-t-0">
       <PlayerHead name={player.name} className="size-9 shrink-0 rounded-md" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.75">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Link to={managementPlayerPage(player.name)} className={cn(rowLinkClass, 'text-[14.5px] max-md:min-h-0', stretchedLink)}>
+          <Link to={managementPlayerPage(player.name)} className={cn(rowLinkClass, 'text-[15px] max-md:min-h-0', stretchedLink)}>
             <span className="wrap-anywhere">{player.name}</span>
           </Link>
           {player.online && (

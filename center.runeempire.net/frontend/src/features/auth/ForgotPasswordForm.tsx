@@ -8,14 +8,13 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { useIsMobile } from '@/hooks/use-mobile'
-import { formMessage } from '@/lib/api'
+import { toastError, toastMessage } from '@/lib/toastError'
 
 import { resendAtFromError } from './api'
 import { CodeField } from './CodeField'
 import { applyApiError } from './errors'
 import { CodeMayBeOutHint, HoneypotField, TextField } from './fields'
 import { ForgotNewPasswordStep } from './ForgotNewPasswordStep'
-import { FormAlert } from './FormAlert'
 import { useRequestPasswordReset, useVerifyResetCode } from './queries'
 import { CODE_RESENT_MESSAGE, codeSchema, forgotEmailSchema, type ForgotEmailValues } from './schemas'
 import { linkButtonClass, submitButtonClass as submitClass } from './styles'
@@ -149,7 +148,7 @@ export function ForgotPasswordForm() {
       // Refused by the cooldown (another tab asked a moment ago): count down again.
       const resendAt = resendAtFromError(error)
       if (resendAt !== null) setSent({ ...sent, resendAt })
-      codeForm.setError('root.server', { message: formMessage(error) })
+      toastError(error)
     } finally {
       setResending(false)
     }
@@ -158,7 +157,7 @@ export function ForgotPasswordForm() {
   /** The permission ran out (auth.reset_expired): start again from the address, saying why. */
   const onExpired = (message: string) => {
     startOver()
-    emailForm.setError('root.server', { message })
+    toastMessage(message)
     askFocus('email')
   }
 
@@ -178,8 +177,7 @@ export function ForgotPasswordForm() {
       </div>
 
       <form onSubmit={(event) => void emailForm.handleSubmit(onEmail)(event)} noValidate>
-        <FieldGroup className="gap-4">
-          <FormAlert message={emailErrors.root?.server?.message} />
+        <FieldGroup>
           <TextField
             label="E-mail cím"
             icon={faEnvelope}
@@ -192,13 +190,6 @@ export function ForgotPasswordForm() {
             {...emailForm.register('email')}
           />
           <HoneypotField {...emailForm.register('newsletter')} />
-          {codeMayBeOut && (
-            <CodeMayBeOutHint
-              offeredFor={emailLocked ? null : codeMayBeOut.email}
-              typed={typedEmail}
-              onEnter={(email) => toCodeStep({ email, expiresAt: null, resendAt: codeMayBeOut.resendAt })}
-            />
-          )}
           {emailLocked && sent ? (
             <p className="text-sm text-pretty text-muted-foreground">
               Elküldtük a kódot ide: <span className="font-medium wrap-anywhere text-foreground">{sent.email}</span>.{' '}
@@ -214,14 +205,20 @@ export function ForgotPasswordForm() {
               {emailForm.formState.isSubmitting ? 'Küldés…' : 'Kód küldése'}
             </Button>
           )}
+          {codeMayBeOut && (
+            <CodeMayBeOutHint
+              offeredFor={emailLocked ? null : codeMayBeOut.email}
+              typed={typedEmail}
+              onEnter={(email) => toCodeStep({ email, expiresAt: null, resendAt: codeMayBeOut.resendAt })}
+            />
+          )}
         </FieldGroup>
       </form>
 
       {emailLocked && sent && (
         <Reveal ref={codeSection}>
           <form onSubmit={(event) => void submitCode(event)} noValidate>
-            <FieldGroup className="gap-4">
-              <FormAlert message={codeForm.formState.errors.root?.server?.message} />
+            <FieldGroup>
               <CodeField
                 id="reset-code"
                 label="Kód az e-mailből"

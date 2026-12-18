@@ -46,7 +46,7 @@ export function ActionRow({ action, now, look = {} }: { action: ManagementAction
             </Tag>
             {!look.hideTarget && <ActionTarget action={action} />}
           </div>
-          <time dateTime={action.created_at} className="shrink-0 text-[12.5px] whitespace-nowrap text-muted-foreground">
+          <time dateTime={action.created_at} className="shrink-0 text-[13px] whitespace-nowrap text-muted-foreground">
             {time}
           </time>
         </div>

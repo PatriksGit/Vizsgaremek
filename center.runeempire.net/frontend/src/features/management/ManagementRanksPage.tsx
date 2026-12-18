@@ -127,7 +127,7 @@ function Row({ rank, now }: { rank: ManagementRank; now: Date }) {
       <td className={cn(tdClass, 'min-w-57.5')}>
         <span className="flex items-center gap-3.5">
           <ListRankMark rank={rank} />
-          <span className="font-mono text-[12.5px] text-muted-foreground">{rank.group}</span>
+          <span className="font-mono text-[13px] text-muted-foreground">{rank.group}</span>
         </span>
       </td>
       <td className={cn(tdClass, 'tabular-nums')}>{rank.weight === null ? <None /> : rank.weight}</td>
@@ -176,7 +176,7 @@ function RankCards({ ranks }: { ranks: ManagementRank[] | undefined }) {
             <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
               {/* A wide prefix image shrinks to the card at a large text size (the table's cell scrolls instead). */}
               <ListRankMark rank={rank} className="max-w-full min-w-0 shrink object-contain object-left" />
-              <span className="font-mono text-[12.5px] wrap-anywhere text-muted-foreground">{rank.group}</span>
+              <span className="font-mono text-[13px] wrap-anywhere text-muted-foreground">{rank.group}</span>
             </span>
             <EditLink rank={rank} />
           </div>

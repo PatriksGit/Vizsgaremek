@@ -16,7 +16,7 @@ vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `d
 
 const SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
 const OTPAUTH = `otpauth://totp/RuneEmpire:Steve_01?secret=${SECRET}&issuer=RuneEmpire&algorithm=SHA1&digits=6&period=30`
-const WRONG = 'Hibás kód. Nézd meg újra az alkalmazásban, a kód 30 másodpercenként változik.'
+const WRONG = 'Hibás kód. Írd be az app mostani kódját.'
 
 const account = (twoFactor: boolean) => ({
   uuid: 'u-1',

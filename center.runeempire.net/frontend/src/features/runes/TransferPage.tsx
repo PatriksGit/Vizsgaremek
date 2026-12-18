@@ -1,4 +1,4 @@
-import { faCircleCheck, faPaperPlane, faQuestion } from '@fortawesome/free-solid-svg-icons'
+import { faPaperPlane, faQuestion } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 import { BackLink } from '@/components/app/BackLink'
 import { BalanceBar } from '@/components/app/BalanceBar'
 import { focusRing, textBoxLook } from '@/components/app/interactive'
+import { Notice } from '@/components/app/Notice'
 import { PageTitle } from '@/components/app/PageTitle'
 import { Panel } from '@/components/app/Panel'
 import { PlayerHead } from '@/components/app/PlayerHead'
@@ -20,6 +21,7 @@ import { countFormat } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
 import { isRefusal } from '@/lib/refusal'
 import { parseRuneAmount } from '@/lib/runeAmount'
+import { toastMessage } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
 import { type RuneTransfer, useSendRunes } from './api'
@@ -34,7 +36,7 @@ function amountProblem(text: string, balance: number | null | undefined): string
   const amount = parseRuneAmount(text, Number.MAX_SAFE_INTEGER)
   if (amount === null) return 'Egész számot írj be, legalább 1-et.'
   if (balance === 0) return 'Nincs rúnád, amit elküldhetnél.'
-  if (typeof balance === 'number' && amount > balance) return `Nincs ennyi rúnád. Legfeljebb ${countFormat.format(balance)} rúnát küldhetsz.`
+  if (typeof balance === 'number' && amount > balance) return `Legfeljebb ${countFormat.format(balance)} rúnát küldhetsz.`
   if (amount > MAX_AMOUNT) return `Egyszerre legfeljebb ${countFormat.format(MAX_AMOUNT)} rúnát küldhetsz.`
   return null
 }
@@ -47,15 +49,13 @@ const UNKNOWN_OUTCOME = 'Nem kaptunk biztos választ. Nyomd meg újra az Igent: 
 /** What the popup asks about: the checked values, and the balance when it opened. */
 type Asked = RuneTransfer & { balance: number | null | undefined }
 
-type Errors = { recipient?: string; amount?: string; form?: string }
+type Errors = { recipient?: string; amount?: string }
 
-/** Where a refusal shows: under the field it is about, or over the button. */
+/** What a refusal says about a field; nothing when it is about no field (the toast says it). */
 function errorsOf({ code, message, fieldErrors }: ApiError): Errors {
   if (code === 'runes.not_enough') return { amount: message }
   if (code === 'players.not_found') return { recipient: message }
-  const { recipient, amount, transfer_id } = fieldErrors
-  if (recipient || amount) return { recipient, amount }
-  return { form: transfer_id || message }
+  return { recipient: fieldErrors.recipient, amount: fieldErrors.amount }
 }
 
 /**
@@ -89,9 +89,9 @@ export function TransferPage() {
   const part = (name: 'recipient' | 'amount' | 'done') => `${id}-${name}`
   const unknown = unresolved.some((one) => one.id === asked?.id)
 
-  /** An edit of a field: what was said about it, and about the whole form, is out of date. */
+  /** An edit of a field: what was said about it is out of date. */
   const edited = (field: 'recipient' | 'amount') => {
-    setErrors((current) => ({ ...current, [field]: undefined, form: undefined }))
+    setErrors((current) => ({ ...current, [field]: undefined }))
     setDone(null)
   }
 
@@ -142,6 +142,7 @@ export function TransferPage() {
         const found = errorsOf(error)
         focusNext.current = found.recipient ? part('recipient') : found.amount ? part('amount') : null
         setErrors(found)
+        if (!found.recipient && !found.amount) toastMessage(error.fieldErrors.transfer_id || error.message)
         setOpen(false)
       },
       onSettled: () => {
@@ -164,18 +165,15 @@ export function TransferPage() {
       <BalanceBar balance={balance} />
 
       <Panel as="section" aria-label="Rúna küldése" className="content-in" style={enterAfter(200)}>
-        <form onSubmit={ask} noValidate className="flex flex-col gap-5">
+        <form onSubmit={ask} noValidate className="flex flex-col gap-7">
           {done && (
-            <div className="fade-in flex items-start gap-3 rounded-xl border border-ok/35 bg-ok/10 px-4 py-3">
-              <FontAwesomeIcon icon={faCircleCheck} aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ok" />
-              <div className="flex min-w-0 flex-col gap-0.5">
-                {/* It takes the focus when the popup closes, which also reads it out: no live region, no toast over the title. */}
-                <p id={part('done')} tabIndex={-1} className="font-semibold wrap-anywhere text-foreground outline-none">
-                  Elküldtél {countFormat.format(done.amount)} rúnát neki: {done.recipient}.
-                </p>
-                <LogLink>Megnézem a Naplóban</LogLink>
-              </div>
-            </div>
+            <Notice tone="ok" className="fade-in">
+              {/* It takes the focus when the popup closes, which also reads it out: no live region, no toast over the title. */}
+              <p id={part('done')} tabIndex={-1} className="font-semibold wrap-anywhere outline-none">
+                Elküldtél {countFormat.format(done.amount)} rúnát neki: {done.recipient}.
+              </p>
+              <LogLink>Megnézem a Naplóban</LogLink>
+            </Notice>
           )}
 
           <div className="flex flex-col gap-2">
@@ -227,9 +225,8 @@ export function TransferPage() {
           </div>
 
           <div className="flex flex-col gap-3">
-            <FieldError>{errors.form}</FieldError>
             {!open && unresolved.length > 0 && (
-              <div role="alert" className="rounded-xl border border-warn/35 bg-warn/10 px-4 py-3 text-sm text-foreground">
+              <Notice tone="warn" role="alert">
                 {unresolved.map((one) => (
                   <p key={one.id} className="font-semibold wrap-anywhere">
                     Lehet, hogy elment: {countFormat.format(one.amount)} rúna neki: {one.recipient}.
@@ -237,9 +234,9 @@ export function TransferPage() {
                 ))}
                 <p>Nézd meg a Naplót, mielőtt újat küldesz.</p>
                 <LogLink>Megnyitom a Naplót</LogLink>
-              </div>
+              </Notice>
             )}
-            <Button type="submit" className="h-12 w-full rounded-full text-[15px] font-extrabold">
+            <Button type="submit" size="pill-lg">
               <FontAwesomeIcon icon={faPaperPlane} aria-hidden="true" className="size-4" />
               Küldés
             </Button>

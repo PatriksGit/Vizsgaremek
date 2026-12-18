@@ -18,7 +18,7 @@ import { leaveManagement, openManagerMenu } from '@/test/managementMenu'
 // The overview is not on this path: a stand-in keeps jsdom away from its charts and WebGL. The app's layout stays real.
 vi.mock('@/features/home/HomePage', () => ({ HomePage: () => <p>FŐOLDAL</p> }))
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
 vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 
 const GOOGLE = '/api/management/google/redirect'

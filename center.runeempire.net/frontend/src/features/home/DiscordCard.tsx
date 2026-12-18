@@ -79,7 +79,7 @@ export function DiscordCard({ className }: { className?: string }) {
       ) : (
         <div className="flex flex-col items-start gap-3">
           <p className="text-sm text-muted-foreground">Most nem sikerült betölteni a Discordot.</p>
-          <Button variant="outline" onClick={() => refetch()} disabled={isFetching} className="h-11 rounded-full px-4.5 md:h-10">
+          <Button variant="outline" size="pill" onClick={() => refetch()} disabled={isFetching}>
             <FontAwesomeIcon icon={faRotateRight} className={cn(isFetching && 'motion-safe:animate-spin')} aria-hidden="true" />
             {isFetching ? 'Próbálkozás…' : 'Újrapróbálás'}
           </Button>

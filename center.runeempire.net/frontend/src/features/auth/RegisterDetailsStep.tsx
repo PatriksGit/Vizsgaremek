@@ -11,7 +11,6 @@ import { cn } from '@/lib/utils'
 
 import { applyApiError } from './errors'
 import { CodeMayBeOutHint, HoneypotField, PasswordField, TextField } from './fields'
-import { FormAlert } from './FormAlert'
 import { LegalDialog } from './LegalDialog'
 import { PASSWORD_HINT, registerFieldForKey, type RegisterValues } from './schemas'
 import { submitButtonClass } from './styles'
@@ -52,9 +51,7 @@ export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode 
 
   return (
     <form onSubmit={submit} noValidate>
-      <FieldGroup className="gap-4">
-        <FormAlert message={errors.root?.server?.message} />
-        <CodeMayBeOutHint offeredFor={codeMayBeOut} typed={typedEmail} onEnter={onEnterCode} />
+      <FieldGroup>
         <TextField
           label="Játékosnév"
           icon={faUser}
@@ -77,7 +74,7 @@ export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode 
           {...form.register('email')}
         />
         <HoneypotField {...form.register('newsletter')} />
-        <div className="grid items-start gap-4 sm:grid-cols-2">
+        <div className="grid items-start gap-x-4 gap-y-7 sm:grid-cols-2">
           <PasswordField
             label="Jelszó"
             autoComplete="new-password"
@@ -86,7 +83,7 @@ export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode 
             {...form.register('password')}
           />
           {/* Under both fields where they stand side by side: in the narrow first column it took four lines. */}
-          <FieldDescription id={passwordHintId} className="-mt-2 sm:order-last sm:col-span-2">
+          <FieldDescription id={passwordHintId} className="-mt-1 sm:order-last sm:col-span-2">
             {PASSWORD_HINT}
           </FieldDescription>
           <PasswordField
@@ -97,7 +94,7 @@ export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode 
           />
         </div>
 
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-6">
           <ConsentField name="termsAccepted">
             {(label) => (
               <>
@@ -115,6 +112,7 @@ export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode 
           <FontAwesomeIcon icon={faPaperPlane} aria-hidden="true" />
           {isSubmitting ? 'Kód küldése…' : 'Kód küldése'}
         </Button>
+        <CodeMayBeOutHint offeredFor={codeMayBeOut} typed={typedEmail} onEnter={onEnterCode} />
       </FieldGroup>
     </form>
   )

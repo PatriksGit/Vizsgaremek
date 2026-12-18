@@ -3,9 +3,10 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useFieldArray, type UseFormReturn } from 'react-hook-form'
 
+import { FieldError } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
 
-import { boxedInputClass, errorClass, fieldBoxClass, fieldLabelClass, ghostButtonClass, hintClass, inputClass } from './look'
+import { boxedInputClass, fieldBoxClass, fieldLabelClass, ghostButtonClass, hintClass, inputClass } from './look'
 import {
   MAX_PRICE_ROWS,
   priceForPercent,
@@ -252,14 +253,14 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
               )}
             </div>
             {rowErrors?.days?.message && (
-              <p id={error('days')} role="alert" className={errorClass}>
+              <FieldError id={error('days')} className="mb-0">
                 {rowErrors.days.message}
-              </p>
+              </FieldError>
             )}
             {rowErrors?.runes?.message && (
-              <p id={error('runes')} role="alert" className={errorClass}>
+              <FieldError id={error('runes')} className="mb-0">
                 {rowErrors.runes.message}
-              </p>
+              </FieldError>
             )}
           </div>
         )
@@ -271,9 +272,9 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
         </p>
       )}
       {countError && (
-        <p role="alert" className={errorClass}>
+        <FieldError className="mb-0">
           {countError}
-        </p>
+        </FieldError>
       )}
       {fields.length < MAX_PRICE_ROWS && (
         <button

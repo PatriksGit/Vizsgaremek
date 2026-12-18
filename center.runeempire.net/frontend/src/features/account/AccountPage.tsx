@@ -39,7 +39,7 @@ export function AccountPage() {
       <ProfileCard account={account} />
 
       <section aria-labelledby="security-title" style={enterAfter(200)} className="content-in flex flex-col gap-3">
-        <h2 id="security-title" className="font-heading text-xl font-bold text-foreground">
+        <h2 id="security-title" className="font-heading text-lg font-bold text-foreground md:text-xl">
           Biztonság
         </h2>
         <div className={cn(panelLook, 'divide-y divide-border p-0')}>
@@ -65,7 +65,7 @@ export function AccountPage() {
                     to={MANAGEMENT_NAV.to}
                     onClick={openManagement}
                     // Shaped like the other rows' actions (PasswordRow, TwoFactorRow): full width under the text on phones (VI-10).
-                    className={cn(buttonVariants({ variant: 'outline' }), 'h-10 rounded-full px-4.5 font-bold max-sm:w-full')}
+                    className={cn(buttonVariants({ variant: 'outline', size: 'pill' }), 'max-sm:w-full')}
                   >
                     Megnyitás
                   </Link>
@@ -85,9 +85,10 @@ export function AccountPage() {
                   <Button
                     type="button"
                     variant="outline"
+                    size="pill"
                     onClick={() => managementLogout.mutate()}
                     disabled={managementLogout.isPending}
-                    className="h-10 rounded-full px-4.5 font-bold max-sm:w-full"
+                    className="max-sm:w-full"
                   >
                     Management kilépés
                   </Button>
@@ -128,12 +129,12 @@ function LogoutButton() {
   return (
     <Button
       variant="outline"
-      size="lg"
+      size="pill"
       // Logged out: the guard sends the player to the login page.
       onClick={() => logout.mutate()}
       disabled={logout.isPending}
       style={enterAfter(300)}
-      className="content-in h-11 self-start rounded-full px-4.5 font-bold hover:border-redstone/40 hover:bg-redstone/10 hover:text-redstone md:hidden"
+      className="content-in self-start hover:border-redstone/40 hover:bg-redstone/10 hover:text-redstone md:hidden"
     >
       <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" />
       {logout.isPending ? 'Kijelentkezés…' : 'Kijelentkezés'}

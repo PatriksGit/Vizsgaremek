@@ -13,7 +13,7 @@ import { afterEach, beforeAll, expect, it } from 'vitest'
 import { LoginForm } from '@/features/auth/LoginForm'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 
-const WRONG = 'Hibás kód. Nézd meg újra az alkalmazásban, a kód 30 másodpercenként változik.'
+const WRONG = 'Hibás kód. Írd be az app mostani kódját.'
 const wrongCode: Reply = { status: 422, data: { message: WRONG, code: 'validation_failed', errors: { code: [WRONG] } } }
 
 beforeAll(stubBrowserApis)

@@ -34,13 +34,14 @@ export function TwoFactorRow({ enabled }: { enabled: boolean }) {
         enabled ? (
           <Button
             variant="outline"
+            size="pill"
             onClick={() => setDialog('disable')}
-            className="h-10 rounded-full border-danger/50 px-4.5 font-extrabold text-danger hover:bg-danger/10 hover:text-danger max-sm:w-full"
+            className="border-danger/50 text-danger hover:bg-danger/10 hover:text-danger max-sm:w-full"
           >
             Kikapcsolás
           </Button>
         ) : (
-          <Button onClick={() => setDialog('setup')} className="h-10 rounded-full px-5 font-extrabold max-sm:w-full">
+          <Button size="pill" onClick={() => setDialog('setup')} className="max-sm:w-full">
             <FontAwesomeIcon icon={faShieldHalved} aria-hidden="true" />
             Bekapcsolás
           </Button>

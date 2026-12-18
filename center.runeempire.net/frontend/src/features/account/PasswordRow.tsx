@@ -1,17 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { faKey } from '@fortawesome/free-solid-svg-icons'
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { FieldGroup } from '@/components/ui/field'
+import { FieldDescription, FieldGroup } from '@/components/ui/field'
 import { changePassword } from '@/features/account/api'
 import { applyApiError } from '@/features/auth/errors'
 import { PasswordField } from '@/features/auth/fields'
-import { FormAlert } from '@/features/auth/FormAlert'
 import { changePasswordSchema, type ChangePasswordValues } from '@/features/auth/schemas'
 import { cn } from '@/lib/utils'
 
@@ -31,6 +30,7 @@ export function PasswordRow({ username }: { username: string }) {
   // A mutation, so a 401 reaches the MutationCache and forgets the account (src/queryClient.ts).
   const change = useMutation({ mutationFn: changePassword })
   const newPassword = useWatch({ control: form.control, name: 'password' })
+  const rulesId = useId()
   const { errors, isSubmitting } = form.formState
   // Bumped on every close: a refusal that arrives after Mégse belongs to no opening.
   const opening = useRef(0)
@@ -80,7 +80,7 @@ export function PasswordRow({ username }: { username: string }) {
       description="Ezzel a jelszóval lépsz be a szerverre is."
       action={
         !open && (
-          <Button ref={toggle} variant="outline" onClick={() => setOpen(true)} className="h-10 rounded-full px-4.5 font-bold max-sm:w-full">
+          <Button ref={toggle} variant="outline" size="pill" onClick={() => setOpen(true)} className="max-sm:w-full">
             Jelszó módosítása
           </Button>
         )
@@ -105,8 +105,7 @@ export function PasswordRow({ username }: { username: string }) {
             {/* For password managers: which account the new password belongs to. */}
             <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
 
-            <FieldGroup className="grid max-w-180 gap-4 md:grid-cols-2 md:gap-x-5">
-              <FormAlert message={errors.root?.server?.message} />
+            <FieldGroup className="grid max-w-180 md:grid-cols-2 md:gap-x-5">
               <div className="relative md:col-span-2 md:max-w-[calc(50%-0.625rem)]">
                 <PasswordField
                   label="Jelenlegi jelszó"
@@ -125,10 +124,15 @@ export function PasswordRow({ username }: { username: string }) {
               <PasswordField
                 label="Új jelszó"
                 autoComplete="new-password"
-                description={<PasswordRules value={newPassword} />}
+                hintId={rulesId}
                 error={errors.password?.message}
                 {...form.register('password')}
               />
+              {/* Under both fields where they stand side by side, like at the registration: between the field and its
+                  error the list put them 90 px apart. */}
+              <FieldDescription id={rulesId} className="-mt-1 md:order-last md:col-span-2">
+                <PasswordRules value={newPassword} />
+              </FieldDescription>
               <PasswordField
                 label="Új jelszó újra"
                 autoComplete="new-password"
@@ -138,11 +142,11 @@ export function PasswordRow({ username }: { username: string }) {
               />
             </FieldGroup>
 
-            <div className="mt-5 flex max-w-180 justify-end gap-2.5">
-              <Button type="button" variant="outline" onClick={close} className="h-10 rounded-full px-4.5 font-bold">
+            <div className="mt-7 flex max-w-180 justify-end gap-2.5">
+              <Button type="button" variant="outline" size="pill" onClick={close}>
                 Mégse
               </Button>
-              <Button type="submit" disabled={isSubmitting} className="h-10 rounded-full px-5 font-extrabold">
+              <Button type="submit" size="pill" disabled={isSubmitting}>
                 {isSubmitting ? 'Mentés…' : 'Mentés'}
               </Button>
             </div>

@@ -2,11 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { AxiosError } from 'axios'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { toast } from 'sonner'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { LoginForm } from '@/features/auth/LoginForm'
 import { http } from '@/lib/api'
 
+import { watchErrorToast } from '@/test/errorToast'
 import { answer, installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 
 /** Evidence, expected green: what the login form tells the player for each kind of failure. */
@@ -30,7 +32,6 @@ describe('login failures as the player reads them', () => {
   afterEach(cleanup)
 
   const cases: [string, Reply, string][] = [
-    ['422 wrong credentials', { status: 422, data: { message: 'Hibás játékosnév vagy jelszó.', errors: { username: ['Hibás játékosnév vagy jelszó.'] } } }, 'Hibás játékosnév vagy jelszó.'],
     ['429 throttled', { status: 429, data: { message: 'Túl sok próbálkozás, várj 60 másodpercet.' } }, 'Túl sok próbálkozás, várj 60 másodpercet.'],
     ['403 no session', { status: 403, data: { message: 'A bejelentkezés csak a weboldalról lehetséges.' } }, 'A bejelentkezés csak a weboldalról lehetséges.'],
     ['500 debug exception text', { status: 500, data: { message: 'SQLSTATE[HY000] [2002] Connection refused' } }, 'Váratlan hiba történt, próbáld újra később.'],
@@ -42,15 +43,29 @@ describe('login failures as the player reads them', () => {
   ]
 
   it.each(cases)('%s', async (_name, reply, shown) => {
+    const errorToast = watchErrorToast()
     installFakeBackend({ 'POST /auth/login': () => reply })
     renderLogin()
-    expect(await alertText()).toBe(shown)
+    expect(await errorToast()).toBe(shown)
+    // Nothing in the form: it would push the fields down.
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('422 wrong credentials: under the password, no toast', async () => {
+    const WRONG = 'Hibás játékosnév vagy jelszó.'
+    const toasted = vi.spyOn(toast, 'error').mockClear()
+    installFakeBackend({ 'POST /auth/login': () => ({ status: 422, data: { message: WRONG, errors: { username: [WRONG] } } }) })
+    renderLogin()
+    expect(await alertText()).toBe(WRONG)
+    expect(screen.getByLabelText('Jelszó').getAttribute('aria-invalid')).toBe('true')
+    expect(toasted).not.toHaveBeenCalled()
   })
 
   it('419 twice: the session-expired text after one retry', async () => {
+    const errorToast = watchErrorToast()
     const calls = installFakeBackend({ 'POST /auth/login': () => ({ status: 419, data: { message: 'CSRF token mismatch.' } }) })
     renderLogin()
-    expect(await alertText()).toBe('A munkamenet lejárt. Frissítsd az oldalt, és ellenőrizd, hogy a sütik engedélyezve vannak.')
+    expect(await errorToast()).toBe('A munkamenet lejárt. Frissítsd az oldalt, és ellenőrizd, hogy a sütik engedélyezve vannak.')
     expect(calls.filter((call) => call === 'POST /auth/login')).toHaveLength(2)
     expect(calls.filter((call) => call === 'GET /sanctum/csrf-cookie').length).toBeGreaterThanOrEqual(1)
   })
@@ -75,12 +90,13 @@ describe('login failures as the player reads them', () => {
   })
 
   it('no answer at all (network down)', async () => {
+    const errorToast = watchErrorToast()
     installFakeBackend({})
     http.defaults.adapter = (config) =>
       config.url === '/sanctum/csrf-cookie'
         ? answer(config, { status: 204 })
         : Promise.reject(new AxiosError('Network Error', AxiosError.ERR_NETWORK, config, {}))
     renderLogin()
-    expect(await alertText()).toBe('Nem sikerült elérni a szervert. Ellenőrizd az internetkapcsolatod.')
+    expect(await errorToast()).toBe('Nem sikerült elérni a szervert. Ellenőrizd az internetkapcsolatod.')
   })
 })

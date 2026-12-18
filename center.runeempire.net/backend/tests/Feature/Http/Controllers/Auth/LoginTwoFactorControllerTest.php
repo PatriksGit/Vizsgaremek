@@ -22,7 +22,7 @@ class LoginTwoFactorControllerTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    private const WRONG_CODE_MESSAGE = 'Hibás kód. Nézd meg újra az alkalmazásban, a kód 30 másodpercenként változik.';
+    private const WRONG_CODE_MESSAGE = 'Hibás kód. Írd be az app mostani kódját.';
 
     private const USED_CODE_MESSAGE = 'Ezt a kódot már felhasználtad. Várd meg, amíg az alkalmazás újat mutat, és azt írd be.';
 

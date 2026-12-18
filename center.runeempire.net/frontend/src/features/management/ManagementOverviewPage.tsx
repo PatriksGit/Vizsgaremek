@@ -29,7 +29,7 @@ function RecentActions({ actions, now }: { actions: ManagementOverview['recent_a
           <Link
             to={MANAGEMENT_PAGES.log}
             className={cn(
-              'inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 text-[13.5px] font-bold text-primary hover:text-primary/80',
+              'inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 text-sm font-bold text-primary hover:text-primary/80',
               focusRing,
             )}
           >

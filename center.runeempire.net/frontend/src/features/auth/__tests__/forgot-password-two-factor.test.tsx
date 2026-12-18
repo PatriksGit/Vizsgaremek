@@ -12,7 +12,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
 
-const WRONG = 'Hibás kód. Nézd meg újra az alkalmazásban, a kód 30 másodpercenként változik.'
+const WRONG = 'Hibás kód. Írd be az app mostani kódját.'
 
 function codeSent(email: string): Reply {
   const now = Date.now()

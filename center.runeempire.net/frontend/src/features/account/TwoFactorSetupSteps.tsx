@@ -6,12 +6,12 @@ import QRCode from 'qrcode'
 import { useEffect, useState, type ReactNode, type Ref } from 'react'
 import type { Control } from 'react-hook-form'
 
+import { Notice } from '@/components/app/Notice'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CodeField } from '@/features/auth/CodeField'
 import { PasswordField } from '@/features/auth/fields'
-import { FormAlert } from '@/features/auth/FormAlert'
 import { TOTP_LENGTH, type CodeValues } from '@/features/auth/schemas'
 import { formMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -156,13 +156,11 @@ export function AppsStep() {
 export function QrStep({
   data,
   error,
-  alert,
   copied,
   onCopy,
 }: {
   data: TwoFactorSetup | undefined
   error: unknown
-  alert: string | undefined
   copied: boolean
   onCopy: (secret: string) => void
 }) {
@@ -178,9 +176,10 @@ export function QrStep({
       >
         Olvasd be a QR-kódot
       </StepHeading>
-      <FormAlert message={alert} />
       {error ? (
-        <FormAlert message={formMessage(error)} />
+        <Notice tone="danger" role="alert">
+          {formMessage(error)}
+        </Notice>
       ) : (
         <div className="flex items-center gap-6 max-md:flex-col-reverse max-md:items-stretch">
           <figure className="m-0 flex flex-none justify-center">
@@ -189,7 +188,7 @@ export function QrStep({
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             {/* On the phone itself the app opens the otpauth:// address directly. */}
             {data && (
-              <a href={data.otpauthUrl} className={cn(buttonVariants(), 'h-11 rounded-full font-extrabold md:hidden')}>
+              <a href={data.otpauthUrl} className={cn(buttonVariants({ size: 'pill' }), 'md:hidden')}>
                 <FontAwesomeIcon icon={faMobileScreen} aria-hidden="true" />
                 Megnyitás az alkalmazásban
               </a>
@@ -225,7 +224,6 @@ export function QrStep({
 export function CodeStep({
   control,
   disabled,
-  alert,
   onComplete,
   password,
   passwordError,
@@ -235,7 +233,6 @@ export function CodeStep({
 }: {
   control: Control<CodeValues>
   disabled: boolean
-  alert: string | undefined
   onComplete: () => void
   password: string
   passwordError: string | undefined
@@ -251,8 +248,7 @@ export function CodeStep({
       >
         Írd be a kódot
       </StepHeading>
-      <div className="mx-auto flex w-full max-w-sm flex-col gap-4">
-        <FormAlert message={alert} />
+      <div className="mx-auto flex w-full max-w-sm flex-col gap-7">
         <PasswordField
           ref={passwordRef}
           label="Jelenlegi jelszó"
@@ -282,11 +278,11 @@ export function SetupDone({ onClose }: { onClose: () => void }) {
       <span aria-hidden="true" className="popup-icon flex size-18 items-center justify-center rounded-full bg-ok/15 ring-1 ring-ok/40 ring-inset">
         <FontAwesomeIcon icon={faCheck} className="size-8 text-ok" />
       </span>
-      <DialogTitle className="font-heading text-2xl font-bold md:text-[28px]">Kétlépcsős azonosítás bekapcsolva</DialogTitle>
+      <DialogTitle className="px-6 text-2xl">Kétlépcsős azonosítás bekapcsolva</DialogTitle>
       <DialogDescription className="max-w-100 text-sm leading-relaxed text-muted-foreground">
         Mostantól belépéskor a jelszavad mellett a hitelesítő appodban látható kódot is meg kell adnod, a weboldalon és a szerveren is.
       </DialogDescription>
-      <Button onClick={onClose} className="mt-2 h-12 w-full max-w-sm rounded-full text-[15px] font-extrabold">
+      <Button onClick={onClose} size="pill-lg" className="mt-2 max-w-sm">
         Kész
       </Button>
     </div>

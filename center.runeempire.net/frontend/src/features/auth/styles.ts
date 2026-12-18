@@ -2,7 +2,7 @@
 export const slideTiming = 'duration-320 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none'
 
 /** The full-width submit button of every auth form. */
-export const submitButtonClass = 'h-11 w-full rounded-lg text-base font-semibold md:h-10'
+export const submitButtonClass = 'h-11 w-full rounded-[10px] text-base font-semibold'
 
 /**
  * A quiet text link: "Elfelejtetted a jelszavad?", "Vissza a jelszóhoz", the panel's back link.

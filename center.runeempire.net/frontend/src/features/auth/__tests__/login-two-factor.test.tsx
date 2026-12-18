@@ -9,6 +9,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, expect, it } from 'vitest'
 
 import { LoginForm } from '@/features/auth/LoginForm'
+import { watchErrorToast } from '@/test/errorToast'
 import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
 
 const ACCOUNT = {
@@ -20,7 +21,7 @@ const ACCOUNT = {
   can_manage: false,
   registered_at: '2026-01-01T00:00:00Z',
 }
-const WRONG = 'Hibás kód. Nézd meg újra az alkalmazásban, a kód 30 másodpercenként változik.'
+const WRONG = 'Hibás kód. Írd be az app mostani kódját.'
 const EXPIRED = 'A belépés lejárt, add meg újra a jelszavad.'
 
 beforeAll(stubBrowserApis)
@@ -94,12 +95,13 @@ it('a wrong code shows under the field and may be typed again', async () => {
 })
 
 it('when the five minutes ran out it goes back to the password with the reason', async () => {
+  const errorToast = watchErrorToast()
   renderLogin(() => ({ status: 422, data: { message: EXPIRED, code: 'auth.two_factor_expired' } }))
   await givePassword()
 
   typeCode('123456')
 
-  expect(await screen.findByText(EXPIRED)).toBeTruthy()
+  expect(await errorToast()).toBe(EXPIRED)
   expect((screen.getByLabelText('Jelszó') as HTMLInputElement).value).toBe('')
   expect(screen.queryByRole('heading', { name: 'Kétlépcsős azonosítás' })).toBeNull()
 })

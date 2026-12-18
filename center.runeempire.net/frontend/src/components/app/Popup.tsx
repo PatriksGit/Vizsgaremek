@@ -51,7 +51,7 @@ export function Popup({
         <FontAwesomeIcon icon={icon} className="size-8" />
       </span>
       <div className="flex flex-col items-center gap-2">
-        <AlertDialogTitle className="font-heading text-[22px] leading-tight font-bold text-balance">{title}</AlertDialogTitle>
+        <AlertDialogTitle className="text-2xl leading-tight text-balance">{title}</AlertDialogTitle>
         <AlertDialogDescription render={<div />} className="flex flex-col items-center gap-1 text-sm text-pretty text-muted-foreground">
           {body}
         </AlertDialogDescription>
@@ -77,7 +77,7 @@ export function PopupChoice({
   return (
     <div className="flex w-full flex-col gap-3">
       {message && (
-        <p role="alert" className="text-sm font-semibold text-pretty text-danger">
+        <p role="alert" className="text-sm font-medium text-pretty text-danger">
           {message}
         </p>
       )}

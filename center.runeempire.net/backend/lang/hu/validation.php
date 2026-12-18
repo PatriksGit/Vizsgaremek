@@ -49,10 +49,10 @@ return [
             'unique' => 'Ez az e-mail cím már használatban van.',
         ],
         'terms' => [
-            'accepted' => 'A regisztrációhoz el kell fogadnod az ÁSZF-et.',
+            'accepted' => 'El kell fogadnod az ÁSZF-et.',
         ],
         'age_confirmed' => [
-            'accepted' => 'A regisztrációhoz 16 évesnek kell lenned, vagy a szülőd hozzájárulása kell.',
+            'accepted' => '16 év alatt szülői hozzájárulás kell.',
         ],
         // The rank editor (Rangok). The frontend repeats the gif and prefix type and size texts.
         'group' => [
@@ -92,10 +92,10 @@ return [
             'in' => 'Válaszd ki, hogy jóváírás vagy levonás.',
         ],
         'amount' => [
-            'required' => 'Az összeg 1 és 1 000 000 közötti egész szám legyen.',
-            'integer' => 'Az összeg 1 és 1 000 000 közötti egész szám legyen.',
-            'min' => 'Az összeg 1 és 1 000 000 közötti egész szám legyen.',
-            'max' => 'Az összeg 1 és 1 000 000 közötti egész szám legyen.',
+            'required' => '1 és 1 000 000 közötti egész szám kell.',
+            'integer' => '1 és 1 000 000 közötti egész szám kell.',
+            'min' => '1 és 1 000 000 közötti egész szám kell.',
+            'max' => '1 és 1 000 000 közötti egész szám kell.',
         ],
         'reason' => [
             'required' => 'Írd be az indokot.',

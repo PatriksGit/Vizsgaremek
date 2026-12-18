@@ -61,7 +61,7 @@ it('the account menu: a failed logout toasts the backend message and keeps the p
   fireEvent.click(await screen.findByRole('button', { name: 'Fiók menü' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Kijelentkezés' }))
 
-  await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('A szolgáltatás most nem érhető el.'))
+  await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('A szolgáltatás most nem érhető el.', expect.anything()))
   expect(toastMock.error).toHaveBeenCalledTimes(1)
   expect(calls).toContain('POST /auth/logout')
   expect(screen.getByRole('heading', { name: 'Főoldal' })).toBeTruthy()
@@ -71,7 +71,7 @@ it('Beállítások on phones: a failed logout toasts the same way', async () => 
   renderAt('/beallitasok')
   fireEvent.click(await screen.findByRole('button', { name: 'Kijelentkezés' }))
 
-  await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('A szolgáltatás most nem érhető el.'))
+  await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('A szolgáltatás most nem érhető el.', expect.anything()))
   expect(toastMock.error).toHaveBeenCalledTimes(1)
   expect(screen.getByRole('heading', { name: 'Beállítások' })).toBeTruthy()
 })

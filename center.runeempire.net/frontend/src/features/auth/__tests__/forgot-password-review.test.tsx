@@ -149,7 +149,8 @@ describe('the forgotten password panel after review', { timeout: 15_000 }, () =>
     fireEvent.click(await screen.findByRole('button', { name: 'Írd be' }))
 
     await screen.findByLabelText('Kód az e-mailből')
-    expect(screen.queryByText(COOLDOWN)).toBeNull()
+    // The toast leaves with an exit animation.
+    await waitFor(() => expect(screen.queryByText(COOLDOWN)).toBeNull())
   })
 
   it('typing the code while a new one is being sent sends no verify (it would spend a guess)', async () => {

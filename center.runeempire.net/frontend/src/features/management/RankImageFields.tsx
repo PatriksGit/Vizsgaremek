@@ -4,10 +4,11 @@ import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactElement
 import { toast } from 'sonner'
 
 import { focusRing } from '@/components/app/interactive'
+import { FieldError } from '@/components/ui/field'
 import { ApiError, formMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-import { errorClass, fieldLabelClass, hintClass } from './look'
+import { fieldLabelClass, hintClass } from './look'
 import { checkedGif, checkedPrefix } from './rankImages'
 import { useChangeRankImage, useRemoveRankImage, type ManagementRank, type RankImagePart as Part } from './ranksApi'
 import { useLeaveWhenGone } from './useLeaveWhenGone'
@@ -173,7 +174,8 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
 
   return (
     <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-2">
-      <p className="flex flex-wrap items-baseline gap-x-2">
+      {/* Phones: always two lines, so the two tiles side by side start level ("Prefix kép" wrapped, "GIF" did not). */}
+      <p className="flex items-baseline gap-x-2 max-md:flex-col">
         <span id={titleId} className={fieldLabelClass}>
           {title}
         </span>
@@ -184,7 +186,7 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
         // Below md the image starts under the 44 px Eltávolítás button (it covered the image's top on a phone).
         <div className={cn(tile, 'border-line max-md:pt-14')}>
           {image}
-          {caption && <span className="max-w-full truncate text-[12.5px] text-muted-foreground">{caption}</span>}
+          {caption && <span className="max-w-full truncate text-[13px] text-muted-foreground">{caption}</span>}
           <button
             type="button"
             aria-label={replaceLabel}
@@ -208,7 +210,7 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
             disabled={busy !== null}
             // The padding in px like the 12.5 px text: in rem a 200 % text size made the button wider than the tile.
             className={cn(
-              'absolute top-2 right-2 z-10 cursor-pointer rounded-lg border border-line bg-card px-[10px] text-[12.5px] font-bold text-soft transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-60 max-md:min-h-11 md:h-8',
+              'absolute top-2 right-2 z-10 cursor-pointer rounded-lg border border-line bg-card px-2.5 text-[13px] font-bold text-soft transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-60 max-md:min-h-11 md:h-8',
               focusRing,
             )}
           >
@@ -242,9 +244,9 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
         </button>
       )}
       {error && (
-        <p id={errorId} role="alert" className={errorClass}>
+        <FieldError id={errorId} className="mb-0">
           {error}
-        </p>
+        </FieldError>
       )}
     </section>
   )

@@ -568,7 +568,7 @@ it('Újrapróbálás asks again: disabled while the retry runs, the list once it
   const retry = await screen.findByRole('button', { name: 'Újrapróbálás' })
   fireEvent.click(retry)
   await waitFor(() => expect(requests.length).toBe(2))
-  expect(screen.getByRole('button', { name: 'Újrapróbálás' }).hasAttribute('disabled')).toBe(true)
+  expect(screen.getByRole('button', { name: 'Újrapróbálás' }).getAttribute('aria-disabled')).toBe('true')
 
   answer(page([CLAUDE]))
   expect(await screen.findByRole('link', { name: 'ClaudeTeszt' })).toBeTruthy()

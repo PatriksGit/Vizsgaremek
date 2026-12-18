@@ -58,7 +58,7 @@ export default function CountryMap({ known }: { known: CountryRow[] }) {
         <div
           data-legend=""
           aria-hidden="true"
-          className="mt-3 flex items-center justify-end gap-1.5 text-[12px] text-muted-foreground tabular-nums"
+          className="mt-3 flex items-center justify-end gap-1.5 text-xs text-muted-foreground tabular-nums"
         >
           <span className="mr-0.5">1</span>
           {STEPS.map((step) => (

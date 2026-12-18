@@ -27,7 +27,7 @@ export const CODE_LENGTH = 6
 export const TOTP_LENGTH = 6
 
 /**
- * The allowed symbols' example in every password text (the field hints, the Beállítások checklist, the error), with
+ * The allowed symbols' example in every password text (the field hints, the Beállítások checklist), with
  * no-break spaces: it broke into "(pl. ! @ #" / "_ -)" on phones (review 2026-11-23, V7).
  */
 export const PASSWORD_EXAMPLE = '(pl.\u00a0!\u00a0@\u00a0#\u00a0_\u00a0-)'
@@ -58,8 +58,10 @@ export type LoginValues = z.infer<typeof loginSchema>
 const password = z
   .string()
   .min(1, { error: 'Adj meg egy jelszót.' })
+  .refine((value) => !/\s/.test(value), { error: 'Szóköz nem lehet benne.' })
   .refine((value) => ALLOWED_PASSWORD_PATTERN.test(value), {
-    error: `Csak magyar vagy angol betűket, számokat és alap jeleket ${PASSWORD_EXAMPLE} tartalmazhat, szóközt nem.`,
+    // One line in the gap under the field: what is allowed stands in the rules under it.
+    error: 'Tiltott karakter van benne.',
   })
   // Every allowed character is one UTF-16 unit, so .length counts characters like the backend.
   .refine((value) => value.length >= PASSWORD_MIN_LENGTH, { error: `Legalább ${PASSWORD_MIN_LENGTH} karakter legyen.` })
@@ -77,13 +79,13 @@ export const registerSchema = z
       .string()
       .trim()
       .min(1, { error: 'Add meg a játékosneved.' })
-      .regex(NAME_PATTERN, { error: '3–16 karakter lehet, csak betű, szám és aláhúzás (_).' }),
+      .regex(NAME_PATTERN, { error: 'Csak betű, szám és aláhúzás, 3–16 karakter.' }),
     email,
     password,
     passwordConfirmation: z.string(),
-    termsAccepted: z.boolean().refine((accepted) => accepted, { error: 'A regisztrációhoz el kell fogadnod az ÁSZF-et.' }),
+    termsAccepted: z.boolean().refine((accepted) => accepted, { error: 'El kell fogadnod az ÁSZF-et.' }),
     ageConfirmed: z.boolean().refine((confirmed) => confirmed, {
-      error: 'A regisztrációhoz 16 évesnek kell lenned, vagy a szülőd hozzájárulása kell.',
+      error: '16 év alatt szülői hozzájárulás kell.',
     }),
     /** The hidden bot trap (HoneypotField): only a bot ticks it. */
     newsletter: z.boolean().optional(),

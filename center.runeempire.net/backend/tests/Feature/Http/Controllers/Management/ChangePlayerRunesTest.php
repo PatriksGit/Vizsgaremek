@@ -121,7 +121,7 @@ class ChangePlayerRunesTest extends TestCase
      */
     public static function invalidBodies(): array
     {
-        $amount = 'Az összeg 1 és 1 000 000 közötti egész szám legyen.';
+        $amount = '1 és 1 000 000 közötti egész szám kell.';
         $change = 'Válaszd ki, hogy jóváírás vagy levonás.';
 
         return [

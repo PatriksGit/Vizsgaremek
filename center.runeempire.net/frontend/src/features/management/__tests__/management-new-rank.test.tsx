@@ -282,7 +282,7 @@ it('an unreadable LuckPerms shows its message', async () => {
   await screen.findByText('banner.gif')
   submit()
 
-  expect(await screen.findByText('A LuckPerms most nem érhető el.')).toBeTruthy()
+  await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('A LuckPerms most nem érhető el.', expect.anything()))
   expect(screen.getByText('banner.gif')).toBeTruthy()
   expect(input('Név').value).toBe('Vip')
 })

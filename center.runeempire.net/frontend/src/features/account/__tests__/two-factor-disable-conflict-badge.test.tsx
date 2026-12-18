@@ -60,8 +60,8 @@ async function switchOffWithCode() {
 
 it('"nincs bekapcsolva" from the server switches the badge to Kikapcsolva', async () => {
   renderPage(true, { 'POST /auth/two-factor/disable': () => NOT_ENABLED })
-  const dialog = await switchOffWithCode()
-  await within(dialog).findByText('A kétlépcsős azonosítás nincs bekapcsolva.')
+  await switchOffWithCode()
+  await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('A kétlépcsős azonosítás nincs bekapcsolva.', expect.anything()))
 
   expect(card().queryByText('Kikapcsolva')).not.toBeNull()
 })

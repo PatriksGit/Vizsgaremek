@@ -18,11 +18,11 @@ export function AuthTabs({ mode }: { mode: AuthMode }) {
   const fromState = useFromState()
 
   return (
-    <nav aria-label="Fiók" className="relative grid grid-cols-2 rounded-xl border border-white/10 bg-black/40 p-1">
+    <nav aria-label="Fiók" className="relative grid grid-cols-2 rounded-[14px] border border-white/10 bg-black/40 p-1">
       <span
         aria-hidden="true"
         className={cn(
-          'absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-white/10 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]',
+          'absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-[10px] bg-white/10 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]',
           'transition-[translate]', slideTiming,
           mode === 'register' && 'translate-x-full',
         )}
@@ -34,7 +34,7 @@ export function AuthTabs({ mode }: { mode: AuthMode }) {
           state={fromState}
           className={({ isActive }) =>
             cn(
-              'relative rounded-lg py-2 text-center font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 max-md:py-2.5',
+              'relative rounded-[10px] py-2 text-center font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 max-md:py-2.5',
               isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
             )
           }

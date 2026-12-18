@@ -10,6 +10,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
+import { watchErrorToast } from '@/test/errorToast'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 
 // StartRegistration::handle(): one code per address per 600 s, the code itself works 15 minutes.
@@ -56,9 +57,9 @@ function fillDetails(email: string) {
 
 async function sendDetails() {
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
-  // The code step's title (its 'e-mailed' is a nowrap span, so it is found by its accessible name) or the cooldown.
+  // The code step's title (its 'e-mailed' is a nowrap span, so it is found by its accessible name) or the cooldown's offer.
   await waitFor(() =>
-    expect(screen.queryByRole('heading', { name: 'Nézd meg az e-mailed' }) ?? screen.queryByText(/nemrég küldtünk kódot/)).not.toBeNull(),
+    expect(screen.queryByRole('heading', { name: 'Nézd meg az e-mailed' }) ?? screen.queryByRole('button', { name: 'Írd be' })).not.toBeNull(),
   )
 }
 
@@ -93,7 +94,7 @@ describe('a mailed registration code can always be entered', () => {
     await sendDetails()
 
     expect(codeField()).not.toBeNull()
-    expect(screen.queryByText(COOLDOWN)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Írd be' })).toBeNull()
     expect(requests).toEqual(['steve@example.com'])
   })
 
@@ -103,8 +104,9 @@ describe('a mailed registration code can always be entered', () => {
     fillDetails('steve@example.com')
     await sendDetails()
 
+    const errorToast = watchErrorToast()
     fireEvent.click(screen.getByRole('button', { name: 'Új kódot kérek' }))
-    await screen.findByText(COOLDOWN)
+    expect(await errorToast()).toBe(COOLDOWN)
 
     expect(requests).toEqual(['steve@example.com', 'steve@example.com'])
   })
@@ -117,10 +119,11 @@ describe('a mailed registration code can always be entered', () => {
 
     // A reload, or a phone discarding the tab while the player reads the mail: the in-memory step is gone.
     cleanup()
+    const errorToast = watchErrorToast()
     renderRegisterForm()
     fillDetails('steve@example.com')
     await sendDetails()
-    expect(screen.getByText(COOLDOWN)).toBeTruthy()
+    expect(await errorToast()).toBe(COOLDOWN)
 
     fireEvent.click(screen.getByRole('button', { name: 'Írd be' }))
 
@@ -135,8 +138,9 @@ describe('a mailed registration code can always be entered', () => {
     })
     renderRegisterForm()
     fillDetails('steve@example.com')
+    const errorToast = watchErrorToast()
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
-    await screen.findByText(THROTTLED)
+    expect(await errorToast()).toBe(THROTTLED)
 
     expect(screen.queryByRole('button', { name: 'Írd be' })).toBeNull()
   })
@@ -152,8 +156,9 @@ describe('a mailed registration code can always be entered', () => {
     })
     renderRegisterForm()
     fillDetails('steve@example.com')
+    const errorToast = watchErrorToast()
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
-    await screen.findByText(CAP)
+    expect(await errorToast()).toBe(CAP)
 
     expect(screen.queryByRole('button', { name: 'Írd be' })).toBeNull()
   })

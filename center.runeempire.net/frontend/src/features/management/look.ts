@@ -1,4 +1,4 @@
-import { focusRing } from '@/components/app/interactive'
+import { focusRing, textBoxLook } from '@/components/app/interactive'
 import { cn } from '@/lib/utils'
 
 /**
@@ -32,10 +32,10 @@ export const tileGridClass = 'grid grid-cols-[repeat(auto-fit,minmax(max(9rem,ca
 export const statTilesClass = cn(tileGridClass, 'gap-4 md:gap-5 xl:grid-cols-4')
 
 /**
- * A table inside a Card: the body text 13.5 px in the soft tone. Card clips (overflow-hidden), so the caller wraps the
+ * A table inside a Card: the body text 14 px in the soft tone. Card clips (overflow-hidden), so the caller wraps the
  * table in its own `overflow-x-auto` box to scroll it sideways when it is wider.
  */
-export const tableClass = 'w-full border-collapse text-[13.5px] text-soft'
+export const tableClass = 'w-full border-collapse text-sm text-soft'
 
 /** A column head: 44 px, the small uppercase label; 12 px between columns, 20 px at the card's edges. */
 export const thClass =
@@ -50,9 +50,8 @@ export const rowLinkClass = cn(
   focusRing,
 )
 
-/** A form field: 44 px on the page's own dark, 16 px text on phones (no zoom on focus), a red edge when invalid. */
-export const inputClass =
-  'min-h-11 w-full min-w-0 rounded-[10px] border border-field-line bg-background px-3.5 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/30 disabled:text-muted-foreground aria-invalid:border-danger md:text-sm'
+/** A form field: the site's text box, 44 px on the page's own dark, 16 px text on phones (no zoom on focus). */
+export const inputClass = cn(textBoxLook, 'min-h-11 bg-background px-3.5 text-base md:text-sm')
 
 /**
  * A field that cannot be changed (the editor's LuckPerms group): the card's own colour and edge, the value in mono,
@@ -72,14 +71,12 @@ export const fieldBoxClass =
 export const boxedInputClass =
   'h-10.5 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm'
 
-/** A refusal under its field (the rank form's fields, its price rows and image tiles). */
-export const errorClass = 'text-[12.5px] text-danger'
+/** A field's label above it, the same as ui/field's FieldLabel. */
+export const fieldLabelClass = 'text-sm font-semibold text-soft'
 
-/** A field's label above it: 13 px, medium, muted. */
-export const fieldLabelClass = 'text-[13px] font-medium text-muted-foreground'
-
-/** The quiet line under a field ("Markdown: # címsor, …", "nem kötelező"): 12.5 px, muted. */
-export const hintClass = 'text-[12.5px] text-muted-foreground'
+/** The quiet line under a field ("Markdown: # címsor, …", "nem kötelező"): 13 px, muted, the same as ui/field's
+ * FieldDescription. */
+export const hintClass = 'text-[13px] text-muted-foreground'
 
 /**
  * The buttons. Each carries its own height, so it works on the site's `ui/button` (`<Button className={…}>`) and on a

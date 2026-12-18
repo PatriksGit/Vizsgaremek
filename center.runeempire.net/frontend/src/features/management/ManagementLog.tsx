@@ -1,6 +1,7 @@
 import { faClockRotateLeft, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 
 import { EmptyState } from '@/components/app/EmptyState'
+import { LoadMoreError } from '@/components/app/LoadError'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formMessage } from '@/lib/api'
@@ -103,9 +104,7 @@ export function ManagementLog({ filters, onClear }: { filters: ActionsFilters; o
             </button>
             {/* The older rows did not come (a 429, a timeout): say why; the button asks again. */}
             {log.isFetchNextPageError && (
-              <p role="alert" className="text-center text-danger">
-                {formMessage(log.error, FAILED)}
-              </p>
+              <LoadMoreError message={formMessage(log.error, FAILED)} />
             )}
           </div>
         ) : (
@@ -141,13 +140,13 @@ function Entry({ action }: { action: ManagementAction }) {
 function Values({ oldValue, newValue }: { oldValue: string | null; newValue: string | null }) {
   if (oldValue && newValue) {
     return (
-      <span className="text-[13.5px] wrap-anywhere text-muted-foreground">
+      <span className="text-sm wrap-anywhere text-muted-foreground">
         <del className="no-underline">{oldValue}</del> → <ins className="font-semibold text-foreground no-underline">{newValue}</ins>
       </span>
     )
   }
   const single = oldValue || newValue
-  return single ? <span className="text-[13.5px] wrap-anywhere text-muted-foreground">{single}</span> : <span />
+  return single ? <span className="text-sm wrap-anywhere text-muted-foreground">{single}</span> : <span />
 }
 
 function Skeletons() {

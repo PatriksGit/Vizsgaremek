@@ -78,7 +78,7 @@ describe('registration "Írd be" after the cooldown', { timeout: 15_000 }, () =>
     renderRegisterForm()
     fillDetails(MAILED_TO)
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
-    await screen.findByText(COOLDOWN)
+    await screen.findByRole('button', { name: 'Írd be' })
 
     // The player fixes the address in the field but does not send the form again.
     fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'alex@example.com' } })
@@ -93,7 +93,7 @@ describe('registration "Írd be" after the cooldown', { timeout: 15_000 }, () =>
     renderRegisterForm()
     fillDetails(MAILED_TO)
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
-    await screen.findByText(COOLDOWN)
+    await screen.findByRole('button', { name: 'Írd be' })
 
     await enterMailedCode(verified)
 

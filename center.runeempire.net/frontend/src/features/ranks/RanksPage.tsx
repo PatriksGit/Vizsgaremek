@@ -3,9 +3,9 @@ import { useRef, useState } from 'react'
 
 import { BalanceBar } from '@/components/app/BalanceBar'
 import { EmptyState } from '@/components/app/EmptyState'
+import { LoadError } from '@/components/app/LoadError'
 import { PageTitle } from '@/components/app/PageTitle'
 import { Panel, panelLook } from '@/components/app/Panel'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { site } from '@/config/site'
 import { staggerDelay } from '@/lib/motion'
@@ -155,14 +155,8 @@ export function RanksPage() {
           </ul>
         </div>
       ) : ranksFailed ? (
-        <Panel as="section" className="flex flex-col items-start gap-4">
-          <p role="alert" className="text-muted-foreground">
-            A rangokat most nem sikerült betölteni.
-          </p>
-          {/* Keeps the keyboard focus while it asks again (like the Napló's). */}
-          <Button disabled={isFetching} focusableWhenDisabled onClick={() => void refetch()} className="h-10 rounded-full px-5 font-extrabold data-disabled:opacity-50">
-            Újrapróbálás
-          </Button>
+        <Panel as="section" className="p-0">
+          <LoadError message="A rangokat most nem sikerült betölteni." onRetry={() => void refetch()} retrying={isFetching} />
         </Panel>
       ) : (
         <div className={listClass} aria-busy="true">

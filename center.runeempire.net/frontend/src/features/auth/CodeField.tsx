@@ -30,7 +30,7 @@ export function CodeField({ id, label, control, disabled = false, success = fals
       name="code"
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.error ? true : undefined}>
-          <FieldLabel htmlFor={id} className="text-foreground">
+          <FieldLabel htmlFor={id}>
             {label}
             {success && <Check className="size-4 text-ok" strokeWidth={3} aria-label="Elfogadva" />}
           </FieldLabel>
@@ -60,8 +60,8 @@ export function CodeField({ id, label, control, disabled = false, success = fals
                   index={index}
                   className={cn(
                     // Squares (owner, 2026-11-22: not long bars), at most 56 px, shrinking together on a narrow phone.
-                    'aspect-square size-auto max-w-14 min-w-0 flex-1 rounded-xl border border-white/10 bg-black/40 text-2xl font-semibold text-foreground tabular-nums shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)] first:rounded-xl last:rounded-xl',
-                    fieldState.error && 'border-destructive',
+                    'aspect-square size-auto max-w-14 min-w-0 flex-1 rounded-[10px] border border-field-line bg-black/40 text-2xl font-semibold text-foreground tabular-nums first:rounded-[10px] last:rounded-[10px]',
+                    fieldState.error && 'border-danger',
                     success && 'border-ok text-ok',
                   )}
                 />

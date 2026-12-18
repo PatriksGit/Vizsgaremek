@@ -3,10 +3,12 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type BaseSyntheticEvent } from 'react'
 
+import { PopupHeader } from '@/components/app/PopupHeader'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription } from '@/components/ui/dialog'
 import { useCodeForm } from '@/features/auth/useCodeForm'
 import { ApiError } from '@/lib/api'
+import { toastMessage } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
 import { enableTwoFactor, startTwoFactorSetup } from './api'
@@ -43,7 +45,7 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
       setTwoFactorEnabled(true)
       if (isCurrent()) setDone(true)
     },
-    onRefused: (error, form) => {
+    onRefused: (error) => {
       // A wrong password: said on its own field (the code was not looked at, so it may be typed again).
       const wrongPassword = error instanceof ApiError ? error.fieldErrors.current_password : undefined
       if (wrongPassword) {
@@ -56,7 +58,7 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
       setup.mutate()
       setCopied(false)
       setStep(2)
-      form.setError('root.server', { message: `${error.message} Olvasd be az új QR-kódot.` })
+      toastMessage(`${error.message} Olvasd be az új QR-kódot.`)
       return true
     },
   })
@@ -103,7 +105,7 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
     }
   }
 
-  const { errors, isSubmitting } = codeForm.formState
+  const { isSubmitting } = codeForm.formState
   const data = setup.data
 
   return (
@@ -111,68 +113,66 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
       {/* Focus starts on the title: on a phone, a button at the bottom scrolled the top out of view. */}
       <DialogContent
         initialFocus={titleRef}
-        className="grid-cols-1 gap-6 p-6 sm:max-w-2xl md:p-8"
+        showCloseButton={done}
+        className={cn('grid-cols-1 sm:max-w-2xl', done ? 'p-6' : 'gap-0 p-0')}
       >
         {done ? (
           <SetupDone onClose={onClose} />
         ) : (
-          <form onSubmit={submitWithPassword} noValidate className="flex flex-col gap-7">
-            <div className="flex flex-col gap-5">
-              <DialogTitle ref={titleRef} tabIndex={-1} className="pr-10 font-heading text-2xl leading-tight font-bold outline-none md:text-[28px]">
-                Kétlépcsős azonosítás bekapcsolása
-              </DialogTitle>
-              <DialogDescription className="sr-only">Három lépés: alkalmazás telepítése, a QR-kód beolvasása, végül a kód beírása.</DialogDescription>
+          <form onSubmit={submitWithPassword} noValidate>
+            <PopupHeader titleRef={titleRef} title="Kétlépcsős azonosítás bekapcsolása" />
+            <DialogDescription className="sr-only">Három lépés: alkalmazás telepítése, a QR-kód beolvasása, végül a kód beírása.</DialogDescription>
+            <div className="flex flex-col gap-7 p-6">
               <Stepper current={step} />
+
+              <div
+                key={step}
+                className={cn(
+                  // As tall as the QR step, the tallest one from sm: the centred popup does not jump between steps.
+                  'min-h-72 sm:min-h-83',
+                  // fade-in-0: the site's own .fade-in class would replace this animation.
+                  moved && 'animate-in fade-in-0 duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:animate-none',
+                  moved === 'on' && 'slide-in-from-right-3',
+                  moved === 'back' && 'slide-in-from-left-3',
+                )}
+              >
+                {step === 1 && <AppsStep />}
+
+                {step === 2 && (
+                  <QrStep
+                    data={data}
+                    error={setup.isError ? setup.error : undefined}
+                    copied={copied}
+                    onCopy={(secret) => void copyKey(secret)}
+                  />
+                )}
+
+                {step === 3 && (
+                  <CodeStep
+                    control={codeForm.control}
+                    disabled={!data || isSubmitting}
+                    onComplete={() => submitWithPassword()}
+                    password={password}
+                    passwordError={passwordError}
+                    passwordRef={passwordRef}
+                    passwordDisabled={!data}
+                    onPasswordChange={(value) => {
+                      setPassword(value)
+                      setPasswordError(undefined)
+                    }}
+                  />
+                )}
+              </div>
             </div>
 
-            <div
-              key={step}
-              className={cn(
-                // As tall as the QR step, the tallest one from sm: the centred popup does not jump between steps.
-                'min-h-72 sm:min-h-83',
-                // fade-in-0: the site's own .fade-in class would replace this animation.
-                moved && 'animate-in fade-in-0 duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:animate-none',
-                moved === 'on' && 'slide-in-from-right-3',
-                moved === 'back' && 'slide-in-from-left-3',
-              )}
-            >
-              {step === 1 && <AppsStep />}
-
-              {step === 2 && (
-                <QrStep
-                  data={data}
-                  error={setup.isError ? setup.error : undefined}
-                  alert={errors.root?.server?.message}
-                  copied={copied}
-                  onCopy={(secret) => void copyKey(secret)}
-                />
-              )}
-
-              {step === 3 && (
-                <CodeStep
-                  control={codeForm.control}
-                  disabled={!data || isSubmitting}
-                  alert={errors.root?.server?.message}
-                  onComplete={() => submitWithPassword()}
-                  password={password}
-                  passwordError={passwordError}
-                  passwordRef={passwordRef}
-                  passwordDisabled={!data}
-                  onPasswordChange={(value) => {
-                    setPassword(value)
-                    setPasswordError(undefined)
-                  }}
-                />
-              )}
-            </div>
-
-            <div className="flex flex-wrap justify-between gap-2.5 border-t border-border pt-5">
+            {/* In sight on a phone too, where the steps are taller than the window. */}
+            <div className="sticky bottom-0 z-10 flex justify-between gap-2.5 border-t border-border bg-card px-6 py-4">
               {step === 1 ? (
-                <Button key="cancel" type="button" variant="outline" onClick={onClose} className="h-11 rounded-full px-5 font-bold">
+                <Button key="cancel" type="button" variant="outline" size="pill" onClick={onClose}>
                   Mégse
                 </Button>
               ) : (
-                <Button key="back" type="button" variant="outline" onClick={() => setStep((step - 1) as Step)} className="h-11 rounded-full px-5 font-bold">
+                <Button key="back" type="button" variant="outline" size="pill" onClick={() => setStep((step - 1) as Step)}>
                   <FontAwesomeIcon icon={faArrowLeft} aria-hidden="true" />
                   Vissza
                 </Button>
@@ -184,13 +184,13 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
                   type="button"
                   disabled={step === 2 && !data}
                   onClick={() => setStep((step + 1) as Step)}
-                  className="h-11 rounded-full px-5.5 font-extrabold"
+                  size="pill"
                 >
                   Tovább
                   <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
                 </Button>
               ) : (
-                <Button key="submit" type="submit" disabled={!data || isSubmitting} className="h-11 rounded-full px-5.5 font-extrabold">
+                <Button key="submit" type="submit" size="pill" disabled={!data || isSubmitting}>
                   <FontAwesomeIcon icon={faShieldHalved} aria-hidden="true" />
                   {isSubmitting ? 'Bekapcsolás…' : 'Bekapcsolás'}
                 </Button>

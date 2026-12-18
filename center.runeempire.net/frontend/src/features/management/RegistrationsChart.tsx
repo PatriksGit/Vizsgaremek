@@ -43,7 +43,7 @@ export function RegistrationsChartSkeleton() {
 
 /** "Összes regisztrált", "Új regisztráció": the quiet name over a panel. */
 function PanelLabel({ children }: { children: ReactNode }) {
-  return <p className="text-[12px] leading-4 font-semibold text-muted-foreground">{children}</p>
+  return <p className="text-xs leading-4 font-semibold text-muted-foreground">{children}</p>
 }
 
 /**
@@ -79,7 +79,7 @@ export function RegistrationsChart({ months }: { months: Month[] }) {
             tick that names the new year) can drop out. aria-hidden: the image's label already names the window. */}
         <div className="flex items-baseline justify-between gap-3">
           <PanelLabel>Összes regisztrált</PanelLabel>
-          <span aria-hidden="true" className="text-[12px] leading-4 font-medium whitespace-nowrap text-muted-foreground">
+          <span aria-hidden="true" className="text-xs leading-4 font-medium whitespace-nowrap text-muted-foreground">
             {`${calendarMonthShort(first.month, true)} – ${calendarMonthShort(last.month, true)}`}
           </span>
         </div>

@@ -25,7 +25,7 @@ export function JoinCard() {
       <div className="flex items-start gap-3">
         <IconBadge icon={faGamepad} />
         <div>
-          <h2 id="join-title" className="font-heading text-xl text-foreground">
+          <h2 id="join-title" className="font-heading text-lg font-bold text-foreground md:text-xl">
             Így csatlakozol a szerverhez
           </h2>
           <p className="mt-1 max-w-prose text-sm text-muted-foreground">

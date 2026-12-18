@@ -13,7 +13,6 @@ import { useHere } from '@/lib/here'
 
 import { applyApiError } from './errors'
 import { PasswordField, TextField } from './fields'
-import { FormAlert } from './FormAlert'
 import { useFromState } from './fromState'
 import { useResetPassword } from './queries'
 import { newPasswordSchema, PASSWORD_HINT, TOTP_LENGTH, totpSchema, type NewPasswordValues } from './schemas'
@@ -87,8 +86,7 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
 
   return (
     <form onSubmit={(event) => void form.handleSubmit(onPassword)(event)} noValidate>
-      <FieldGroup className="gap-4">
-        <FormAlert message={errors.root?.server?.message} />
+      <FieldGroup>
         <PasswordField
           label="Új jelszó"
           autoComplete="new-password"

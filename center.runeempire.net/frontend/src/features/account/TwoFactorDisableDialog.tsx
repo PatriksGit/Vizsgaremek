@@ -1,12 +1,10 @@
-import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
+import { Notice } from '@/components/app/Notice'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { CodeField } from '@/features/auth/CodeField'
-import { FormAlert } from '@/features/auth/FormAlert'
 import { TOTP_LENGTH } from '@/features/auth/schemas'
 import { useCodeForm } from '@/features/auth/useCodeForm'
 
@@ -32,7 +30,7 @@ export function TwoFactorDisableDialog({ open, onClose }: { open: boolean; onClo
     },
   })
 
-  const { errors, isSubmitting } = codeForm.formState
+  const { isSubmitting } = codeForm.formState
 
   return (
     <AlertDialog
@@ -40,14 +38,14 @@ export function TwoFactorDisableDialog({ open, onClose }: { open: boolean; onClo
       onOpenChange={(next) => !next && onClose()}
       onOpenChangeComplete={(next) => !next && codeForm.reset({ code: '' })}
     >
-      <AlertDialogContent className="gap-4.5 p-6 text-left sm:max-w-115">
-        <form onSubmit={(event) => void submitCode(event)} noValidate className="flex flex-col gap-4.5">
-          <AlertDialogTitle className="font-heading text-2xl leading-tight font-bold">Kétlépcsős azonosítás kikapcsolása</AlertDialogTitle>
-          <AlertDialogDescription className="flex gap-3 rounded-xl border border-danger/30 bg-danger/8 px-4 py-3.5 text-[13px] leading-relaxed text-danger">
-            <FontAwesomeIcon icon={faTriangleExclamation} aria-hidden="true" className="mt-0.5 size-4 flex-none" />
-            <span>Kikapcsolás után a fiókodat csak a jelszó védi. A megerősítéshez add meg a hitelesítő alkalmazásban látható kódot.</span>
-          </AlertDialogDescription>
-          <FormAlert message={errors.root?.server?.message} />
+      <AlertDialogContent className="p-6 text-left sm:max-w-115">
+        <form onSubmit={(event) => void submitCode(event)} noValidate className="flex flex-col gap-7">
+          <AlertDialogTitle>Kétlépcsős azonosítás kikapcsolása</AlertDialogTitle>
+          <Notice tone="warn">
+            <AlertDialogDescription className="text-pretty text-foreground">
+              Kikapcsolás után a fiókodat csak a jelszó védi. A megerősítéshez add meg a hitelesítő alkalmazásban látható kódot.
+            </AlertDialogDescription>
+          </Notice>
           <CodeField
             id="two-factor-disable-code"
             label={`${TOTP_LENGTH} jegyű kód`}
@@ -57,10 +55,10 @@ export function TwoFactorDisableDialog({ open, onClose }: { open: boolean; onClo
             onComplete={() => void submitCode()}
           />
           <div className="flex justify-end gap-2.5">
-            <AlertDialogCancel variant="outline" className="h-11 rounded-full px-5 font-bold">
+            <AlertDialogCancel variant="outline" size="pill">
               Mégse
             </AlertDialogCancel>
-            <Button type="submit" disabled={isSubmitting} className="h-11 rounded-full bg-danger px-5.5 font-extrabold text-background hover:bg-danger/85">
+            <Button type="submit" size="pill" disabled={isSubmitting} className="bg-danger text-background hover:bg-danger/85">
               {isSubmitting ? 'Kikapcsolás…' : 'Kikapcsolás'}
             </Button>
           </div>

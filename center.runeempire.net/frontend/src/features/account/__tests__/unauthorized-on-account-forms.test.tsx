@@ -18,7 +18,7 @@ import { RequireAccount } from '@/features/auth/guards'
 import { queryClient } from '@/queryClient'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
 vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `data:image/png;base64,${btoa(url)}`) } }))
 

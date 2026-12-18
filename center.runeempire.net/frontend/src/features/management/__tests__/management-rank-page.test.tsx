@@ -300,7 +300,7 @@ it('a negative price gets the minimum line', async () => {
   expect(calls.some((call) => call.startsWith('PUT'))).toBe(false)
 })
 
-it('a failed save without a field shows the form\'s error line', async () => {
+it('a failed save without a field says so in a toast, not in the form', async () => {
   renderPage({
     'PUT /management/ranks/archmage': () => ({ status: 429, data: { message: 'Túl sok kérés.', code: 'too_many_requests' } }),
   })
@@ -308,8 +308,8 @@ it('a failed save without a field shows the form\'s error line', async () => {
   await loaded()
   fireEvent.click(saveButton())
 
-  expect((await screen.findByRole('alert')).textContent).toBe('Túl sok kérés.')
-  expect(screen.getAllByRole('alert')).toHaveLength(1)
+  await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Túl sok kérés.', expect.anything()))
+  expect(screen.queryByRole('alert')).toBeNull()
 })
 
 it('the preview follows the typed Markdown', async () => {
@@ -539,7 +539,7 @@ it('a filled image tile keeps its image clear of the Eltávolítás button', asy
   for (const name of ['GIF', 'Prefix kép']) {
     const remove = within(screen.getByRole('region', { name })).getByRole('button', { name: /^Eltávolítás: / })
     expect(remove.parentElement?.className).toContain('max-md:pt-14')
-    expect(remove.className).toContain('px-[10px]')
+    expect(remove.className).toContain('px-2.5')
   }
 })
 
@@ -684,7 +684,7 @@ it('a write on a deleted rank returns to the list', async () => {
   fireEvent.click(saveButton())
 
   expect(await screen.findByRole('heading', { name: 'Rangok listája' })).toBeTruthy()
-  expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.')
+  expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.', expect.anything())
   cleanup()
   vi.clearAllMocks()
 
@@ -693,7 +693,7 @@ it('a write on a deleted rank returns to the list', async () => {
   pick('GIF fájl', gif())
 
   expect(await screen.findByRole('heading', { name: 'Rangok listája' })).toBeTruthy()
-  expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.')
+  expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.', expect.anything())
 })
 
 it('the header leads back to Gazdaság and names the rank in its h1', async () => {
@@ -1157,7 +1157,7 @@ it('a late not-found answer does not pull the manager back', async () => {
 
   expect(screen.getByText(/^at /).textContent).toBe('at /management/naplo')
   // The toast still says what happened.
-  expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.')
+  expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.', expect.anything())
   cleanup()
   vi.clearAllMocks()
 
@@ -1169,7 +1169,7 @@ it('a late not-found answer does not pull the manager back', async () => {
   await leaveThenAnswerGone()
 
   expect(screen.getByText(/^at /).textContent).toBe('at /management/naplo')
-  expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.')
+  expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.', expect.anything())
 })
 
 it('a failed page keeps its failure while it asks again', async () => {
@@ -1345,7 +1345,7 @@ describe('image removal undo', () => {
     await act(async () => undoAction()?.onClick())
 
     expect(await screen.findByRole('heading', { name: 'Rangok listája' })).toBeTruthy()
-    expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.')
+    expect(toastMock.error).toHaveBeenCalledWith('A rang már nem létezik.', expect.anything())
   })
 
   it('the Képek card says images save at once', async () => {

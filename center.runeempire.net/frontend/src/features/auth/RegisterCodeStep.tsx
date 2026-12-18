@@ -4,11 +4,10 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { formMessage } from '@/lib/api'
+import { toastError } from '@/lib/toastError'
 
 import type { PendingRegistration } from './api'
 import { CodeField } from './CodeField'
-import { FormAlert } from './FormAlert'
 import { useVerifyRegistration } from './queries'
 import { CODE_LENGTH, CODE_RESENT_MESSAGE, codeSchema } from './schemas'
 import { linkButtonClass, submitButtonClass } from './styles'
@@ -34,7 +33,7 @@ export function RegisterCodeStep({ pending, onResend, onBack }: RegisterCodeStep
     },
   })
   const [resending, setResending] = useState(false)
-  const { errors, isSubmitting } = form.formState
+  const { isSubmitting } = form.formState
   // One action at a time: a resend invalidates the code being verified, and
   // going back mid-request would land its answer on the wrong step.
   const busy = isSubmitting || resending
@@ -53,7 +52,7 @@ export function RegisterCodeStep({ pending, onResend, onBack }: RegisterCodeStep
       form.reset({ code: '' })
       toast.success(CODE_RESENT_MESSAGE)
     } catch (error) {
-      form.setError('root.server', { message: formMessage(error) })
+      toastError(error)
     } finally {
       setResending(false)
     }
@@ -77,8 +76,6 @@ export function RegisterCodeStep({ pending, onResend, onBack }: RegisterCodeStep
             : `${pending.expiresInMinutes} percig érvényes. Ha nem látod, nézd meg a spam mappát is.`}
         </p>
       </div>
-
-      <FormAlert message={errors.root?.server?.message} />
 
       <CodeField
         id="registration-code"

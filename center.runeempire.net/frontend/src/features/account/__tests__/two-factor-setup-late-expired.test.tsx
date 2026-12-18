@@ -11,6 +11,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
+import { watchErrorToast } from '@/test/errorToast'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `data:image/png;base64,${btoa(url)}`) } }))
@@ -92,10 +93,11 @@ it('repro path2: a late "expired" answer after closing neither asks a new secret
 
 it('control path2: an "expired" answer with the dialog open goes back to step 2 with a new secret', async () => {
   const { calls, answerEnable } = renderPage()
-  const dialog = await openSetupAndTypeCode()
+  const errorToast = watchErrorToast()
+  await openSetupAndTypeCode()
 
   await answerEnable({ status: 422, data: { message: EXPIRED, code: 'auth.two_factor_expired' } })
 
-  expect(await within(dialog).findByText(`${EXPIRED} Olvasd be az új QR-kódot.`)).toBeTruthy()
+  expect(await errorToast()).toBe(`${EXPIRED} Olvasd be az új QR-kódot.`)
   await waitFor(() => expect(setupCalls(calls)).toBe(2))
 })

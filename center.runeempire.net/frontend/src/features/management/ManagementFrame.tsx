@@ -24,7 +24,7 @@ import { ManagementLogoutItem } from './ManagementLogoutItem'
  */
 function rowClass(current: boolean) {
   return cn(
-    'flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-[14.5px] transition-colors',
+    'flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-[15px] transition-colors',
     focusRing,
     current ? 'bg-primary/10 font-bold text-primary' : 'font-medium text-soft hover:bg-sunken hover:text-foreground',
   )
@@ -51,8 +51,8 @@ function Logo() {
     <div className="flex items-center gap-2.5">
       <img src={site.logoUrl} alt="" width={30} height={30} className="size-7.5 shrink-0 object-contain" />
       <div className="flex flex-col items-center gap-0.75">
-        <span className="font-heading text-[19px] leading-[1.1] text-foreground">{site.name}</span>
-        <span className="text-[9.5px] leading-none font-bold tracking-[0.18em] text-muted-foreground uppercase">
+        <span className="font-heading text-xl leading-[1.1] text-foreground">{site.name}</span>
+        <span className="text-[10px] leading-none font-bold tracking-[0.18em] text-muted-foreground uppercase">
           {MANAGEMENT_NAV.label}
         </span>
       </div>
