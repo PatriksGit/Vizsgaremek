@@ -59,6 +59,9 @@ export function endedByLogout() {
 async function setAccount(queryClient: QueryClient, account: Account | null, byLogout = false) {
   await queryClient.cancelQueries()
   loggedOutOnPurpose = byLogout
+  // The management grant lives in the session that just ended or changed: its remembered answer kept "Management
+  // kilépés" in the menu after a logout and a new login. The staff pages' data goes with it.
+  queryClient.removeQueries({ queryKey: ['management'] })
   queryClient.setQueryData(accountQueryKey, account)
 }
 
