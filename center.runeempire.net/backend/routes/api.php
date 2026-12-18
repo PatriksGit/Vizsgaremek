@@ -45,6 +45,7 @@ use App\Http\Controllers\PlayerSkinController;
 use App\Http\Controllers\PlayerStatsController;
 use App\Http\Controllers\RankImageController;
 use App\Http\Controllers\RanksController;
+use App\Http\Controllers\SendRunesController;
 use App\Http\Middleware\ManagementPageErrors;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -84,6 +85,8 @@ Route::get('/me/friends', MyFriendsController::class)->middleware('auth:sanctum'
 // Which shop ranks the player holds and until when (the shop), and their rune history (the Napló).
 Route::get('/me/ranks', MyRanksController::class)->middleware('auth:sanctum')->name('me.ranks');
 Route::get('/me/rune-log', MyRuneLogController::class)->middleware(['auth:sanctum', 'throttle:rune-log'])->name('me.rune-log');
+// Sending runes to another player (Átutalás).
+Route::post('/me/rune-transfers', SendRunesController::class)->middleware(['auth:sanctum', 'throttle:rune-transfer'])->name('me.rune-transfers');
 
 // The Játékosok page, only for logged-in players (owner, 2026-11-18): the name search and another
 // player's profile, which shows what that player's overview shows.

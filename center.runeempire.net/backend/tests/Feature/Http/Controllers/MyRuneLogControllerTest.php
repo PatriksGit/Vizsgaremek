@@ -5,6 +5,7 @@ namespace Tests\Feature\Http\Controllers;
 use App\Models\Account;
 use App\Models\Rank;
 use App\Support\PluginDatabase;
+use App\Support\RunePointsWriter;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Facades\Exceptions;
@@ -86,6 +87,19 @@ class MyRuneLogControllerTest extends TestCase
             'moved over from PlayerPoints' => ['IMPORT', 'RunePoints', 'set', null, null, null],
             'a kind of a later version' => ['VALAMI', 'Boss', 'other', null, null, null],
         ];
+    }
+
+    /** Only the website's payments: the game writes down the plugin, not the other player. */
+    public function test_a_website_payment_names_the_other_player(): void
+    {
+        $alex = Account::factory()->create(['display_name' => 'Alex']);
+        PluginDatabase::table('runepoints', 'balances')->insert(['uuid' => $this->player->uuid, 'name' => 'Steve', 'points' => 1000]);
+        app(RunePointsWriter::class)->transfer($this->player->uuid, $alex->uuid, 300, 'Steve', fake()->uuid());
+
+        $this->log()->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.kind', 'sent')->assertJsonPath('data.0.amount', -300)->assertJsonPath('data.0.by', 'Alex');
+        $this->actingAs($alex)->getJson('/api/me/rune-log')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.kind', 'received')->assertJsonPath('data.0.amount', 300)->assertJsonPath('data.0.by', 'Steve');
     }
 
     public function test_a_bought_rank_is_named_from_its_order(): void

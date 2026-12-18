@@ -11,6 +11,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Ramsey\Uuid\Uuid;
 use Throwable;
 
 /**
@@ -35,6 +36,11 @@ class RunePointsWriter
 
     /** A rank bought with runes; the row's id is the RuneWeb order's `purchase_ref`. */
     public const string KIND_RANK = 'WEB_RANK';
+
+    /** The two rows of a transfer between players: the kinds RunePoints gives its own `pay`. */
+    public const string KIND_SENT = 'PAY_SENDER';
+
+    public const string KIND_RECEIVED = 'PAY_RECEIVER';
 
     /** `transactions.source` of every website change. */
     public const string SOURCE = 'website';
@@ -87,6 +93,66 @@ class RunePointsWriter
     }
 
     /**
+     * Moves runes from one player to another, step by step like RunePoints'
+     * own `pay` (BalanceStore.pay): both balances and both `transactions` rows
+     * change together or not at all.
+     *
+     * The receiver's row is made first, in its own short transaction (a refused
+     * transfer may leave it at 0): FOR UPDATE on a missing row takes only a gap
+     * lock, and two transfers inserting into that gap would deadlock. Both rows
+     * are then locked in the order of the uuids as text, the plugin's order, so
+     * two transfers in opposite directions, in game or here, wait for each
+     * other instead of deadlocking.
+     *
+     * @param  int  $amount  at least 1
+     * @param  string  $actor  the sender's name, on both rows
+     * @param  string  $transferId  the sender's `transactions` id (lower case); a repeated one is refused by the primary key
+     *
+     * @throws NotEnoughRunes when the sender's balance is smaller, or they have no balance row
+     * @throws RunesBusy when a row stayed held by another transaction past 1 s, or in a deadlock
+     * @throws UniqueConstraintViolationException when the transfer id is taken; nothing moved
+     */
+    public function transfer(string $fromUuid, string $toUuid, int $amount, string $actor, string $transferId): void
+    {
+        self::checkAmount($amount);
+        if ($fromUuid === $toUuid) {
+            throw new InvalidArgumentException('A transfer needs two players.');
+        }
+
+        $this->orBusy(function (Connection $db, string $database) use ($fromUuid, $toUuid, $amount, $actor, $transferId): void {
+            $balances = "`{$database}`.`balances`";
+
+            $db->transaction(function () use ($db, $balances, $toUuid): void {
+                self::limitLockWait($db);
+                $db->insert("INSERT IGNORE INTO {$balances} (uuid, name, points) VALUES (?, NULL, 0)", [$toUuid]);
+            });
+
+            $db->transaction(function () use ($db, $database, $balances, $fromUuid, $toUuid, $amount, $actor, $transferId): void {
+                self::limitLockWait($db);
+                foreach (strcmp(strtolower($fromUuid), strtolower($toUuid)) < 0 ? [$fromUuid, $toUuid] : [$toUuid, $fromUuid] as $uuid) {
+                    $db->table("{$database}.balances")->where('uuid', $uuid)->lockForUpdate()->value('points');
+                }
+
+                $this->take($fromUuid, $amount)($db, $balances);
+                $db->update("UPDATE {$balances} SET points = points + ? WHERE uuid = ?", [$amount, $toUuid]);
+
+                self::log($db, $database, $transferId, $fromUuid, self::KIND_SENT, $amount, $actor);
+                self::log($db, $database, self::receivedId($transferId), $toUuid, self::KIND_RECEIVED, $amount, $actor);
+            });
+        });
+    }
+
+    /**
+     * The id of the receiver's row of a website transfer, made from the
+     * sender's: RunePoints has no column that ties the two together, so this
+     * is how one row finds the other.
+     */
+    public static function receivedId(string $transferId): string
+    {
+        return Uuid::uuid5($transferId, 'received')->toString();
+    }
+
+    /**
      * The conditional debit, decided by the affected rows.
      *
      * @return Closure(Connection, string): void
@@ -132,16 +198,33 @@ class RunePointsWriter
      */
     private function write(string $uuid, string $kind, int $amount, string $actor, Closure $change, ?string $id = null, ?Closure $alongside = null): int
     {
+        self::checkAmount($amount);
+
+        return $this->orBusy(fn (Connection $db, string $database): int => $this->transaction($db, $database, $uuid, $kind, $amount, $actor, $change, $id, $alongside));
+    }
+
+    private static function checkAmount(int $amount): void
+    {
         if ($amount < 1) {
             // A negative debit would be an unchecked credit, a negative credit an unchecked debit.
             throw new InvalidArgumentException("A rune change is at least 1 rune, got [{$amount}].");
         }
+    }
 
-        $db = DB::connection('global');
-        $database = (string) config('database.plugins.runepoints');
-
+    /**
+     * Runs a write on the `global` connection; a row held elsewhere is RunesBusy.
+     *
+     * @template TResult
+     *
+     * @param  Closure(Connection, string): TResult  $write  given the connection and RunePoints' database name
+     * @return TResult
+     *
+     * @throws RunesBusy
+     */
+    private function orBusy(Closure $write): mixed
+    {
         try {
-            return $this->transaction($db, $database, $uuid, $kind, $amount, $actor, $change, $id, $alongside);
+            return $write(DB::connection('global'), (string) config('database.plugins.runepoints'));
         } catch (Throwable $exception) {
             throw self::isBusy($exception) ? new RunesBusy($exception) : $exception;
         }
@@ -171,25 +254,11 @@ class RunePointsWriter
     private function transaction(Connection $db, string $database, string $uuid, string $kind, int $amount, string $actor, Closure $change, ?string $id = null, ?Closure $alongside = null): int
     {
         return $db->transaction(function () use ($db, $database, $uuid, $kind, $amount, $actor, $change, $id, $alongside): int {
-            // The first statement inside the transaction, not before it: if the
-            // connection dropped in between, beginTransaction() would reconnect
-            // to a new session with the server's 50 s again. A session variable
-            // set here still holds for the statements after it.
-            $db->statement('SET SESSION innodb_lock_wait_timeout = 1');
+            self::limitLockWait($db);
 
             $change($db, "`{$database}`.`balances`");
 
-            $balanceAfter = (int) $db->table("{$database}.balances")->where('uuid', $uuid)->value('points');
-
-            $db->table("{$database}.transactions")->insert([
-                'id' => $id ?? $this->transactionId(),
-                'uuid' => $uuid,
-                'kind' => $kind,
-                'amount' => $amount,
-                'balance_after' => $balanceAfter,
-                'actor' => $actor,
-                'source' => self::SOURCE,
-            ]);
+            $balanceAfter = self::log($db, $database, $id ?? $this->transactionId(), $uuid, $kind, $amount, $actor);
 
             if ($alongside !== null) {
                 $alongside($db);
@@ -197,5 +266,38 @@ class RunePointsWriter
 
             return $balanceAfter;
         });
+    }
+
+    /**
+     * The first statement inside a transaction, not before it: if the
+     * connection dropped in between, beginTransaction() would reconnect to a
+     * new session with the server's 50 s again. A session variable set here
+     * still holds for the statements after it.
+     */
+    private static function limitLockWait(Connection $db): void
+    {
+        $db->statement('SET SESSION innodb_lock_wait_timeout = 1');
+    }
+
+    /**
+     * Writes the `transactions` row of a change just made.
+     *
+     * @return int the balance after the change
+     */
+    private static function log(Connection $db, string $database, string $id, string $uuid, string $kind, int $amount, string $actor): int
+    {
+        $balanceAfter = (int) $db->table("{$database}.balances")->where('uuid', $uuid)->value('points');
+
+        $db->table("{$database}.transactions")->insert([
+            'id' => $id,
+            'uuid' => $uuid,
+            'kind' => $kind,
+            'amount' => $amount,
+            'balance_after' => $balanceAfter,
+            'actor' => $actor,
+            'source' => self::SOURCE,
+        ]);
+
+        return $balanceAfter;
     }
 }

@@ -27,6 +27,7 @@ import { PlayerProfilePage } from '@/features/players/PlayerProfilePage'
 import { PlayersPage } from '@/features/players/PlayersPage'
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { RuneLogPage } from '@/features/runes/RuneLogPage'
+import { TransferPage } from '@/features/runes/TransferPage'
 import { ApiError } from '@/lib/api'
 import { useLastError } from '@/lib/lastError'
 import { queryClient } from '@/queryClient'
@@ -78,6 +79,7 @@ const router = createBrowserRouter([
           { index: true, element: <HomePage /> },
           { path: 'beallitasok', element: <AccountPage /> },
           { path: 'rangok', element: <RanksPage /> },
+          { path: 'runak/atutalas', element: <TransferPage /> },
           { path: 'runak/naplo', element: <RuneLogPage /> },
           { path: 'jatekosok', element: <PlayersPage /> },
           { path: 'jatekosok/:name', element: <PlayerProfilePage /> },

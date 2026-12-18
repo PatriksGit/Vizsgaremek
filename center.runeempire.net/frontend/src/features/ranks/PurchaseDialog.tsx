@@ -1,17 +1,10 @@
-import { faCheck, faQuestion, faXmark, type IconDefinition } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { type ReactNode, useRef, useState } from 'react'
+import { faCheck, faQuestion, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { useRef, useState } from 'react'
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { ApiError, formMessage } from '@/lib/api'
+import { Popup, PopupChoice, PopupClose, PopupFrame } from '@/components/app/Popup'
+import { AlertDialog } from '@/components/ui/alert-dialog'
 import { budapestDay, countFormat } from '@/lib/budapest'
-import { cn } from '@/lib/utils'
+import { isRefusal } from '@/lib/refusal'
 
 import { type MyRank, type Rank, useBuyRank } from './api'
 import { addDays, isExtending, type Ownership, ownershipOf, seasonOver } from './dates'
@@ -40,8 +33,6 @@ type PurchaseDialogProps = {
   finalFocus?: () => HTMLElement | true
 }
 
-const buttonLook = 'flex min-h-12 items-center justify-center rounded-full px-4 text-[15px] font-extrabold transition-colors'
-
 /** No answer, or a server error: the runes may have been taken. Pressing Igen again is safe (the purchase id). */
 const UNKNOWN_OUTCOME = 'Nem biztos, hogy a vásárlás sikerült. Nyomd meg újra az Igent: kétszer biztosan nem vonjuk le az árát.'
 
@@ -54,17 +45,6 @@ type Attempt = {
   /** What the popup knew when Igen was pressed. */
   balance: number | null | undefined
   ownership: Ownership
-}
-
-/**
- * Whether the server's answer means that this purchase was not made. A 5xx or no answer never does. After an unknown
- * try only an answer that looked for the purchase does (a 409, a 422): a 429 or a rank gone from the shop (404) says
- * nothing about the earlier one, and a busy balance (ranks.purchase_busy) may be that very try, still being written.
- */
-function isRefusal(error: unknown, afterUnknown: boolean) {
-  if (!(error instanceof ApiError) || error.status < 400 || error.status >= 500) return false
-  if (!afterUnknown || error.status === 422) return true
-  return error.status === 409 && error.code !== 'ranks.purchase_busy'
 }
 
 /**
@@ -128,8 +108,8 @@ export function PurchaseDialog({
         },
         onError: (error) =>
           setAttempt(
-            isRefusal(error, afterUnknown)
-              ? { ...sent, state: 'refused', message: (error instanceof ApiError && error.fieldErrors.purchase_id) || formMessage(error) }
+            isRefusal(error, afterUnknown, 'ranks.purchase_busy')
+              ? { ...sent, state: 'refused', message: error.fieldErrors.purchase_id || error.message }
               : { ...sent, state: 'unknown', message: UNKNOWN_OUTCOME },
           ),
         onSettled: () => {
@@ -145,19 +125,16 @@ export function PurchaseDialog({
       onOpenChange={(next) => !next && !busy && onClose()}
       onOpenChangeComplete={(next) => !next && onClosed()}
     >
-      <AlertDialogContent
-        finalFocus={finalFocus}
-        className="justify-items-center gap-5 px-6 pt-8 pb-6 text-center sm:max-w-100"
-      >
+      <PopupFrame finalFocus={finalFocus}>
         {rank &&
           ownership &&
           (!asked && ownership.permanent ? (
             <Popup icon={faCheck} tone="primary" title="Ez a rang már örökre a tiéd." body={rank.name}>
-              <CloseButton />
+              <PopupClose />
             </Popup>
           ) : !asked && seasonOver(rank, now) ? (
             <Popup icon={faXmark} tone="danger" title="Ez a rang már nem vásárolható." body={`${rank.name} · a szezon véget ért.`}>
-              <CloseButton />
+              <PopupClose />
             </Popup>
           ) : missing > 0 ? (
             <Popup
@@ -171,7 +148,7 @@ export function PurchaseDialog({
                 </>
               }
             >
-              <CloseButton />
+              <PopupClose />
             </Popup>
           ) : (
             <Popup
@@ -187,34 +164,10 @@ export function PurchaseDialog({
                 </>
               }
             >
-              <div className="flex w-full flex-col gap-3">
-                {attempt?.message && (
-                  <p role="alert" className="text-sm font-semibold text-pretty text-danger">
-                    {attempt.message}
-                  </p>
-                )}
-                {/* "Igen v Mégse" (owner, 2026-11-17): Igen first, green; Mégse red. */}
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={confirm}
-                    className={cn(buttonLook, 'bg-ok text-background hover:bg-ok/85 disabled:cursor-not-allowed disabled:opacity-50')}
-                  >
-                    {busy ? 'Vásárlás…' : 'Igen'}
-                  </button>
-                  <AlertDialogCancel
-                    variant="ghost"
-                    disabled={busy}
-                    className={cn(buttonLook, 'h-auto bg-danger text-background hover:bg-danger/85 hover:text-background')}
-                  >
-                    Mégse
-                  </AlertDialogCancel>
-                </div>
-              </div>
+              <PopupChoice busy={busy} busyLabel="Vásárlás…" message={attempt?.message} onConfirm={confirm} />
             </Popup>
           ))}
-      </AlertDialogContent>
+      </PopupFrame>
     </AlertDialog>
   )
 }
@@ -228,49 +181,5 @@ function Expiry({ ownership, days, now }: { ownership: Ownership; days: number; 
       {ownership.until ? 'Új lejárat' : 'Lejárat'}:{' '}
       <strong className="text-foreground">{budapestDay(addDays(ownership.until ?? now, days))}</strong>
     </span>
-  )
-}
-
-/** The only button of a popup that cannot go on (too few runes, the season over). */
-function CloseButton() {
-  return (
-    <AlertDialogCancel variant="ghost" className={cn(buttonLook, 'h-auto w-full bg-raised text-foreground hover:bg-raised/80')}>
-      Bezárás
-    </AlertDialogCancel>
-  )
-}
-
-const tones = {
-  primary: 'border-primary/45 text-primary',
-  danger: 'border-danger/45 text-danger',
-}
-
-/** The popup's body: the icon in a circle, the question, its details, then its buttons. */
-function Popup({
-  icon,
-  tone,
-  title,
-  body,
-  children,
-}: {
-  icon: IconDefinition
-  tone: keyof typeof tones
-  title: string
-  body: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <>
-      <span aria-hidden="true" className={cn('popup-icon flex size-18 items-center justify-center rounded-full border-4', tones[tone])}>
-        <FontAwesomeIcon icon={icon} className="size-8" />
-      </span>
-      <div className="flex flex-col items-center gap-2">
-        <AlertDialogTitle className="font-heading text-[22px] leading-tight font-bold text-balance">{title}</AlertDialogTitle>
-        <AlertDialogDescription render={<div />} className="flex flex-col items-center gap-1 text-sm text-pretty text-muted-foreground">
-          {body}
-        </AlertDialogDescription>
-      </div>
-      {children}
-    </>
   )
 }

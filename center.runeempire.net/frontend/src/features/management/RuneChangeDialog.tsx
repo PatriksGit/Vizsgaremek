@@ -5,6 +5,7 @@ import { AlertDialogDescription } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
+import { parseRuneAmount } from '@/lib/runeAmount'
 import { characters } from '@/lib/text'
 import { cn } from '@/lib/utils'
 
@@ -34,18 +35,6 @@ const CHANGES: { value: RuneChange['change']; label: string }[] = [
 
 /** A line under a field (its name as the backend's 422 names it), or the popup's own line (`form`). */
 type Errors = Partial<Record<'change' | 'amount' | 'reason' | 'form', string>>
-
-/**
- * The amount as typed: digits only (no sign, decimal point or exponent: Number() would take "1e3"), 1..1 000 000;
- * otherwise null. Digit groups may be split by spaces, as the site writes numbers ("12 000", or a value copied from
- * the Rúna tile, whose countFormat puts a no-break space U+00A0 or a narrow one U+202F between them).
- */
-function parseAmount(text: string): number | null {
-  const digits = text.trim().replace(/[ \u00A0\u202F]/g, '')
-  if (!/^\d{1,7}$/.test(digits)) return null
-  const amount = Number(digits)
-  return amount >= 1 && amount <= MAX_AMOUNT ? amount : null
-}
 
 /** The balance after the asked change. */
 function after(balance: number, { change, amount }: RuneChange) {
@@ -116,7 +105,7 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
 
   function ask(event: FormEvent) {
     event.preventDefault()
-    const amount = parseAmount(amountText)
+    const amount = parseRuneAmount(amountText, MAX_AMOUNT)
     const reason = reasonText.trim()
     const found: Errors = {}
     if (amount === null) found.amount = AMOUNT_ERROR

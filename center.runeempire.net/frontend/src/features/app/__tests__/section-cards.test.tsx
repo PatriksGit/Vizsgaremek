@@ -11,7 +11,7 @@ import { SectionPage } from '@/features/app/SectionPage'
 
 afterEach(cleanup)
 
-it('lists the Napló as a card that leads to it', () => {
+it('lists each page of the group as a card that leads to it', () => {
   render(
     <MemoryRouter>
       <SectionPage item={NAV.find((item) => item.label === 'Rúnák')!} />
@@ -19,8 +19,9 @@ it('lists the Napló as a card that leads to it', () => {
   )
   const cards = screen.getAllByRole('link')
 
-  expect(cards.map((card) => card.getAttribute('href'))).toEqual(['/runak/naplo'])
-  expect(cards[0].textContent).toContain('Napló')
+  expect(cards.map((card) => card.getAttribute('href'))).toEqual(['/runak/atutalas', '/runak/naplo'])
+  expect(cards[0].textContent).toContain('Átutalás')
+  expect(cards[1].textContent).toContain('Napló')
   expect(cards[0].className).toContain('h-full')
   expect(cards[0].parentElement?.tagName).toBe('LI')
   expect(screen.queryByText('Hamarosan')).toBeNull()

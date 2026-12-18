@@ -155,6 +155,14 @@ return [
     ],
 
     /*
+     * POST /api/me/rune-transfers, per account. A retry after a lost answer
+     * counts too, so it leaves room for a few.
+     */
+    'rune_transfer' => [
+        'per_minute' => max(1, (int) env('RATE_LIMITS_RUNE_TRANSFER_PER_MINUTE', 10)),
+    ],
+
+    /*
      * GET /api/me/rune-log, per account: each page is a read of the game
      * servers' shared database.
      */

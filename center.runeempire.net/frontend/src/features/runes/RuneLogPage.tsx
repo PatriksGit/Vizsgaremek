@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils'
 
 import { type RuneMovement, useRuneLog } from './api'
 
-/** How each kind reads. Who the other player of a payment was is not known, so it is not said. */
+/** How each kind reads. The other player of a payment stands under it when it was made on the website (`by`). */
 const KINDS: Record<RuneMovement['kind'], { title: string; icon: IconDefinition }> = {
   credit: { title: 'Jóváírás', icon: faArrowDown },
   debit: { title: 'Levonás', icon: faArrowUp },

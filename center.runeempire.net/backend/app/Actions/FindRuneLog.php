@@ -27,8 +27,8 @@ class FindRuneLog
         RunePointsWriter::KIND_DEBIT => 'debit',
         'WEB_DEBIT' => 'debit',
         RunePointsWriter::KIND_RANK => 'rank',
-        'PAY_SENDER' => 'sent',
-        'PAY_RECEIVER' => 'received',
+        RunePointsWriter::KIND_SENT => 'sent',
+        RunePointsWriter::KIND_RECEIVED => 'received',
         'SET' => 'set',
         'IMPORT' => 'set',
     ];
@@ -43,8 +43,9 @@ class FindRuneLog
      *
      * `amount` is signed, and null (with `balance_before`) where RunePoints
      * does not keep the change: a SET row holds only the new balance. `by` is
-     * the player who gave or took the runes, when it was one. `rank` is the
-     * rank a `rank` row paid for, read from RuneWeb's order; null when that
+     * the player who gave or took the runes, when it was one, and the other player
+     * of a payment made on the website (the game does not write down who it
+     * was). `rank` is the rank a `rank` row paid for, read from RuneWeb's order; null when that
      * cannot be read.
      *
      * @return array{data: list<array{id: string, kind: string, amount: int|null, balance_before: int|null, balance_after: int, by: string|null, rank: array{group: string, name: string, days: int|null, status: string}|null, at: string}>, next_cursor: string|null}
@@ -56,11 +57,12 @@ class FindRuneLog
             ->where('uuid', $account->uuid)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->cursorPaginate(self::PER_PAGE, ['id', 'kind', 'amount', 'balance_after', 'actor', 'created_at'], 'cursor', $cursor);
+            ->cursorPaginate(self::PER_PAGE, ['id', 'kind', 'amount', 'balance_after', 'actor', 'source', 'created_at'], 'cursor', $cursor);
 
         $rows = collect($page->items());
         $names = $this->playerNames($rows);
         $ranks = $this->boughtRanks($rows);
+        $recipients = $this->recipients($rows);
 
         $data = [];
         foreach ($rows as $row) {
@@ -75,8 +77,13 @@ class FindRuneLog
                 'amount' => $sign === null ? null : $sign * (int) $row->amount,
                 'balance_before' => $sign === null ? null : $after - $sign * (int) $row->amount,
                 'balance_after' => $after,
-                // Only where it says something: a payment's actor is the payer, a rank's the buyer.
-                'by' => in_array($kind, ['credit', 'debit', 'set'], true) ? $by : null,
+                'by' => match ($kind) {
+                    'credit', 'debit', 'set' => $by,
+                    'sent' => $recipients[$row->id] ?? null,
+                    // In game a payment's actor is the plugin that made it.
+                    'received' => $row->source === RunePointsWriter::SOURCE ? $by : null,
+                    default => null,
+                },
                 'rank' => $ranks[$row->id] ?? null,
                 'at' => CarbonImmutable::parse($row->created_at, 'UTC')->toIso8601ZuluString(),
             ];
@@ -106,6 +113,35 @@ class FindRuneLog
 
         /** @var array<string, string> */
         return $usernames->isEmpty() ? [] : Account::query()->whereIn('username', $usernames)->pluck('display_name', 'username')->all();
+    }
+
+    /**
+     * Who got the runes of each payment sent on the website, by the sent row's id.
+     *
+     * @param  Collection<int, object>  $rows
+     * @return array<string, string>
+     */
+    private function recipients(Collection $rows): array
+    {
+        $sentIds = [];
+        foreach ($rows->where('kind', RunePointsWriter::KIND_SENT)->where('source', RunePointsWriter::SOURCE) as $row) {
+            $sentIds[RunePointsWriter::receivedId($row->id)] = (string) $row->id;
+        }
+        if ($sentIds === []) {
+            return [];
+        }
+
+        $uuids = PluginDatabase::table('runepoints', 'transactions')->whereIn('id', array_keys($sentIds))->pluck('uuid', 'id');
+        $names = Account::query()->whereIn('uuid', $uuids->unique()->values())->pluck('display_name', 'uuid');
+
+        $recipients = [];
+        foreach ($uuids as $receivedId => $uuid) {
+            if (isset($names[$uuid])) {
+                $recipients[$sentIds[$receivedId]] = (string) $names[$uuid];
+            }
+        }
+
+        return $recipients;
     }
 
     /**

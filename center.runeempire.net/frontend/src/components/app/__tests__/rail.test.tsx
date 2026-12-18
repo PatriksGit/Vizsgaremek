@@ -16,7 +16,7 @@ import { stubBrowserApis } from '@/test/fakeBackend'
 
 const RANKS: NavLinkItem = { label: 'Rangok', icon: faHatWizard, to: '/rangok' }
 
-/** NAV's own Rúnák: one page, the Napló. */
+/** NAV's own Rúnák: Átutalás and the Napló. */
 const RUNES = NAV.find(isNavGroup)!
 
 /** Whether the element carries the site's keyboard focus ring (components/app/interactive.ts focusRing). */
@@ -119,7 +119,7 @@ it('a keyboard user sees the gold focus ring on the panel rows', async () => {
   await waitFor(() => expect(document.activeElement?.textContent).toBe('Rúnák'))
   expect(hasFocusRing(document.activeElement)).toBe(true)
   fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
-  await waitFor(() => expect(document.activeElement?.textContent).toBe('Napló'))
+  await waitFor(() => expect(document.activeElement?.textContent).toBe('Átutalás'))
   expect(hasFocusRing(document.activeElement)).toBe(true)
 })
 

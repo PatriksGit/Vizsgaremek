@@ -1,0 +1,102 @@
+import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import type { ReactNode } from 'react'
+
+import { AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { cn } from '@/lib/utils'
+
+const buttonLook = 'flex min-h-12 items-center justify-center rounded-full px-4 text-[15px] font-extrabold transition-colors'
+
+const tones = {
+  primary: 'border-primary/45 text-primary',
+  danger: 'border-danger/45 text-danger',
+}
+
+/** The centred frame of a popup that asks about runes (a rank purchase, a transfer), inside an AlertDialog. */
+export function PopupFrame({ finalFocus, children }: { finalFocus?: () => HTMLElement | true; children: ReactNode }) {
+  return (
+    <AlertDialogContent finalFocus={finalFocus} className="justify-items-center gap-5 px-6 pt-8 pb-6 text-center sm:max-w-100">
+      {children}
+    </AlertDialogContent>
+  )
+}
+
+/** The popup's body: the icon in a circle, the question, its details, then its buttons. */
+export function Popup({
+  icon,
+  tone,
+  title,
+  body,
+  children,
+}: {
+  icon: IconDefinition
+  tone: keyof typeof tones
+  title: string
+  body: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <>
+      <span aria-hidden="true" className={cn('popup-icon flex size-18 items-center justify-center rounded-full border-4', tones[tone])}>
+        <FontAwesomeIcon icon={icon} className="size-8" />
+      </span>
+      <div className="flex flex-col items-center gap-2">
+        <AlertDialogTitle className="font-heading text-[22px] leading-tight font-bold text-balance">{title}</AlertDialogTitle>
+        <AlertDialogDescription render={<div />} className="flex flex-col items-center gap-1 text-sm text-pretty text-muted-foreground">
+          {body}
+        </AlertDialogDescription>
+      </div>
+      {children}
+    </>
+  )
+}
+
+/** "Igen v Mégse" (owner, 2026-11-17): Igen first, green; Mégse red. Over them what went wrong, if anything did. */
+export function PopupChoice({
+  busy,
+  busyLabel,
+  message,
+  onConfirm,
+}: {
+  busy: boolean
+  /** On Igen while it runs. */
+  busyLabel: string
+  message?: string
+  onConfirm: () => void
+}) {
+  return (
+    <div className="flex w-full flex-col gap-3">
+      {message && (
+        <p role="alert" className="text-sm font-semibold text-pretty text-danger">
+          {message}
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onConfirm}
+          className={cn(buttonLook, 'bg-ok text-background hover:bg-ok/85 disabled:cursor-not-allowed disabled:opacity-50')}
+        >
+          {busy ? busyLabel : 'Igen'}
+        </button>
+        <AlertDialogCancel
+          variant="ghost"
+          disabled={busy}
+          className={cn(buttonLook, 'h-auto bg-danger text-background hover:bg-danger/85 hover:text-background')}
+        >
+          Mégse
+        </AlertDialogCancel>
+      </div>
+    </div>
+  )
+}
+
+/** The only button of a popup that cannot go on (too few runes, the season over). */
+export function PopupClose() {
+  return (
+    <AlertDialogCancel variant="ghost" className={cn(buttonLook, 'h-auto w-full bg-raised text-foreground hover:bg-raised/80')}>
+      Bezárás
+    </AlertDialogCancel>
+  )
+}
