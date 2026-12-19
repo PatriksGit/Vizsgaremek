@@ -157,6 +157,21 @@ class CreateRankTest extends TestCase
         $this->assertSame([7 => 100], RankPrice::query()->where('rank_id', $rank->id)->pluck('runes', 'days')->all());
     }
 
+    /** The form is multipart, which cannot carry null: an empty `days` is a permanent rank. */
+    public function test_a_permanent_rank_is_created(): void
+    {
+        $this->luckPermsGroup('caster');
+        $this->signInAsManager($this->manager);
+
+        $this->send($this->body(['prices' => [['days' => '', 'runes' => '5000']]]))
+            ->assertCreated()
+            ->assertJsonPath('data.prices', [['days' => null, 'runes' => 5000]]);
+
+        $price = RankPrice::query()->sole();
+        $this->assertNull($price->days);
+        $this->assertSame(5000, $price->runes);
+    }
+
     /**
      * Each row: the body (built in the test, like invalidBodies), the keys
      * that must fail (nothing else may) and the message on each.
@@ -173,6 +188,9 @@ class CreateRankTest extends TestCase
             'the same days twice' => [$prices([['days' => 30, 'runes' => 1], ['days' => 30, 'runes' => 2]]), ['prices.0.days', 'prices.1.days'], 'Ez az időtartam már szerepel.'],
             'days of 0' => [$prices([['days' => 0, 'runes' => 100]]), ['prices.0.days'], 'Nap legalább 1 legyen.'],
             'days of 366' => [$prices([['days' => 366, 'runes' => 100]]), ['prices.0.days'], 'Nap legfeljebb 365 lehet.'],
+            'permanent beside a duration' => [$prices([['days' => 30, 'runes' => 100], ['days' => '', 'runes' => 200]]), ['prices.1.days'], 'Nap megadása kötelező.'],
+            'permanent twice' => [$prices([['days' => '', 'runes' => 100], ['days' => '', 'runes' => 200]]), ['prices.0.days', 'prices.1.days'], 'Nap megadása kötelező.'],
+            'no days key' => [$prices([['runes' => 100]]), ['prices.0.days'], 'Nap megadása kötelező.'],
             'runes of 0' => [$prices([['days' => 30, 'runes' => 0]]), ['prices.0.runes'], 'Ár legalább 1 legyen.'],
             'runes of 1.5' => [$prices([['days' => 30, 'runes' => '1.5']]), ['prices.0.runes'], 'Ár egész szám legyen.'],
             'runes over a million' => [$prices([['days' => 30, 'runes' => 1000001]]), ['prices.0.runes'], 'Ár legfeljebb 1000000 lehet.'],

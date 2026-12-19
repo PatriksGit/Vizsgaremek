@@ -212,7 +212,8 @@ function ListRankMark({ rank, className }: { rank: ManagementRank; className?: s
 }
 
 /**
- * Every option a rank sells for (1-4, shortest first as the API lists them), one line each: "N nap · X rúna", the
+ * Every option a rank sells for (1-4, shortest first as the API lists them; a permanent rank has one), one line each:
+ * "N nap · X rúna" or "Örökre · X rúna", the
  * number bold in the foreground colour, the rest muted. Every discounted option carries its real discount tag; the shortest has none.
  */
 function Prices({ rank }: { rank: ManagementRank }) {
@@ -222,7 +223,7 @@ function Prices({ rank }: { rank: ManagementRank }) {
         // Every line as tall as the tag (min-h-6), so the last one does not stand apart.
         <li key={option.days} className="flex min-h-6 items-center gap-2.5">
           <span className="text-muted-foreground">
-            {option.days} nap · <b className="font-bold text-foreground tabular-nums">{countFormat.format(option.runes)}</b>{' '}
+            {option.days === null ? 'Örökre' : `${option.days} nap`} · <b className="font-bold text-foreground tabular-nums">{countFormat.format(option.runes)}</b>{' '}
             rúna
           </span>
           <Discount rank={rank} days={option.days} />
@@ -233,7 +234,7 @@ function Prices({ rank }: { rank: ManagementRank }) {
 }
 
 /** The real discount of the `days`-day price, with the true minus sign, as the green tag; nothing without one. */
-function Discount({ rank, days }: { rank: ManagementRank; days: number }) {
+function Discount({ rank, days }: { rank: ManagementRank; days: number | null }) {
   const discount = discountPercent(rank.prices, days)
   return discount > 0 ? <Tag tone="ok">{`−${discount}%`}</Tag> : null
 }

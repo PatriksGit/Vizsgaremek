@@ -25,6 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { externalLink, site } from '@/config/site'
 import { PAGES } from '@/features/app/nav'
 import { useMyBalance } from '@/features/home/api'
+import { durationText } from '@/features/ranks/dates'
 import { budapestClock, budapestDayHeading, countFormat, dateOrDash, groupByBudapestDay } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
 import { NO_DATA } from '@/lib/noData'
@@ -140,7 +141,7 @@ function MovementRow({ movement: { kind, amount, balance_before: before, balance
         {/* 30: the text's room on a 360 px phone. "Hamarosan megkapod" is one line and needs more, or it would reach the amount. */}
         <div className={cn('flex flex-1 flex-col gap-0.5', rank?.status === 'pending' ? 'min-w-35' : 'min-w-30')}>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold wrap-anywhere text-foreground">
-            {rank ? `${rank.name} rang${rank.days === null ? '' : `\u00a0· ${rank.days}\u00a0nap`}` : title}
+            {rank ? `${rank.name} rang\u00a0· ${durationText(rank.days).replace(' ', '\u00a0')}` : title}
             {rank && <RankStatus status={rank.status} />}
           </span>
           <span className="text-[13px] text-muted-foreground">

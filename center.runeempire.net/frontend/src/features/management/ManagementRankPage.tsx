@@ -23,7 +23,7 @@ import { dangerButtonClass, ghostButtonClass, goldButtonClass, hintClass, second
 import { PageHeader } from './PageHeader'
 import { barActionsClass, RankForm, StickyActions } from './RankForm'
 import { useDeleteRank, useManagementRank, useRankSaving, useUpdateRank, type ManagementRank } from './ranksApi'
-import { changedFields, RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
+import { changedFields, rankErrorFields, rankFormValues, rankText, type RankFormValues } from './rankSchema'
 import { StoredImageField } from './StoredImageField'
 import { Card, LoadError } from './ui'
 import { useLeaveWhenGone } from './useLeaveWhenGone'
@@ -147,8 +147,9 @@ function Editor({ rank }: { rank: ManagementRank }) {
     // refetches): the form still holds what it was filled with, which may be another manager's edit behind.
     const touched = changedFields(form.formState.defaultValues as RankFormValues, sent)
     const mine = Object.fromEntries(touched.map((field) => [field, values[field]]))
+    const saved: RankFormValues = { ...rankFormValues(rank), ...mine }
     try {
-      const answer = await update.mutateAsync(rankText({ ...rankFormValues(rank), ...mine }))
+      const answer = await update.mutateAsync(rankText(saved))
       toast.success('Rang elmentve.')
       // Read BEFORE the reset, which overwrites every field with the answer.
       const typed = structuredClone(form.getValues())
@@ -169,7 +170,7 @@ function Editor({ rank }: { rank: ManagementRank }) {
       if (leaveWhenGone(failure)) return
       // Once the page is left its fields can say nothing: a toast does.
       if (here.current === null) return toastError(failure)
-      applyApiError(failure, form.setError, RANK_FIELDS)
+      applyApiError(failure, form.setError, rankErrorFields(saved))
     }
   }
 

@@ -22,7 +22,7 @@ class BuyRankController extends Controller
     {
         /** @var Account $account */
         $account = $request->user();
-        $days = $request->integer('days');
+        $days = $request->days();
 
         $buyRank->handle($account, $rank, $days, $request->integer('price'), $request->purchaseId());
 

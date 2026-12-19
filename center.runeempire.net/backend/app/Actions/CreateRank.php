@@ -28,7 +28,7 @@ class CreateRank
      * The new rank comes last in the fallback order (sort_order max + 1);
      * its durations are stored with it, sorted by days.
      *
-     * @param  array{group: string, name: string, details: string, prices: list<array{days: int|string, runes: int|string}>, season_ends_on?: string|null, color?: string|null}  $data
+     * @param  array{group: string, name: string, details: string, prices: list<array{days: int|string|null, runes: int|string}>, season_ends_on?: string|null, color?: string|null}  $data
      *
      * @throws ValidationException on `group`: LuckPerms does not let it be sold, or a rank sold it at the same moment
      * @throws LuckPermsUnavailable

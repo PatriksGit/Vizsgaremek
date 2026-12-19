@@ -5,8 +5,10 @@ import { useMyQuery } from '@/features/home/api'
 import { runeLogKey } from '@/features/runes/api'
 import { getData, postData } from '@/lib/resource'
 
-/** One way to buy a rank: how many days, for how many runes. */
-export type RankPrice = { days: number; runes: number }
+import { durationText } from './dates'
+
+/** One way to buy a rank: how many days (null: for good, then it is the rank's only price), for how many runes. */
+export type RankPrice = { days: number | null; runes: number }
 
 /** A rank the shop sells (GET /api/ranks, from the database; the management section will edit them). */
 export type Rank = {
@@ -70,6 +72,8 @@ export type MyRank = {
   permanent: boolean
   /** Bought, and the game has not given it yet: `expires_at` does not hold its days. */
   pending: boolean
+  /** The one on its way was bought for good: it cannot be bought again. */
+  pending_permanent: boolean
 }
 
 /**
@@ -80,7 +84,8 @@ export const useMyRanks = () => useMyQuery('my-ranks', () => getData<MyRank[]>('
 
 export type RankPurchase = {
   rank: Pick<Rank, 'group' | 'name'>
-  days: number
+  /** null: for good. */
+  days: number | null
   /** The price the player said yes to: the server refuses another one. */
   price: number
   /** One per opened purchase popup. Sent again it is the same purchase: the server never charges it twice. */
@@ -100,7 +105,7 @@ export function useBuyRank() {
     // theirs already: the game gives it when it next takes the order.
     onSuccess: (_, { rank, days, again }) =>
       toast.success(
-        `Megvetted: ${rank.name}, ${days} nap. Hamarosan megkapod a szerveren.${again ? ' Összesen egyszer vontuk le az árát.' : ''}`,
+        `Megvetted: ${rank.name}, ${durationText(days)}. Hamarosan megkapod a szerveren.${again ? ' Összesen egyszer vontuk le az árát.' : ''}`,
       ),
     // A failure too: a lost answer may have been a purchase, and a refusal means this page showed something old.
     onSettled: () => {

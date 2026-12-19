@@ -22,8 +22,8 @@ type RankDetailsDialogProps = {
   open: boolean
   /** The exit animation has finished: the rank can go. */
   onClosed: () => void
-  /** Opens the purchase on this many days. */
-  onBuy: (days: number) => void
+  /** Opens the purchase on this many days (null: for good). */
+  onBuy: (days: number | null) => void
 }
 
 /**

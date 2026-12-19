@@ -1,8 +1,10 @@
-import type { RankPrice } from '@/features/ranks/api'
 import { discountPercent } from '@/features/ranks/shop'
 
 /** One price row of the rank form: every value is the typed text; `percent` only helps the manager and is never sent. */
 export type PriceRow = { days: string; runes: string; percent: string }
+
+/** A price with days: the rows are only a timed rank's. */
+type TimedPrice = { days: number; runes: number }
 
 export const MAX_PRICE_ROWS = 4
 export const DAYS_MAX = 365
@@ -40,9 +42,9 @@ export function priceForPercent(shortest: { days: number; runes: number }, days:
 }
 
 /** The rows with valid days as the shop lists them: the first row of each days value, shortest first. */
-export function previewPrices(rows: PriceRow[]): RankPrice[] {
+export function previewPrices(rows: PriceRow[]): TimedPrice[] {
   const seen = new Set<number>()
-  const prices: RankPrice[] = []
+  const prices: TimedPrice[] = []
   for (const row of rows) {
     const days = typedDays(row.days)
     if (days === 0 || seen.has(days)) continue

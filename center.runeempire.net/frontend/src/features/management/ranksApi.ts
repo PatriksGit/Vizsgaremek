@@ -140,7 +140,8 @@ export const useCreateRank = () =>
     form.append('details', rank.details)
     // A list in multipart, as Laravel reads it: prices[0][days], prices[0][runes], ...
     rank.prices.forEach((option, index) => {
-      form.append(`prices[${index}][days]`, String(option.days))
+      // Multipart cannot carry null: the backend reads an empty value as it (a permanent rank).
+      form.append(`prices[${index}][days]`, option.days === null ? '' : String(option.days))
       form.append(`prices[${index}][runes]`, String(option.runes))
     })
     form.append('season_ends_on', rank.seasonEndsOn ?? '')

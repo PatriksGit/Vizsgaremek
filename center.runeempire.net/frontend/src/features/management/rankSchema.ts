@@ -41,24 +41,22 @@ function firstFailing(rules: Rule[]) {
 }
 
 /**
- * A whole number 1..max typed as text (a row's days, its runes). A whole negative number passes the format and gets
- * the minimum's line, like the backend's integer + min:1 answer.
+ * What is wrong with a whole number 1..max typed as text (a row's days, a price), or null. A whole negative number
+ * passes the format and gets the minimum's line, like the backend's integer + min:1 answer.
  */
-const wholeNumber = (label: string, max: number) =>
-  z
-    .string()
-    .trim()
-    .superRefine(
-      firstFailing([
-        [(value) => value !== '', `${label} megadása kötelező.`],
-        [(value) => /^-?\d+$/.test(value), `${label} egész szám legyen.`],
-        [(value) => Number(value) >= 1, `${label} legalább 1 legyen.`],
-        [(value) => Number(value) <= max, `${label} legfeljebb ${max} lehet.`],
-      ]),
-    )
+function wholeNumberProblem(value: string, label: string, max: number): string | null {
+  if (value === '') return `${label} megadása kötelező.`
+  if (!/^-?\d+$/.test(value)) return `${label} egész szám legyen.`
+  if (Number(value) < 1) return `${label} legalább 1 legyen.`
+  if (Number(value) > max) return `${label} legfeljebb ${max} lehet.`
+  return null
+}
 
-/** One duration the rank sells for. `percent` is only the form's helper (RankPriceRows): never checked or sent. */
-const priceRow = z.object({ days: wholeNumber('Nap', DAYS_MAX), runes: wholeNumber('Ár', PRICE_MAX), percent: z.string() })
+/**
+ * One duration the rank sells for, checked below (a permanent rank's are hidden and not checked). `percent` is only the
+ * form's helper (RankPriceRows): never checked or sent.
+ */
+const priceRow = z.object({ days: z.string().trim(), runes: z.string().trim(), percent: z.string() })
 
 /**
  * The date field's YYYY-MM-DD, compared as text (the format sorts like the dates): the first failing line, or null.
@@ -103,6 +101,9 @@ export const rankSchema = z
           [(value) => characters(value) <= 15000, 'Leírás legfeljebb 15000 karakter lehet.'],
         ]),
       ),
+    /** Sold for good at one price (`permanentRunes`), or for the durations (`prices`); the other one is never sent. */
+    permanent: z.boolean(),
+    permanentRunes: z.string().trim(),
     /** The durations in form order (the backend's `prices.N.*` errors land on row N); 1..4, each days value once. */
     prices: z
       .array(priceRow)
@@ -115,23 +116,25 @@ export const rankSchema = z
     seasonal: z.boolean(),
     seasonEndsOn: z.string(),
   })
-  // The checks that depend on a choice (the colour only in own mode, the date only for a seasonal rank) or on more
-  // than one row (the same days twice: the line on the LATER row only, so the first one reads as the kept one).
+  // The checks that depend on a choice (the one price or the durations, the colour only in own mode, the date only for a
+  // seasonal rank) or on more than one row (the same days twice: the line on the LATER row only, so the first one reads as the kept one).
   .superRefine((values, ctx) => {
+    const refuse = (path: Array<string | number>, message: string | null) => {
+      if (message) ctx.addIssue({ code: 'custom', path, message })
+    }
     const seen = new Set<number>()
-    values.prices.forEach((row, index) => {
+    if (values.permanent) refuse(['permanentRunes'], wholeNumberProblem(values.permanentRunes, 'Ár', PRICE_MAX))
+    const timed = values.permanent ? [] : values.prices
+    timed.forEach((row, index) => {
+      refuse(['prices', index, 'days'], wholeNumberProblem(row.days, 'Nap', DAYS_MAX))
+      refuse(['prices', index, 'runes'], wholeNumberProblem(row.runes, 'Ár', PRICE_MAX))
       const days = typedDays(row.days)
       if (days === 0) return // refused by its own line already
-      if (seen.has(days)) {
-        ctx.addIssue({ code: 'custom', path: ['prices', index, 'days'], message: 'Ez az időtartam már szerepel.' })
-      }
+      if (seen.has(days)) refuse(['prices', index, 'days'], 'Ez az időtartam már szerepel.')
       seen.add(days)
     })
-    if (values.colorMode === 'own' && !HEX_COLOR.test(values.color)) {
-      ctx.addIssue({ code: 'custom', path: ['color'], message: 'A szín #RRGGBB formátumú legyen.' })
-    }
-    const season = values.seasonal ? seasonProblem(values.seasonEndsOn) : null
-    if (season) ctx.addIssue({ code: 'custom', path: ['seasonEndsOn'], message: season })
+    if (values.colorMode === 'own' && !HEX_COLOR.test(values.color)) refuse(['color'], 'A szín #RRGGBB formátumú legyen.')
+    if (values.seasonal) refuse(['seasonEndsOn'], seasonProblem(values.seasonEndsOn))
   })
 
 export type RankFormValues = z.infer<typeof rankSchema>
@@ -141,7 +144,7 @@ export type RankFormValues = z.infer<typeof rankSchema>
  * field). The rows are sent in form order, so `prices.N.*` is row N. A `prices` line (the count) has no field: the
  * form's error line shows it.
  */
-export const RANK_FIELDS = {
+const RANK_FIELDS = {
   group: 'group',
   name: 'name',
   details: 'details',
@@ -157,21 +160,31 @@ export const RANK_FIELDS = {
   color: 'color',
 } as const
 
+/** RANK_FIELDS for what was sent: a permanent rank's one price has its own field. */
+export function rankErrorFields({ permanent }: RankFormValues) {
+  return permanent
+    ? { ...RANK_FIELDS, 'prices.0.days': 'permanentRunes' as const, 'prices.0.runes': 'permanentRunes' as const }
+    : RANK_FIELDS
+}
+
 /** A new rank's durations: 30 and 90 days, the prices still to type. */
 const NEW_RANK_DAYS = [30, 90]
 
 /**
  * The form's starting values: a stored rank's (its durations as text), or all empty for a new one (30 and 90 days,
- * LuckPerms' colour, sold all year).
+ * LuckPerms' colour, sold all year). A permanent rank's hidden durations start as a new one's.
  */
 export function rankFormValues(rank?: ManagementRank): RankFormValues {
-  const prices = rank
+  const forGood = rank?.prices.find((option) => option.days === null)
+  const prices = rank && !forGood
     ? rank.prices.map((option) => ({ days: String(option.days), runes: String(option.runes), percent: '' }))
     : NEW_RANK_DAYS.map((days) => ({ days: String(days), runes: '', percent: '' }))
   return {
     group: rank?.group ?? '',
     name: rank?.name ?? '',
     details: rank?.details ?? '',
+    permanent: forGood !== undefined,
+    permanentRunes: forGood ? String(forGood.runes) : '',
     prices,
     colorMode: rank?.ownColor ? 'own' : 'luckperms',
     // The picker starts on the colour the rank shows today.
@@ -181,14 +194,27 @@ export function rankFormValues(rank?: ManagementRank): RankFormValues {
   }
 }
 
-/** The fields whose value differs between two states of the form (by value: the price rows are an array). */
+/** How the rank sells: one decision in three fields. */
+const PRICE_FIELDS: Array<keyof RankFormValues> = ['permanent', 'permanentRunes', 'prices']
+
+/** What is sent of them: the half the "Örök rang" choice hides is only kept text. */
+const sells = (values: RankFormValues) => [values.permanent, values.permanent ? values.permanentRunes : values.prices]
+
+/**
+ * The fields whose value differs between two states of the form (by value: the price rows are an array). The price
+ * fields count together, by what they send -- why: a save fills the untouched fields with what is stored, so durations
+ * typed here would be dropped without a word if another manager made the rank permanent meanwhile, and a text left in
+ * the hidden half would write this form's old price back over another manager's new one.
+ */
 export function changedFields(from: RankFormValues, to: RankFormValues) {
+  const differ = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b)
+  const pricesDiffer = differ(sells(from), sells(to))
   const fields = Object.keys(to) as Array<keyof RankFormValues>
-  return fields.filter((field) => JSON.stringify(from[field]) !== JSON.stringify(to[field]))
+  return fields.filter((field) => (PRICE_FIELDS.includes(field) ? pricesDiffer : differ(from[field], to[field])))
 }
 
 /**
- * The checked values as the API takes them: the durations as numbers in form order (never sorted: a backend error on
+ * The checked values as the API takes them: a permanent rank's one price with null days, or the durations as numbers in form order (never sorted: a backend error on
  * `prices.N` must name row N; the percent stays behind), the upper-cased hex or null (LuckPerms' own) for the colour,
  * null for no season. Never undefined: the PUT must carry `color`.
  */
@@ -196,7 +222,9 @@ export function rankText(values: RankFormValues): RankText {
   return {
     name: values.name,
     details: values.details,
-    prices: values.prices.map((row) => ({ days: Number(row.days), runes: Number(row.runes) })),
+    prices: values.permanent
+      ? [{ days: null, runes: Number(values.permanentRunes) }]
+      : values.prices.map((row) => ({ days: Number(row.days), runes: Number(row.runes) })),
     color: values.colorMode === 'own' ? values.color.toUpperCase() : null,
     seasonEndsOn: values.seasonal ? values.seasonEndsOn : null,
   }

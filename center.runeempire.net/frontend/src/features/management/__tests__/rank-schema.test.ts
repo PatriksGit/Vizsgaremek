@@ -14,6 +14,8 @@ const valid: RankFormValues = {
   group: 'vip',
   name: 'Vip',
   details: 'x',
+  permanent: false,
+  permanentRunes: '',
   prices: [
     { days: '30', runes: '100', percent: '' },
     { days: '90', runes: '250', percent: '' },
@@ -125,6 +127,16 @@ it('the prices are sent as numbers in form order, the percent never', () => {
     { days: 90, runes: 2600 },
     { days: 30, runes: 1000 },
   ])
+})
+
+it('a permanent rank needs its one price, and its hidden durations are not checked', () => {
+  const permanent = (permanentRunes: string) => ({ permanent: true, permanentRunes, prices: [row('', ''), row('0', 'x')] })
+  expect(messagesWith(permanent(''), 'permanentRunes')).toEqual(['Ár megadása kötelező.'])
+  expect(messagesWith(permanent('0'), 'permanentRunes')).toEqual(['Ár legalább 1 legyen.'])
+  expect(rankSchema.safeParse({ ...valid, ...permanent('5000') }).success).toBe(true)
+  // A timed rank's hidden price is not checked either.
+  expect(messagesWith({ permanentRunes: 'x' }, 'permanentRunes')).toEqual([])
+  expect(rankText({ ...valid, ...permanent(' 5000 ') }).prices).toEqual([{ days: null, runes: 5000 }])
 })
 
 it('an own colour must be a full hex', () => {

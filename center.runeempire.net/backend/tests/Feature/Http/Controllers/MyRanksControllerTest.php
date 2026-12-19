@@ -36,10 +36,10 @@ class MyRanksControllerTest extends TestCase
         ]);
     }
 
-    private function order(string $group, string $status, ?string $uuid = null): void
+    private function order(string $group, string $status, ?string $uuid = null, ?int $seconds = 2592000): void
     {
         PluginDatabase::table('runeweb', 'orders')->insert([
-            'purchase_ref' => fake()->uuid(), 'server' => 'global', 'type' => 'rank', 'item' => $group, 'duration_seconds' => 2592000,
+            'purchase_ref' => fake()->uuid(), 'server' => 'global', 'type' => 'rank', 'item' => $group, 'duration_seconds' => $seconds,
             'player_uuid' => $uuid ?? $this->player->uuid, 'player_name' => 'Steve', 'price' => 1000, 'currency' => 'rune', 'status' => $status,
         ]);
     }
@@ -61,9 +61,9 @@ class MyRanksControllerTest extends TestCase
         $this->order('dragon', 'pending', Account::factory()->create()->uuid);
 
         $this->actingAs($this->player)->getJson('/api/me/ranks')->assertOk()->assertExactJson(['data' => [
-            ['group' => 'caster', 'expires_at' => $ends->utc()->toIso8601String(), 'permanent' => false, 'pending' => true],
-            ['group' => 'sage', 'expires_at' => null, 'permanent' => true, 'pending' => false],
-            ['group' => 'rune', 'expires_at' => null, 'permanent' => false, 'pending' => true],
+            ['group' => 'caster', 'expires_at' => $ends->utc()->toIso8601String(), 'permanent' => false, 'pending' => true, 'pending_permanent' => false],
+            ['group' => 'sage', 'expires_at' => null, 'permanent' => true, 'pending' => false, 'pending_permanent' => false],
+            ['group' => 'rune', 'expires_at' => null, 'permanent' => false, 'pending' => true, 'pending_permanent' => false],
         ]]);
     }
 
@@ -73,7 +73,18 @@ class MyRanksControllerTest extends TestCase
         $this->order('dragon', 'uncertain');
 
         $this->actingAs($this->player)->getJson('/api/me/ranks')->assertOk()->assertExactJson(['data' => [
-            ['group' => 'dragon', 'expires_at' => null, 'permanent' => false, 'pending' => true],
+            ['group' => 'dragon', 'expires_at' => null, 'permanent' => false, 'pending' => true, 'pending_permanent' => false],
+        ]]);
+    }
+
+    /** The shop switches its purchase off: the game does not know of it yet, and a second one would be paid for nothing. */
+    public function test_a_rank_bought_for_good_is_told_apart_while_it_is_awaited(): void
+    {
+        $this->order('dragon', 'pending', seconds: null);
+        $this->order('rune', 'delivered', seconds: null);
+
+        $this->actingAs($this->player)->getJson('/api/me/ranks')->assertOk()->assertExactJson(['data' => [
+            ['group' => 'dragon', 'expires_at' => null, 'permanent' => false, 'pending' => true, 'pending_permanent' => true],
         ]]);
     }
 

@@ -88,7 +88,7 @@ it('buys what the popup showed, closes, and shows the new balance and the rank o
   replies = [
     () => {
       runes = 0
-      mine = [{ group: 'dragon', expires_at: null, permanent: false, pending: true }]
+      mine = [{ group: 'dragon', expires_at: null, permanent: false, pending: true, pending_permanent: false }]
       return bought()
     },
   ]
@@ -129,7 +129,7 @@ it('after a lost answer it says so, and Igen again sends the same purchase', asy
   replies = [
     () => {
       runes = 0
-      mine = [{ group: 'dragon', expires_at: null, permanent: false, pending: true }]
+      mine = [{ group: 'dragon', expires_at: null, permanent: false, pending: true, pending_permanent: false }]
       return { status: 502 }
     },
     refused('too_many_requests', 'Túl sok próbálkozás.', 429),
@@ -215,7 +215,7 @@ it('a used-up purchase id shows its own message', async () => {
 })
 
 it('a permanent rank has no buy button, and every held rank shows, not only the heaviest', async () => {
-  mine = [{ group: 'dragon', expires_at: null, permanent: true, pending: false }]
+  mine = [{ group: 'dragon', expires_at: null, permanent: true, pending: false, pending_permanent: false }]
   renderPage()
 
   expect(await screen.findByText('Örökre a tiéd')).toBeTruthy()

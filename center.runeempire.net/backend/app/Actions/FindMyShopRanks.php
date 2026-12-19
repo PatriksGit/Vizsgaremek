@@ -19,25 +19,28 @@ class FindMyShopRanks
      * `expires_at` is when the rank it has now runs out (UTC ISO 8601);
      * `permanent`: it never does. `pending`: RuneWeb has not given a bought
      * one yet, or stopped in the middle of it and staff are checking it
-     * (`uncertain`), so `expires_at` may not hold its days. An unreadable
+     * (`uncertain`), so `expires_at` may not hold its days. `pending_permanent`:
+     * such an order is for good, so it cannot be bought again. An unreadable
      * RuneWeb is reported and means no pending ones.
      *
-     * @return list<array{group: string, expires_at: string|null, permanent: bool, pending: bool}>
+     * @return list<array{group: string, expires_at: string|null, permanent: bool, pending: bool, pending_permanent: bool}>
      */
     public function handle(Account $account): array
     {
         $held = $this->findRank->groupsFor([$account->uuid])[$account->uuid];
         $pending = rescue(fn (): array => PluginDatabase::table('runeweb', 'orders')
             ->where('player_uuid', $account->uuid)
-            ->whereIn('status', ['pending', 'claimed', 'uncertain'])
+            ->whereIn('status', BuyRank::UNDELIVERED)
             ->where('type', 'rank')
-            ->pluck('item')
+            ->get(['item', 'duration_seconds'])
             ->all(), [], report: true);
+        $waiting = array_column($pending, 'item');
+        $waitingForGood = array_column(array_filter($pending, fn (object $order): bool => $order->duration_seconds === null), 'item');
 
         $mine = [];
         foreach (Rank::query()->orderBy('sort_order')->orderBy('id')->pluck('group') as $group) {
             $has = array_key_exists($group, $held);
-            $waits = in_array($group, $pending, true);
+            $waits = in_array($group, $waiting, true);
             if (! $has && ! $waits) {
                 continue;
             }
@@ -48,6 +51,7 @@ class FindMyShopRanks
                 'expires_at' => $ends === null ? null : CarbonImmutable::createFromTimestamp($ends)->utc()->toIso8601String(),
                 'permanent' => $has && $ends === null,
                 'pending' => $waits,
+                'pending_permanent' => in_array($group, $waitingForGood, true),
             ];
         }
 

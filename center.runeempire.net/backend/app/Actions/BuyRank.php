@@ -34,6 +34,9 @@ use Illuminate\Validation\ValidationException;
  */
 class BuyRank
 {
+    /** The orders RuneWeb has not settled yet: the bought rank is still on its way. */
+    public const array UNDELIVERED = ['pending', 'claimed', 'uncertain'];
+
     private const int SECONDS_A_DAY = 86400;
 
     public function __construct(
@@ -44,6 +47,7 @@ class BuyRank
     ) {}
 
     /**
+     * @param  int|null  $days  null: for good
      * @param  int  $agreedPrice  the price the player saw and said yes to
      *
      * @throws NotForSale
@@ -54,7 +58,7 @@ class BuyRank
      * @throws PurchaseUnavailable when a plugin database failed; the same purchase id may be sent again
      * @throws ValidationException when the purchase id belongs to something else
      */
-    public function handle(Account $account, Rank $rank, int $days, int $agreedPrice, string $purchaseId): void
+    public function handle(Account $account, Rank $rank, ?int $days, int $agreedPrice, string $purchaseId): void
     {
         try {
             // Before every check: the purchase stands even if the price or the season changed since.
@@ -72,7 +76,7 @@ class BuyRank
         $this->gameRedis->orderPlaced();
     }
 
-    private function buyOnce(Account $account, Rank $rank, int $days, int $agreedPrice, string $purchaseId): void
+    private function buyOnce(Account $account, Rank $rank, ?int $days, int $agreedPrice, string $purchaseId): void
     {
         try {
             $this->checkForSale($account, $rank, $days, $agreedPrice);
@@ -88,8 +92,9 @@ class BuyRank
         $this->buy($account, $rank, $days, $agreedPrice, $purchaseId);
     }
 
-    private function checkForSale(Account $account, Rank $rank, int $days, int $agreedPrice): void
+    private function checkForSale(Account $account, Rank $rank, ?int $days, int $agreedPrice): void
     {
+        // A null $days finds the permanent price (Eloquent asks IS NULL).
         $price = $rank->prices()->where('days', $days)->first();
         if ($price === null || ($rank->season_ends_at !== null && now()->gte($rank->season_ends_at))) {
             throw new NotForSale;
@@ -110,16 +115,40 @@ class BuyRank
             throw new NotForSale;
         }
 
+        $this->refuseIfPermanent($account, $rank);
+    }
+
+    /**
+     * The order is asked about before LuckPerms: the game writes LuckPerms first and then closes the order, so one given
+     * between the two questions is still found by the second.
+     */
+    private function refuseIfPermanent(Account $account, Rank $rank): void
+    {
+        $onItsWay = PluginDatabase::table('runeweb', 'orders')
+            ->where('player_uuid', $account->uuid)
+            ->where('type', 'rank')
+            ->where('item', $rank->group)
+            ->whereNull('duration_seconds')
+            ->whereIn('status', self::UNDELIVERED)
+            ->exists();
+        if ($onItsWay) {
+            throw new AlreadyPermanent(onItsWay: true);
+        }
+
         $held = $this->findRank->groupsFor([$account->uuid])[$account->uuid];
         if (array_key_exists($rank->group, $held) && $held[$rank->group] === null) {
             throw new AlreadyPermanent;
         }
     }
 
-    private function buy(Account $account, Rank $rank, int $days, int $price, string $purchaseId): void
+    private function buy(Account $account, Rank $rank, ?int $days, int $price, string $purchaseId): void
     {
         try {
             $this->runePointsWriter->purchase($account->uuid, $price, $account->display_name, $purchaseId, function (Connection $db) use ($account, $rank, $days, $price, $purchaseId): void {
+                // Asked again now that the debit holds the player's balance row: of two purchases at once (two tabs, two
+                // ids) the second one waited for the first one's commit, and here it sees its order.
+                $this->refuseIfPermanent($account, $rank);
+
                 // The other columns keep their defaults (the contract): created_at is UTC, status is `pending`.
                 $db->table(config('database.plugins.runeweb').'.orders')->insert([
                     'purchase_ref' => $purchaseId,
@@ -127,7 +156,7 @@ class BuyRank
                     'server' => 'global',
                     'type' => 'rank',
                     'item' => $rank->group,
-                    'duration_seconds' => $days * self::SECONDS_A_DAY,
+                    'duration_seconds' => self::seconds($days),
                     'player_uuid' => $account->uuid,
                     'player_name' => $account->display_name,
                     'buyer_uuid' => null,
@@ -135,7 +164,7 @@ class BuyRank
                     'currency' => 'rune',
                 ]);
             });
-        } catch (UniqueConstraintViolationException|BalanceTooSmall|RunesBusy $exception) {
+        } catch (UniqueConstraintViolationException|BalanceTooSmall|RunesBusy|AlreadyPermanent $exception) {
             // The same request may have gone through in parallel (a double click): it then took the id, and maybe the
             // runes this one misses. This one changed nothing.
             if ($this->alreadyBought($account, $rank, $days, $purchaseId)) {
@@ -145,6 +174,7 @@ class BuyRank
             throw match (true) {
                 $exception instanceof BalanceTooSmall => new NotEnoughRunes,
                 $exception instanceof RunesBusy => new PurchaseBusy($exception),
+                $exception instanceof AlreadyPermanent => $exception,
                 // The id is some other rune transaction's (a game server's, say).
                 default => self::idTaken(),
             };
@@ -156,18 +186,25 @@ class BuyRank
      *
      * @throws ValidationException when the id is another purchase's
      */
-    private function alreadyBought(Account $account, Rank $rank, int $days, string $purchaseId): bool
+    private function alreadyBought(Account $account, Rank $rank, ?int $days, string $purchaseId): bool
     {
         $order = PluginDatabase::table('runeweb', 'orders')->where('purchase_ref', $purchaseId)->first(['player_uuid', 'item', 'duration_seconds']);
 
         if ($order === null) {
             return false;
         }
-        if ($order->player_uuid !== $account->uuid || $order->item !== $rank->group || (int) $order->duration_seconds !== $days * self::SECONDS_A_DAY) {
+        $seconds = $order->duration_seconds === null ? null : (int) $order->duration_seconds;
+        if ($order->player_uuid !== $account->uuid || $order->item !== $rank->group || $seconds !== self::seconds($days)) {
             throw self::idTaken();
         }
 
         return true;
+    }
+
+    /** A duration as RuneWeb's orders hold it: NULL is for good (never 0: the plugin refuses that). */
+    private static function seconds(?int $days): ?int
+    {
+        return $days === null ? null : $days * self::SECONDS_A_DAY;
     }
 
     private static function idTaken(): ValidationException

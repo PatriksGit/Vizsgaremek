@@ -27,7 +27,7 @@ const dragon: Rank = {
   color: null
 }
 const NOW = new Date('2026-11-16T12:00:00Z')
-const held: MyRank = { group: 'dragon', expires_at: '2026-11-20T12:00:00Z', permanent: false, pending: false }
+const held: MyRank = { group: 'dragon', expires_at: '2026-11-20T12:00:00Z', permanent: false, pending: false, pending_permanent: false }
 
 function renderDialog(props: Partial<Parameters<typeof PurchaseDialog>[0]> = {}) {
   const onClose = vi.fn()

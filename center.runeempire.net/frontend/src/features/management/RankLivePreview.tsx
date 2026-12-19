@@ -6,7 +6,7 @@ import { BannerStrip, SeasonDate } from '@/features/ranks/RankParts'
 import { RankPreview } from '@/features/ranks/RankPreview'
 import { accentVars, HEX_COLOR } from '@/features/ranks/shop'
 
-import { previewPrices } from './priceRows'
+import { previewPrices, typedRunes } from './priceRows'
 import { seasonProblem, type RankFormValues } from './rankSchema'
 
 type RankLivePreviewProps = {
@@ -50,8 +50,9 @@ export function RankLivePreview({ values, luckpermsColor, gifUrl, prefixUrl }: R
     details: values.details,
     gifUrl,
     prefixUrl,
-    // The rows with valid days, each days value once (the shop keys its options by days), shortest first.
-    prices: previewPrices(values.prices),
+    // The one price of a permanent rank, or the rows with valid days, each days value once (the shop keys its options by
+    // days), shortest first.
+    prices: values.permanent ? [{ days: null, runes: typedRunes(values.permanentRunes) }] : previewPrices(values.prices),
     seasonEndsAt: null,
     color: shownColor(values, luckpermsColor),
   }

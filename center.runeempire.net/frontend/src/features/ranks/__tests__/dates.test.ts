@@ -24,8 +24,8 @@ describe('rank shop dates', () => {
   })
 
   it('says what the player has of a rank', () => {
-    const held: MyRank = { group: 'dragon', expires_at: '2026-11-20T12:00:00Z', permanent: false, pending: false }
-    const none = { until: null, permanent: false, pending: false, unknown: false }
+    const held: MyRank = { group: 'dragon', expires_at: '2026-11-20T12:00:00Z', permanent: false, pending: false, pending_permanent: false }
+    const none = { until: null, permanent: false, pending: false, pendingPermanent: false, unknown: false }
 
     expect(ownershipOf(dragon, [held], NOW)).toEqual({ ...none, until: new Date('2026-11-20T12:00:00Z') })
     expect(ownershipOf(dragon, [{ ...held, group: 'mage' }], NOW)).toEqual(none)

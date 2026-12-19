@@ -56,7 +56,7 @@ function backend(stats: MyStats | 'fails', ranks: typeof RANKS | 'fails' = RANKS
     }
     if (url === '/me/ranks') {
       if (stats === 'fails') throw new Error('ranks of mine down')
-      return { data: { data: stats.rank ? [{ group: stats.rank.group, expires_at: stats.rank.expires_at, permanent: false, pending: false }] : [] } }
+      return { data: { data: stats.rank ? [{ group: stats.rank.group, expires_at: stats.rank.expires_at, permanent: false, pending: false, pending_permanent: false }] : [] } }
     }
     throw new Error(`unexpected GET ${url}`)
   })

@@ -72,7 +72,7 @@ function landAndLoseTheFirstAnswer() {
     if (!made.has(purchase_id)) {
       made.add(purchase_id)
       runes -= price
-      mine = [{ group: 'dragon', expires_at: null, permanent: false, pending: true }]
+      mine = [{ group: 'dragon', expires_at: null, permanent: false, pending: true, pending_permanent: false }]
     }
     down = first
     return first ? LOST : { status: 201, data: { data: {} } }

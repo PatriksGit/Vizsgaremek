@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 
 import type { Rank } from './api'
 import { BuyBox } from './BuyBox'
-import { isExtending, type Ownership, seasonOver } from './dates'
+import { hasBuyButton, isExtending, type Ownership } from './dates'
 import { BannerStrip, OwnedStatus, SeasonInfo } from './RankParts'
 import { RankPreview } from './RankPreview'
 import { accentVars } from './shop'
@@ -22,8 +22,8 @@ type RankCardProps = {
   now: Date
   /** Opens the rank text ("Tudj meg többet a rangról"); gets its button, so focus can come back to it. */
   onDetails: (trigger: HTMLElement) => void
-  /** Opens the purchase on this many days. */
-  onBuy: (days: number) => void
+  /** Opens the purchase on this many days (null: for good). */
+  onBuy: (days: number | null) => void
   /** When it arrives in the page-load order (ms). */
   enterDelay: number
 }
@@ -45,7 +45,7 @@ export function RankCard({
   onBuy,
   enterDelay,
 }: RankCardProps) {
-  const buyable = !ownership.permanent && !seasonOver(rank, now)
+  const buyable = hasBuyButton(rank, ownership, now)
   const hasStatus = rank.seasonEndsAt !== null || isExtending(ownership)
 
   return (

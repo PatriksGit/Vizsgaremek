@@ -10,13 +10,13 @@ import { isRefusal } from '@/lib/refusal'
 import { toastMessage } from '@/lib/toastError'
 
 import { type MyRank, type Rank, useBuyRank } from './api'
-import { addDays, isExtending, type Ownership, ownershipOf, seasonOver } from './dates'
+import { addDays, durationText, isExtending, isForGood, type Ownership, ownershipOf, seasonOver } from './dates'
 
 type PurchaseDialogProps = {
   /** The rank being bought; null keeps the dialog shut. */
   rank: Rank | null
-  /** The duration whose button was pressed. */
-  days: number
+  /** The duration whose button was pressed; null: for good. */
+  days: number | null
   /** This purchase's id: every press of Igen sends the same one, so it is charged once (useBuyRank). */
   purchaseId: string
   /** The player's ranks; undefined when they are not read. */
@@ -48,7 +48,7 @@ export type SentPurchase = {
   /** The purchase id. */
   id: string
   group: string
-  days: number
+  days: number | null
   price: number
   balance: number | null | undefined
   ownership: Ownership
@@ -121,7 +121,7 @@ export function PurchaseDialog({
   const price = asked?.price ?? rank?.prices.find((option) => option.days === days)?.runes ?? 0
   const balance = asked ? asked.balance : balanceNow
   const ownership = asked?.ownership ?? (rank && ownershipOf(rank, mine, now))
-  const extending = ownership !== null && isExtending(ownership)
+  const extending = days !== null && ownership !== null && isExtending(ownership)
   const missing = typeof balance === 'number' ? price - balance : 0
 
   // Awaited, not mutate()'s callbacks: those do not run once the player has left the page.
@@ -161,8 +161,13 @@ export function PurchaseDialog({
       <PopupFrame finalFocus={finalFocus}>
         {rank &&
           ownership &&
-          (!asked && ownership.permanent ? (
-            <Popup icon={faCheck} tone="primary" title="Ez a rang már örökre a tiéd." body={rank.name}>
+          (!asked && isForGood(ownership) ? (
+            <Popup
+              icon={faCheck}
+              tone="primary"
+              title={ownership.permanent ? 'Ez a rang már örökre a tiéd.' : 'Ezt a rangot már megvetted örökre.'}
+              body={ownership.permanent ? rank.name : `${rank.name} · hamarosan megkapod a szerveren.`}
+            >
               <PopupClose />
             </Popup>
           ) : !asked && seasonOver(rank, now) ? (
@@ -176,7 +181,7 @@ export function PurchaseDialog({
               title={`Nincs elég rúnád a rang ${extending ? 'meghosszabbításához' : 'megvásárlásához'}.`}
               body={
                 <>
-                  <span>{`${rank.name} · ${days} nap · ${countFormat.format(price)} rúna`}</span>
+                  <span>{`${rank.name} · ${durationText(days)} · ${countFormat.format(price)} rúna`}</span>
                   <span className="font-semibold text-danger">Még {countFormat.format(missing)} rúna hiányzik.</span>
                 </>
               }
@@ -190,7 +195,7 @@ export function PurchaseDialog({
               title={`Biztosan szeretnéd ${extending ? 'meghosszabbítani' : 'megvásárolni'} a rangot?`}
               body={
                 <>
-                  <span>{`${rank.name} · ${days} nap`}</span>
+                  <span>{`${rank.name} · ${durationText(days)}`}</span>
                   <span className="text-2xl font-extrabold text-foreground">{countFormat.format(price)} rúna</span>
                   {typeof balance === 'number' && !attempt?.unsure && (
                     <span>Utána {countFormat.format(balance - price)} rúnád marad.</span>
@@ -208,8 +213,14 @@ export function PurchaseDialog({
   )
 }
 
-/** The rank's new expiry; only that the days add up while the one it has now is not known. */
-function Expiry({ ownership, days, now }: { ownership: Ownership; days: number; now: Date }) {
+/**
+ * The rank's new expiry; only that the days add up while the one it has now is not known. Bought for good it has none,
+ * and it takes the place of the days they have (RuneWeb removes the timed rank).
+ */
+function Expiry({ ownership, days, now }: { ownership: Ownership; days: number | null; now: Date }) {
+  if (days === null) {
+    return <span>{isExtending(ownership) ? 'A mostani, lejáró rangod helyett örökre a tiéd lesz.' : 'Nem jár le, örökre a tiéd lesz.'}</span>
+  }
   if (ownership.unknown) return <span>Ha már megvan ez a rangod, a napok hozzáadódnak.</span>
   if (ownership.pending) return <span>A napok hozzáadódnak ahhoz, amit már megvettél.</span>
   return (

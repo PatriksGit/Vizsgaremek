@@ -13,7 +13,9 @@ use Illuminate\Foundation\Http\FormRequest;
 trait RankRules
 {
     /**
-     * The text fields. prices is the rank's 1..4 durations (2026-12-04), each
+     * The text fields. prices is a permanent rank's one price with null days
+     * (2026-12-19; multipart sends it as an empty string), or the rank's 1..4
+     * durations (2026-12-04), each
      * 1..365 days, each days value once (a duplicate answers on every row
      * holding it), each at least 1 rune (owner, 2026-11-17); the client sends
      * them in its form's order, so prices.N errors land on row N, and the
@@ -28,14 +30,19 @@ trait RankRules
      */
     protected function textRules(): array
     {
+        $prices = $this->input('prices');
+        // Null days (for good) only as the one price: beside another price every price needs its days. The key itself is
+        // always needed, so a body that only forgot it never makes a permanent rank.
+        $daysNeeded = is_array($prices) && count($prices) === 1 ? ['present', 'nullable'] : ['required'];
+
         return [
             'name' => ['required', 'string', 'max:64'],
             'details' => ['required', 'string', 'max:15000'],
             /** The rank's 1..4 durations; each days value may appear only once in the list. */
             'prices' => ['required', 'array', 'list', 'min:1', 'max:4'],
             'prices.*' => ['required', 'array:days,runes'],
-            /** Unique within the list: no two options may have the same days. */
-            'prices.*.days' => ['required', 'integer', 'min:1', 'max:365', 'distinct'],
+            /** Unique within the list: no two options may have the same days. Null: the rank is sold for good. */
+            'prices.*.days' => [...$daysNeeded, 'integer', 'min:1', 'max:365', 'distinct'],
             'prices.*.runes' => ['required', 'integer', 'min:1', 'max:1000000'],
             'color' => ['nullable', 'string', 'regex:/\A#[0-9A-Fa-f]{6}\z/'],
             'season_ends_on' => ['bail', 'nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before:2038-01-01'],

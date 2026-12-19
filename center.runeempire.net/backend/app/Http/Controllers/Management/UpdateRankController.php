@@ -27,7 +27,7 @@ class UpdateRankController extends Controller
         $manager = $request->user();
         $grant = ManagementSession::current($request->session(), $manager) ?? throw new SignInRequired;
 
-        /** @var array{name: string, details: string, prices: list<array{days: int|string, runes: int|string}>, color: string|null, season_ends_on: string|null} $data */
+        /** @var array{name: string, details: string, prices: list<array{days: int|string|null, runes: int|string}>, color: string|null, season_ends_on: string|null} $data */
         $data = $request->validated();
 
         $updateRank->handle($manager, $grant['email'], $rank, $data);

@@ -61,9 +61,10 @@ it('says each movement in words, with its sign and the balance around it', async
       movement('9', { kind: 'received', by: 'Alex' }),
       movement('10', { kind: 'set', amount: null, balance_before: null }),
       movement('11', { kind: 'valami' as RuneMovement['kind'], amount: null, balance_before: null }),
+      movement('12', { kind: 'rank', amount: -200, balance_before: 1200, rank: { ...rank, days: null, status: 'delivered' } }),
     ])
 
-  const [credit, debit, shop, pending, delivered, failed, unnamed, sent, received, set, other] = (await rows()).map(text)
+  const [credit, debit, shop, pending, delivered, failed, unnamed, sent, received, set, other, forGood] = (await rows()).map(text)
   // 19:36 UTC is 20:36 in Budapest.
   expect(credit).toBe('Jóváírás20:36 · Staff: Boss+200 rúnaEgyenleg: 800 → 1000')
   expect(debit).toContain('Levonás')
@@ -80,6 +81,7 @@ it('says each movement in words, with its sign and the balance around it', async
   expect(received).toContain('Rúnát kaptál20:36 · Tőle: Alex')
   expect(set).toBe('Egyenleg beállítva20:361000 rúna')
   expect(other).toContain('Rúnamozgás')
+  expect(forGood).toContain('Dragon rang · örökreMegkaptad')
 })
 
 it("stands under its Budapest day, Ma and Tegnap by the server's clock, and an older page goes on with the last day", async () => {

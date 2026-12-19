@@ -4,14 +4,14 @@ import type { RankPrice } from './api'
 
 /**
  * A duration's real per-day saving against the shortest duration, in whole
- * percent; 0 when there is none. Computed from the prices, never typed in
+ * percent; 0 when there is none (a permanent rank has one price and no days). Computed from the prices, never typed in
  * (owner, 2026-11-17: "adjustable later"), so changing a longer duration's
  * price in the management section moves the badge with it and it can never lie.
  */
-export function discountPercent(prices: RankPrice[], days: number): number {
+export function discountPercent(prices: RankPrice[], days: number | null): number {
   const shortest = prices[0] // the API lists the durations shortest first
   const chosen = prices.find((option) => option.days === days)
-  if (!shortest || !chosen || shortest.runes <= 0 || chosen.days === shortest.days) return 0
+  if (!shortest?.days || !chosen?.days || shortest.runes <= 0 || chosen.days === shortest.days) return 0
 
   const saving = 1 - chosen.runes / chosen.days / (shortest.runes / shortest.days)
   return Math.max(0, Math.round(saving * 100))

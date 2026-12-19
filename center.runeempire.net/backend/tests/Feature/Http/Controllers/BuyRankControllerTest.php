@@ -318,6 +318,146 @@ class BuyRankControllerTest extends TestCase
         $this->assertSame(500, $this->points());
     }
 
+    /** RuneWeb reads a NULL duration as "for good"; it would fail a 0 after the runes were taken. */
+    public function test_a_permanent_rank_is_ordered_without_a_duration(): void
+    {
+        $this->sellForGood();
+
+        $this->buy(['days' => null])->assertCreated()->assertExactJson(['data' => ['group' => 'dragon', 'name' => 'Dragon', 'days' => null]]);
+
+        $this->assertSame(500, $this->points());
+        $this->assertNull(PluginDatabase::table('runeweb', 'orders')->sole()->duration_seconds);
+    }
+
+    public function test_a_permanent_purchase_sent_again_is_charged_once(): void
+    {
+        $this->sellForGood();
+        $this->buy(['days' => null])->assertCreated();
+
+        $this->buy(['days' => null])->assertCreated();
+
+        $this->assertSame(500, $this->points());
+        $this->assertSame(1, PluginDatabase::table('runeweb', 'orders')->count());
+    }
+
+    public function test_a_permanent_purchase_id_is_not_a_timed_ones(): void
+    {
+        $this->sellForGood();
+        $this->buy(['days' => null])->assertCreated();
+
+        $this->buy(['days' => 30])->assertUnprocessable()->assertJsonValidationErrors('purchase_id');
+    }
+
+    public function test_a_timed_holder_can_buy_it_for_good(): void
+    {
+        $this->sellForGood();
+        $this->playerHolds('dragon', now()->addDays(5)->getTimestamp());
+
+        $this->buy(['days' => null])->assertCreated();
+    }
+
+    #[DataProvider('ranksNotSoldThatWay')]
+    public function test_a_rank_sells_only_the_way_it_is_priced(bool $permanent, ?int $days): void
+    {
+        if ($permanent) {
+            $this->sellForGood();
+        }
+
+        $this->buy(['days' => $days])->assertConflict()->assertJsonPath('code', 'ranks.not_for_sale');
+
+        $this->assertNothingHappened();
+    }
+
+    /**
+     * @return array<string, array{bool, int|null}>
+     */
+    public static function ranksNotSoldThatWay(): array
+    {
+        return ['a timed rank for good' => [false, null], 'a permanent rank for 30 days' => [true, 30]];
+    }
+
+    /** The game has not given it yet, so LuckPerms does not know of it: a second purchase would be paid for nothing. */
+    #[DataProvider('undeliveredStatuses')]
+    public function test_a_rank_bought_for_good_cannot_be_bought_again_before_it_arrives(string $status): void
+    {
+        $this->sellForGood();
+        $this->orderForGood($status);
+
+        $this->buy(['days' => null])->assertConflict()->assertJsonPath('code', 'ranks.already_permanent')
+            ->assertJsonPath('message', 'Ezt a rangot már megvetted örökre, hamarosan megkapod.');
+
+        $this->assertSame(1500, $this->points());
+        $this->assertSame(1, PluginDatabase::table('runeweb', 'orders')->count());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function undeliveredStatuses(): array
+    {
+        return ['pending' => ['pending'], 'claimed' => ['claimed'], 'uncertain' => ['uncertain']];
+    }
+
+    /** A failed one was never given, and a delivered one may have been taken away by staff since. */
+    #[DataProvider('settledStatuses')]
+    public function test_a_settled_order_does_not_stop_a_purchase(string $status): void
+    {
+        $this->sellForGood();
+        $this->orderForGood($status);
+
+        $this->buy(['days' => null])->assertCreated();
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function settledStatuses(): array
+    {
+        return ['failed' => ['failed'], 'delivered' => ['delivered']];
+    }
+
+    /**
+     * Two tabs at once, each with its own id: the first one commits after the
+     * second one's checks, so only the check beside the debit can see it.
+     */
+    public function test_two_different_purchases_at_once_are_charged_once(): void
+    {
+        $this->sellForGood();
+        PluginDatabase::table('runepoints', 'balances')->where('uuid', $this->player->uuid)->update(['points' => 5000]);
+        $this->app->instance(RunePointsWriter::class, new class(fn () => $this->orderForGood('pending')) extends RunePointsWriter
+        {
+            public function __construct(private readonly Closure $otherTab) {}
+
+            public function purchase(string $uuid, int $amount, string $actor, string $purchaseId, Closure $order): int
+            {
+                ($this->otherTab)();
+
+                return parent::purchase($uuid, $amount, $actor, $purchaseId, $order);
+            }
+        });
+
+        $this->buy(['days' => null])->assertConflict()->assertJsonPath('code', 'ranks.already_permanent');
+
+        $this->assertSame(5000, $this->points());
+        $this->assertSame(0, PluginDatabase::table('runepoints', 'transactions')->count());
+        $this->assertSame(1, PluginDatabase::table('runeweb', 'orders')->count());
+    }
+
+    private function sellForGood(): void
+    {
+        $this->rank->prices()->delete();
+        $this->rank->prices()->create(['days' => null, 'runes' => 1000]);
+    }
+
+    /** An order of the player for the rank for good, made by another purchase. */
+    private function orderForGood(string $status): void
+    {
+        PluginDatabase::table('runeweb', 'orders')->insert([
+            'purchase_ref' => '3f0c1f5e-6a57-4b4c-9a5e-0d9f0e6f7a99', 'server' => 'global', 'type' => 'rank', 'item' => 'dragon', 'duration_seconds' => null,
+            'player_uuid' => $this->player->uuid, 'player_name' => 'Steve', 'price' => 1000, 'currency' => 'rune', 'status' => $status,
+        ]);
+    }
+
     /** RuneWeb would fail the paid order of a deleted group, and staff power is never for sale. */
     #[DataProvider('unsellableGroups')]
     public function test_a_group_that_may_not_be_sold_any_more_is_refused(string $change): void
@@ -397,11 +537,22 @@ class BuyRankControllerTest extends TestCase
     public static function invalidBodies(): array
     {
         return [
-            'no days' => [['days' => null], 'days'],
+            'days of 0' => [['days' => 0], 'days'],
             'no price' => [['price' => null], 'price'],
             'no purchase id' => [['purchase_id' => null], 'purchase_id'],
             'a purchase id that is no UUID' => [['purchase_id' => 'abc'], 'purchase_id'],
         ];
+    }
+
+    /** NULL days means "for good", so a body that only forgot them must not buy that. */
+    public function test_a_body_without_the_days_key_is_refused(): void
+    {
+        $this->sellForGood();
+
+        $this->actingAs($this->player)->postJson('/api/ranks/dragon/purchase', ['price' => 1000, 'purchase_id' => self::ID], self::FROM_WEBSITE)
+            ->assertUnprocessable()->assertJsonValidationErrors('days');
+
+        $this->assertNothingHappened();
     }
 
     public function test_it_is_limited_per_account(): void

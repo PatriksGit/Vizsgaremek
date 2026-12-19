@@ -46,7 +46,7 @@ const cellClass =
  * showing the last rank it had until its exit animation ends, never an empty frame or a 0-rune price (UI-N2, V3).
  */
 function useRankDialog(ranks: Rank[] | undefined) {
-  const [shown, setShown] = useState<{ group: string; days?: number; open: boolean } | null>(null)
+  const [shown, setShown] = useState<{ group: string; days?: number | null; open: boolean } | null>(null)
   const live =
     ranks?.find(
       (rank) => rank.group === shown?.group && (shown.days === undefined || rank.prices.some((price) => price.days === shown.days)),
@@ -57,11 +57,11 @@ function useRankDialog(ranks: Rank[] | undefined) {
 
   return {
     rank: shown ? (live ?? last) : null,
-    days: shown?.days ?? 0,
+    days: shown?.days ?? null,
     open: shown?.open === true,
     /** Still sold (for these days): a dialog about something off sale closes. */
     onSale: live !== null,
-    show: (group: string, days?: number) => setShown({ group, days, open: true }),
+    show: (group: string, days?: number | null) => setShown({ group, days, open: true }),
     close: () => setShown((current) => current && { ...current, open: false }),
     /** The exit animation has finished: the rank can go. */
     closed: () => setShown(null),
@@ -120,7 +120,7 @@ export function RanksPage() {
   // Any card with a season or owned line: the others keep its place, so the cards stay alike.
   const statusRow = ranks?.some((rank) => rank.seasonEndsAt !== null || isExtending(ownershipOf(rank, mine, now))) ?? false
 
-  const buy = (rank: Rank, days: number, fromDetails = false) => {
+  const buy = (rank: Rank, days: number | null, fromDetails = false) => {
     purchaseReturn.current = fromDetails ? detailsTrigger.current : null
     details.close()
     const again = unanswered.writes.find((one) => one.group === rank.group && one.days === days)

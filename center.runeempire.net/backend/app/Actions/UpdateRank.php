@@ -24,7 +24,7 @@ class UpdateRank
      * season is compared by its last day, so saving another field never
      * moves an end that is no Budapest midnight.
      *
-     * @param  array{name: string, details: string, prices: list<array{days: int|string, runes: int|string}>, color: string|null, season_ends_on: string|null}  $data
+     * @param  array{name: string, details: string, prices: list<array{days: int|string|null, runes: int|string}>, color: string|null, season_ends_on: string|null}  $data
      *
      * @throws RankNotFound when the rank was deleted meanwhile
      */
@@ -80,13 +80,13 @@ class UpdateRank
     }
 
     /**
-     * A price list as the log writes it, in days order: "Árak: 30 nap 1000, 90 nap 2600".
+     * A price list as the log writes it, in days order: "Árak: 30 nap 1000, 90 nap 2600", or "Árak: örökre 5000".
      *
-     * @param  array<int, array{days: int, runes: int}>  $prices
+     * @param  array<int, array{days: int|null, runes: int}>  $prices
      */
     private static function pricesText(array $prices): string
     {
-        return 'Árak: '.implode(', ', array_map(fn (array $price): string => $price['days'].' nap '.$price['runes'], $prices));
+        return 'Árak: '.implode(', ', array_map(fn (array $price): string => ($price['days'] === null ? 'örökre' : $price['days'].' nap').' '.$price['runes'], $prices));
     }
 
     /**

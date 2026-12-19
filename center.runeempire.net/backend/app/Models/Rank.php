@@ -44,7 +44,8 @@ class Rank extends Model
 
     /**
      * The durations the rank sells for (1 to 4, each days value once), the
-     * shortest first: the shop takes prices[0] as the shortest.
+     * shortest first: the shop takes prices[0] as the shortest. A permanent
+     * rank has one price, with null days.
      *
      * @return HasMany<RankPrice, $this>
      */
@@ -57,12 +58,16 @@ class Rank extends Model
      * A validated price list (multipart sends strings) as whole numbers,
      * sorted by days: what CreateRank stores and UpdateRank compares.
      *
-     * @param  list<array{days: int|string, runes: int|string}>  $prices
-     * @return list<array{days: int, runes: int}>
+     * @param  list<array{days: int|string|null, runes: int|string}>  $prices
+     * @return list<array{days: int|null, runes: int}>
      */
     public static function normalizePrices(array $prices): array
     {
-        $normalized = array_map(fn (array $price): array => ['days' => (int) $price['days'], 'runes' => (int) $price['runes']], $prices);
+        $normalized = array_map(fn (array $price): array => [
+            // Never cast null to 0: null is "for good".
+            'days' => $price['days'] === null ? null : (int) $price['days'],
+            'runes' => (int) $price['runes'],
+        ], $prices);
         usort($normalized, fn (array $a, array $b): int => $a['days'] <=> $b['days']);
 
         return $normalized;

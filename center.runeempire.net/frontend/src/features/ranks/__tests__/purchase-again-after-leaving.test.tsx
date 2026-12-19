@@ -48,7 +48,7 @@ beforeEach(() => {
     'GET /me/stats': () => ({ status: 200, data: { data: { runes, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] } } }),
     'GET /me/ranks': () => ({
       status: 200,
-      data: { data: [{ group: 'dragon', expires_at: new Date(Date.now() + 10 * 86_400_000).toISOString(), permanent: false, pending: false }] },
+      data: { data: [{ group: 'dragon', expires_at: new Date(Date.now() + 10 * 86_400_000).toISOString(), permanent: false, pending: false, pending_permanent: false }] },
     }),
     'POST /ranks/dragon/purchase': (config): Reply => {
       ids.push((JSON.parse(config.data as string) as { purchase_id: string }).purchase_id)

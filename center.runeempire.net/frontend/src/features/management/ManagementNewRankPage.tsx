@@ -19,7 +19,7 @@ import { barActionsClass, RankForm, StickyActions } from './RankForm'
 import { checkedGif, checkedPrefix, Refusal } from './rankImages'
 import { ImageTile, TileImage } from './RankImageTile'
 import { useCreateRank } from './ranksApi'
-import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
+import { rankErrorFields, rankFormValues, rankText, type RankFormValues } from './rankSchema'
 
 type Picked = { file: File; url: string }
 
@@ -104,7 +104,7 @@ export function ManagementNewRankPage() {
       // Once the page is left its fields can say nothing: a toast does.
       if (here.current === null) return toastError(failure)
       if (!(failure instanceof ApiError)) {
-        applyApiError(failure, form.setError, RANK_FIELDS)
+        applyApiError(failure, form.setError, rankErrorFields(values))
         return
       }
       const { gif: gifError, prefix: prefixError, ...rest } = failure.fieldErrors
@@ -112,7 +112,7 @@ export function ManagementNewRankPage() {
       prefix.setError(prefixError ?? null)
       // A file error alone is shown under its picker; repeating it in the form's error line would be noise.
       if (Object.keys(rest).length > 0 || (!gifError && !prefixError)) {
-        applyApiError(new ApiError(failure.status, failure.message, rest, { code: failure.code }), form.setError, RANK_FIELDS)
+        applyApiError(new ApiError(failure.status, failure.message, rest, { code: failure.code }), form.setError, rankErrorFields(values))
       }
     }
   }

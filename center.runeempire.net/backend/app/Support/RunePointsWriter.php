@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Exceptions\ApiException;
 use App\Exceptions\Management\NotEnoughRunes;
 use App\Exceptions\Management\RunesBusy;
 use Closure;
@@ -86,6 +87,7 @@ class RunePointsWriter
      * @throws NotEnoughRunes when the balance is smaller, or the player has no balance row
      * @throws RunesBusy when the row stayed held by another transaction past 1 s, or in a deadlock
      * @throws UniqueConstraintViolationException when the purchase id is taken; nothing changed
+     * @throws ApiException a refusal $order throws; nothing changed
      */
     public function purchase(string $uuid, int $amount, string $actor, string $purchaseId, Closure $order): int
     {

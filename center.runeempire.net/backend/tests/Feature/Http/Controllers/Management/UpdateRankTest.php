@@ -229,6 +229,22 @@ class UpdateRankTest extends TestCase
         $this->assertNotSame('2026-01-01 10:00:00', Rank::query()->firstOrFail()->updated_at->format('Y-m-d H:i:s'));
     }
 
+    public function test_a_timed_rank_becomes_permanent(): void
+    {
+        $this->archmage();
+        $this->signInAsManager($this->manager);
+        $body = $this->body(['prices' => [['days' => null, 'runes' => 5000]]]);
+
+        $this->send('archmage', $body)->assertOk()->assertJsonPath('data.prices', [['days' => null, 'runes' => 5000]]);
+
+        $row = $this->loggedRow();
+        $this->assertSame('Árak: 30 nap 300, 90 nap 800', $row->old_value);
+        $this->assertSame('Árak: örökre 5000', $row->new_value);
+
+        $this->send('archmage', $body)->assertOk();
+        $this->assertSame(1, ManagementAction::count(), 'The same permanent price is no change.');
+    }
+
     public function test_the_same_prices_in_another_order_change_nothing(): void
     {
         $rank = $this->archmage();

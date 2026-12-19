@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { PopupDialog } from './dialogs'
 import { boxedInputClass, fieldBoxClass, fieldLabelClass, hintClass, inputClass, readOnlyInputClass } from './look'
 import { RankLivePreview } from './RankLivePreview'
-import { RankPriceRows } from './RankPriceRows'
+import { RankPriceFields } from './RankPriceFields'
 import { PICKER_START, rankSchema, type RankFormValues } from './rankSchema'
 import { FormCard, Segmented } from './ui'
 
@@ -307,7 +307,7 @@ export function RankForm({ defaults, group, luckpermsColor, previewImages, onSub
             </FormCard>
 
             <FormCard title="Ár és elérhetőség">
-              <RankPriceRows form={form} rows={values.prices} />
+              <RankPriceFields form={form} values={values} />
 
               <div className="flex min-w-0 flex-col gap-2">
                 <span aria-hidden="true" className={fieldLabelClass}>
