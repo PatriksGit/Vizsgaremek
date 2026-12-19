@@ -3,15 +3,15 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { countFormat } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
+import { StatTile } from './cards'
 import { statTilesClass } from './look'
 import type { ManagementOverview } from './overviewApi'
-import { StatTile } from './ui'
 
 const SECONDS_PER_HOUR = 3600
 
 /** A stat's value: the skeleton while the answer is on its way, the dash when its source could not be read. */
 function value(stat: number | null | undefined, format: (n: number) => string = countFormat.format) {
-  if (stat === undefined) return <Skeleton className="h-5 w-16" />
+  if (stat === undefined) return <Skeleton className="h-5.5 w-16" />
   return stat === null ? <NoData /> : format(stat)
 }
 

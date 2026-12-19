@@ -82,7 +82,7 @@ export type MyRank = {
  */
 export const useMyRanks = () => useMyQuery('my-ranks', () => getData<MyRank[]>('/me/ranks'))
 
-export type RankPurchase = {
+type RankPurchase = {
   rank: Pick<Rank, 'group' | 'name'>
   /** null: for good. */
   days: number | null

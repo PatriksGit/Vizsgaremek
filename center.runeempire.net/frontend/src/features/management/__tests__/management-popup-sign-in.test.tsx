@@ -233,14 +233,15 @@ it('a refusal shows the toast, and the address only when it is one', async () =>
   await deliver(message(idOf(0), { path: '/', error: 'management.not_allowed', email: 'stranger@example.com' }))
 
   expect(toastMock.error).toHaveBeenCalledWith(errorText('management.not_allowed'), {
-    id: 'management-sign-in',
+    id: 'error',
+    duration: 8000,
     description: 'Ezzel a címmel próbáltad: stranger@example.com',
   })
 
   await click()
   await deliver(message(idOf(1), { path: '/', error: 'management.not_allowed', email: 'Hívj fel a +36...' }))
 
-  expect(toastMock.error).toHaveBeenLastCalledWith(errorText('management.not_allowed'), { id: 'management-sign-in', description: undefined })
+  expect(toastMock.error).toHaveBeenLastCalledWith(errorText('management.not_allowed'), { id: 'error', duration: 8000, description: undefined })
 })
 
 it('a /login landing asks for the account again', async () => {

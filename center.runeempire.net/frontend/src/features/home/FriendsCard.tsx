@@ -1,27 +1,19 @@
-import { Link } from 'react-router'
-
-import { playerCardHover, playerGridColumns, playerHeadGrow } from '@/components/app/interactive'
 import { CardTitle, panelLook } from '@/components/app/Panel'
-import { Pill } from '@/components/app/Pill'
-import { PlayerHead } from '@/components/app/PlayerHead'
-import { rankColor } from '@/components/app/rankColor'
 import { Skeleton } from '@/components/ui/skeleton'
-import { type ProfileBack, profilePath } from '@/features/players/links'
+import type { ProfileBack } from '@/features/players/links'
 import { countFormat } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
 import { NO_DATA } from '@/lib/noData'
 import { cn } from '@/lib/utils'
 
 import type { Friend } from './api'
+import { FriendList } from './FriendList'
+import { friendGridClass, friendRowClass } from './friendLook'
 
 /**
- * The player's friends from the game: their heads with a green dot while
- * online, the online ones first (the server's order, like /fr in game). Each
- * name and its small rank label take the rank's colour, when it has one.
- * While the list loads, shimmering rows; a dash when it could not be loaded.
- * The title and the empty line speak to the player on the overview, about
- * the player on another player's profile. Each friend with a profile opens it;
- * `back` is where that profile's back link leads.
+ * The player's friends from the game, with how many are online. While the list loads, shimmering rows; a dash when it could
+ * not be loaded. The title and the empty line speak to the player on the overview, about the player on another player's
+ * profile. `back` is where a friend's profile, opened from here, leads back to.
  */
 export function FriendsCard({
   friends,
@@ -69,82 +61,28 @@ export function FriendsCard({
           <span className="sr-only"> A barátlista most nem érhető el.</span>
         </p>
       ) : friends === undefined ? (
-        <div aria-busy="true">
-          <ul aria-hidden="true" className={cn(playerGridColumns, 'gap-3')}>
-            {[24, 18, 28].map((width, index) => (
-              <li key={index} className="flex items-center gap-3 rounded-xl border border-border bg-sunken px-3 py-2.5">
-                <Skeleton className="size-8 rounded-sm" />
-                <Skeleton className="h-4" style={{ width: width * 4 }} />
-              </li>
-            ))}
-          </ul>
-          <span className="sr-only">A barátok betöltése…</span>
-        </div>
+        <FriendsSkeleton />
       ) : friends.length === 0 ? (
         <p className="text-sm text-muted-foreground">{emptyText}</p>
       ) : (
-        <ul className={cn(playerGridColumns, 'gap-x-3 gap-y-0.5 sm:gap-y-3')}>
-          {friends.map((friend) => (
-            <li key={friend.name}>
-              {friend.has_profile ? (
-                <Link to={profilePath(friend.name)} state={{ back }} className={cn(rowClass, playerCardHover)}>
-                  <FriendRow friend={friend} />
-                </Link>
-              ) : (
-                <div className={rowClass}>
-                  <FriendRow friend={friend} />
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+        <FriendList friends={friends} back={back} />
       )}
     </section>
   )
 }
 
-/**
- * A friend's row: a plain row on phones, a card from sm. A friend with a
- * profile is a link that lifts on hover (playerCardHover) and lights up while
- * pressed on phones; one without (no website account) stays a plain row.
- */
-const rowClass =
-  'flex min-h-13 items-center gap-3 rounded-lg max-sm:-mx-2 max-sm:px-2 max-sm:active:bg-raised sm:min-h-0 sm:rounded-xl sm:border sm:border-border sm:bg-sunken sm:px-3 sm:py-2.5'
-
-function FriendRow({ friend }: { friend: Friend }) {
+function FriendsSkeleton() {
   return (
-    <>
-      {/* grid: an inline head sits on the text's baseline, which made the card taller and dropped the dot below it. */}
-      <span className="relative grid shrink-0">
-        <PlayerHead name={friend.name} className={cn('size-8 rounded-sm', friend.has_profile && playerHeadGrow)} />
-        <span
-          aria-hidden="true"
-          className={cn(
-            'absolute -right-0.75 -bottom-0.75 size-3 rounded-full border-2 border-card sm:border-sunken',
-            friend.online ? 'bg-ok' : 'bg-sunken shadow-[inset_0_0_0_2px_var(--danger)]',
-          )}
-        />
-      </span>
-      {/* The titles: a long name or rank is cut on a narrow card. */}
-      <span title={friend.name} className="min-w-0 truncate font-bold text-foreground" style={rankColor(friend.rank?.color ?? null)}>
-        {friend.name}
-      </span>
-      {friend.rank && (
-        <Pill
-          title={friend.rank.name}
-          tone={friend.rank.color ? undefined : 'neutral'}
-          // Gives way long before the name does, but never to nothing.
-          className="ml-auto block min-w-14 shrink-99 truncate px-2 py-0.5"
-          style={
-            friend.rank.color
-              ? { color: friend.rank.color, backgroundColor: `color-mix(in srgb, ${friend.rank.color} 14%, transparent)` }
-              : undefined
-          }
-        >
-          {friend.rank.name}
-        </Pill>
-      )}
-      <span className="sr-only">{friend.online ? 'Online' : 'Offline'}</span>
-    </>
+    <div aria-busy="true">
+      <ul aria-hidden="true" className={friendGridClass}>
+        {[24, 18, 28].map((width, index) => (
+          <li key={index} className={friendRowClass}>
+            <Skeleton className="size-8 rounded-sm" />
+            <Skeleton className="h-4" style={{ width: width * 4 }} />
+          </li>
+        ))}
+      </ul>
+      <span className="sr-only">A barátok betöltése…</span>
+    </div>
   )
 }

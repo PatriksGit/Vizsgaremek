@@ -2,10 +2,10 @@ import { useId } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 
 import { Checkbox } from '@/components/ui/checkbox'
-import { FieldError } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
 
-import { boxedInputClass, fieldBoxClass, fieldLabelClass, hintClass } from './look'
+import { LabeledField } from './LabeledField'
+import { boxedInputClass, fieldBoxClass, hintClass } from './look'
 import { RankPriceRows } from './RankPriceRows'
 import type { RankFormValues } from './rankSchema'
 
@@ -45,25 +45,23 @@ export function RankPriceFields({ form, values }: { form: UseFormReturn<RankForm
       </label>
 
       {values.permanent ? (
-        <div className="drop-in flex min-w-0 flex-col gap-2">
-          <label htmlFor={`${id}-runes`} className={fieldLabelClass}>
-            Ár
-          </label>
-          {/* A label, so a tap anywhere in the box (the unit too) lands in the field. */}
-          <label data-invalid={error ? '' : undefined} className={fieldBoxClass}>
-            <input
-              id={`${id}-runes`}
-              aria-label="Az örök rang ára rúnában"
-              inputMode="numeric"
-              autoComplete="off"
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? `${id}-runes-error` : undefined}
-              className={cn(boxedInputClass, 'font-semibold tabular-nums')}
-              {...form.register('permanentRunes')}
-            />
-            <span className="text-[13px] text-muted-foreground">rúna</span>
-          </label>
-          {error && <FieldError id={`${id}-runes-error`}>{error}</FieldError>}
+        <div className="drop-in">
+          <LabeledField label="Ár" error={error}>
+            {(field) => (
+              // A label, so a tap anywhere in the box (the unit too) lands in the field.
+              <label data-invalid={error ? '' : undefined} className={fieldBoxClass}>
+                <input
+                  {...field}
+                  aria-label="Az örök rang ára rúnában"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  className={cn(boxedInputClass, 'font-semibold tabular-nums')}
+                  {...form.register('permanentRunes')}
+                />
+                <span className="text-[13px] text-muted-foreground">rúna</span>
+              </label>
+            )}
+          </LabeledField>
         </div>
       ) : (
         <RankPriceRows form={form} rows={values.prices} />

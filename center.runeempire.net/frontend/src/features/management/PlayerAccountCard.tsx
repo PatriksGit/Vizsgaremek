@@ -1,42 +1,35 @@
 import { faCopy, faPen } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { FieldError } from '@/components/ui/field'
-import { useHere } from '@/hooks/useHere'
-import { ApiError } from '@/lib/api'
 import { budapestDayAndTime, budapestRecent, dateOrDash } from '@/lib/budapest'
-import { toastError } from '@/lib/toastError'
+import { toastError, toastMessage } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
-import {
-  dangerButtonClass,
-  fieldLabelClass,
-  goldButtonClass,
-  inputClass,
-  secondaryButtonClass,
-  smallButtonClass,
-} from './look'
+import { Card } from './cards'
+import { IconButton } from './controls'
 import { ConfirmDialog } from './dialogs'
+import { dangerButtonClass, smallButtonClass } from './look'
 import { None } from './None'
-import { useChangePlayerEmail, useDisablePlayerTwoFactor, type ManagementPlayer } from './playersApi'
-import { Card, IconButton } from './ui'
+import { PlayerEmailForm } from './PlayerEmailForm'
+import { useDisablePlayerTwoFactor, type ManagementPlayer } from './playersApi'
 
 /** The row's small action for taking something away (switching 2FA off): red text on a red edge, 40 px. */
 const smallDangerButtonClass = cn(dangerButtonClass, 'h-10 px-3 text-[13px] hover:border-danger/50')
 
 /**
- * One row of the Fiók card (the canvas's 56 px row): the label in a 120 px column from md, on its own line above the
- * value on phones (MobilAdatlap); then the value, then an optional action on the right.
+ * One row of the Fiók card (the canvas's 56 px row): the label in a 120 px column, on its own line above the value where
+ * the card is narrow (a phone, MobilAdatlap; two cards side by side at 1024 px); then the value, then an optional action on
+ * the right.
  */
 function AccountRow({ label, children, action }: { label: string; children: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-5 py-2">
-      <span className="text-sm text-muted-foreground max-md:basis-full md:w-30 md:shrink-0">{label}</span>
+      <span className="text-sm text-muted-foreground @max-[29rem]:basis-full @min-[29rem]:w-30 @min-[29rem]:shrink-0">{label}</span>
       <div className="flex min-w-0 flex-[1_1_9.5rem] flex-wrap items-baseline gap-x-3 gap-y-1">{children}</div>
-      {action}
+      {action && <div className="ml-auto">{action}</div>}
     </div>
   )
 }
@@ -58,8 +51,7 @@ function Ip({ ip }: { ip: string | null }) {
 /**
  * Fiók (artboards Adatlap, AdatlapAktiv, MobilAdatlap): the UUID with its copy button, the e-mail with Módosítás (an
  * inline field, then the confirmation), 2FA with Kikapcsolás while it is on (the canvas leaves the button out; the
- * owner keeps it), the registration and the last login with their IPs. `now` is the player answer's moment, so
- * "Ma" is the server's day. On a manager's account Módosítás and Kikapcsolás are disabled, with no text.
+ * owner keeps it), the registration and the last login with their IPs ("Ma" on the server's day: the answer's moment). On a manager's account Módosítás and Kikapcsolás are disabled, with no text.
  */
 export function PlayerAccountCard({ player }: { player: ManagementPlayer }) {
   const [editing, setEditing] = useState(false)
@@ -73,18 +65,26 @@ export function PlayerAccountCard({ player }: { player: ManagementPlayer }) {
     editButton.current?.focus()
   }
 
+  // Kikapcsolás goes away with its own confirm once 2FA is off: the keyboard goes to the row above, not to the page's top.
+  const twoFactor = player.two_factor_enabled
+  const hadTwoFactor = useRef(twoFactor)
+  useEffect(() => {
+    if (hadTwoFactor.current && !twoFactor && document.activeElement === document.body) editButton.current?.focus({ preventScroll: true })
+    hadTwoFactor.current = twoFactor
+  }, [twoFactor])
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(player.uuid)
       toast.success('UUID kimásolva.')
     } catch {
       // No clipboard (an old browser, no permission): the UUID is on screen to select.
-      toast.error('A másolás nem sikerült.')
+      toastMessage('A másolás nem sikerült.')
     }
   }
 
   return (
-    <Card title="Fiók">
+    <Card title="Fiók" className="@container">
       <AccountRow label="UUID" action={<IconButton icon={faCopy} label="UUID másolása" onClick={() => void copy()} />}>
         <Value className="font-mono text-[13px] font-medium max-md:text-[11px]">{player.uuid}</Value>
       </AccountRow>
@@ -110,7 +110,7 @@ export function PlayerAccountCard({ player }: { player: ManagementPlayer }) {
       >
         <Value>{player.email ?? <None />}</Value>
       </AccountRow>
-      {editing && <EmailForm id={formId} player={player} onDone={closeForm} />}
+      {editing && <PlayerEmailForm id={formId} player={player} onDone={closeForm} />}
       <AccountRow label="2FA" action={player.two_factor_enabled && <TwoFactorOff player={player} />}>
         {player.two_factor_enabled ? <Value className="text-ok">Bekapcsolva</Value> : <Value quiet>Kikapcsolva</Value>}
       </AccountRow>
@@ -129,109 +129,6 @@ export function PlayerAccountCard({ player }: { player: ManagementPlayer }) {
         )}
       </AccountRow>
     </Card>
-  )
-}
-
-type EmailFormProps = { id: string; player: ManagementPlayer; onDone: () => void }
-
-/** "Új e-mail cím" + Mentés, then "Biztosan átírod?"; a refusal (taken, invalid, the same) shows under the field. */
-function EmailForm({ id, player, onDone }: EmailFormProps) {
-  const change = useChangePlayerEmail(player.name)
-  const [value, setValue] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [confirming, setConfirming] = useState(false)
-  const email = value.trim().toLowerCase()
-  const here = useHere()
-  const fieldId = `${id}-field`
-  const errorId = `${id}-error`
-  const form = useRef<HTMLFormElement>(null)
-
-  // The field opens under the row: on a phone the keyboard may cover it, so bring it into view.
-  useEffect(() => {
-    form.current?.scrollIntoView({ block: 'nearest' })
-  }, [])
-
-  /**
-   * Escape closes the field and discards what was typed (no leave warning is wanted). The confirmation dialog is
-   * portalled but its events still bubble through React to this form: it handles its own Escape, so ignore those.
-   */
-  function closeOnEscape(event: KeyboardEvent<HTMLFormElement>) {
-    if (event.key !== 'Escape' || event.defaultPrevented || confirming) return
-    onDone()
-  }
-
-  function ask(event: FormEvent) {
-    event.preventDefault()
-    if (!email) {
-      setError('Add meg az új e-mail címet.')
-      return
-    }
-    setError(null)
-    setConfirming(true)
-  }
-
-  // Awaited, not mutate()'s callbacks: those never run once the manager has gone Back, and a failure would stay unsaid.
-  async function save() {
-    try {
-      await change.mutateAsync(email)
-      setConfirming(false)
-      toast.success('E-mail cím átírva.')
-      onDone()
-    } catch (failure) {
-      setConfirming(false)
-      const refused = failure instanceof ApiError && failure.fieldErrors.email
-      if (refused && here.current !== null) setError(refused)
-      else toastError(failure)
-    }
-  }
-
-  return (
-    <form id={id} ref={form} onSubmit={ask} onKeyDown={closeOnEscape} noValidate className="drop-in flex flex-col gap-2 px-5 pb-3.5">
-      <label htmlFor={fieldId} className={fieldLabelClass}>
-        Új e-mail cím
-      </label>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          id={fieldId}
-          type="email"
-          value={value}
-          onChange={(event) => {
-            setValue(event.target.value)
-            // What was said about the address before this edit is out of date.
-            setError(null)
-          }}
-          disabled={player.protected}
-          autoFocus
-          autoComplete="off"
-          placeholder="pl. peldaemail@gmail.com"
-          aria-invalid={error !== null}
-          aria-describedby={error ? errorId : undefined}
-          className={cn(inputClass, 'flex-1')}
-        />
-        <div className="flex gap-2">
-          <Button type="submit" disabled={player.protected} className={cn(goldButtonClass, 'flex-1')}>
-            Mentés
-          </Button>
-          <Button type="button" variant="outline" onClick={onDone} className={cn(secondaryButtonClass, 'flex-1')}>
-            Mégse
-          </Button>
-        </div>
-      </div>
-      {/* Its own line here: nothing is under it but the card's edge. */}
-      <FieldError id={errorId} className="mb-0">
-        {error}
-      </FieldError>
-
-      <ConfirmDialog
-        open={confirming}
-        onClose={() => setConfirming(false)}
-        title="Biztosan átírod az e-mail címet?"
-        description={`${player.name}: ${player.email ?? 'nincs'} → ${email}`}
-        action="Átírás"
-        pending={change.isPending}
-        onConfirm={save}
-      />
-    </form>
   )
 }
 

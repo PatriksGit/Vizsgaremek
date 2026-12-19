@@ -162,7 +162,7 @@ describe('the rank cards', { timeout: 15_000 }, () => {
     renderPage()
     await screen.findByRole('heading', { name: 'Mage' })
     const mage = card('Mage')
-    const ninety = within(mage).getByRole('radio', { name: '90 nap -13% kedvezmény' })
+    const ninety = within(mage).getByRole('radio', { name: '90 nap −13% kedvezmény' })
 
     fireEvent.click(ninety)
 
@@ -211,12 +211,12 @@ describe('the rank cards', { timeout: 15_000 }, () => {
     // Every option's "N nap" with its real discount against the shortest one ("+" on the owned rank).
     expect(radios('Mage').map((radio) => radio.closest('label')!.textContent)).toEqual(['30 nap'])
     expect(within(card('Dragon')).getByRole('radio', { name: '+7 nap' })).toBeTruthy()
-    expect(within(card('Dragon')).getByRole('radio', { name: '+30 nap -22% kedvezmény' })).toBeTruthy()
-    expect(within(card('Dragon')).getByRole('radio', { name: '+365 nap -42% kedvezmény' })).toBeTruthy()
+    expect(within(card('Dragon')).getByRole('radio', { name: '+30 nap −22% kedvezmény' })).toBeTruthy()
+    expect(within(card('Dragon')).getByRole('radio', { name: '+365 nap −42% kedvezmény' })).toBeTruthy()
     expect(within(card('Lord')).getByRole('radio', { name: '7 nap' })).toBeTruthy()
-    expect(within(card('Lord')).getByRole('radio', { name: '30 nap -22% kedvezmény' })).toBeTruthy()
-    expect(within(card('Lord')).getByRole('radio', { name: '90 nap -33% kedvezmény' })).toBeTruthy()
-    expect(within(card('Lord')).getByRole('radio', { name: '365 nap -42% kedvezmény' })).toBeTruthy()
+    expect(within(card('Lord')).getByRole('radio', { name: '30 nap −22% kedvezmény' })).toBeTruthy()
+    expect(within(card('Lord')).getByRole('radio', { name: '90 nap −33% kedvezmény' })).toBeTruthy()
+    expect(within(card('Lord')).getByRole('radio', { name: '365 nap −42% kedvezmény' })).toBeTruthy()
 
     fireEvent.click(within(card('Lord')).getByRole('radio', { name: /^365 nap/ }))
     expect(text(within(card('Lord')).getByText(/\d rúna$/))).toBe('9000 rúna')

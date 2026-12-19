@@ -25,7 +25,7 @@ export function SettingsRow({ id, icon, title, badge, description, action, child
     <section aria-labelledby={id} className="px-5 py-5 md:px-6">
       {/* The icon never wraps: only the action does, under the text, not under the icon (320-353 px, review 2026-11-24 AC-3). */}
       <div className="flex items-start gap-4">
-        <span aria-hidden="true" className="flex size-10 flex-none items-center justify-center rounded-xl bg-raised text-soft">
+        <span aria-hidden="true" className="flex size-10 flex-none items-center justify-center rounded-[10px] bg-raised text-soft">
           <FontAwesomeIcon icon={icon} className="size-4" />
         </span>
         <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-3">

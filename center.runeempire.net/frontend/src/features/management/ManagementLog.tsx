@@ -1,7 +1,7 @@
 import { faClockRotateLeft, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 
 import { EmptyState } from '@/components/app/EmptyState'
-import { LoadMore } from '@/components/app/LoadError'
+import { LoadMore } from '@/components/app/LoadMore'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Skeleton } from '@/components/ui/skeleton'
 import { budapestClock, budapestLongDay, dateOrDash, groupByBudapestDay, isBudapestToday } from '@/lib/budapest'
@@ -9,11 +9,13 @@ import { NO_DATA } from '@/lib/noData'
 import { cn } from '@/lib/utils'
 
 import { ActionRow, ActionTarget } from './ActionRow'
+import { Card, CardFooter, CardRow, LoadError } from './cards'
+import { loadFailed } from './loadFailed'
 import { useManagementActions, type ActionsFilters, type ManagementAction } from './logApi'
 import { kindOf, newValueText } from './logKinds'
 import { secondaryButtonClass, smallButtonClass } from './look'
 import { ScrollX } from './ScrollX'
-import { Card, CardFooter, CardRow, LoadError, Tag } from './ui'
+import { Tag } from './Tag'
 import { useCompactList } from './useCompactList'
 
 const FAILED = 'A naplót most nem sikerült betölteni.'
@@ -28,27 +30,25 @@ function dayHeading(date: Date | null, now: Date) {
 }
 
 /**
- * The staff log for the address's filters: the rows in one card under their day's heading. From md a five-column grid
- * (time, manager, kind, target, values), below lg Task 20's ActionRow (one tree each, chosen with useCompactList). The
+ * The staff log for the address's filters: the rows in one card under their day's heading. From lg a five-column grid
+ * (time, manager, kind, target, values), below it the shared ActionRow (one tree, chosen by useCompactList). The
  * footer is "Régebbiek betöltése" while there are older rows, else the count of all the entries.
  */
 export function ManagementLog({ filters, onClear }: { filters: ActionsFilters; onClear: () => void }) {
   const log = useManagementActions(filters)
-  const mobile = useCompactList()
+  const compact = useCompactList()
   const actions = log.data?.pages.flatMap((page) => page.data)
   const filtered = Boolean(filters.q || filters.kind)
 
-  if (!actions || !log.data) {
-    return log.isFetched ? (
+  if (loadFailed(log)) {
+    return (
       <Card>
-        <LoadError message={LOAD_FAILED} onRetry={() => void log.refetch()} retrying={log.isFetching} />
+        <LoadError message={LOAD_FAILED} query={log} />
       </Card>
-    ) : (
-      <Skeletons />
     )
   }
-  // The previous filter had nothing: that says nothing about this one.
-  if (actions.length === 0 && log.isPlaceholderData) return <Skeletons />
+  // The first answer is on its way, or the previous filter had nothing: that says nothing about this one.
+  if (!log.data || !actions || (actions.length === 0 && log.isPlaceholderData)) return <Skeletons />
   if (actions.length === 0) {
     return (
       <Card>
@@ -70,7 +70,7 @@ export function ManagementLog({ filters, onClear }: { filters: ActionsFilters; o
 
   const days = (
     // Dimmed while the previous filter's rows stand in for the next answer (logApi keepPreviousData).
-    <div className={cn('transition-opacity', !mobile && 'min-w-205', log.isPlaceholderData && 'opacity-70')}>
+    <div className={cn('transition-opacity', !compact && 'min-w-205', log.isPlaceholderData && 'opacity-70')}>
       {groupByBudapestDay(actions, (action) => action.created_at).map((day, index) => (
         <div key={day.key}>
           <h2
@@ -84,7 +84,7 @@ export function ManagementLog({ filters, onClear }: { filters: ActionsFilters; o
           <ul>
             {day.rows.map((action) => (
               // fade-in: rows mount once, so only a newly arrived row (the first answer, "Régebbiek") fades in.
-              <li key={action.id} className="fade-in">{mobile ? <ActionRow action={action} now={now} look={{ clockOnly: true }} /> : <Entry action={action} />}</li>
+              <li key={action.id} className="fade-in">{compact ? <ActionRow action={action} now={now} look={{ clockOnly: true }} /> : <Entry action={action} />}</li>
             ))}
           </ul>
         </div>
@@ -94,7 +94,7 @@ export function ManagementLog({ filters, onClear }: { filters: ActionsFilters; o
 
   return (
     <Card aria-busy={log.isPlaceholderData}>
-      {mobile ? days : <ScrollX>{days}</ScrollX>}
+      {compact ? days : <ScrollX>{days}</ScrollX>}
       <CardFooter>
         {log.hasNextPage ? (
           <div className="mx-auto py-2">
@@ -108,7 +108,7 @@ export function ManagementLog({ filters, onClear }: { filters: ActionsFilters; o
   )
 }
 
-/** The desktop row: time, manager (head and name), kind tag, target, values. */
+/** The wide row (from lg): time, manager (head and name), kind tag, target, values. */
 function Entry({ action }: { action: ManagementAction }) {
   const kind = kindOf(action.action)
   return (

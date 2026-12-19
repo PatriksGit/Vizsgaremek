@@ -173,7 +173,7 @@ it('signed out without an error forwards to the Google redirect at once, with no
 async function expectToastAndHome(text: string, description?: string) {
   expect(await screen.findByRole('heading', { name: 'Főoldal' })).toBeTruthy()
   expect(toastMock.error).toHaveBeenCalledTimes(1)
-  expect(toastMock.error).toHaveBeenCalledWith(text, { id: 'management-sign-in', description })
+  expect(toastMock.error).toHaveBeenCalledWith(text, { id: 'error', duration: 8000, description })
   expect(replace).not.toHaveBeenCalled()
   // Home without the page-load build-up (AppLayout data-quiet), so it does not look like a fresh login.
   expect(document.querySelector('[data-quiet]')).not.toBeNull()

@@ -1,12 +1,11 @@
-import { LoadMore } from '@/components/app/LoadError'
-import { Skeleton } from '@/components/ui/skeleton'
+import { LoadMore } from '@/components/app/LoadMore'
 import { useLastError } from '@/hooks/useLastError'
 import { formMessage } from '@/lib/api'
 
-import { ActionRow } from './ActionRow'
+import { ActionRow, ActionRowSkeletons } from './ActionRow'
+import { Card, CardRow, LoadError } from './cards'
 import { useManagementActions } from './logApi'
 import { smallButtonClass } from './look'
-import { Card, CardRow, LoadError } from './ui'
 
 /**
  * Előzmények (artboards Adatlap, AdatlapAktiv): the staff log entries about this player, newest first, 25 at a time
@@ -23,17 +22,12 @@ export function PlayerHistoryCard({ name, now }: { name: string; now: Date }) {
       {!actions && !log.isFetched && (
         <div aria-busy="true">
           <span className="sr-only">Betöltés…</span>
-          {[0, 1].map((row) => (
-            <CardRow key={row} aria-hidden="true">
-              <Skeleton className="size-7 shrink-0 rounded-[5px]" />
-              <Skeleton className="h-4 flex-1" />
-            </CardRow>
-          ))}
+          <ActionRowSkeletons rows={2} />
         </div>
       )}
       {!actions && log.isFetched && (
         <div className="border-t border-border">
-          <LoadError message={formMessage(error, 'Az előzményeket most nem sikerült betölteni.')} onRetry={() => void log.refetch()} retrying={log.isFetching} />
+          <LoadError message={formMessage(error, 'Az előzményeket most nem sikerült betölteni.')} query={log} />
         </div>
       )}
       {actions?.length === 0 && <CardRow className="py-4 text-muted-foreground">Még nincs előzmény.</CardRow>}

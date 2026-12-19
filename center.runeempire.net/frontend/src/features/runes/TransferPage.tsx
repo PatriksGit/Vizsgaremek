@@ -1,4 +1,4 @@
-import { faPaperPlane, faQuestion } from '@fortawesome/free-solid-svg-icons'
+import { faPaperPlane } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -6,15 +6,11 @@ import { toast } from 'sonner'
 
 import { BackLink } from '@/components/app/BackLink'
 import { BalanceBar } from '@/components/app/BalanceBar'
-import { focusRing, textBoxLook } from '@/components/app/interactive'
+import { focusRing } from '@/components/app/interactive'
 import { Notice } from '@/components/app/Notice'
 import { PageTitle } from '@/components/app/PageTitle'
 import { Panel } from '@/components/app/Panel'
-import { PlayerHead } from '@/components/app/PlayerHead'
-import { Popup, PopupChoice, PopupFrame } from '@/components/app/Popup'
-import { AlertDialog } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { FieldError } from '@/components/ui/field'
 import { PAGES } from '@/features/app/nav'
 import { useMyBalance } from '@/features/home/api'
 import { useHere } from '@/hooks/useHere'
@@ -26,8 +22,10 @@ import { parseRuneAmount } from '@/lib/runeAmount'
 import { toastMessage } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
+import { AmountField } from './AmountField'
 import { type RuneTransfer, useSendRunes } from './api'
 import { RecipientField } from './RecipientField'
+import { type Asked, TransferDialog } from './TransferDialog'
 import { useUnanswered } from './unanswered'
 
 /** The backend's limit (SendRunesRequest::MAX_AMOUNT); the real one is the balance. */
@@ -44,17 +42,12 @@ function amountProblem(text: string, balance: number | null | undefined): string
   return null
 }
 
-const RECIPIENT_LABEL = 'Kinek küldesz?'
-
-/** No answer, or a server error: the runes may have gone. Pressing Igen again is safe (the transfer's id). */
-const UNKNOWN_OUTCOME = 'Nem kaptunk biztos választ. Nyomd meg újra az Igent: kétszer biztosan nem küldjük el.'
-
-/** What the popup asks about: the checked values, the balance when it opened, and whether it was sent already with no answer. */
-type Asked = RuneTransfer & { balance: number | null | undefined; unknown: boolean }
-
 /** What a transfer that went says. After an unanswered try it was asked for twice: that only one went must be said. */
 const sentText = ({ amount, recipient, unknown }: Asked) =>
-  `Elküldtél ${countFormat.format(amount)} rúnát neki: ${recipient}.${unknown ? ' Összesen egyszer küldtük el.' : ''}`
+  `Elküldtél ${countFormat.format(amount)}\u00a0rúnát neki: ${recipient}.${unknown ? ' Összesen egyszer küldtük el.' : ''}`
+
+/** On a low window the line about a sent transfer would come under the phone's tab bar, unseen. */
+const scrollIntoView = (line: HTMLElement | null) => line?.scrollIntoView?.({ block: 'nearest' })
 
 type Errors = { recipient?: string; amount?: string }
 
@@ -95,7 +88,6 @@ export function TransferPage() {
   const here = useHere()
 
   const part = (name: 'recipient' | 'amount' | 'done') => `${id}-${name}`
-  const unknown = asked?.unknown === true
 
   /** An edit of a field: what was said about it is out of date. */
   const edited = (field: 'recipient' | 'amount') => {
@@ -131,7 +123,7 @@ export function TransferPage() {
   const send = async () => {
     if (!asked || sending.current) return
     sending.current = true
-    const { id, recipient, amount } = asked
+    const { id, recipient, amount, unknown } = asked
     unanswered.add({ id, recipient, amount })
     try {
       await mutateAsync(asked)
@@ -159,9 +151,6 @@ export function TransferPage() {
     }
   }
 
-  const recipientError = `${part('recipient')}-error`
-  const amountError = `${part('amount')}-error`
-
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-5 lg:mt-6">
       <BackLink to={PAGES.runes} className="md:hidden">
@@ -172,70 +161,32 @@ export function TransferPage() {
 
       <Panel as="section" aria-label="Rúna küldése" className="content-in" style={enterAfter(200)}>
         <form onSubmit={ask} noValidate className="flex flex-col gap-7">
-          {done && (
-            <Notice tone="ok" className="fade-in">
-              {/* It takes the focus when the popup closes, which also reads it out: no live region, no toast over the title. */}
-              <p id={part('done')} tabIndex={-1} className="font-semibold wrap-anywhere outline-none">
-                {sentText(done)}
-              </p>
-              <LogLink>Megnézem a Naplóban</LogLink>
-            </Notice>
-          )}
-
-          <div className="flex flex-col gap-2">
-            <label htmlFor={part('recipient')} className="text-sm font-semibold text-soft">
-              {RECIPIENT_LABEL}
-            </label>
-            <RecipientField
-              id={part('recipient')}
-              label={RECIPIENT_LABEL}
-              recipient={recipient}
-              onChange={(name) => {
-                setRecipient(name)
-                edited('recipient')
-                if (name !== null) document.getElementById(part('amount'))?.focus()
-              }}
-              invalid={errors.recipient !== undefined}
-              describedBy={errors.recipient && recipientError}
-            />
-            <FieldError id={recipientError}>{errors.recipient}</FieldError>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label htmlFor={part('amount')} className="text-sm font-semibold text-soft">
-              Mennyit?
-            </label>
-            <div className="relative">
-              <input
-                id={part('amount')}
-                type="text"
-                inputMode="numeric"
-                // As many digits as parseRuneAmount reads: anything cut here is far above every balance.
-                maxLength={15}
-                autoComplete="off"
-                placeholder="0"
-                value={amountText}
-                onChange={(event) => {
-                  setAmountText(event.target.value)
-                  edited('amount')
-                }}
-                aria-invalid={errors.amount !== undefined}
-                aria-describedby={errors.amount && amountError}
-                className={cn(textBoxLook, 'h-14 pr-16 pl-4 text-lg font-bold tabular-nums')}
-              />
-              <span aria-hidden="true" className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm text-muted-foreground">
-                rúna
-              </span>
-            </div>
-            <FieldError id={amountError}>{errors.amount}</FieldError>
-          </div>
+          <RecipientField
+            id={part('recipient')}
+            recipient={recipient}
+            onChange={(name) => {
+              setRecipient(name)
+              edited('recipient')
+              if (name !== null) document.getElementById(part('amount'))?.focus()
+            }}
+            error={errors.recipient}
+          />
+          <AmountField
+            id={part('amount')}
+            value={amountText}
+            onChange={(text) => {
+              setAmountText(text)
+              edited('amount')
+            }}
+            error={errors.amount}
+          />
 
           <div className="flex flex-col gap-3">
             {!open && unanswered.writes.length > 0 && (
               <Notice tone="warn" role="alert">
                 {unanswered.writes.map((one) => (
                   <p key={one.id} className="font-semibold wrap-anywhere">
-                    Lehet, hogy elment: {countFormat.format(one.amount)} rúna neki: {one.recipient}.
+                    Lehet, hogy elment: {countFormat.format(one.amount)}{'\u00a0'}rúna neki: {one.recipient}.
                   </p>
                 ))}
                 <p>Nézd meg a Naplót, mielőtt újat küldesz.</p>
@@ -247,41 +198,30 @@ export function TransferPage() {
               Küldés
             </Button>
           </div>
+
+          {/* Under the form: it goes with the next edit, and over the fields it would pull the one being typed in along. */}
+          {done && (
+            <div ref={scrollIntoView} className="fade-in scroll-mb-32">
+              <Notice tone="ok">
+                {/* It takes the focus when the popup closes, which also reads it out: no live region, no toast over the title. */}
+                <p id={part('done')} tabIndex={-1} className="font-semibold wrap-anywhere outline-none">
+                  {sentText(done)}
+                </p>
+                <LogLink>Megnézem a Naplóban</LogLink>
+              </Notice>
+            </div>
+          )}
         </form>
       </Panel>
 
-      <AlertDialog open={open} onOpenChange={(next) => !next && !busy && setOpen(false)}>
-        <PopupFrame finalFocus={() => (focusNext.current && document.getElementById(focusNext.current)) || true}>
-          {asked && (
-            <Popup
-              icon={faQuestion}
-              tone="primary"
-              title={unknown ? 'Nem tudjuk, sikerült-e' : 'Biztosan elküldöd?'}
-              body={
-                <>
-                  <span className="mt-2 text-3xl font-extrabold text-foreground">{countFormat.format(asked.amount)} rúna</span>
-                  <span className="my-1 flex max-w-full items-center gap-2">
-                    <span className="sr-only">Címzett:</span>
-                    <PlayerHead name={asked.recipient} className="size-7 shrink-0 rounded-md" />
-                    <span className="min-w-0 text-base font-bold wrap-anywhere text-foreground">{asked.recipient}</span>
-                  </span>
-                  {!unknown && typeof asked.balance === 'number' && (
-                    <span>Utána {countFormat.format(asked.balance - asked.amount)} rúnád marad.</span>
-                  )}
-                  <span className="mt-1 font-semibold text-foreground">Az átutalás nem visszavonható.</span>
-                </>
-              }
-            >
-              <PopupChoice
-                busy={busy}
-                busyLabel="Küldés…"
-                message={unknown && !busy ? UNKNOWN_OUTCOME : undefined}
-                onConfirm={() => void send()}
-              />
-            </Popup>
-          )}
-        </PopupFrame>
-      </AlertDialog>
+      <TransferDialog
+        asked={asked}
+        open={open}
+        busy={busy}
+        onConfirm={() => void send()}
+        onClose={() => setOpen(false)}
+        finalFocus={() => (focusNext.current && document.getElementById(focusNext.current)) || true}
+      />
     </div>
   )
 }

@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { Link, Outlet, useLocation } from 'react-router'
+import { Link, Outlet } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
 import { SkipLink } from '@/components/app/SkipLink'
@@ -10,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { AppFooter } from './AppFooter'
 import { AppRail } from './AppRail'
 import { MobileTabBar } from './MobileTabBar'
+import { useArrival } from './useArrival'
 
 /**
  * The frame of every logged-in page. Wide screens: the icon rail on the left,
@@ -17,21 +17,10 @@ import { MobileTabBar } from './MobileTabBar'
  * at the bottom. The footer closes every page.
  */
 export function AppLayout() {
-  // A page reached with router state {quiet: true} skips the page-load build-up (index.css [data-quiet]):
-  // e.g. home after a refused management sign-in, so it does not look like a fresh login.
-  // Decided once per page: a later entry of the same page (its own menu link, the logo) has no state,
-  // and dropping data-quiet then would replay the build-up on a page already shown.
-  const { pathname, state } = useLocation()
-  // A page opened again since the app loaded builds up in a third of the time ([data-again]): the full one is for the first look.
-  const [arrival, setArrival] = useState({ pathname, quiet: isQuiet(state), again: false, seen: [pathname] })
-  if (arrival.pathname !== pathname) {
-    const { seen } = arrival
-    const again = seen.includes(pathname)
-    setArrival({ pathname, quiet: isQuiet(state), again, seen: again ? seen : [...seen, pathname] })
-  }
+  const { quiet, again } = useArrival()
 
   return (
-    <div data-quiet={arrival.quiet || undefined} data-again={arrival.again || undefined} className="flex min-h-svh w-full">
+    <div data-quiet={quiet || undefined} data-again={again || undefined} className="flex min-h-svh w-full">
       <SkipLink />
 
       <AppRail />
@@ -56,10 +45,6 @@ export function AppLayout() {
       <MobileTabBar />
     </div>
   )
-}
-
-function isQuiet(state: unknown): boolean {
-  return typeof state === 'object' && state !== null && 'quiet' in state && state.quiet === true
 }
 
 /** Phones: the logo and the name, leading to the overview. */

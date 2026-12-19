@@ -31,7 +31,7 @@ export type RankText = {
 }
 
 /** What the create form sends: the text, the group and the images (both optional: a rank may have no GIF). */
-export type NewRank = RankText & { group: string; gif: File | null; prefix: File | null }
+type NewRank = RankText & { group: string; gif: File | null; prefix: File | null }
 
 type ManagementRankResponse = RankResponse & {
   weight: number | null

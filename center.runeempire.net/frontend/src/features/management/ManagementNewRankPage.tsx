@@ -1,79 +1,24 @@
-import { faEye } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useEffect, useRef, useState } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
-import { Button } from '@/components/ui/button'
 import { MANAGEMENT_PAGES, managementRankPage } from '@/features/app/nav'
 import { useHere } from '@/hooks/useHere'
-import { ApiError, formMessage } from '@/lib/api'
+import { ApiError } from '@/lib/api'
 import { applyApiError } from '@/lib/applyApiError'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { toastError } from '@/lib/toastError'
 
-import { ghostButtonClass, goldButtonClass, secondaryButtonClass } from './look'
+import { ghostButtonClass } from './look'
 import { PageHeader } from './PageHeader'
-import { barActionsClass, RankForm, StickyActions } from './RankForm'
-import { checkedGif, checkedPrefix, Refusal } from './rankImages'
+import { RankActions, StickyActions } from './RankActions'
+import { RankForm } from './RankForm'
+import { checkedGif, checkedPrefix } from './rankImages'
 import { ImageTile, TileImage } from './RankImageTile'
 import { useCreateRank } from './ranksApi'
-import { rankErrorFields, rankFormValues, rankText, type RankFormValues } from './rankSchema'
-
-type Picked = { file: File; url: string }
-
-/**
- * One image picked for the create form: the checked file with a local preview, the refusal's text, the pick handler
- * and the X's clear. A refusal keeps the earlier pick; a replaced, cleared or unmounted preview URL is revoked.
- */
-function usePicked(check: (file: File) => File | Promise<File>) {
-  const [picked, setPicked] = useState<Picked | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  // A check on its way holds Létrehozás back: the POST would leave the picked file out (A2-1).
-  const [checking, setChecking] = useState(false)
-  // Only the latest pick counts: a slow prefix check must not overwrite a newer pick.
-  const latest = useRef(0)
-
-  // A check that ends after the page is gone no longer counts: it would make an object URL nothing revokes (A2-3).
-  useEffect(
-    () => () => {
-      latest.current += 1
-    },
-    [],
-  )
-
-  useEffect(() => {
-    const url = picked?.url
-    return () => {
-      if (url) URL.revokeObjectURL(url)
-    }
-  }, [picked?.url])
-
-  async function pick(file: File) {
-    const mine = ++latest.current
-    setError(null)
-    setChecking(true)
-    try {
-      const ready = await check(file)
-      if (mine === latest.current) setPicked({ file: ready, url: URL.createObjectURL(ready) })
-    } catch (refusal) {
-      if (mine === latest.current) setError(refusal instanceof Refusal ? refusal.message : formMessage(refusal))
-    } finally {
-      if (mine === latest.current) setChecking(false)
-    }
-  }
-
-  /** The X: the tile is empty again, and a check still on its way for an earlier pick no longer counts. */
-  function clear() {
-    latest.current += 1
-    setError(null)
-    setChecking(false)
-    setPicked(null)
-  }
-
-  return { picked, error, checking, setError, pick, clear }
-}
+import { rankErrorFields, rankFormValues, rankText } from './rankFormValues'
+import type { RankFormValues } from './rankSchema'
+import { usePickedImage } from './usePickedImage'
 
 /**
  * /management/gazdasag/uj-rang (artboards UjRang, MobilUjRang): a new rank, its GIF and prefix (both optional: a rank may have no
@@ -85,8 +30,8 @@ export function ManagementNewRankPage() {
   const navigate = useNavigate()
   // A rank created after the manager moved on does not pull them back (review A2-1).
   const here = useHere()
-  const gif = usePicked(checkedGif)
-  const prefix = usePicked(checkedPrefix)
+  const gif = usePickedImage(checkedGif)
+  const prefix = usePickedImage(checkedPrefix)
 
   async function save(values: RankFormValues, form: UseFormReturn<RankFormValues>) {
     gif.setError(null)
@@ -122,25 +67,24 @@ export function ManagementNewRankPage() {
       <PageHeader title="Új rang" back={{ to: MANAGEMENT_PAGES.economy, label: 'Gazdaság' }} />
       <RankForm
         defaults={rankFormValues()}
-        group={{ editable: true }}
+        isNew
         // No rank yet: no LuckPerms colour to show (the site gold in that mode), the picked files' local previews.
         luckpermsColor={null}
         previewImages={{ gifUrl: gif.picked?.url ?? null, prefixUrl: prefix.picked?.url ?? null }}
         onSubmit={save}
         footer={(_form, busy, openPreview) => (
           <StickyActions>
-            <div className={barActionsClass}>
-              <Link to={MANAGEMENT_PAGES.economy} onClick={blurAfterPointerClick} className={ghostButtonClass}>
-                Elvetés
-              </Link>
-              <Button type="button" variant="ghost" onClick={openPreview} className={secondaryButtonClass}>
-                <FontAwesomeIcon icon={faEye} aria-hidden="true" />
-                Előnézet
-              </Button>
-              <Button type="submit" disabled={busy || gif.checking || prefix.checking} className={goldButtonClass}>
-                {busy ? 'Létrehozás…' : 'Létrehozás'}
-              </Button>
-            </div>
+            <RankActions
+              submit="Létrehozás"
+              busy={busy}
+              disabled={busy || gif.checking || prefix.checking}
+              openPreview={openPreview}
+              discard={
+                <Link to={MANAGEMENT_PAGES.economy} onClick={blurAfterPointerClick} className={ghostButtonClass}>
+                  Elvetés
+                </Link>
+              }
+            />
           </StickyActions>
         )}
       >

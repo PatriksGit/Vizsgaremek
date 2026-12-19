@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { Account } from '@/features/auth/api'
 import { accountQueryKey, useAccount } from '@/features/auth/queries'
 import { ApiError } from '@/lib/api'
+import { mayHaveHappened } from '@/lib/refusal'
 
 /**
  * Writes the new 2FA state into the cached account, so the card switches at
@@ -35,6 +36,6 @@ export function useFollowTwoFactorConflict() {
     if (!(error instanceof ApiError)) return
     if (error.code === 'two_factor.already_enabled') setTwoFactorEnabled(true)
     if (error.code === 'two_factor.not_enabled') setTwoFactorEnabled(false)
-    if (error.status === 0 || error.status >= 500) void queryClient.invalidateQueries({ queryKey: accountQueryKey })
+    if (mayHaveHappened(error)) void queryClient.invalidateQueries({ queryKey: accountQueryKey })
   }
 }

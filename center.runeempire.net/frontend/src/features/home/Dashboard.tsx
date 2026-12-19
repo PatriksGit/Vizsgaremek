@@ -7,13 +7,13 @@ import { rankColor } from '@/components/app/rankColor'
 import type { ProfileBack } from '@/features/players/links'
 
 import { countFormat, shortDate } from '@/lib/budapest'
-import { enterAfter } from '@/lib/motion'
 import type { Answered } from '@/lib/resource'
 
 import { type Friend, type MyStats, shownData, type StatPart, statPart } from './api'
 import { DiscordCard } from './DiscordCard'
 import { FriendsCard } from './FriendsCard'
 import { HeroCard } from './HeroCard'
+import { playedMinutes } from './playtime'
 import { PlaytimeCard } from './PlaytimeCard'
 import { PunishmentCard } from './PunishmentCard'
 import { StatCard } from './StatCard'
@@ -71,16 +71,14 @@ export function Dashboard({ wording, name, registeredAt, stats: statsQuery, frie
             icon={faCoins}
             value={shown('runes', (loaded) => (loaded.runes === null ? null : countFormat.format(loaded.runes)))}
             unit="rúna"
-            className="content-in"
-            style={enterAfter(560)}
+            delay={560}
           />
           <StatCard
             label={wording.playtime}
             icon={faClock}
             value={shown('playtime', (loaded) => loaded.playtime && hoursFormat.format(loaded.playtime.total_seconds / 3600))}
             unit="óra"
-            className="content-in"
-            style={enterAfter(620)}
+            delay={620}
           />
           <StatCard
             label={wording.rank}
@@ -88,8 +86,7 @@ export function Dashboard({ wording, name, registeredAt, stats: statsQuery, frie
             value={shown('rank', (loaded) =>
               loaded.rank ? <span style={rankColor(loaded.rank.color)}>{loaded.rank.name}</span> : null,
             )}
-            className="content-in"
-            style={enterAfter(680)}
+            delay={680}
           >
             {stats?.rank?.expires_at && (
               // Like the "Csatlakozott" pill (V1): it may grow and break once, only between the label and the date.
@@ -105,8 +102,7 @@ export function Dashboard({ wording, name, registeredAt, stats: statsQuery, frie
             label={wording.punishment}
             punishment={stats?.punishment}
             unavailable={stats === null || stats?.unavailable.includes('punishment')}
-            className="content-in"
-            style={enterAfter(740)}
+            delay={740}
           />
         </ul>
       </div>
@@ -115,7 +111,7 @@ export function Dashboard({ wording, name, registeredAt, stats: statsQuery, frie
         <PlaytimeCard
           asOf={asOf}
           emptyText={wording.noPlaytime}
-          week={shown('playtime', (loaded) => loaded.playtime?.week.map((seconds) => (seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : 0)) ?? null)}
+          week={shown('playtime', (loaded) => loaded.playtime?.week.map(playedMinutes) ?? null)}
           className="min-w-0 flex-[2_1_480px]"
         />
         <DiscordCard className="flex-[1_1_320px]" />

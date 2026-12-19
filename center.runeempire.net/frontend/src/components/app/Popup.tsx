@@ -6,7 +6,7 @@ import { AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDia
 import { cn } from '@/lib/utils'
 
 const buttonLook = 
-  'flex min-h-12 items-center justify-center rounded-full px-4 text-[15px] font-extrabold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-card'
+  'flex min-h-12 items-center justify-center rounded-full border-0 px-4 text-[15px] font-extrabold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-card'
 
 const tones = {
   primary: 'border-primary/45 text-primary',
@@ -51,7 +51,7 @@ export function Popup({
         <FontAwesomeIcon icon={icon} className="size-8" />
       </span>
       <div className="flex flex-col items-center gap-2">
-        <AlertDialogTitle className="text-2xl leading-tight text-balance">{title}</AlertDialogTitle>
+        <AlertDialogTitle className="text-2xl leading-tight text-balance max-[359px]:text-xl">{title}</AlertDialogTitle>
         <AlertDialogDescription render={<div />} className="flex flex-col items-center gap-1 text-sm text-pretty text-muted-foreground">
           {body}
         </AlertDialogDescription>
@@ -61,44 +61,53 @@ export function Popup({
   )
 }
 
-/** "Igen v Mégse" (owner, 2026-11-17): Igen first, green; Mégse red. Over them what went wrong, if anything did. */
+/**
+ * The popup's quiet lines (what is left, the expiry) or, in their place, what went wrong: the buttons under it stay where
+ * they are. Two lines are always kept for it.
+ */
+export function PopupNote({ message, children }: { message?: string; children?: ReactNode }) {
+  return (
+    <div className="flex min-h-11 flex-col items-center justify-center gap-1">
+      {message ? (
+        <p role="alert" className="font-medium text-danger">
+          {message}
+        </p>
+      ) : (
+        children
+      )}
+    </div>
+  )
+}
+
+/** "Igen v Mégse" (owner, 2026-11-17): Igen first, green; Mégse red. */
 export function PopupChoice({
   busy,
   busyLabel,
-  message,
   onConfirm,
 }: {
   busy: boolean
   /** On Igen while it runs. */
   busyLabel: string
-  message?: string
   onConfirm: () => void
 }) {
   return (
-    <div className="flex w-full flex-col gap-3">
-      {message && (
-        <p role="alert" className="text-sm font-medium text-pretty text-danger">
-          {message}
-        </p>
-      )}
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          // Not `disabled`: the browser would drop the focus while it runs, and a keyboard player would have to find it again.
-          aria-disabled={busy}
-          onClick={() => !busy && onConfirm()}
-          className={cn(buttonLook, 'bg-ok text-background hover:bg-ok/85 aria-disabled:cursor-not-allowed aria-disabled:bg-ok aria-disabled:opacity-50')}
-        >
-          {busy ? busyLabel : 'Igen'}
-        </button>
-        <AlertDialogCancel
-          variant="ghost"
-          disabled={busy}
-          className={cn(buttonLook, 'h-auto bg-danger text-background hover:bg-danger/85 hover:text-background')}
-        >
-          Mégse
-        </AlertDialogCancel>
-      </div>
+    <div className="grid w-full grid-cols-2 gap-3">
+      <button
+        type="button"
+        // Not `disabled`: the browser would drop the focus while it runs, and a keyboard player would have to find it again.
+        aria-disabled={busy}
+        onClick={() => !busy && onConfirm()}
+        className={cn(buttonLook, 'bg-ok text-background hover:bg-ok/85 aria-disabled:cursor-not-allowed aria-disabled:bg-ok aria-disabled:opacity-50')}
+      >
+        {busy ? busyLabel : 'Igen'}
+      </button>
+      <AlertDialogCancel
+        variant="ghost"
+        disabled={busy}
+        className={cn(buttonLook, 'h-auto bg-danger text-background hover:bg-danger/85 hover:text-background')}
+      >
+        Mégse
+      </AlertDialogCancel>
     </div>
   )
 }
@@ -106,7 +115,7 @@ export function PopupChoice({
 /** The only button of a popup that cannot go on (too few runes, the season over). */
 export function PopupClose() {
   return (
-    <AlertDialogCancel variant="ghost" className={cn(buttonLook, 'h-auto w-full bg-raised text-foreground hover:bg-raised/80')}>
+    <AlertDialogCancel variant="ghost" className={cn(buttonLook, 'h-12 w-full bg-raised text-foreground hover:bg-raised/80')}>
       Bezárás
     </AlertDialogCancel>
   )

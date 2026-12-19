@@ -5,7 +5,8 @@ import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { PlayerHead } from '@/components/app/PlayerHead'
-import { Rail, RailLink, RailLogo, RailMenu, railMenuRow } from '@/components/app/Rail'
+import { Rail, RailLogo } from '@/components/app/Rail'
+import { RailLink, RailMenu, railMenuRow } from '@/components/app/railItems'
 import { SkipLink } from '@/components/app/SkipLink'
 import { isManagementNavActive, MANAGEMENT_FRAME_NAV, MANAGEMENT_NAV } from '@/features/app/nav'
 import { useAccount } from '@/features/auth/queries'
@@ -22,7 +23,7 @@ import { PhoneBar } from './PhoneBar'
 function ManagerMenu({ email, logout }: { email: string; logout: ReturnType<typeof useManagementLogout> }) {
   const account = useAccount().data
   return (
-    // 52 px and round, as the player rail's head (AccountMenu).
+    // The same head as the player rail's (AccountMenu).
     <RailMenu label="Management fiók" trigger={<PlayerHead name={account?.display_name} className="size-11 rounded-[6px]" />}>
       {/* Base UI hides the label from screen readers and names the group with it, so the rows are read as the manager's. */}
       <MenuPrimitive.Group>

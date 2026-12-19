@@ -9,15 +9,18 @@ import { Panel, panelLook } from '@/components/app/Panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { staggerDelay } from '@/lib/motion'
 import { cn } from '@/lib/utils'
-import { useMyBalance, useMyStats } from '@/features/home/api'
+import { useMyBalance } from '@/features/home/api'
 import { useUnanswered } from '@/features/runes/unanswered'
 
 import { type Rank, useMyRanks, useRanks } from './api'
-import { isExtending, ownershipOf } from './dates'
-import { PurchaseDialog, type SentPurchase } from './PurchaseDialog'
+import { hasStatus, ownershipOf } from './ownership'
+import { PurchaseDialog } from './PurchaseDialog'
+import type { SentPurchase } from './PurchasePopup'
 import { RankCard } from './RankCard'
 import { RankDetailsDialog } from './RankDetailsDialog'
-import { useNow } from './useNow'
+import { RankInfo } from './RankInfo'
+import { useRankDialog } from './useRankDialog'
+import { useServerNow } from './useServerNow'
 
 /**
  * The cards arrive one after another, starting the moment they replace the
@@ -40,46 +43,22 @@ const rowClass = 'flex flex-wrap justify-center gap-5'
 const cellClass =
   'w-full @min-[40rem]:w-[calc((100%-1.25rem)/2)] @min-[40rem]:max-w-84 @min-[58rem]:w-[calc((100%-2.5rem)/3)] @min-[84rem]:w-[calc((100%-3.75rem)/4)]'
 
-/**
- * One dialog's rank. The dialog keeps the rank's group (and the purchase its duration), not the rank: a refetch (a new
- * price) reaches an open dialog, and a rank or duration taken off sale closes it (R1, RP1). A closing dialog keeps
- * showing the last rank it had until its exit animation ends, never an empty frame or a 0-rune price (UI-N2, V3).
- */
-function useRankDialog(ranks: Rank[] | undefined) {
-  const [shown, setShown] = useState<{ group: string; days?: number | null; open: boolean } | null>(null)
-  const live =
-    ranks?.find(
-      (rank) => rank.group === shown?.group && (shown.days === undefined || rank.prices.some((price) => price.days === shown.days)),
-    ) ?? null
-  const [last, setLast] = useState(live)
-  // Adjusting state while rendering (React's "storing information from previous renders"), not a ref read in render.
-  if (live !== null && live !== last) setLast(live)
-
-  return {
-    rank: shown ? (live ?? last) : null,
-    days: shown?.days ?? null,
-    open: shown?.open === true,
-    /** Still sold (for these days): a dialog about something off sale closes. */
-    onSale: live !== null,
-    show: (group: string, days?: number | null) => setShown({ group, days, open: true }),
-    close: () => setShown((current) => current && { ...current, open: false }),
-    /** The exit animation has finished: the rank can go. */
-    closed: () => setShown(null),
-  }
-}
-
 /** A rank card's own shape while the ranks load (the banner, the name, the in-game look, the price and the button). */
 function LoadingCard() {
   return (
     <div className={cn(cellClass, panelLook, 'flex flex-col overflow-hidden p-0')}>
-      <Skeleton className="aspect-5/2 rounded-none" />
+      <div className="mt-0.75 border-b border-border p-2">
+        <Skeleton className="aspect-5/2" />
+      </div>
       <div className="flex flex-col items-center gap-4 p-4 sm:px-5">
         <Skeleton className="h-7 w-32" />
         <Skeleton className="h-16.5 w-full rounded-xl" />
         <Skeleton className="h-4 w-40" />
-        <Skeleton className="mt-1 h-12.5 w-full rounded-xl" />
-        <Skeleton className="h-6 w-28" />
-        <Skeleton className="h-12 w-full rounded-xl" />
+        <div className="flex w-full flex-col items-center gap-4 border-t border-border pt-5">
+          <Skeleton className="h-12.5 w-full rounded-xl" />
+          <Skeleton className="h-6 w-28" />
+          <Skeleton className="h-12 w-full rounded-xl" />
+        </div>
       </div>
     </div>
   )
@@ -92,15 +71,16 @@ function LoadingCard() {
  * /api/me/stats and what the player has of each rank from GET /api/me/ranks.
  */
 export function RanksPage() {
-  const { data: ranks, isFetched: ranksFetched, isFetching, refetch } = useRanks()
-  const { data: mine } = useMyRanks()
+  const shop = useRanks()
+  const ranks = shop.data
+  const { data: mine, isFetched, failureCount } = useMyRanks()
+  // The cards wait for what the player has (or its first failure): coming later, it would move the buttons under a finger.
+  const mineKnown = isFetched || failureCount > 0
   const balance = useMyBalance()
   // Failed = answered without data. Not isError: TanStack v5 makes a refetch of a failed query without data
   // pending again, which swapped "Újrapróbálás" for skeletons mid-retry (review 2026-11-17).
-  const ranksFailed = !ranks && ranksFetched
-  // The server decides what sells, so the season and the expiry follow its clock, not a device clock that may be days off.
-  const { data: stats, dataUpdatedAt } = useMyStats()
-  const now = new Date(useNow().getTime() + (stats ? stats.answeredAt - dataUpdatedAt : 0))
+  const ranksFailed = !ranks && shop.isFetched
+  const now = useServerNow()
   const details = useRankDialog(ranks)
   const purchase = useRankDialog(ranks)
   // The bar keeps the old balance until the purchase popup is gone, so the runes are seen leaving, not behind the popup.
@@ -118,7 +98,7 @@ export function RanksPage() {
   const purchaseReturn = useRef<HTMLElement | null>(null)
 
   // Any card with a season or owned line: the others keep its place, so the cards stay alike.
-  const statusRow = ranks?.some((rank) => rank.seasonEndsAt !== null || isExtending(ownershipOf(rank, mine, now))) ?? false
+  const statusRow = ranks?.some((rank) => hasStatus(rank, ownershipOf(rank, mine, now))) ?? false
 
   const buy = (rank: Rank, days: number | null, fromDetails = false) => {
     purchaseReturn.current = fromDetails ? detailsTrigger.current : null
@@ -129,17 +109,19 @@ export function RanksPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 lg:mt-6">
       <PageTitle>Rangok</PageTitle>
 
-      <BalanceBar balance={barBalance} sticky />
+      <BalanceBar balance={barBalance} sticky>
+        <RankInfo />
+      </BalanceBar>
 
       {ranks?.length === 0 ? (
         // A fresh database, or every rank removed in the management section.
-        <Panel as="section" className="flex flex-col">
+        <Panel as="section" className="flex flex-col p-0">
           <EmptyState icon={faHatWizard} title="Most nincs megvásárolható rang" text="Nézz vissza később." />
         </Panel>
-      ) : ranks ? (
+      ) : ranks && mineKnown ? (
         <div className={listClass}>
           <ul className={rowClass}>
             {ranks.map((rank, index) => (
@@ -162,7 +144,7 @@ export function RanksPage() {
         </div>
       ) : ranksFailed ? (
         <Panel as="section" className="p-0">
-          <LoadError message="A rangokat most nem sikerült betölteni." onRetry={() => void refetch()} retrying={isFetching} />
+          <LoadError message="A rangokat most nem sikerült betölteni." query={shop} />
         </Panel>
       ) : (
         <div className={listClass} aria-busy="true">

@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router'
 
-import { Rail, RailGroup, RailLink, RailLogo } from '@/components/app/Rail'
+import { Rail, RailLogo } from '@/components/app/Rail'
+import { RailGroup, RailLink } from '@/components/app/railItems'
 
 import { AccountMenu } from './AccountMenu'
 import { isActive, isNavGroup, NAV } from './nav'

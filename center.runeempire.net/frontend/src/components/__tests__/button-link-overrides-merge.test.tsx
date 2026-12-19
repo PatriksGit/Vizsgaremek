@@ -43,6 +43,6 @@ describe('button links that override a variant', () => {
     render(<JoinCard />)
     const classes = classesOf(screen.getByRole('link', { name: /Csatlakozás a Discordhoz/ }))
 
-    expect(classes).toEqual(expect.arrayContaining(['border', 'rounded-lg', 'hover:text-foreground', 'border-discord/40']))
+    expect(classes).toEqual(expect.arrayContaining(['border', 'whitespace-nowrap', 'hover:text-foreground', 'border-discord/40']))
   })
 })

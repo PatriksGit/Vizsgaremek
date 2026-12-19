@@ -23,11 +23,6 @@ const legalLinks = [
 
 const discordInviteUrl = 'https://discord.com/invite/dJg46dtc'
 
-/** A footer link's address; one that leads to another site opens in a new tab. '#' (no page yet) stays a plain link. */
-export function externalLink(href: string) {
-  return href.startsWith('https://') ? { href, target: '_blank', rel: 'noopener noreferrer' } : { href }
-}
-
 /**
  * Site-wide content: server info, footer links and the auth background.
  * Placeholder values until the backend serves them; links are '#' until

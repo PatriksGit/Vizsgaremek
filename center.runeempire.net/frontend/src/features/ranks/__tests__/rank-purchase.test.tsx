@@ -145,7 +145,7 @@ it('after a lost answer it says so, and Igen again sends the same purchase', asy
   await screen.findByText('Megvetted, hamarosan megkapod')
   await waitFor(() => expect(times('GET /me/stats')).toBe(2))
   expect(screen.getByText(/^2000 rúna$/, { selector: 'section span' })).toBeTruthy()
-  expect(screen.getByRole('alertdialog', { name: 'Biztosan szeretnéd megvásárolni a rangot?' })).toBeTruthy()
+  expect(screen.getByRole('alertdialog', { name: 'Nem tudjuk, sikerült-e' })).toBeTruthy()
 
   // What is left cannot be told any more, not while it asks again either.
   expect(screen.queryByText(/^Utána/)).toBeNull()

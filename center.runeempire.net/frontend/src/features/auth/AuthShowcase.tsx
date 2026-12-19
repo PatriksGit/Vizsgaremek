@@ -22,13 +22,13 @@ export function AuthShowcase({ className }: { className?: string }) {
     >
 
       {/* Not a link: leaving the auth page would lose what was typed in the forms. */}
-      <div className="content-in flex items-center gap-4 self-center" style={enterAfter(450)}>
+      <div className="content-in flex items-center gap-4 self-center max-[359px]:gap-3" style={enterAfter(450)}>
         <img src={site.logoUrl} alt="" width={64} height={64} className="size-16" />
-        <h1 className="font-heading text-3xl leading-none tracking-wide text-foreground">{site.name}</h1>
+        <h1 className="font-heading text-3xl leading-none tracking-wide max-[359px]:text-2xl text-foreground">{site.name}</h1>
       </div>
 
       {/* Phones skip the intro below; this one fact is the one a new player must not miss. */}
-      <p className="-mt-2 text-center text-sm text-muted-foreground md:hidden">
+      <p className="-mt-2 text-center text-sm text-balance text-muted-foreground md:hidden">
         Ugyanazzal a névvel és jelszóval lépsz be a játékba is.
       </p>
 

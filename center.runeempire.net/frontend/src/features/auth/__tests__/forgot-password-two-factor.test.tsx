@@ -79,7 +79,7 @@ describe('a 2FA account\'s forgotten password', { timeout: 15_000 }, () => {
 
     save()
 
-    expect(await screen.findByText('Írd be a hitelesítő alkalmazásban látható 6 jegyű kódot.')).toBeTruthy()
+    expect(await screen.findByText('Írd be mind a 6 számjegyet.')).toBeTruthy()
     expect(calls).not.toContain('POST /auth/password/reset')
   })
 

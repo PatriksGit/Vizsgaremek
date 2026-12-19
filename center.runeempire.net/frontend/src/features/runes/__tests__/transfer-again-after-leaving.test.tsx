@@ -203,7 +203,7 @@ it.each(['after a refresh', 'in a tab that was never refreshed'])('hours later i
   expect(screen.getByText('Biztosan elküldöd?')).toBeTruthy()
   yes()
 
-  expect((await screen.findByText(/^Elküldtél/)).textContent).toBe('Elküldtél 300 rúnát neki: Steve.')
+  expect((await screen.findByText(/^Elküldtél/)).textContent).toBe('Elküldtél 300\u00a0rúnát neki: Steve.')
   expect(runes).toBe(400)
 })
 
@@ -212,5 +212,5 @@ it('asked for again on the same page, the runes go once, and the form says once'
   await sendAgain()
 
   expect(runes).toBe(700)
-  expect(screen.getByText(/^Elküldtél/).textContent).toBe('Elküldtél 300 rúnát neki: Steve. Összesen egyszer küldtük el.')
+  expect(screen.getByText(/^Elküldtél/).textContent).toBe('Elküldtél 300\u00a0rúnát neki: Steve. Összesen egyszer küldtük el.')
 })

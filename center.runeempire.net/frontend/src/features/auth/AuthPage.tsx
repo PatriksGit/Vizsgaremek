@@ -39,11 +39,12 @@ export function AuthPage() {
 
   return (
     // Phones: from the top, since the card is as tall as the open form: centred, the tabs jumped away under the finger.
-    <main className="relative isolate flex min-h-dvh justify-center bg-background px-4 py-10 sm:px-6 items-start md:items-center">
+    // From md the card's top is fixed where the registration's first step (the tallest) is centred, for the same reason.
+    <main className="relative isolate flex min-h-dvh justify-center bg-background px-4 py-10 sm:px-6 items-start md:pt-[max(2.5rem,calc(50dvh-24.125rem))]">
       <title>{`${TITLES[mode]} | ${site.name}`}</title>
       <ServerBackdrop />
 
-      <div className="card-rise glass grid w-full max-w-4xl overflow-hidden md:grid-cols-2">
+      <div className="card-rise glass grid w-full max-w-4xl overflow-hidden md:min-h-193 md:grid-cols-2">
         <AuthShowcase className="border-white/10 max-md:border-b md:border-r" />
 
         {/* The three forms share one grid cell, so the column is as tall as the tallest one.

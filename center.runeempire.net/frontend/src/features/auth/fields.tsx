@@ -1,14 +1,12 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import { faEye, faEyeSlash, faLock } from '@fortawesome/free-solid-svg-icons'
+import { faEnvelope, faEye, faEyeSlash, faLock, faUser } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 
+import { InputIcon } from '@/components/app/InputIcon'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { dismissError } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
-
-import { linkButtonClass } from './styles'
 
 type TextFieldProps = Omit<ComponentProps<'input'>, 'id'> & {
   label: string
@@ -38,34 +36,6 @@ export function HoneypotField(props: Omit<ComponentProps<'input'>, 'type'>) {
   )
 }
 
-/**
- * "Már megkaptad a kódot? Írd be" after the cooldown's 429 (a code went to this
- * address a moment ago): shown only while the typed address is the one it came for. Under the button, so the fields keep their place.
- */
-type CodeMayBeOutHintProps = {
-  /** The address the cooldown's 429 came for; null: no hint. */
-  offeredFor: string | null
-  /** The address in the field now. */
-  typed: string
-  onEnter: (email: string) => void
-}
-
-export function CodeMayBeOutHint({ offeredFor, typed, onEnter }: CodeMayBeOutHintProps) {
-  if (offeredFor === null || offeredFor !== typed.trim().toLowerCase()) return null
-
-  return (
-    <p className="text-sm text-muted-foreground">
-      Már megkaptad a kódot?{' '}
-      <button type="button" onClick={() => {
-          dismissError()
-          onEnter(offeredFor)
-        }} className={linkButtonClass}>
-        Írd be
-      </button>
-    </p>
-  )
-}
-
 /** A labelled input, with its hint and what is wrong with it below. */
 export function TextField({
   label,
@@ -86,13 +56,7 @@ export function TextField({
     <Field data-invalid={error ? true : undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="relative">
-        {icon && (
-          <FontAwesomeIcon
-            icon={icon}
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-        )}
+        {icon && <InputIcon icon={icon} className="left-3.5" />}
         <Input
           id={id}
           aria-invalid={error ? true : undefined}
@@ -106,6 +70,40 @@ export function TextField({
       {description && <FieldDescription id={hintId}>{description}</FieldDescription>}
       {error && <FieldError id={errorId}>{error}</FieldError>}
     </Field>
+  )
+}
+
+type PresetFieldProps = Omit<TextFieldProps, 'label' | 'icon'>
+
+/** The player's name: the login and the registration. */
+export function NameField(props: PresetFieldProps) {
+  return (
+    <TextField
+      label="Játékosnév"
+      icon={faUser}
+      placeholder="Játékosnév"
+      autoComplete="username"
+      autoCapitalize="none"
+      spellCheck={false}
+      {...props}
+    />
+  )
+}
+
+/** The account's e-mail address: the registration and the forgotten password. */
+export function EmailField(props: PresetFieldProps) {
+  return (
+    <TextField
+      label="E-mail cím"
+      icon={faEnvelope}
+      type="email"
+      placeholder="pl. peldaemail@gmail.com"
+      autoComplete="email"
+      spellCheck={false}
+      // Locked (the code is on its way to it): quieter than a field to fill in.
+      className="read-only:border-line read-only:text-muted-foreground"
+      {...props}
+    />
   )
 }
 

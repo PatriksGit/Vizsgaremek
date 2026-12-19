@@ -44,7 +44,7 @@ async function save(code: string) {
 
 it('a missing code: its field has the keyboard', async () => {
   await save('')
-  await screen.findByText('Írd be a hitelesítő alkalmazásban látható 6 jegyű kódot.')
+  await screen.findByText('Írd be mind a 6 számjegyet.')
   expect(document.activeElement).toBe(codeField())
 })
 

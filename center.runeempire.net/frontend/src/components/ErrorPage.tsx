@@ -2,9 +2,10 @@ import { faDiscord } from '@fortawesome/free-brands-svg-icons'
 import { faEnvelope, faExclamation } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
+import { ExternalLink } from '@/components/app/ExternalLink'
 import { Logo } from '@/components/Logo'
 import { buttonVariants } from '@/components/ui/button'
-import { externalLink, site } from '@/config/site'
+import { site } from '@/config/site'
 import { SERVER_DOWN_STATUSES } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -61,18 +62,17 @@ export function ErrorPage({ status }: ErrorPageProps) {
         </div>
 
         <div className="flex flex-wrap justify-center gap-3">
-          <a
-            {...externalLink(site.discordInviteUrl)}
+          <ExternalLink
+            href={site.discordInviteUrl}
             // cn, not buttonVariants' className: only tailwind-merge lets bg-discord beat the default bg-primary.
-            className={cn(buttonVariants({ size: 'lg' }), 'h-11 bg-discord px-5 text-white hover:bg-discord/85')}
+            className={cn(buttonVariants({ size: 'lg' }), 'h-11 rounded-xl bg-discord px-5 font-extrabold text-white hover:bg-discord/85')}
           >
             <FontAwesomeIcon icon={faDiscord} aria-hidden="true" />
             Discord
-            <span className="sr-only"> (új lapon nyílik)</span>
-          </a>
+          </ExternalLink>
 
           {site.contactEmail && (
-            <a href={`mailto:${site.contactEmail}`} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 px-5')}>
+            <a href={`mailto:${site.contactEmail}`} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 rounded-xl px-5 font-extrabold')}>
               <FontAwesomeIcon icon={faEnvelope} aria-hidden="true" />
               E-mail
             </a>

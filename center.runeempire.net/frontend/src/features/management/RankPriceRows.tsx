@@ -17,7 +17,7 @@ import {
   type PriceRow,
 } from './priceRows'
 import type { RankFormValues } from './rankSchema'
-import { IconButton } from './ui'
+import { IconButton } from './controls'
 
 type RankPriceRowsProps = {
   form: UseFormReturn<RankFormValues>
@@ -58,7 +58,8 @@ const WHOLE_PERCENT = /^\d{1,2}$/
  * and price, and on every row but the shortest a "Kedvezmény" % helper. Typing a whole 0..99 % fills the row's price
  * from the shortest row's per-day price; otherwise the field shows the row's real saving, the shop's own badge. Only
  * the price is ever sent. Each input is named by its row ("2. időtartam ára rúnában"); the visible column labels are
- * one header above the rows.
+ * one header above the rows. What is wrong stands in one line under the list, in the hint's place, so nothing moves: the
+ * first wrong field by its row; every wrong field has its red edge, and its own text for a screen reader.
  */
 export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
   const { fields, append, remove } = useFieldArray({ control: form.control, name: 'prices' })
@@ -140,6 +141,8 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
   }
 
   const countError = errors?.root?.message ?? errors?.message
+  const wrongRow = fields.findIndex((_, index) => errors?.[index]?.days ?? errors?.[index]?.runes)
+  const wrongField = errors?.[wrongRow]?.days ?? errors?.[wrongRow]?.runes
 
   return (
     <div className="@container flex min-w-0 flex-col gap-2">
@@ -249,12 +252,12 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
               )}
             </div>
             {rowErrors?.days?.message && (
-              <FieldError id={error('days')} className="mb-0">
+              <FieldError id={error('days')} className="sr-only">
                 {rowErrors.days.message}
               </FieldError>
             )}
             {rowErrors?.runes?.message && (
-              <FieldError id={error('runes')} className="mb-0">
+              <FieldError id={error('runes')} className="sr-only">
                 {rowErrors.runes.message}
               </FieldError>
             )}
@@ -262,16 +265,23 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
         )
       })}
 
-      {fields.length > 1 && (
-        <p id={hintId} className={hintClass}>
-          A kedvezmény a legrövidebb időtartam napi árához képest számol.
-        </p>
-      )}
-      {countError && (
-        <FieldError className="mb-0">
-          {countError}
-        </FieldError>
-      )}
+      {/* One cell for both, so the hint keeps its room (two lines on a phone) under what is wrong. */}
+      <div className="grid min-h-5 *:col-start-1 *:row-start-1">
+        {fields.length > 1 && (
+          <p id={hintId} className={cn(hintClass, (countError || wrongField) && 'invisible')}>
+            A kedvezmény a legrövidebb időtartam napi árához képest számol.
+          </p>
+        )}
+        {countError ? (
+          <FieldError className="m-0">{countError}</FieldError>
+        ) : (
+          wrongField && (
+            <p aria-hidden="true" className="text-[13px] leading-4 font-medium text-danger">
+              {`${wrongRow + 1}. időtartam: ${wrongField.message}`}
+            </p>
+          )
+        )}
+      </div>
       {fields.length < MAX_PRICE_ROWS && (
         <button
           ref={addButton}

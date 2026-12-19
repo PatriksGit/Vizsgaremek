@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
+import { ButtonLabel } from '@/components/app/ButtonLabel'
 import { Notice } from '@/components/app/Notice'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
@@ -38,7 +39,7 @@ export function TwoFactorDisableDialog({ open, onClose }: { open: boolean; onClo
       onOpenChange={(next) => !next && onClose()}
       onOpenChangeComplete={(next) => !next && codeForm.reset({ code: '' })}
     >
-      <AlertDialogContent className="p-6 text-left sm:max-w-115">
+      <AlertDialogContent className="p-6 text-left sm:max-w-109">
         <form onSubmit={(event) => void submitCode(event)} noValidate className="flex flex-col gap-7">
           <AlertDialogTitle>Kétlépcsős azonosítás kikapcsolása</AlertDialogTitle>
           <Notice tone="warn">
@@ -59,7 +60,7 @@ export function TwoFactorDisableDialog({ open, onClose }: { open: boolean; onClo
               Mégse
             </AlertDialogCancel>
             <Button type="submit" size="pill" disabled={isSubmitting} className="bg-danger text-background hover:bg-danger/85">
-              {isSubmitting ? 'Kikapcsolás…' : 'Kikapcsolás'}
+              <ButtonLabel text="Kikapcsolás" busyText="Kikapcsolás…" busy={isSubmitting} />
             </Button>
           </div>
         </form>

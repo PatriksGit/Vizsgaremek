@@ -22,7 +22,7 @@ export type NavLinkItem = {
   description?: string
 }
 
-export type NavItem = NavLinkItem & {
+type NavItem = NavLinkItem & {
   /** A group on the rail that opens a panel of these pages; on the phone tab bar the item links to its own `to`. */
   children?: NavLinkItem[]
 }
@@ -119,7 +119,7 @@ export const MANAGEMENT_FRAME_NAV: NavLinkItem[] = [
 export const TAB_NAV: NavItem[] = [...NAV, ACCOUNT_NAV]
 
 /** Whether the address is this page, matched as the router does (any case, a trailing slash allowed). */
-export function isPage(to: string, pathname: string) {
+function isPage(to: string, pathname: string) {
   return matchPath(to, pathname) !== null
 }
 

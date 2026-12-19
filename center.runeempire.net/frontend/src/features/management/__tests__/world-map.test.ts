@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 
-import { WORLD_SHAPES, WORLD_VIEWBOX } from '@/features/management/worldMap'
+import { WORLD_SHAPES } from '@/features/management/worldMap'
 
 it('has the countries the overview needs', () => {
   for (const code of ['HU', 'RO', 'FR', 'NO', 'US', 'BR']) {
@@ -18,5 +18,4 @@ it('keys every shape by an upper-case alpha-2 code and draws a path', () => {
     expect(code).toMatch(/^[A-Z]{2}$/)
     expect(d.startsWith('M')).toBe(true)
   }
-  expect(WORLD_VIEWBOX).toBe('0 0 1000 500')
 })

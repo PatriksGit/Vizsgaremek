@@ -1,44 +1,11 @@
-import { Menu as MenuPrimitive } from '@base-ui/react/menu'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
-import { popupLook } from '@/components/app/Panel'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { site } from '@/config/site'
-import { isActive, type NavGroupItem, type NavLinkItem } from '@/features/app/nav'
-import { useOpenOnThisPage } from '@/hooks/useOpenOnThisPage'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
-
-/**
- * A row of a bottom menu (the account menu, the manager's menu) and of a group's panel; lit by the pointer or the arrows,
- * with the gold ring on keyboard focus -- why: the highlight alone (bg-sunken on the popover) is all but invisible.
- */
-export const railMenuRow = `flex h-10 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-semibold select-none ${focusRing}`
-
-/**
- * A rail item: a 58 px rounded square with the icon. The open page (highlight "B", owner 2026-12-03) is a soft raised
- * square with a faint inset edge and a gold icon; the 18 px corners and the rail's 32 px are not on the site's radius
- * scale (--radius 4 px).
- */
-function railItem(current: boolean) {
-  return cn(
-    'relative grid size-14.5 shrink-0 cursor-pointer place-items-center rounded-[18px] transition-colors data-popup-open:bg-raised',
-    current ? 'bg-raised text-primary inset-ring inset-ring-popup-border' : 'text-soft hover:bg-raised hover:text-foreground',
-    focusRing,
-  )
-}
-
-/**
- * The open page's 3 px gold bar, out on the rail's inner left edge (the item sits 14 px in from it), level with the item:
- * the bottom menu's own (the player's Beállítások). The pages in the nav share one gliding bar (useCurrentBar).
- */
-function CurrentBar() {
-  return <span aria-hidden="true" className="absolute top-3.5 bottom-3.5 -left-3.5 w-0.75 rounded-r-sm bg-primary" />
-}
 
 /**
  * The nav's gold bar: ONE for all its pages, gliding to the next open page when the address changes (2026-12-04
@@ -85,7 +52,8 @@ function useCurrentBar() {
 /**
  * Wide screens (from md): the menu as a narrow rail floating 12 px from the left, top and bottom, sticking while the
  * page scrolls. Icons only, each named by its label (aria-label) and showing it in a tooltip on hover and on keyboard
- * focus. The logo on top, the pages, and at the bottom, under a line, the account's menu. Phones keep their own bars.
+ * focus. The logo on top, the pages, and at the bottom, under a line, the account's menu (railItems.tsx). Phones keep their
+ * own bars.
  */
 export function Rail({ label, logo, children, footer }: { label: string; logo: ReactNode; children: ReactNode; footer: ReactNode }) {
   const { nav, bar } = useCurrentBar()
@@ -98,7 +66,7 @@ export function Rail({ label, logo, children, footer }: { label: string; logo: R
         <nav
           ref={nav}
           aria-label={label}
-          className="no-scrollbar relative mt-2.5 flex min-h-0 w-full flex-col items-center gap-2 overflow-x-hidden overflow-y-auto py-0.5"
+          className="no-scrollbar relative mt-2.5 flex min-h-0 w-full flex-col items-center gap-2 overflow-x-hidden [@media(max-height:30rem)]:gap-0.5 overflow-y-auto py-0.5"
         >
           {bar}
           {children}
@@ -123,134 +91,5 @@ export function RailLogo({ to }: { to?: string }) {
     <Link to={to} aria-label={site.name} onClick={blurAfterPointerClick} className={cn('shrink-0 rounded-full', focusRing)}>
       {image}
     </Link>
-  )
-}
-
-/** A page of its own on the rail: its icon, named by its label, marked while it (or a page under it) is open. */
-export function RailLink({ item, current }: { item: NavLinkItem; current: boolean }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Link
-            to={item.to}
-            aria-label={item.label}
-            aria-current={current ? 'page' : undefined}
-            data-current={current || undefined}
-            onClick={blurAfterPointerClick}
-            className={railItem(current)}
-          />
-        }
-      >
-        <FontAwesomeIcon icon={item.icon} className="size-5.25" aria-hidden="true" />
-      </TooltipTrigger>
-      <TooltipContent>{item.label}</TooltipContent>
-    </Tooltip>
-  )
-}
-
-/**
- * A group (today Rúnák): its icon opens a panel to the right on a click, Enter or Space, never on hover. The panel has
- * the group's name, then its pages on a thin tree line. The name is not a link: the group's own page only lists the same
- * pages, for the phone tab bar, which has no panel (owner, 2026-12-18). Not modal, so a click on another rail
- * icon follows it at once; Escape or a click outside closes it and hands the focus back to the icon.
- */
-export function RailGroup({ item, current }: { item: NavGroupItem; current: boolean }) {
-  const [open, setOpen] = useOpenOnThisPage()
-
-  return (
-    <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
-      {/* Hidden while the panel is open, or it would cover the panel's first row. */}
-      <Tooltip disabled={open}>
-        <TooltipTrigger
-          render={
-            <DropdownMenuTrigger aria-label={item.label} data-current={current || undefined} className={railItem(current)} />
-          }
-        >
-          <FontAwesomeIcon icon={item.icon} className="size-5.25" aria-hidden="true" />
-        </TooltipTrigger>
-        <TooltipContent>{item.label}</TooltipContent>
-      </Tooltip>
-      <DropdownMenuContent
-        side="right"
-        align="start"
-        // 16 clears the rail: the item's edge is 15 px in from the rail's outer edge (14 px inset + the 1 px border).
-        sideOffset={16}
-        className={cn('w-auto min-w-52 rounded-[18px] p-2.5 ring-0', popupLook)}
-      >
-        <MenuPrimitive.Group>
-          <MenuPrimitive.GroupLabel className="px-3 pt-1.5 pb-2 text-[11px] font-bold tracking-widest text-faint uppercase select-none">
-            {item.label}
-          </MenuPrimitive.GroupLabel>
-          {/* The tree line runs down from under the title to the middle of the last row; each row has a short tick. */}
-          <div className="relative mt-0.5 flex flex-col gap-0.5 pl-5.5">
-            <span aria-hidden="true" className="absolute top-0 bottom-5 left-3 border-l border-line" />
-            {item.children.map((child) => (
-              <GroupRow key={child.label} item={child} />
-            ))}
-          </div>
-        </MenuPrimitive.Group>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-/** The tick from the tree line to a row. */
-const tick = 'relative before:absolute before:top-1/2 before:-left-2.5 before:w-2 before:border-t before:border-line'
-
-/** A page in a group's panel. */
-function GroupRow({ item }: { item: NavLinkItem }) {
-  const { pathname } = useLocation()
-  const current = isActive(item, pathname)
-  return (
-    <MenuPrimitive.LinkItem
-      closeOnClick
-      render={<Link to={item.to} aria-current={current ? 'page' : undefined} />}
-      className={cn(
-        railMenuRow,
-        tick,
-        'min-h-11 data-highlighted:bg-sunken data-highlighted:text-foreground',
-        current ? 'bg-raised text-foreground' : 'text-soft',
-      )}
-    >
-      <FontAwesomeIcon icon={item.icon} className="size-3.75 shrink-0 text-primary" aria-hidden="true" />
-      {item.label}
-    </MenuPrimitive.LinkItem>
-  )
-}
-
-/**
- * The menu at the bottom of the rail (the player's or the manager's), opening to the right, its foot level with the
- * trigger. `trigger` is what the button shows (a 44 px head with 6 px corners); `current` gives it the open-page look (the
- * player's Beállítások). Its LinkItems take `closeOnClick` and `railMenuRow`.
- */
-export function RailMenu({
-  label,
-  trigger,
-  current = false,
-  children,
-}: {
-  label: string
-  trigger: ReactNode
-  current?: boolean
-  children: ReactNode
-}) {
-  const [open, setOpen] = useOpenOnThisPage()
-
-  return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
-      <Tooltip disabled={open}>
-        <TooltipTrigger
-          render={<DropdownMenuTrigger aria-label={label} data-current={current || undefined} className={railItem(current)} />}
-        >
-          {current && <CurrentBar />}
-          {trigger}
-        </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-      <DropdownMenuContent side="right" align="end" sideOffset={16} className={cn('min-w-56 rounded-xl p-1.5 ring-0', popupLook)}>
-        {children}
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }

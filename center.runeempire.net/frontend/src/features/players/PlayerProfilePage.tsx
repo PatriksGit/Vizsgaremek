@@ -10,8 +10,8 @@ import { Dashboard } from '@/features/home/Dashboard'
 import { PROFILE_WORDING } from '@/features/home/wording'
 import { enterAfter } from '@/lib/motion'
 
-import { isMissingPlayer, usePlayerFriends, usePlayerProfile } from './api'
 import { profileBack } from './links'
+import { isMissingPlayer, usePlayerFriends, usePlayerProfile } from './profileApi'
 
 /**
  * Another player's profile, /jatekosok/<name>: the same dashboard as the
@@ -41,7 +41,7 @@ function Profile({ name }: { name: string }) {
 
   if (!NAME_PATTERN.test(name) || isMissingPlayer(profile.error)) {
     return (
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 lg:mt-6">
+      <div className="flex flex-col gap-3.5 md:gap-5">
         <title>{`Játékosok | ${site.name}`}</title>
         {backLink}
         <Panel as="section" className="content-in flex flex-col" style={enterAfter(150)}>
@@ -60,7 +60,7 @@ function Profile({ name }: { name: string }) {
       <Dashboard
         wording={PROFILE_WORDING}
         name={shownName}
-        registeredAt={profile.data?.registered_at}
+        registeredAt={profile.isFetched ? (profile.data?.registered_at ?? null) : undefined}
         stats={profile}
         friends={friends}
         friendBack={{ to: pathname, label: `Vissza: ${shownName}`, back }}

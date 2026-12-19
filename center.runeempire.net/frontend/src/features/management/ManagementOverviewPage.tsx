@@ -4,22 +4,22 @@ import { Link } from 'react-router'
 
 import { EmptyState } from '@/components/app/EmptyState'
 import { focusRing } from '@/components/app/interactive'
-import { Skeleton } from '@/components/ui/skeleton'
 import { MANAGEMENT_PAGES } from '@/features/app/nav'
+import type { Answered } from '@/lib/resource'
 import { cn } from '@/lib/utils'
 
-import { ActionRow } from './ActionRow'
+import { ActionRow, ActionRowSkeletons } from './ActionRow'
+import { Card, CardHeader, LoadError } from './cards'
 import { CountriesCard } from './CountriesCard'
 import { useManagementOverview, type ManagementOverview } from './overviewApi'
 import { PageHeader } from './PageHeader'
 import { PlayersCard } from './PlayersCard'
 import { ServerStats } from './ServerStats'
-import { Card, CardHeader, CardRow, LoadError } from './ui'
 
 const FAILED = 'Nem sikerült betölteni az áttekintést.'
 
-/** "Friss staff műveletek": the newest staff-log rows (Task 20's ActionRow), "Teljes napló" in the header. */
-function RecentActions({ actions, now }: { actions: ManagementOverview['recent_actions'] | undefined; now: Date | undefined }) {
+/** "Friss staff műveletek": the newest staff-log rows, "Teljes napló" in the header. */
+function RecentActions({ overview }: { overview: Answered<ManagementOverview> | undefined }) {
   return (
     // From xl, beside the Játékosok card, it reaches down to that card's bottom (the grid is items-start for the rest), so
     // the two cards end on one line above the tiles and an empty log centres its EmptyState there.
@@ -39,23 +39,17 @@ function RecentActions({ actions, now }: { actions: ManagementOverview['recent_a
           </Link>
         }
       />
-      {(actions === undefined || now === undefined) &&
-        [0, 1, 2].map((row) => (
-          <CardRow key={row} aria-hidden="true">
-            <Skeleton className="size-7 shrink-0 rounded-[5px]" />
-            <Skeleton className="h-4 flex-1" />
-          </CardRow>
-        ))}
-      {actions?.length === 0 && (
+      {!overview && <ActionRowSkeletons rows={5} />}
+      {overview?.recent_actions.length === 0 && (
         <div className="flex flex-1 flex-col border-t border-border">
           <EmptyState icon={faClockRotateLeft} title="Még nincs bejegyzés" />
         </div>
       )}
-      {now && actions && actions.length > 0 && (
+      {overview && overview.recent_actions.length > 0 && (
         <ul className="fade-in">
-          {actions.map((action) => (
+          {overview.recent_actions.map((action) => (
             <li key={action.id}>
-              <ActionRow action={action} now={now} />
+              <ActionRow action={action} now={new Date(overview.answeredAt)} />
             </li>
           ))}
         </ul>
@@ -74,7 +68,7 @@ export function ManagementOverviewPage() {
       <>
         <PageHeader title="Áttekintés" />
         <Card>
-          <LoadError message={FAILED} onRetry={() => void overview.refetch()} retrying={overview.isFetching} />
+          <LoadError message={FAILED} query={overview} />
         </Card>
       </>
     )
@@ -92,7 +86,7 @@ export function ManagementOverviewPage() {
         <div className="xl:col-span-2 xl:row-start-2">
           <ServerStats stats={data?.stats} />
         </div>
-        <RecentActions actions={data?.recent_actions} now={data ? new Date(data.answeredAt) : undefined} />
+        <RecentActions overview={data} />
       </div>
       <CountriesCard countries={data?.countries} />
     </>

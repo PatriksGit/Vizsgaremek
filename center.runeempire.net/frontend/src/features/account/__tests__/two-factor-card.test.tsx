@@ -59,11 +59,11 @@ it('step 1 offers three apps, each with its App Store and Google Play listing', 
   const dialog = await screen.findByRole('dialog', { name: 'Kétlépcsős azonosítás bekapcsolása' })
 
   expect(within(dialog).getByRole('heading', { name: 'Telepíts egy hitelesítő alkalmazást' })).toBeTruthy()
-  const google = within(dialog).getByRole('link', { name: 'Google Authenticator letöltése: Android' })
+  const google = within(dialog).getByRole('link', { name: 'Google Authenticator letöltése: Android (új lapon nyílik)' })
   expect(google.getAttribute('href')).toBe('https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2')
   expect(google.getAttribute('rel')).toBe('noopener noreferrer')
-  expect(within(dialog).getByRole('link', { name: 'Proton Authenticator letöltése: iPhone' })).toBeTruthy()
-  expect(within(dialog).getByRole('link', { name: 'Microsoft Authenticator letöltése: iPhone' })).toBeTruthy()
+  expect(within(dialog).getByRole('link', { name: 'Proton Authenticator letöltése: iPhone (új lapon nyílik)' })).toBeTruthy()
+  expect(within(dialog).getByRole('link', { name: 'Microsoft Authenticator letöltése: iPhone (új lapon nyílik)' })).toBeTruthy()
 })
 
 it('switching on goes app → QR code and key → code, and the right code turns it on', async () => {

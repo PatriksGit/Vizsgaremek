@@ -2,7 +2,7 @@ import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { faRightFromBracket } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
-import { railMenuRow } from '@/components/app/Rail'
+import { railMenuRow } from '@/components/app/railItems'
 import { cn } from '@/lib/utils'
 
 import { MANAGEMENT_LOGOUT_LABEL, type useManagementLogout } from './api'

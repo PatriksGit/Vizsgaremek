@@ -1,5 +1,6 @@
+import { ExternalLink } from '@/components/app/ExternalLink'
 import { focusRing } from '@/components/app/interactive'
-import { externalLink, site } from '@/config/site'
+import { site } from '@/config/site'
 import { cn } from '@/lib/utils'
 
 /**
@@ -19,8 +20,8 @@ export function AppFooter() {
           <ul className="grid grid-flow-col grid-rows-3 justify-start gap-x-10 md:flex md:flex-wrap md:items-center md:gap-x-5 md:gap-y-2">
             {links.map((link) => (
               <li key={link.label}>
-                <a
-                  {...externalLink(link.href)}
+                <ExternalLink
+                  href={link.href}
                   className={cn(
                     'rounded-sm text-muted-foreground transition-colors hover:text-foreground',
                     // Phones: a 44 px tall target, 8 px wider on each side; the negative margin keeps the spacing.
@@ -29,8 +30,7 @@ export function AppFooter() {
                   )}
                 >
                   {link.label}
-                  {link.href !== '#' && <span className="sr-only"> (új lapon nyílik)</span>}
-                </a>
+                </ExternalLink>
               </li>
             ))}
           </ul>

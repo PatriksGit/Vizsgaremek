@@ -1,11 +1,12 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { FitLine } from '@/components/app/FitLine'
 import { NoData } from '@/components/app/NoData'
 import { panelLook, quietTileLook } from '@/components/app/Panel'
 import { Skeleton } from '@/components/ui/skeleton'
+import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 type StatCardProps = {
@@ -23,19 +24,25 @@ type StatCardProps = {
    * the zoom shrank its 44 px tap height too, to 39 px at 652-700 px (review 2026-11-24 UX-K5).
    */
   fit?: boolean
+  /** When the card arrives in the page-load build-up, in milliseconds. */
+  delay?: number
   className?: string
-  style?: CSSProperties
 }
 
 /** One of the overview's four numbers: the label and the value on the left, a quiet icon tile on the right. */
-export function StatCard({ label, icon, value, unit, children, fit = true, className, style }: StatCardProps) {
+export function StatCard({ label, icon, value, unit, children, fit = true, delay = 0, className }: StatCardProps) {
   return (
     <li
-      className={cn(panelLook, 'flex min-h-21 items-center justify-between gap-3.5 px-4.5 py-4 md:min-h-29 md:px-6 md:py-5', className)}
-      style={style}
+      className={cn(
+        panelLook,
+        // The label and the value in the same two rows on every card of a row, what is under them (a pill) in its own, full width.
+        'content-in grid grid-cols-[minmax(0,1fr)_auto] content-start items-center gap-x-3.5 gap-y-1.5 px-5 py-4 md:gap-y-2.5 md:px-6 md:py-6.25',
+        className,
+      )}
+      style={enterAfter(delay)}
     >
-      <div className="flex min-w-0 flex-col gap-1.5 md:gap-2.5">
-        <p className="text-sm font-bold text-soft md:text-base">{label}</p>
+      <p className="text-sm font-bold text-soft md:text-base">{label}</p>
+      <div className="col-start-1 min-w-0">
         {value === null ? (
           <p className="text-2xl leading-none font-extrabold text-muted-foreground md:text-3xl">
             <NoData />
@@ -46,7 +53,7 @@ export function StatCard({ label, icon, value, unit, children, fit = true, class
             {fit ? (
               <FitLine>
                 {value}
-                {unit && <span className="text-sm font-bold text-muted-foreground md:text-base"> {unit}</span>}
+                {unit && <span className="text-sm leading-none font-bold text-muted-foreground md:text-base"> {unit}</span>}
               </FitLine>
             ) : (
               value
@@ -58,9 +65,9 @@ export function StatCard({ label, icon, value, unit, children, fit = true, class
             <span className="sr-only">betöltés…</span>
           </>
         )}
-        {children}
       </div>
       <StatIcon icon={icon} />
+      {children && <div className="col-span-2 flex min-w-0">{children}</div>}
     </li>
   )
 }
@@ -70,7 +77,7 @@ function StatIcon({ icon }: { icon: IconDefinition }) {
   return (
     <span
       aria-hidden="true"
-      className={cn('grid size-11 shrink-0 place-items-center rounded-xl md:size-13 md:rounded-[14px]', quietTileLook)}
+      className={cn('col-start-2 row-span-2 row-start-1 grid size-11 shrink-0 place-items-center rounded-[10px] md:size-13 md:rounded-[14px]', quietTileLook)}
     >
       <FontAwesomeIcon icon={icon} className="size-5 md:size-5.75" />
     </span>

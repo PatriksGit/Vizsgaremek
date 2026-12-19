@@ -7,10 +7,12 @@ import { budapestDayAndTime, dateOrDash } from '@/lib/budapest'
 import { prefersReducedMotion } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
+import { Card, StatTile } from './cards'
+import { IconLink } from './controls'
 import { tableClass, tdClass, thClass } from './look'
 import type { PlayerPunishment } from './playersApi'
 import { ScrollX } from './ScrollX'
-import { Card, IconLink, StatTile, Tag } from './ui'
+import { Tag } from './Tag'
 import { useCompactList } from './useCompactList'
 
 const KIND_LABEL = { ban: 'Kitiltás', mute: 'Némítás' } as const
@@ -79,11 +81,11 @@ const COLUMNS = ['Típus', 'Indok', 'Kiosztotta', 'Időpont', 'Lejárat', 'Álla
  * One tree at a time (useCompactList: the stacked rows below lg too), never both.
  */
 export function PunishmentsCard({ punishments }: { punishments: PlayerPunishment[] }) {
-  const phone = useCompactList()
+  const compact = useCompactList()
   return (
     // The scroll margin keeps the tile link's target clear of the phone's sticky bar (4rem + its border).
     <Card title="Büntetések" id={SECTION_ID} tabIndex={-1} className={cn(focusRing, 'max-md:scroll-mt-20')}>
-      {phone ? (
+      {compact ? (
         <ul>
           {punishments.map((punishment, index) => (
             <li key={keyOf(punishment, index)} className="flex flex-col gap-1 border-t border-border px-5 py-3.5">
@@ -124,8 +126,8 @@ export function PunishmentsCard({ punishments }: { punishments: PlayerPunishment
                       <span className="font-semibold wrap-anywhere text-foreground">{punishment.issued_by}</span>
                     </span>
                   </td>
-                  <td className={cn(tdClass, 'tabular-nums')}>{issuedAt(punishment)}</td>
-                  <td className={cn(tdClass, 'tabular-nums')}>{until(punishment)}</td>
+                  <td className={cn(tdClass, 'whitespace-nowrap tabular-nums')}>{issuedAt(punishment)}</td>
+                  <td className={cn(tdClass, 'whitespace-nowrap tabular-nums')}>{until(punishment)}</td>
                   <td className={tdClass}>
                     <StateTag active={punishment.active} />
                   </td>

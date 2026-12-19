@@ -17,9 +17,9 @@ const UNDO_MS = 10_000
 type Done = string | { text: string; undo?: () => void }
 
 /**
- * One image's writes, one at a time (a ref set before the request: isPending updates only after a render). A refusal
- * or a failure shows under the tile (in a toast once the page is left); a rank another manager deleted meanwhile toasts and returns to the list while
- * the manager is still on the page (useLeaveWhenGone, shared with the page's save and delete).
+ * One image's writes, one at a time (a ref set before the request: isPending updates only after a render). What is wrong
+ * with the image shows under the tile, any other failure in a toast; a rank another manager deleted meanwhile toasts and
+ * returns to the list while the manager is still on the page (useLeaveWhenGone, shared with the page's save and delete).
  */
 function useImageWrites(part: Part) {
   const leaveWhenGone = useLeaveWhenGone()
@@ -55,10 +55,10 @@ function useImageWrites(part: Part) {
     } catch (failure) {
       if (leaveWhenGone(failure)) return
       const fieldError = failure instanceof ApiError ? failure.fieldErrors[part] : undefined
-      const text = failure instanceof Refusal ? failure.message : fieldError || formMessage(failure)
-      // The tile is gone with its page: a toast says it instead.
-      if (here.current === null) toastMessage(text)
-      else setError(text)
+      const aboutImage = failure instanceof Refusal ? failure.message : fieldError
+      // A toast for what is not about the image, and once the tile is gone with its page.
+      if (aboutImage && here.current !== null) setError(aboutImage)
+      else toastMessage(aboutImage || formMessage(failure))
     } finally {
       sending.current = false
       setBusy(null)

@@ -394,11 +394,18 @@ body:has([data-sticky-balance]) [data-sonner-toaster][data-y-position='top'] {
     @media (width >= 48rem) {
         top: 11.5rem;
     }
+
+    @media (width >= 64rem) {
+        top: 13rem;
+    }
 }
 
-/* A field reached with Tab scrolls clear of the rank editor's sticky bar (RankForm StickyActions), not under it. */
-html:has([data-sticky-actions]) {
-    scroll-padding-bottom: 8rem;
+/*
+ * A field reached with Tab, or a refused one, scrolls clear of the rank editor's sticky bar (RankActions.tsx StickyActions)
+ * and of the phone's top bar. On the fields, not as the page's scroll-padding: that made Tab on the left rail scroll the page.
+ */
+form:has([data-sticky-actions]) :is(input, textarea, label, button, [role='checkbox']):not([data-sticky-actions] *) {
+    scroll-margin-block: 5rem 8rem;
 }
 
 /* A changed balance (BalanceBar, the Management Rúna tile) lights up gold and cools down; a colour, no movement, so it stays under reduced motion. */
@@ -434,7 +441,7 @@ html:has([data-sticky-actions]) {
 }
 
 /*
- * A sideways scroller on a card (management/ui.tsx ScrollX): its content fades out over 3rem at an edge with more past
+ * A sideways scroller on a card (management/ScrollX.tsx): its content fades out over 3rem at an edge with more past
  * it (ScrollX sets data-more-left / data-more-right). A mask, not a shade painted under the content: on the dark card a
  * shadow did not read (checked 2026-12-04), a fading row does.
  */

@@ -56,7 +56,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-/** The page opened at this moment: useNow starts from it, the ranks arrive well before its first 1 s tick. */
+/** The page opened at this moment: useServerNow starts from it, the ranks arrive well before its first 1 s tick. */
 async function cardAt(now: Date) {
   vi.useFakeTimers({ shouldAdvanceTime: true, now })
   render(

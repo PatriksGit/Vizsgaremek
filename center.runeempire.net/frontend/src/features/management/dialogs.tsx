@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react'
 
+import { ButtonLabel } from '@/components/app/ButtonLabel'
 import { PopupHeader } from '@/components/app/PopupHeader'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
@@ -58,7 +59,7 @@ export function ConfirmDialog({
 }: {
   open: boolean
   onClose: () => void
-  title: string
+  title: ReactNode
   description?: string
   children?: ReactNode
   action: string
@@ -90,7 +91,7 @@ export function ConfirmDialog({
             Mégse
           </AlertDialogCancel>
           <Button type="button" onClick={() => void confirm()} disabled={pending} className={danger ? dangerButtonClass : goldButtonClass}>
-            {pending ? `${action}…` : action}
+            <ButtonLabel text={action} busyText={`${action}…`} busy={pending} />
           </Button>
         </div>
       </AlertDialogContent>

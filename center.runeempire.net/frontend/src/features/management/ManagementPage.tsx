@@ -3,7 +3,6 @@ import { Outlet, useNavigate, useSearchParams } from 'react-router'
 
 import { BackLink } from '@/components/app/BackLink'
 import { Notice } from '@/components/app/Notice'
-import { Panel } from '@/components/app/Panel'
 import { site } from '@/config/site'
 import { formMessage } from '@/lib/api'
 import { enterAfter } from '@/lib/motion'
@@ -114,11 +113,11 @@ function FailedCard({ error }: { error: unknown }) {
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-4">
       <h1 className="sr-only">Management</h1>
-      <Panel as="section" style={enterAfter(50)} className="content-in w-full">
+      <div style={enterAfter(50)} className="content-in w-full">
         <Notice tone="danger" role="alert">
           <p className="font-semibold">{formMessage(error)}</p>
         </Notice>
-      </Panel>
+      </div>
       {/* No app menu here: the one way on, back to the website. */}
       <BackLink to="/" className="min-h-11 self-center px-2 max-md:my-0">
         Vissza a Centerbe

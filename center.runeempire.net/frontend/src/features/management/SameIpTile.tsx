@@ -7,8 +7,10 @@ import { PlayerHead } from '@/components/app/PlayerHead'
 import { managementPlayerPage } from '@/features/app/nav'
 import { cn } from '@/lib/utils'
 
+import { StatTile } from './cards'
+import { IconButton } from './controls'
 import { PopupDialog } from './dialogs'
-import { IconButton, StatTile, Tag } from './ui'
+import { Tag } from './Tag'
 
 /** The backend lists at most this many same-IP accounts: a full list reads "20+". */
 const SAME_IP_CAP = 20
@@ -58,7 +60,7 @@ export function SameIpTile({ accounts }: { accounts: { name: string }[] }) {
  * one 48 px row per account (the 28 px head and the name), each a link to that player's page; the list scrolls past
  * 320 px. Following a row closes the popup (the page of the next player starts afresh anyway: it is keyed by name).
  */
-export function SameIpDialog({
+function SameIpDialog({
   accounts,
   open,
   onOpenChange,

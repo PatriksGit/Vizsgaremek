@@ -1,6 +1,5 @@
-import { toast } from 'sonner'
-
 import { EMAIL_PATTERN } from '@/features/auth/schemas'
+import { toastMessage } from '@/lib/toastError'
 
 /** The texts of the management sign-in errors, by the backend's stable code. The code itself is never shown. */
 const GENERIC_ERROR_TEXT = 'A belépés nem sikerült.'
@@ -21,14 +20,11 @@ export function errorText(code: string | null): string {
 }
 
 /**
- * The refused Google sign-in's toast, shared by the /management?error= landing and the popup's message
- * (one id, so the two never stack). `error` is only a lookup key; `email` is shown only for
- * management.not_allowed and only when it is an address (the backend's Account::EMAIL_PATTERN, ASCII only).
+ * The refused Google sign-in's toast, shared by the /management?error= landing and the popup's message. `error` is only
+ * a lookup key; `email` is shown only for management.not_allowed and only when it is an address (the backend's
+ * Account::EMAIL_PATTERN, ASCII only).
  */
 export function toastSignInError(code: string | null, email: string | null): void {
   const address = code === 'management.not_allowed' && email !== null && EMAIL_PATTERN.test(email) ? email : null
-  toast.error(errorText(code), {
-    id: 'management-sign-in',
-    description: address ? `Ezzel a címmel próbáltad: ${address}` : undefined,
-  })
+  toastMessage(errorText(code), address ? `Ezzel a címmel próbáltad: ${address}` : undefined)
 }

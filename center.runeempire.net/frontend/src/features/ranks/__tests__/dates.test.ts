@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { addDays, ownershipOf, seasonEndText, seasonLastDayText, seasonOver, timeLeft } from '@/features/ranks/dates'
+import { addDays, seasonEndText, seasonLastDayText, seasonOver, timeLeft } from '@/features/ranks/dates'
+import { ownershipOf } from '@/features/ranks/ownership'
 import { budapestDay } from '@/lib/budapest'
 import type { MyRank, Rank } from '@/features/ranks/api'
 

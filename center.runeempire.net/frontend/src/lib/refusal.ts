@@ -1,5 +1,10 @@
 import { ApiError } from './api'
 
+/** No answer, or a 5xx: what the request asked for may have been done all the same, so "try again" alone would mislead. */
+export function mayHaveHappened(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 0 || error.status >= 500)
+}
+
 /**
  * Whether the server's answer means that a rune write sent with its own id (a rank purchase, a transfer) was not made. A
  * 5xx or no answer never does. After an unknown try only an answer that looked for the write does (a 409, a 422): a 429

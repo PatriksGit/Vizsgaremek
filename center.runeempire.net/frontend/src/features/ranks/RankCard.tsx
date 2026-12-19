@@ -8,8 +8,8 @@ import { cn } from '@/lib/utils'
 
 import type { Rank } from './api'
 import { BuyBox } from './BuyBox'
-import { hasBuyButton, isExtending, type Ownership } from './dates'
-import { BannerStrip, OwnedStatus, SeasonInfo } from './RankParts'
+import { hasStatus, type Ownership } from './ownership'
+import { BannerStrip, RankStatus } from './RankParts'
 import { RankPreview } from './RankPreview'
 import { accentVars } from './shop'
 
@@ -45,9 +45,6 @@ export function RankCard({
   onBuy,
   enterDelay,
 }: RankCardProps) {
-  const buyable = hasBuyButton(rank, ownership, now)
-  const hasStatus = rank.seasonEndsAt !== null || isExtending(ownership)
-
   return (
     // The hover belongs to this still wrapper: on the card itself, the lift took it out from under a pointer at its bottom
     // edge, and it shook. Full width, since a card without a GIF is only as wide as its text.
@@ -74,9 +71,8 @@ export function RankCard({
               // The status line: the season and until when it is the player's. Every card keeps it
               // when any card has one, so a row's cards stay alike (review 2026-11-17: the others
               // got an empty hole above their buttons next to the owned rank). In one column there is no row to keep alike.
-              <div className={cn('flex min-h-5 flex-col items-center gap-1', !hasStatus && 'hidden @min-[40rem]:flex')}>
-                {rank.seasonEndsAt && <SeasonInfo endsAt={rank.seasonEndsAt} now={now} />}
-                <OwnedStatus ownership={ownership} />
+              <div className={cn('flex min-h-5 flex-col items-center gap-1', !hasStatus(rank, ownership) && 'hidden @min-[40rem]:flex')}>
+                <RankStatus rank={rank} ownership={ownership} now={now} short />
               </div>
             )}
           </div>
@@ -101,8 +97,8 @@ export function RankCard({
             </span>
           </button>
 
-          {/* Nothing to buy (owned for good, the season over): the line stands in the middle of the buttons' place. */}
-          <div className={cn('flex flex-col border-t border-border pt-3', buyable ? 'mt-auto' : 'flex-1 justify-center')}>
+          {/* The line at one height in a row, right under the text; the price and the button (or what is said in their place) at the bottom. */}
+          <div className="flex flex-1 flex-col justify-end border-t border-border pt-3">
             <BuyBox rank={rank} ownership={ownership} now={now} onBuy={onBuy} />
           </div>
         </div>

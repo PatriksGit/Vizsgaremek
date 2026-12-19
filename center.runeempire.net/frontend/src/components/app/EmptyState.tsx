@@ -25,7 +25,7 @@ export function EmptyState({
         <FontAwesomeIcon icon={icon} className="size-5" aria-hidden="true" />
       </span>
       <Title className={cn('font-bold text-foreground', Title === 'h1' ? 'font-heading text-3xl' : 'text-base')}>{title}</Title>
-      {text && <p className="max-w-85 text-muted-foreground">{text}</p>}
+      {text && <p className="max-w-85 text-sm text-muted-foreground">{text}</p>}
       {children && <div className="mt-1.5">{children}</div>}
     </div>
   )

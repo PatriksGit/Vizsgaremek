@@ -4,9 +4,9 @@ import { countFormat } from '@/lib/budapest'
 
 import type { MyRank, Rank } from './api'
 import { BuyBox } from './BuyBox'
-import { ownershipOf } from './dates'
 import { Markdown } from './Markdown'
-import { OwnedStatus, RankBanner, SeasonInfo } from './RankParts'
+import { ownershipOf } from './ownership'
+import { RankBanner, RankStatus } from './RankParts'
 import { accentVars } from './shop'
 
 type RankDetailsDialogProps = {
@@ -59,7 +59,12 @@ export function RankDetailsDialog({
         {rank && ownership && (
           <>
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <RankBanner rank={rank} className="border-b border-border bg-background p-2" />
+              {/* Lower in a low window (a small laptop), or nothing of the text would show under it. */}
+              <RankBanner
+                rank={rank}
+                // On a phone the corner X would lie on the last letter of a wide GIF.
+                className="w-full border-b border-border bg-background p-2 max-sm:px-14 [@media(max-height:50rem)]:max-h-36"
+              />
               <div className="flex flex-col gap-4 p-6">
                 <div className="flex flex-col items-center gap-2 text-center">
                   <DialogTitle
@@ -68,8 +73,7 @@ export function RankDetailsDialog({
                   >
                     {rank.name}
                   </DialogTitle>
-                  {rank.seasonEndsAt && <SeasonInfo endsAt={rank.seasonEndsAt} now={now} />}
-                  <OwnedStatus ownership={ownership} />
+                  <RankStatus rank={rank} ownership={ownership} now={now} />
                 </div>
                 <Markdown>{rank.details}</Markdown>
               </div>

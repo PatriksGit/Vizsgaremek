@@ -1,7 +1,7 @@
 /**
  * Regression test (review 2026-12-18, second round, A14-2). The bug it guards against:
  * on a phone that asks for reduced motion the forgotten password panel still scrolls its next step into view
- * with an animation; the rest of the site asks first (PlayerSideCards, useCountUp, SkinViewer3D).
+ * with an animation; the rest of the site asks first (PlayerPunishments, useCountUp, SkinViewer3D).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'

@@ -2,6 +2,8 @@ import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 
 
 import { http } from '@/lib/api'
 
+import { fakeMatchMedia } from './media'
+
 /**
  * Test-only fake of the Laravel API, plugged in as the axios adapter of the
  * real client, so the interceptors and toApiError still run. Non-2xx answers
@@ -39,16 +41,7 @@ export function installFakeBackend(routes: Record<string, Handler>) {
 
 /** jsdom lacks these browser APIs; the components only need them to exist. */
 export function stubBrowserApis() {
-  window.matchMedia ??= ((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia
+  window.matchMedia ??= fakeMatchMedia(() => false)
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}

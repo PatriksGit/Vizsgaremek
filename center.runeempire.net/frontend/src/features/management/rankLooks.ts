@@ -3,7 +3,7 @@ import { useCallback, useMemo } from 'react'
 import { useRanks } from '@/features/ranks/api'
 
 /** How a rank looks in the Management lists: the shop's name for it, its in-game prefix image and its colour. */
-export type RankLook = { name: string; prefixUrl: string | null; color: string | null }
+type RankLook = { name: string; prefixUrl: string | null; color: string | null }
 
 /**
  * A group's look, read from the shop's own list (useRanks: GET /api/ranks, key ['ranks'], cached 60 s), so the

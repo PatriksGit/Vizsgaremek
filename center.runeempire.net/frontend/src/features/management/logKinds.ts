@@ -1,10 +1,10 @@
 import { countFormat } from '@/lib/budapest'
 
 import type { ManagementAction } from './logApi'
-import type { TagTone } from './look'
+import type { TagTone } from './Tag'
 
 /** A staff-log kind: its action, its label and the Tag tone it is drawn in. */
-export type LogKind = { action: string; label: string; tone: TagTone }
+type LogKind = { action: string; label: string; tone: TagTone }
 
 /**
  * The Napló's action kinds in the backend's ACTIONS order: the filter's options and each row's tag (the 2026-12-03

@@ -35,7 +35,7 @@ export type PlayerRow = {
 }
 
 /** A rank as the player's page gets it: the highest rank, or the shop rank the player holds; expires_at null = permanent. */
-export type PlayerRank = { group: string; name: string; color: string | null; expires_at: string | null }
+type PlayerRank = { group: string; name: string; color: string | null; expires_at: string | null }
 
 /** One LiteBans punishment of the player, newest first; until null = permanent. */
 export type PlayerPunishment = {

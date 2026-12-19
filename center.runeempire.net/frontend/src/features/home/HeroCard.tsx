@@ -3,6 +3,7 @@ import { CalendarDays } from 'lucide-react'
 import { FitLine } from '@/components/app/FitLine'
 import { panelLook } from '@/components/app/Panel'
 import { Pill } from '@/components/app/Pill'
+import { Skeleton } from '@/components/ui/skeleton'
 import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
@@ -34,6 +35,7 @@ export function HeroCard({
   /** The small line above the name. */
   greeting: string
   name?: string
+  /** undefined while it loads: its place is kept, so the name stays where it is. */
   registeredAt?: string | null
   streak?: Streak | null
   /** The streak boxes' words to or about the player (wording.ts). */
@@ -46,7 +48,7 @@ export function HeroCard({
       aria-label={label}
       className={cn(
         panelLook,
-        'card-rise relative isolate flex flex-wrap items-center justify-between gap-4 overflow-hidden p-5 md:p-6 xl:min-h-57.5 xl:gap-6 xl:pr-8',
+        'card-rise relative isolate flex flex-wrap items-center justify-between gap-4 overflow-hidden p-5 md:p-6 xl:min-h-57.5 xl:gap-6',
       )}
     >
       {/* In a layer of its own: a bare <picture> (its <source>) would take a slot in the row and push the name inwards. */}
@@ -68,6 +70,7 @@ export function HeroCard({
         <h1 className="font-heading text-4xl leading-[1.05] font-bold tracking-tight text-foreground md:text-[52px]">
           <FitLine>{name}</FitLine>
         </h1>
+        {registeredAt === undefined && <Skeleton className="h-4 w-40 md:mt-2 md:h-7 md:w-56 md:rounded-full" />}
         {registeredAt && (
           <>
             {/* Phones: a plain line. */}

@@ -37,7 +37,7 @@ export function budapestDay(date: Date) {
 }
 
 /** The Budapest day as a sortable key, "2026-11-26": what rows are grouped by. */
-export function budapestDayKey(date: Date) {
+function budapestDayKey(date: Date) {
   return dayParts.format(date)
 }
 

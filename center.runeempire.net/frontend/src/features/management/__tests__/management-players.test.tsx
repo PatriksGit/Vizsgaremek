@@ -356,10 +356,10 @@ it('a kept answer of another filter never moves the page by its total', async ()
 it('no match says Nincs találat', async () => {
   renderPage(() => page([], { total: 0 }), '/management/jatekosok?q=zz')
 
-  // A search is set: the empty state, with the footer under it.
+  // A search is set: the empty state, without a footer counting nobody.
   expect(await screen.findByText('Nincs találat')).toBeTruthy()
   expect(screen.getByText('Erre a keresésre és szűrésre egy játékos sem illik.')).toBeTruthy()
-  expect(screen.getByText('0 játékos')).toBeTruthy()
+  expect(screen.queryByText('0 játékos')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Következő' })).toBeNull()
 })
 
@@ -368,7 +368,7 @@ it('no player at all without a search or filter says Még nincs játékos, with 
 
   expect(await screen.findByText('Még nincs játékos')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Szűrők törlése' })).toBeNull()
-  expect(screen.getByText('0 játékos')).toBeTruthy()
+  expect(screen.queryByText('0 játékos')).toBeNull()
 })
 
 it('Szűrők törlése clears the search and the filters', async () => {

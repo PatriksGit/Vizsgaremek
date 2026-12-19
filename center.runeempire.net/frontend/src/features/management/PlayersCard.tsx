@@ -10,9 +10,11 @@ import { MANAGEMENT_PAGES } from '@/features/app/nav'
 import { countFormat } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
+import { Card } from './cards'
 import type { ManagementOverview } from './overviewApi'
+import { percentOf } from './percent'
 import { RegistrationsChart, RegistrationsChartSkeleton } from './RegistrationsChart'
-import { Card, Dot } from './ui'
+import { Dot } from './Tag'
 
 /** The "+N az elmúlt 7 napban" line: green only above zero, muted at zero. */
 function NewPlayers({ count: joined }: { count: number }) {
@@ -21,11 +23,9 @@ function NewPlayers({ count: joined }: { count: number }) {
   )
 }
 
-/** "25% a regisztráltakból"; "<1%" when someone is online but the share rounds to 0; nothing without registrations. */
+/** "25% a regisztráltakból"; nothing without registrations. */
 function onlineShare(online: number, total: number) {
-  if (total === 0) return undefined
-  const percent = Math.round((online / total) * 100)
-  return `${online > 0 && percent === 0 ? '<1' : percent}% a regisztráltakból`
+  return total > 0 ? `${percentOf(online, total)} a regisztráltakból` : undefined
 }
 
 /**
@@ -62,7 +62,7 @@ export function PlayersCard({ players, online }: { players: ManagementOverview['
         <NumberLink
           to={MANAGEMENT_PAGES.players}
           label="Regisztrált játékos"
-          value={loaded ? countFormat.format(players.total) : <Skeleton className="h-9 w-24" />}
+          value={loaded ? countFormat.format(players.total) : <Skeleton className="h-10 w-24" />}
           hint={loaded ? <NewPlayers count={players.new_last_7_days} /> : <Skeleton className="h-4 w-36" />}
         />
         <NumberLink
@@ -73,7 +73,7 @@ export function PlayersCard({ players, online }: { players: ManagementOverview['
               Most online
             </>
           }
-          value={loaded ? countFormat.format(online) : <Skeleton className="h-9 w-24" />}
+          value={loaded ? countFormat.format(online) : <Skeleton className="h-10 w-24" />}
           hint={loaded ? onlineShare(online, players.total) : <Skeleton className="h-4 w-36" />}
         />
       </div>

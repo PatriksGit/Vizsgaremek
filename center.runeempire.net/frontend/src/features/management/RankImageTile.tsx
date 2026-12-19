@@ -56,7 +56,7 @@ type ImageTileProps = {
 
 /**
  * One image of the Képek card (artboards RangSzerkeszto, UjRang; 2026-12-03 restyle): the label with "nem kötelező",
- * then a 132 px tile. Empty: a dashed button "GIF kiválasztása" that opens the file picker. Filled: the image, the whole
+ * then a 162 px tile, filled or empty. Empty: a dashed button "GIF kiválasztása" that opens the file picker. Filled: the image, the whole
  * tile a button that picks a replacement ("Csere: GIF"), and the text button "Eltávolítás" in its corner (named after
  * removeLabel) that removes it. No drag-and-drop. It is a sibling of the tile's button, never inside it. After it
  * empties the tile, the focus moves to the empty tile's button (it is gone).
@@ -90,7 +90,7 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
     onRemove()
   }
 
-  const tile = 'relative flex min-h-33 flex-1 flex-col items-center justify-center gap-2 rounded-[12px] border bg-background p-4'
+  const tile = 'relative flex min-h-40.5 flex-1 flex-col items-center justify-center gap-2 rounded-[12px] border bg-background p-4'
 
   return (
     <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-2">
@@ -103,8 +103,8 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
       </p>
       <input ref={input} type="file" accept={accept} aria-label={inputLabel} hidden onChange={picked} />
       {filled ? (
-        // Below md the image starts under the 44 px Eltávolítás button (it covered the image's top on a phone).
-        <div className={cn(tile, 'border-line max-md:pt-14')}>
+        // The image starts under the Eltávolítás button, which covered its top.
+        <div className={cn(tile, 'border-line pt-14 md:pt-12')}>
           {image}
           {caption && <span className="max-w-full truncate text-[13px] text-muted-foreground">{caption}</span>}
           <button
@@ -163,11 +163,12 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
           )}
         </button>
       )}
-      {error && (
-        <FieldError id={errorId} className="mb-0">
+      {/* Two lines' room, always kept: an error moves nothing, and the two tiles stay equal. */}
+      <div className="-mt-1 -mb-5 min-h-8">
+        <FieldError id={errorId} className="m-0">
           {error}
         </FieldError>
-      )}
+      </div>
     </section>
   )
 }
@@ -178,6 +179,6 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
  */
 export function TileImage({ part, url, name }: { part: Part; url: string; name: string }) {
   const alt = name ? `${name} ${TILE_TEXTS[part].alt}` : TILE_TEXTS[part].title
-  const size = part === 'gif' ? 'h-auto max-h-27' : 'h-11.5 object-contain [image-rendering:pixelated]'
+  const size = part === 'gif' ? 'h-auto max-h-24' : 'h-11.5 object-contain [image-rendering:pixelated]'
   return <img src={url} alt={alt} className={cn(size, 'w-auto max-w-full')} />
 }

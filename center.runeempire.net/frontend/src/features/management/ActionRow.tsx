@@ -2,14 +2,16 @@ import { Link } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
 import { PlayerHead } from '@/components/app/PlayerHead'
+import { Skeleton } from '@/components/ui/skeleton'
 import { managementPlayerPage, managementRankPage } from '@/features/app/nav'
 import { budapestClock, budapestRecent, dateOrDash } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
+import { CardRow } from './cards'
 import type { ManagementAction } from './logApi'
 import { kindOf, newValueText } from './logKinds'
 import { RankImage } from './RankMark'
-import { Tag } from './ui'
+import { Tag } from './Tag'
 
 /**
  * How an ActionRow is shown: without its target (a player's own Előzmények), or with the clock only under a day band
@@ -29,7 +31,7 @@ const targetLinkClass = cn(
 /**
  * One staff-log entry as the canvas draws it (the Áttekintés, the player's Előzmények, the phone Napló): the manager's
  * 28 px head, name and kind tag, the target, the time on the right ("Ma 12:56" on the server's today, `now` being the
- * answer's answeredAt; `look.clockOnly`: "12:56", "09:05"), and under them the values. The one row of Tasks 21, 23 and 24.
+ * answer's answeredAt; `look.clockOnly`: "12:56", "09:05"), and under them the values.
  */
 export function ActionRow({ action, now, look = {} }: { action: ManagementAction; now: Date; look?: ActionRowLook }) {
   const kind = kindOf(action.action)
@@ -55,6 +57,19 @@ export function ActionRow({ action, now, look = {} }: { action: ManagementAction
       </div>
     </div>
   )
+}
+
+/** Entries on their way: the head and two lines each, as tall as an entry with its values. */
+export function ActionRowSkeletons({ rows }: { rows: number }) {
+  return Array.from({ length: rows }, (_, row) => (
+    <CardRow key={row} aria-hidden="true" className="items-start">
+      <Skeleton className="size-7 shrink-0 rounded-[5px]" />
+      <div className="flex flex-1 flex-col gap-1.25">
+        <Skeleton className="h-6 w-3/4" />
+        <Skeleton className="h-4.75 w-1/2" />
+      </div>
+    </CardRow>
+  ))
 }
 
 /**

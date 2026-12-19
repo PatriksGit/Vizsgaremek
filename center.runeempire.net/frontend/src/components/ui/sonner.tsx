@@ -37,6 +37,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
           // Sonner sets its own system typeface.
           toast: "!font-sans shadow-[0_12px_32px_rgb(0_0_0/0.55)]",
           description: "!text-popover-foreground opacity-85",
+          // "Visszavonás": the site's bordered button, and a 44 px tap target on phones.
+          actionButton:
+            "!h-9 !rounded-full !border !border-solid !border-border !bg-transparent !px-4 !text-[13px] !font-bold !text-current hover:!bg-foreground/10 max-md:!h-11",
         },
       }}
       {...props}

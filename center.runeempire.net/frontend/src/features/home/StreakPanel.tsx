@@ -53,13 +53,13 @@ export function StreakPanel({ streak, text, asOf, className }: StreakPanelProps)
     <div className={cn('flex flex-col gap-3', className)}>
       <div className="flex items-center justify-between gap-3">
         <span className="flex items-center gap-2.5 md:gap-3">
-          <span aria-hidden="true" className="grid size-9.5 place-items-center rounded-[10px] bg-primary/10 md:size-11 md:rounded-xl">
+          <span aria-hidden="true" className="grid size-9.5 place-items-center rounded-[10px] bg-primary/10 md:size-11 md:rounded-[12px]">
             <Flame className="size-5 text-primary md:size-5.5" />
           </span>
           <span className="flex flex-col leading-tight">
-            <span className="text-[11px] font-bold tracking-[0.12em] text-faint uppercase">Napi sorozat</span>
+            <span className="text-[11px] font-bold tracking-[0.12em] whitespace-nowrap text-faint uppercase max-[359px]:tracking-normal">Napi sorozat</span>
             {streak ? (
-              <span className="text-xl font-extrabold text-foreground md:text-2xl">{dayCount(streak.current)}</span>
+              <span className="text-xl font-extrabold whitespace-nowrap text-foreground md:text-2xl">{dayCount(streak.current)}</span>
             ) : streak === null ? (
               <span className="text-xl font-extrabold text-muted-foreground md:text-2xl">
                 <NoData />

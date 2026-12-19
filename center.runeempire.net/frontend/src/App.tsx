@@ -1,7 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
-import { useEffect } from 'react'
-import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation } from 'react-router'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 
 import { ErrorPage } from '@/components/ErrorPage'
 import { SiteFooter } from '@/components/SiteFooter'
@@ -9,10 +8,10 @@ import { Toaster } from '@/components/ui/sonner'
 import { AccountPage } from '@/features/account/AccountPage'
 import { AppLayout } from '@/features/app/AppLayout'
 import { isNavGroup, MANAGEMENT_NAV, MANAGEMENT_PAGES, MANAGEMENT_RANKS_SEGMENT, NAV, PAGES } from '@/features/app/nav'
+import { RootLayout } from '@/features/app/RootLayout'
 import { SectionPage } from '@/features/app/SectionPage'
 import { AuthPage } from '@/features/auth/AuthPage'
 import { GuestOnly, RequireAccount } from '@/features/auth/guards'
-import { useAccount } from '@/features/auth/queries'
 import { ManagementLogPage } from '@/features/management/ManagementLogPage'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
@@ -28,33 +27,7 @@ import { PlayersPage } from '@/features/players/PlayersPage'
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { RuneLogPage } from '@/features/runes/RuneLogPage'
 import { TransferPage } from '@/features/runes/TransferPage'
-import { useLastError } from '@/hooks/useLastError'
-import { ApiError } from '@/lib/api'
 import { queryClient } from '@/queryClient'
-
-function RootLayout() {
-  // A new page starts at its top, even when the tab bar was tapped from the bottom of a long one.
-  // Not <ScrollRestoration />: every fresh page load shares its "default" key, so
-  // opening another address in the same tab jumped to the last page's position.
-  const { pathname } = useLocation()
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
-
-  // Nothing until the session check first answers, so no page flashes before its guard decides.
-  // Not isPending: a refetch after a failed check is pending again, and hiding the
-  // pages then would remount them on every answer.
-  const check = useAccount()
-  // The page keeps the last failure's status while the failed check is asked again (coming back to the tab).
-  const failure = useLastError(check)
-  if (!check.isFetched) return null
-
-  // Answered, but only with errors (a guest is null, not undefined): the server or its
-  // database is down. The page shows the status; coming back to the tab or a refresh asks again.
-  if (check.data === undefined) return <ErrorPage status={failure instanceof ApiError ? failure.status : undefined} />
-
-  return <Outlet />
-}
 
 /** The menu's groups: each one's page lists its pages (Rúnák on phones, where the tab bar has no groups). */
 const groupPages = NAV.filter(isNavGroup).map((item) => ({

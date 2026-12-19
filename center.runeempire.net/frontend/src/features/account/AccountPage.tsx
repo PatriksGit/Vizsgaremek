@@ -1,6 +1,7 @@
 import { faRightFromBracket } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
+import { ButtonLabel } from '@/components/app/ButtonLabel'
 import { FitLine } from '@/components/app/FitLine'
 import { PageTitle } from '@/components/app/PageTitle'
 import { CardTitle, panelLook } from '@/components/app/Panel'
@@ -25,7 +26,7 @@ export function AccountPage() {
   const account = useAccount().data!
 
   return (
-    <div className="mx-auto flex w-full max-w-220 flex-col gap-6 lg:mt-6">
+    <div className="mx-auto flex w-full max-w-220 flex-col gap-5 lg:mt-6">
       <PageTitle>Beállítások</PageTitle>
 
       <ProfileCard account={account} />
@@ -47,7 +48,7 @@ export function AccountPage() {
 /** The player: their head, name and own e-mail address. */
 function ProfileCard({ account }: { account: Account }) {
   return (
-    <section aria-label="Profil" style={enterAfter(150)} className={cn(panelLook, 'content-in flex items-center gap-4 md:gap-5')}>
+    <section aria-label="Profil" style={enterAfter(150)} className={cn(panelLook, 'content-in flex items-center gap-4 max-md:px-5 md:gap-5')}>
       <PlayerHead name={account.display_name} className="size-14 flex-none md:size-16" />
       <div className="flex min-w-0 flex-col gap-0.5">
         {/* One line like the overview's name, shrunk instead of cut; the address wraps anywhere, never "…" (VI-9). */}
@@ -74,10 +75,10 @@ function LogoutButton() {
       onClick={() => logout.mutate()}
       disabled={logout.isPending}
       style={enterAfter(300)}
-      className="content-in self-start hover:border-redstone/40 hover:bg-redstone/10 hover:text-redstone md:hidden"
+      className="content-in self-start max-sm:w-full hover:border-redstone/40 hover:bg-redstone/10 hover:text-redstone md:hidden"
     >
       <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" />
-      {logout.isPending ? 'Kijelentkezés…' : 'Kijelentkezés'}
+      <ButtonLabel text="Kijelentkezés" busyText="Kijelentkezés…" busy={logout.isPending} />
     </Button>
   )
 }

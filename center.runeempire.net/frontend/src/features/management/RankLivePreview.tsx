@@ -68,7 +68,7 @@ export function RankLivePreview({ values, luckpermsColor, gifUrl, prefixUrl }: R
           className="text-center font-heading text-2xl leading-tight font-bold wrap-anywhere text-foreground"
           style={rankColor(rank.color)}
         >
-          {rank.name}
+          {rank.name || <span className="text-muted-foreground">Új rang</span>}
         </h3>
         {season && (
           <div className="-mt-2 flex justify-center">
@@ -79,9 +79,11 @@ export function RankLivePreview({ values, luckpermsColor, gifUrl, prefixUrl }: R
         <div className="flex flex-col gap-3 border-t border-border pt-3">
           <BuyBox rank={rank} />
         </div>
-        <div className="border-t border-border pt-4 wrap-anywhere">
-          <Markdown>{rank.details}</Markdown>
-        </div>
+        {rank.details.trim() && (
+          <div className="border-t border-border pt-4 wrap-anywhere">
+            <Markdown>{rank.details}</Markdown>
+          </div>
+        )}
       </div>
     </article>
   )

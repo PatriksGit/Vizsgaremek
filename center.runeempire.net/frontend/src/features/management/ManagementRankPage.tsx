@@ -1,9 +1,9 @@
-import { faEye, faTrashCan } from '@fortawesome/free-solid-svg-icons'
+import { faTrashCan } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { UseFormReturn } from 'react-hook-form'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -14,18 +14,19 @@ import { useHere } from '@/hooks/useHere'
 import { useLastError } from '@/hooks/useLastError'
 import { ApiError } from '@/lib/api'
 import { applyApiError } from '@/lib/applyApiError'
-import { countFormat } from '@/lib/budapest'
-import { blurAfterPointerClick } from '@/lib/focus'
 import { toastError } from '@/lib/toastError'
+import { cn } from '@/lib/utils'
 
-import { ConfirmDialog } from './dialogs'
-import { dangerButtonClass, ghostButtonClass, goldButtonClass, hintClass, secondaryButtonClass } from './look'
+import { Card, LoadError, NotFoundCard } from './cards'
+import { DeleteRankDialog } from './DeleteRankDialog'
+import { dangerButtonClass, ghostButtonClass, hintClass } from './look'
 import { PageHeader } from './PageHeader'
-import { barActionsClass, RankForm, StickyActions } from './RankForm'
-import { useDeleteRank, useManagementRank, useRankSaving, useUpdateRank, type ManagementRank } from './ranksApi'
-import { changedFields, rankErrorFields, rankFormValues, rankText, type RankFormValues } from './rankSchema'
+import { RankActions, StickyActions } from './RankActions'
+import { RankForm } from './RankForm'
+import { changedFields, rankErrorFields, rankFormValues, rankText } from './rankFormValues'
+import { useManagementRank, useRankSaving, useUpdateRank, type ManagementRank } from './ranksApi'
+import type { RankFormValues } from './rankSchema'
 import { StoredImageField } from './StoredImageField'
-import { Card, LoadError } from './ui'
 import { useLeaveWhenGone } from './useLeaveWhenGone'
 
 /** /management/gazdasag/rangok/:group: one rank's edit page. Keyed by the group, so another rank's page starts afresh. */
@@ -62,13 +63,16 @@ function RankPage({ group }: { group: string }) {
       ) : fresh && rank.data ? (
         <Editor rank={rank.data} />
       ) : rank.isFetchedAfterMount ? (
-        <LoadFailed error={error} onRetry={() => void rank.refetch()} retrying={rank.isFetching} />
+        <LoadFailed error={error} query={rank} />
       ) : (
         <Loading />
       )}
     </>
   )
 }
+
+/** The left column's cards while the rank loads, each about as tall as the card that takes its place. */
+const LOADING_CARDS = ['min-h-65', 'min-h-105', 'min-h-72']
 
 /** The cards' outlines while the rank loads: the left column's three cards and the tall "Mit kap a játékos?". */
 function Loading() {
@@ -77,8 +81,8 @@ function Loading() {
       <span className="sr-only">Betöltés…</span>
       <div aria-hidden="true" className="grid items-stretch gap-4 md:gap-5 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4 md:gap-5">
-          {[0, 1, 2].map((card) => (
-            <Card key={card} className="flex flex-col gap-4.5 p-5">
+          {LOADING_CARDS.map((height) => (
+            <Card key={height} className={cn('flex flex-col gap-4.5 p-5', height)}>
               <Skeleton className="h-5 w-32" />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Skeleton className="h-11 rounded-[10px]" />
@@ -107,21 +111,14 @@ function RankHeading({ rank }: { rank: ManagementRank }) {
 }
 
 /** A 404 (the group's ranks.not_found, or the generic not_found of an address outside the pattern), or another failure. */
-function LoadFailed({ error, onRetry, retrying }: { error: unknown; onRetry: () => void; retrying: boolean }) {
+function LoadFailed({ error, query }: { error: unknown; query: ReturnType<typeof useManagementRank> }) {
   if (error instanceof ApiError && error.status === 404) {
-    return (
-      <Card className="flex flex-col items-center gap-4 p-8 text-center">
-        <p className="text-muted-foreground">Nincs ilyen rang.</p>
-        <Link to={MANAGEMENT_PAGES.economy} onClick={blurAfterPointerClick} className={secondaryButtonClass}>
-          Vissza a rangok listájához
-        </Link>
-      </Card>
-    )
+    return <NotFoundCard text="Nincs ilyen rang." to={MANAGEMENT_PAGES.economy} label="Vissza a rangok listájához" />
   }
 
   return (
     <Card>
-      <LoadError message="Nem sikerült betölteni a rangot." onRetry={onRetry} retrying={retrying} />
+      <LoadError message="Nem sikerült betölteni a rangot." query={query} />
     </Card>
   )
 }
@@ -137,6 +134,7 @@ function Editor({ rank }: { rank: ManagementRank }) {
   const here = useHere()
   const leaveWhenGone = useLeaveWhenGone()
   const phone = useIsMobile()
+  const [deleting, setDeleting] = useState(false)
 
   async function save(values: RankFormValues, form: UseFormReturn<RankFormValues>) {
     // The fields as they stood when Mentés was pressed (raw, before zod's trim): one typed further while the save is
@@ -174,130 +172,77 @@ function Editor({ rank }: { rank: ManagementRank }) {
     }
   }
 
-  return (
-    <RankForm
-      defaults={rankFormValues(rank)}
-      group={{ editable: false }}
-      luckpermsColor={rank.luckpermsColor}
-      previewImages={{ gifUrl: rank.gifUrl, prefixUrl: rank.prefixUrl }}
-      onSubmit={save}
-      footer={(form, busy, openPreview) => (
-        <>
-          <StickyActions>
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-              {/* Left of the bar from md; on phones it leaves the bar (below), away from Mentés. */}
-              {!phone && <DeleteRank rank={rank} />}
-              <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-3 max-md:w-full">
-                {/* Always mounted, only its content comes and goes: a live region that appears with its text is often not read. */}
-                <p role="status" className="text-[13px] font-medium text-soft max-md:w-full">
-                  {form.formState.isDirty && (
-                    <span className="fade-in flex items-center gap-2">
-                      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary" />
-                      Nem mentett változások
-                    </span>
-                  )}
-                </p>
-                <div className={barActionsClass}>
-                  {/* Back to what is stored now; nothing to take back while nothing changed. */}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => form.reset(rankFormValues(rank))}
-                    disabled={busy || !form.formState.isDirty}
-                    className={ghostButtonClass}
-                  >
-                    Elvetés
-                  </Button>
-                  <Button type="button" variant="ghost" onClick={openPreview} className={secondaryButtonClass}>
-                    <FontAwesomeIcon icon={faEye} aria-hidden="true" />
-                    Előnézet
-                  </Button>
-                  <Button type="submit" disabled={busy} className={goldButtonClass}>
-                    {busy ? 'Mentés…' : 'Mentés'}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </StickyActions>
-          {phone && (
-            <div data-delete-block className="mt-8 border-t border-border pt-6">
-              <DeleteRank rank={rank} />
-            </div>
-          )}
-        </>
-      )}
-    >
-      {() => (
-        <>
-          <p className={hintClass}>A képek azonnal mentődnek, a Mentés gombtól függetlenül.</p>
-          <div className="grid flex-1 grid-cols-2 gap-4">
-            <StoredImageField rank={rank} part="gif" />
-            <StoredImageField rank={rank} part="prefix" />
-          </div>
-        </>
-      )}
-    </RankForm>
+  const deleteButton = (
+    <Button type="button" variant="ghost" onClick={() => setDeleting(true)} className={dangerButtonClass}>
+      <FontAwesomeIcon icon={faTrashCan} aria-hidden="true" />
+      Rang törlése
+    </Button>
   )
-}
-
-/** "Rang törlése", after "Biztosan?"; on success back to the list. */
-function DeleteRank({ rank }: { rank: ManagementRank }) {
-  const remove = useDeleteRank(rank.group)
-  const navigate = useNavigate()
-  const here = useHere()
-  const leaveWhenGone = useLeaveWhenGone()
-  const [confirming, setConfirming] = useState(false)
-
-  // Awaited, not mutate()'s callbacks: those never run once the manager has gone Back, and a failure would stay unsaid.
-  async function confirm() {
-    try {
-      await remove.mutateAsync()
-      toast.success('Rang törölve.')
-      if (here.current !== null) navigate(MANAGEMENT_PAGES.economy, { replace: true })
-    } catch (failure) {
-      setConfirming(false)
-      if (!leaveWhenGone(failure)) toastError(failure)
-    }
-  }
 
   return (
     <>
-      <Button
-        type="button"
-        variant="ghost"
-        onClick={() => setConfirming(true)}
-        className={dangerButtonClass}
+      <RankForm
+        defaults={rankFormValues(rank)}
+        luckpermsColor={rank.luckpermsColor}
+        previewImages={{ gifUrl: rank.gifUrl, prefixUrl: rank.prefixUrl }}
+        onSubmit={save}
+        footer={(form, busy, openPreview) => (
+          <>
+            <StickyActions>
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                {/* Left of the bar from md; on phones it leaves the bar (below), away from Mentés. */}
+                {!phone && deleteButton}
+                <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-1.5 max-md:w-full">
+                  {/* Always mounted, only its content comes and goes: a live region that appears with its text is often not
+                      read. Phones keep its line, so the buttons do not move at the first typed letter. */}
+                  <p role="status" className="text-[13px] font-medium text-soft max-md:min-h-5 max-md:w-full">
+                    {form.formState.isDirty && (
+                      <span className="fade-in flex items-center gap-2">
+                        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary" />
+                        {/* From md to lg there is no room beside the buttons: the dot alone. */}
+                        <span className="md:max-lg:sr-only">Nem mentett változások</span>
+                      </span>
+                    )}
+                  </p>
+                  <RankActions
+                    submit="Mentés"
+                    busy={busy}
+                    openPreview={openPreview}
+                    discard={
+                      // Back to what is stored now; nothing to take back while nothing changed.
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => form.reset(rankFormValues(rank))}
+                        disabled={busy || !form.formState.isDirty}
+                        className={ghostButtonClass}
+                      >
+                        Elvetés
+                      </Button>
+                    }
+                  />
+                </div>
+              </div>
+            </StickyActions>
+            {phone && (
+              <div data-delete-block className="mt-8 border-t border-border pt-6">
+                {deleteButton}
+              </div>
+            )}
+          </>
+        )}
       >
-        <FontAwesomeIcon icon={faTrashCan} aria-hidden="true" />
-        Rang törlése
-      </Button>
-
-      <ConfirmDialog
-        open={confirming}
-        onClose={() => setConfirming(false)}
-        title={`Rang törlése: ${rank.name}`}
-        description={`${goneSentence(rank)} ${holdersSentence(rank.holders)} Ez nem vonható vissza.`}
-        action="Törlés"
-        danger
-        pending={remove.isPending}
-        onConfirm={confirm}
-      />
+        {() => (
+          <>
+            <p className={hintClass}>A képek azonnal mentődnek, a Mentés gombtól függetlenül.</p>
+            <div className="grid flex-1 grid-cols-2 gap-4">
+              <StoredImageField rank={rank} part="gif" />
+              <StoredImageField rank={rank} part="prefix" />
+            </div>
+          </>
+        )}
+      </RankForm>
+      <DeleteRankDialog rank={rank} open={deleting} onClose={() => setDeleting(false)} />
     </>
   )
-}
-
-/** The first line of the delete confirm: only the images the rank really has are named as going. */
-function goneSentence({ gifUrl, prefixUrl }: ManagementRank) {
-  if (gifUrl && prefixUrl) return 'A rang lekerül a boltból, a GIF-je és a prefix képe is törlődik.'
-  if (gifUrl) return 'A rang lekerül a boltból, a GIF-je is törlődik.'
-  if (prefixUrl) return 'A rang lekerül a boltból, a prefix képe is törlődik.'
-  return 'A rang lekerül a boltból.'
-}
-
-/** What a delete means for the players who hold the rank: only the shop listing goes, they keep the group in game. */
-function holdersSentence(holders: number | null) {
-  if (holders === null) return 'Most nem látszik, hány játékosnak van meg.'
-  if (holders === 0) return 'Most egyik játékosnak sincs meg.'
-  if (holders === 1) return '1 játékosnak most megvan: a játékban megtartja, amíg le nem jár.'
-  return `${countFormat.format(holders)} játékosnak most megvan: a játékban megtartják, amíg le nem jár.`
 }

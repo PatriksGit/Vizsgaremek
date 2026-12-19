@@ -1,16 +1,21 @@
 import { faUserPlus } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useEffect, useRef } from 'react'
 
-import { Button } from '@/components/ui/button'
+import { ButtonLabel } from '@/components/app/ButtonLabel'
 import { ApiError } from '@/lib/api'
+import { mayHaveHappened } from '@/lib/refusal'
+import { toastMessage } from '@/lib/toastError'
 
 import { CodeField } from './CodeField'
 import { useVerifyRegistration } from './queries'
 import { CODE_LENGTH, codeSchema } from './schemas'
-import { linkButtonClass, submitButtonClass } from './styles'
+import { linkButtonClass } from './styles'
+import { SubmitButton } from './SubmitButton'
 import { useCodeForm } from './useCodeForm'
 import { useResendCode } from './useResendCode'
+
+/** The answer got lost: the account may be there already, and the same code would then be refused as a wrong one. */
+const UNKNOWN_OUTCOME = 'Nem biztos, hogy létrejött a fiókod. Próbálj meg belépni.'
 
 export type PendingRegistration = {
   email: string
@@ -40,7 +45,10 @@ export function RegisterCodeStep({ pending, onResend, onBack, onDropped }: Regis
     },
     onRefused: (error) => {
       if (error instanceof ApiError && error.fieldErrors.email) onDropped?.()
-      return false
+      if (!mayHaveHappened(error)) return false
+      toastMessage(UNKNOWN_OUTCOME)
+      codeForm.focus()
+      return true
     },
   })
   const { form, submit } = codeForm
@@ -57,7 +65,7 @@ export function RegisterCodeStep({ pending, onResend, onBack, onDropped }: Regis
   useEffect(() => headingRef.current?.focus(), [])
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-6">
+    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-7">
       <div>
         <h2 ref={headingRef} tabIndex={-1} className="font-heading text-2xl leading-tight text-foreground outline-none">
           {/* Never "e-" / "mailed" (320 px, review 2026-11-24 VI-7): a span, since Firefox ignores text-wrap: pretty and the
@@ -84,14 +92,13 @@ export function RegisterCodeStep({ pending, onResend, onBack, onDropped }: Regis
       />
 
       <div className="flex flex-col gap-3 max-md:gap-6">
-        <Button type="submit" disabled={busy} className={submitButtonClass}>
-          <FontAwesomeIcon icon={faUserPlus} aria-hidden="true" />
+        <SubmitButton icon={faUserPlus} disabled={busy}>
           {isSubmitting ? 'Fiók létrehozása…' : 'Fiók létrehozása'}
-        </Button>
+        </SubmitButton>
         <p className="text-center text-sm text-muted-foreground">
           Nem jött meg?{' '}
           <button type="button" onClick={() => void resend()} disabled={busy} className={linkButtonClass}>
-            {resending ? 'Küldés…' : 'Új kódot kérek'}
+            <ButtonLabel text="Új kódot kérek" busyText="Küldés…" busy={resending} />
           </button>
         </p>
         <p className="text-center text-sm text-muted-foreground">

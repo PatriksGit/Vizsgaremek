@@ -14,7 +14,7 @@ import { ManagementNewRankPage } from '@/features/management/ManagementNewRankPa
 import { http } from '@/lib/api'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
 vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 
 // jsdom has no canvas: only the canvas half of the trim is faked, the pure trimTransparent stays real.

@@ -1,22 +1,25 @@
 import { faKey, faShieldHalved } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
-import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { useHere } from '@/hooks/useHere'
 import { ApiError } from '@/lib/api'
 import { applyApiError } from '@/lib/applyApiError'
+import { mayHaveHappened } from '@/lib/refusal'
+import { toastMessage } from '@/lib/toastError'
 
 import { PasswordField, TextField } from './fields'
 import { useFromState } from './fromState'
 import { useResetPassword } from './queries'
 import { newPasswordSchema, PASSWORD_HINT, TOTP_LENGTH, totpSchema, type NewPasswordValues } from './schemas'
-import { submitButtonClass } from './styles'
+import { SubmitButton } from './SubmitButton'
+
+/** The answer got lost: the password may be the new one already, and a second try would only say that the reset ran out. */
+const UNKNOWN_OUTCOME = 'Nem biztos, hogy megváltozott a jelszavad. Próbálj meg belépni az újjal.'
 
 type ForgotNewPasswordStepProps = {
   /** The verified account has 2FA: its authenticator code is asked too (2026-11-22). */
@@ -52,7 +55,7 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
     if (saving.current) return
     const twoFactorCode = values.twoFactorCode?.replace(/\s/g, '') ?? ''
     if (twoFactorRequired && !totpSchema.safeParse({ code: twoFactorCode }).success) {
-      form.setError('twoFactorCode', { message: `Írd be a hitelesítő alkalmazásban látható ${TOTP_LENGTH} jegyű kódot.` }, { shouldFocus: true })
+      form.setError('twoFactorCode', { message: `Írd be mind a ${TOTP_LENGTH} számjegyet.` }, { shouldFocus: true })
       return
     }
     saving.current = true
@@ -78,6 +81,7 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
         onExpired(error.message)
         return
       }
+      if (mayHaveHappened(error)) return toastMessage(UNKNOWN_OUTCOME)
       applyApiError(error, form.setError, { password: 'password', two_factor_code: 'twoFactorCode' })
     } finally {
       saving.current = false
@@ -113,10 +117,9 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
             {...form.register('twoFactorCode')}
           />
         )}
-        <Button type="submit" disabled={isSubmitting} className={submitButtonClass}>
-          <FontAwesomeIcon icon={faKey} aria-hidden="true" />
+        <SubmitButton icon={faKey} disabled={isSubmitting}>
           {isSubmitting ? 'Mentés…' : 'Jelszó mentése'}
-        </Button>
+        </SubmitButton>
       </FieldGroup>
     </form>
   )

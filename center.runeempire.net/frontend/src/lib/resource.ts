@@ -35,6 +35,8 @@ export function logPages<Row>(url: string, filters?: Record<string, string>) {
   return {
     queryFn: async ({ pageParam }: { pageParam: string | null }): Promise<LogPage<Row>> => {
       const response = await http.get<Omit<LogPage<Row>, 'answeredAt'>>(url, { params: { ...filters, ...(pageParam && { cursor: pageParam }) } })
+      // As in `answered`: the page would crash on it, where a failed load shows its sentence and "Újrapróbálás".
+      if (!response.data.data || !response.data.meta) throw new Error('The answer has no data.')
       return { ...response.data, answeredAt: serverMoment(response.headers?.date) }
     },
     initialPageParam: null as string | null,

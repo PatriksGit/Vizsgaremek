@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 import { Button, buttonVariants } from '@/components/ui/button'
 import { MANAGEMENT_NAV } from '@/features/app/nav'
-import { useManagementLogout, useManagementPresence } from '@/features/management/api'
+import { MANAGEMENT_LOGOUT_LABEL, useManagementLogout, useManagementPresence } from '@/features/management/api'
 import { useOpenManagement } from '@/features/management/useOpenManagement'
 import { cn } from '@/lib/utils'
 
@@ -62,7 +62,7 @@ export function ManagementRows({ canManage }: { canManage: boolean }) {
                 disabled={managementLogout.isPending}
                 className="max-sm:w-full"
               >
-                Management kilépés
+                {MANAGEMENT_LOGOUT_LABEL}
               </Button>
             }
           />

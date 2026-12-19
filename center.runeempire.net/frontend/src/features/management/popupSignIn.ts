@@ -3,7 +3,7 @@ import { onlineManager } from '@tanstack/react-query'
 import { MANAGEMENT_NAV } from '@/features/app/nav'
 
 // The Google sign-in popup (spec 2026-12-03). This file is the main tab's half: it opens the popup and
-// watches for its answer (useOpenManagement.ts decides what the answer means).
+// watches for its answer (signInWithPopup.ts decides what the answer means).
 
 /** The popup's first page: it marks the window, then forwards to Google (popupWindow.ts). */
 export const POPUP_START_PATH = `${MANAGEMENT_NAV.to}/belepes`

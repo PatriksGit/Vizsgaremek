@@ -1,26 +1,26 @@
-import { faCircleCheck, faEnvelope, faPaperPlane } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faPaperPlane } from '@fortawesome/free-solid-svg-icons'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { flushSync } from 'react-dom'
 import { useForm, useWatch } from 'react-hook-form'
 
-import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { applyApiError } from '@/lib/applyApiError'
 import { prefersReducedMotion } from '@/lib/motion'
 import { toastMessage } from '@/lib/toastError'
+import { cn } from '@/lib/utils'
 
 import { resendAtFromError } from './api'
-import { CodeField } from './CodeField'
-import { CodeMayBeOutHint, HoneypotField, TextField } from './fields'
+import { CodeMayBeOutHint } from './CodeMayBeOutHint'
+import { EmailField, HoneypotField } from './fields'
+import { ForgotCodeStep } from './ForgotCodeStep'
 import { ForgotNewPasswordStep } from './ForgotNewPasswordStep'
 import { useRequestPasswordReset, useVerifyResetCode } from './queries'
 import { codeSchema, forgotEmailSchema, type ForgotEmailValues } from './schemas'
-import { linkButtonClass, submitButtonClass as submitClass } from './styles'
+import { linkButtonClass } from './styles'
+import { SubmitButton } from './SubmitButton'
 import { useCodeForm } from './useCodeForm'
-import { useCountdown } from './useCountdown'
 import { useResendCode } from './useResendCode'
 
 /** The code that went out: to which address, until when it works (unknown after a reload), from when a new one may be asked. */
@@ -46,7 +46,6 @@ export function ForgotPasswordForm() {
   const [codeMayBeOut, setCodeMayBeOut] = useState<{ email: string; resendAt: number } | null>(null)
   // The verified account has 2FA: the last step asks its authenticator code too (2026-11-22).
   const [twoFactorRequired, setTwoFactorRequired] = useState(false)
-  const secondsLeft = useCountdown(sent?.resendAt ?? null)
 
   const emailForm = useForm<ForgotEmailValues>({ resolver: zodResolver(forgotEmailSchema), defaultValues: { email: '', newsletter: false } })
   const mailedCode = useCodeForm({
@@ -60,7 +59,7 @@ export function ForgotPasswordForm() {
       setStep('password')
     },
   })
-  const { form: codeForm, submit: submitCode } = mailedCode
+  const codeForm = mailedCode.form
   // A code is being checked: its answer decides the next step, so nothing else may start meanwhile.
   const checking = codeForm.formState.isSubmitting
 
@@ -160,32 +159,26 @@ export function ForgotPasswordForm() {
 
       <form onSubmit={(event) => void emailForm.handleSubmit(onEmail)(event)} noValidate>
         <FieldGroup>
-          <TextField
-            label="E-mail cím"
-            icon={faEnvelope}
-            type="email"
-            placeholder="pl. peldaemail@gmail.com"
-            autoComplete="email"
-            spellCheck={false}
-            readOnly={emailLocked}
-            error={emailErrors.email?.message}
-            {...emailForm.register('email')}
-          />
+          <EmailField readOnly={emailLocked} error={emailErrors.email?.message} {...emailForm.register('email')} />
           <HoneypotField {...emailForm.register('newsletter')} />
           {emailLocked && sent ? (
             <p className="text-sm text-pretty text-muted-foreground">
               Elküldtük a kódot ide: <span className="font-medium wrap-anywhere text-foreground">{sent.email}</span>.{' '}
-              {!verified && (
-                <button type="button" onClick={editEmail} disabled={checking || resending} className={linkButtonClass}>
-                  Módosítás
-                </button>
-              )}
+              {/* Keeps its place once the code is accepted: its line would go with it, and the code would jump as it turns green. */}
+              <button
+                type="button"
+                onClick={editEmail}
+                disabled={checking || resending || verified}
+                aria-hidden={verified || undefined}
+                className={cn(linkButtonClass, verified && 'invisible')}
+              >
+                Módosítás
+              </button>
             </p>
           ) : (
-            <Button type="submit" disabled={emailForm.formState.isSubmitting} className={submitClass}>
-              <FontAwesomeIcon icon={faPaperPlane} aria-hidden="true" />
+            <SubmitButton icon={faPaperPlane} disabled={emailForm.formState.isSubmitting}>
               {emailForm.formState.isSubmitting ? 'Küldés…' : 'Kód küldése'}
-            </Button>
+            </SubmitButton>
           )}
           {codeMayBeOut && (
             <CodeMayBeOutHint
@@ -199,35 +192,13 @@ export function ForgotPasswordForm() {
 
       {emailLocked && sent && (
         <Reveal ref={codeSection}>
-          <form onSubmit={(event) => void submitCode(event)} noValidate>
-            <FieldGroup>
-              <CodeField
-                id="reset-code"
-                label="Kód az e-mailből"
-                control={codeForm.control}
-                disabled={checking || resending}
-                success={verified}
-                onComplete={() => void submitCode()}
-              />
-              {!verified && (
-                <div className="flex flex-col gap-3">
-                  <Button type="submit" disabled={checking || resending} className={submitClass}>
-                    <FontAwesomeIcon icon={faCircleCheck} aria-hidden="true" />
-                    Kód ellenőrzése
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => void resend()}
-                    disabled={secondsLeft > 0 || checking || resending}
-                    className="w-full"
-                  >
-                    {secondsLeft > 0 ? `Újraküldés ${secondsLeft} mp múlva` : resending ? 'Küldés…' : 'Kód újraküldése'}
-                  </Button>
-                </div>
-              )}
-            </FieldGroup>
-          </form>
+          <ForgotCodeStep
+            code={mailedCode}
+            verified={verified}
+            resendAt={sent.resendAt}
+            resending={resending}
+            onResend={() => void resend()}
+          />
         </Reveal>
       )}
 

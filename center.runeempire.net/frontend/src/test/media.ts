@@ -1,11 +1,7 @@
-/**
- * Pretends the window matches exactly the given media queries (jsdom's own stub matches none), e.g. a tablet:
- * matchOnly(TABLET). Returns the function that puts the previous matchMedia back.
- */
-export function matchOnly(queries: string[]) {
-  const original = window.matchMedia
-  window.matchMedia = ((query: string) => ({
-    matches: queries.includes(query),
+/** A matchMedia that answers with `matches`; jsdom has none. */
+export function fakeMatchMedia(matches: (query: string) => boolean) {
+  return ((query: string) => ({
+    matches: matches(query),
     media: query,
     onchange: null,
     addEventListener: () => {},
@@ -14,6 +10,15 @@ export function matchOnly(queries: string[]) {
     removeListener: () => {},
     dispatchEvent: () => false,
   })) as unknown as typeof window.matchMedia
+}
+
+/**
+ * Pretends the window matches exactly the given media queries (stubBrowserApis's matches none), e.g. a tablet:
+ * matchOnly(TABLET). Returns the function that puts the previous matchMedia back.
+ */
+export function matchOnly(queries: string[]) {
+  const original = window.matchMedia
+  window.matchMedia = fakeMatchMedia((query) => queries.includes(query))
   return () => {
     window.matchMedia = original
   }

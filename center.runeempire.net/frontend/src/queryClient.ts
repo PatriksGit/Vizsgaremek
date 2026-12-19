@@ -3,7 +3,7 @@ import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import { accountQueryKey } from '@/features/auth/queries'
 import { handOffOnSignInRequired } from '@/features/management/api'
 import { ApiError } from '@/lib/api'
-import { dismissError } from '@/lib/toastError'
+import { dismissErrorBefore } from '@/lib/toastError'
 
 /** Any request answered with 401 means the session is gone: forget the account, and the guards send the player to login. */
 function forgetAccountOnUnauthorized(error: unknown) {
@@ -27,7 +27,7 @@ export const queryClient = new QueryClient({
       if (mutation.state.submittedAt >= accountSince) forgetAccountOnUnauthorized(error)
     },
     // The second try worked: the first one's error toast does not stay beside it.
-    onSuccess: dismissError,
+    onSuccess: (_answer, _variables, _result, mutation) => dismissErrorBefore(mutation.state.submittedAt),
   }),
   defaultOptions: {
     queries: {

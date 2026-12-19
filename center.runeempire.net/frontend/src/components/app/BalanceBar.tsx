@@ -1,6 +1,6 @@
 import { faCoins } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { NoData } from '@/components/app/NoData'
 import { panelLook } from '@/components/app/Panel'
@@ -18,7 +18,16 @@ import { cn } from '@/lib/utils'
  * `sticky` (the rank shop): it stays in view while the cards scroll, on phones under the top bar, so the balance
  * is there when a price is pressed (review 2026-11-17) and when it changes. Elsewhere it would only cover the page.
  */
-export function BalanceBar({ balance, sticky = false }: { balance: number | null | undefined; sticky?: boolean }) {
+export function BalanceBar({
+  balance,
+  sticky = false,
+  children,
+}: {
+  balance: number | null | undefined
+  sticky?: boolean
+  /** At the bar's right end (the rank shop's "Hogyan működnek?"). */
+  children?: ReactNode
+}) {
   return (
     <section
       aria-label="Egyenleged"
@@ -27,7 +36,7 @@ export function BalanceBar({ balance, sticky = false }: { balance: number | null
       style={enterAfter(150)}
       className={cn(
         panelLook,
-        'content-in flex items-center px-4 py-3 md:px-5',
+        'content-in flex items-center justify-between gap-3 px-4 py-3 md:px-5',
         sticky && 'sticky top-15 z-20 shadow-[0_10px_20px_rgb(0_0_0/0.5)] md:top-3',
       )}
     >
@@ -43,7 +52,7 @@ export function BalanceBar({ balance, sticky = false }: { balance: number | null
               <span className="sr-only">betöltés…</span>
             </>
           ) : balance === null ? (
-            <span className="text-lg leading-tight font-extrabold text-muted-foreground">
+            <span className="text-lg leading-6 font-extrabold text-muted-foreground">
               <NoData />
             </span>
           ) : (
@@ -51,6 +60,7 @@ export function BalanceBar({ balance, sticky = false }: { balance: number | null
           )}
         </div>
       </div>
+      {children}
     </section>
   )
 }
@@ -65,7 +75,7 @@ function Runes({ balance }: { balance: number }) {
     // Keyed by the balance, so every change lights it again.
     <span
       key={balance}
-      className={cn('text-lg leading-tight font-extrabold text-foreground tabular-nums', last.changed && 'balance-changed')}
+      className={cn('text-lg leading-6 font-extrabold text-foreground tabular-nums', last.changed && 'balance-changed')}
     >
       {`${countFormat.format(shown)} rúna`}
     </span>

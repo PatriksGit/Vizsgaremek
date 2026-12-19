@@ -1,9 +1,6 @@
 /** The card's slide: the forms (AuthPage) and the tab highlight (AuthTabs) move together, so they share the timing. */
 export const slideTiming = 'duration-320 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none'
 
-/** The full-width submit button of every auth form. */
-export const submitButtonClass = 'h-11 w-full rounded-[10px] text-base font-semibold'
-
 /**
  * A quiet text link: "Elfelejtetted a jelszavad?", "Vissza a jelszóhoz", the panel's back link.
  * Phones: a 44 px tall tap target; -my-2 keeps the form's spacing (its neighbours are 8+ px away).

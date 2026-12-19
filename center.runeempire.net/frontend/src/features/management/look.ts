@@ -2,34 +2,19 @@ import { focusRing, textBoxLook } from '@/components/app/interactive'
 import { cn } from '@/lib/utils'
 
 /**
- * The class names the Management pages share (the 2026-12-03 restyle canvas, in the site's tokens). Plain constants,
- * no components: ui.tsx holds only components (the react-refresh lint rule refuses a constant beside them).
+ * The class names the Management pages share (the 2026-12-03 restyle canvas, in the site's tokens).
  * The canvas draws its rounded corners at 7, 8, 10, 12, 14 and 16 px; the site's radius scale (--radius 4 px) has
  * none of those, so they are written out.
  */
 
-/** The bordered tag's tones (ui.tsx Tag): what each is for is in Tag's comment. */
-export type TagTone = 'neutral' | 'gold' | 'ok' | 'danger'
-
-export const tagToneClass: Record<TagTone, string> = {
-  neutral: 'border-line bg-raised text-soft',
-  gold: 'border-primary/30 bg-primary/10 text-primary',
-  ok: 'border-ok/30 bg-ok/12 text-ok',
-  danger: 'border-danger/30 bg-danger/10 text-danger',
-}
-
 /**
- * Tiles in a grid: two across below md (and from md), but one across when a large text size makes two too narrow for a
- * tile's value and button (a part is at least 9rem, which grows with the text; 50% less half the gap keeps two on a
- * normal phone). Gap and any wider column count are the caller's.
+ * The small stat tiles (the player page, the overview's server numbers): two across below xl, four from xl; one across
+ * when a large text size makes two too narrow for a tile's value and button (a part is at least 9rem, which grows with
+ * the text; 50% less half the gap keeps two on a normal phone). The overview's row spans its whole grid, so ServerStats
+ * adds four across from lg.
  */
-export const tileGridClass = 'grid grid-cols-[repeat(auto-fit,minmax(max(9rem,calc(50%-0.5rem-1px)),1fr))] md:grid-cols-2'
-
-/**
- * The small stat tiles (the player page, the overview's server numbers): two across below xl, four from xl. The overview's
- * row spans its whole grid, so ServerStats adds four across from lg.
- */
-export const statTilesClass = cn(tileGridClass, 'gap-4 md:gap-5 xl:grid-cols-4')
+export const statTilesClass =
+  'grid grid-cols-[repeat(auto-fit,minmax(max(9rem,calc(50%-0.5rem-1px)),1fr))] gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-4'
 
 /**
  * A table inside a Card: the body text 14 px in the soft tone. Card clips (overflow-hidden), so the caller wraps the
@@ -41,14 +26,17 @@ export const tableClass = 'w-full border-collapse text-sm text-soft'
 export const thClass =
   'h-11 px-1.5 text-left align-middle text-[11px] font-bold tracking-widest whitespace-nowrap text-muted-foreground uppercase first:pl-5 last:pr-5'
 
-/** A body cell: a 52 px row with the hairline above it. */
-export const tdClass = 'h-13 border-t border-border px-1.5 align-middle first:pl-5 last:pr-5'
+/** A body cell: a 52 px row with the hairline above it; a cell of several lines keeps 8 px off it. */
+export const tdClass = 'h-13 border-t border-border px-1.5 py-2 align-middle first:pl-5 last:pr-5'
 
 /** The link that opens a row (the player's head and name, a rank's name): bold, gold on hover, 44 px tall on phones. */
 export const rowLinkClass = cn(
-  'inline-flex max-w-full min-w-0 items-center gap-3 rounded-sm text-sm font-bold text-foreground transition-colors hover:text-primary max-md:min-h-11',
+  'inline-flex max-w-full min-w-0 items-center gap-3 rounded-sm align-middle text-sm font-bold text-foreground transition-colors hover:text-primary max-md:min-h-11',
   focusRing,
 )
+
+/** A row's or card's one link, stretched over it (its nearest positioned ancestor) by a pseudo-element, so a click anywhere opens it. */
+export const stretchedLinkClass = "after:absolute after:inset-0 after:content-['']"
 
 /** A form field: the site's text box, 44 px on the page's own dark, 16 px text on phones (no zoom on focus). */
 export const inputClass = cn(textBoxLook, 'min-h-11 bg-background px-3.5 text-base md:text-sm')

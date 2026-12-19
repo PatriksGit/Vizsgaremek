@@ -1,23 +1,22 @@
-import { faRightToBracket, faUser } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faRightToBracket } from '@fortawesome/free-solid-svg-icons'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useForm } from 'react-hook-form'
 import { Link, useLocation } from 'react-router'
 
-import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { applyApiError } from '@/lib/applyApiError'
 import { toastMessage } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
-import { PasswordField, TextField } from './fields'
+import { NameField, PasswordField } from './fields'
 import { useFromState } from './fromState'
 import { LoginCodeStep } from './LoginCodeStep'
 import { useLogin } from './queries'
 import { loginSchema, type LoginValues } from './schemas'
-import { quietLinkClass, submitButtonClass } from './styles'
+import { quietLinkClass } from './styles'
+import { SubmitButton } from './SubmitButton'
 
 /** Router state the forgotten password panel leaves after a reset: the name to log in with. */
 type ResetState = { username?: string } | null
@@ -77,16 +76,7 @@ export function LoginForm() {
   return (
     <form onSubmit={onSubmit} noValidate>
       <FieldGroup>
-        <TextField
-          label="Játékosnév"
-          icon={faUser}
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          placeholder="Játékosnév"
-          error={errors.username?.message}
-          {...form.register('username')}
-        />
+        <NameField error={errors.username?.message} {...form.register('username')} />
         <div className="relative">
           <PasswordField
             label="Jelszó"
@@ -96,14 +86,13 @@ export function LoginForm() {
           />
           {/* The panel slides in on the same card, so what was typed here stays; the page asked for comes along.
               Beside the label like on Beállítások: under the input is the error's place. After it in the Tab order. */}
-          <Link to="/forgot-password" state={fromState} className={cn('absolute top-0 right-0 text-[13px] max-md:-top-3', quietLinkClass, 'max-md:my-0')}>
+          <Link to="/forgot-password" state={fromState} className={cn('absolute top-0 right-0 max-md:-top-3', quietLinkClass, 'max-md:my-0')}>
             Elfelejtetted a jelszavad?
           </Link>
         </div>
-        <Button type="submit" disabled={isSubmitting} className={cn('mt-2', submitButtonClass)}>
-          <FontAwesomeIcon icon={faRightToBracket} aria-hidden="true" />
+        <SubmitButton icon={faRightToBracket} disabled={isSubmitting}>
           {isSubmitting ? 'Belépés…' : 'Belépés'}
-        </Button>
+        </SubmitButton>
       </FieldGroup>
     </form>
   )

@@ -2,7 +2,6 @@ import { faArrowLeft, faRightToBracket } from '@fortawesome/free-solid-svg-icons
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useEffect } from 'react'
 
-import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -10,7 +9,8 @@ import { cn } from '@/lib/utils'
 import { CodeField } from './CodeField'
 import { useLoginWithTwoFactor } from './queries'
 import { TOTP_LENGTH } from './schemas'
-import { quietLinkClass, submitButtonClass } from './styles'
+import { quietLinkClass } from './styles'
+import { SubmitButton } from './SubmitButton'
 import { useCodeForm } from './useCodeForm'
 
 type LoginCodeStepProps = {
@@ -41,9 +41,9 @@ export function LoginCodeStep({ onBack }: LoginCodeStepProps) {
   return (
     <form onSubmit={(event) => void submit(event)} noValidate>
       <FieldGroup>
-        <div className="flex flex-col gap-1.5">
-          <h2 className="font-heading text-xl font-bold text-foreground">Kétlépcsős azonosítás</h2>
-          <p className="text-sm text-muted-foreground">Írd be a hitelesítő alkalmazásodban látható {TOTP_LENGTH} jegyű kódot.</p>
+        <div>
+          <h2 className="font-heading text-2xl leading-tight text-foreground">Kétlépcsős azonosítás</h2>
+          <p className="mt-2 text-pretty text-muted-foreground">Írd be a hitelesítő alkalmazásodban látható {TOTP_LENGTH} jegyű kódot.</p>
         </div>
         <CodeField
           id="login-two-factor-code"
@@ -53,10 +53,9 @@ export function LoginCodeStep({ onBack }: LoginCodeStepProps) {
           disabled={isSubmitting}
           onComplete={() => void submit()}
         />
-        <Button type="submit" disabled={isSubmitting} className={cn('mt-2', submitButtonClass)}>
-          <FontAwesomeIcon icon={faRightToBracket} aria-hidden="true" />
+        <SubmitButton icon={faRightToBracket} disabled={isSubmitting}>
           {isSubmitting ? 'Belépés…' : 'Belépés'}
-        </Button>
+        </SubmitButton>
         <button type="button" onClick={() => onBack()} className={cn('inline-flex items-center gap-2 self-center', quietLinkClass)}>
           <FontAwesomeIcon icon={faArrowLeft} aria-hidden="true" className="size-3" />
           Vissza a jelszóhoz

@@ -2,10 +2,11 @@ import { faDiscord } from '@fortawesome/free-brands-svg-icons'
 import { faGamepad } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
+import { ExternalLink } from '@/components/app/ExternalLink'
 import { IconBadge } from '@/components/app/IconBadge'
 import { CardTitle, Panel } from '@/components/app/Panel'
 import { buttonVariants } from '@/components/ui/button'
-import { externalLink, site } from '@/config/site'
+import { site } from '@/config/site'
 import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
@@ -19,7 +20,7 @@ export function JoinCard() {
     <Panel
       as="section"
       aria-labelledby="join-title"
-      className="content-in flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
+      className="content-in flex flex-col gap-4 max-md:p-5 lg:flex-row lg:items-center lg:justify-between"
       style={enterAfter(500)}
     >
       <div className="flex items-start gap-3">
@@ -28,22 +29,21 @@ export function JoinCard() {
           <CardTitle id="join-title">Így csatlakozol a szerverhez</CardTitle>
           <p className="mt-1 max-w-prose text-sm text-muted-foreground">
             Lépj fel a szerverre azzal a játékosnévvel, amivel itt regisztráltál, és írd be:{' '}
-            <code className="rounded bg-raised px-1.5 py-0.5 font-mono text-foreground">/login &lt;jelszavad&gt;</code>, ugyanazzal a
+            <code className="whitespace-nowrap rounded bg-raised px-1.5 py-0.5 font-mono text-foreground">/login &lt;jelszavad&gt;</code>, ugyanazzal a
             jelszóval, mint itt.
           </p>
         </div>
       </div>
 
       <div className="flex shrink-0 flex-wrap gap-2">
-        <a
-          {...externalLink(site.discordInviteUrl)}
+        <ExternalLink
+          href={site.discordInviteUrl}
           // cn, not buttonVariants' className: only tailwind-merge lets the Discord hover beat the outline's hover:bg-muted (UX-1).
-          className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 border-discord/40 px-4 hover:bg-discord/15')}
+          className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 rounded-xl border-discord/40 px-4 font-extrabold hover:bg-discord/15')}
         >
           <FontAwesomeIcon icon={faDiscord} className="text-discord" aria-hidden="true" />
           Csatlakozás a Discordhoz
-          <span className="sr-only"> (új lapon nyílik)</span>
-        </a>
+        </ExternalLink>
       </div>
     </Panel>
   )

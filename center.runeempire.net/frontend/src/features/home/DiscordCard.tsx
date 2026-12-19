@@ -1,11 +1,12 @@
 import { faDiscord } from '@fortawesome/free-brands-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
+import { ExternalLink } from '@/components/app/ExternalLink'
 import { LoadError } from '@/components/app/LoadError'
 import { CardTitle, panelLook } from '@/components/app/Panel'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
-import { externalLink, site } from '@/config/site'
+import { site } from '@/config/site'
 import { countFormat } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
@@ -32,10 +33,11 @@ const STATUS: Record<string, { dot: string; label: string }> = {
  * player can try again.
  */
 export function DiscordCard({ className }: { className?: string }) {
-  const { data: widget, isFetched, isFetching, refetch } = useDiscordWidget()
+  const discord = useDiscordWidget()
+  const widget = discord.data
   // Only the first load shows skeletons: TanStack v5 makes a refetch of a failed query without data
   // pending again, which swapped the clicked "Újrapróbálás" for skeletons (review 2026-11-17).
-  const firstLoad = !isFetched
+  const firstLoad = !discord.isFetched
   // The widget's own invite when it has one; the fixed one keeps the button while Discord is down.
   const invite = widget?.instant_invite ?? site.discordInviteUrl
 
@@ -48,7 +50,7 @@ export function DiscordCard({ className }: { className?: string }) {
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="grid size-9.5 shrink-0 place-items-center rounded-[10px] bg-discord/16 text-discord-soft shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)] md:size-11 md:rounded-xl"
+          className="grid size-9.5 shrink-0 place-items-center rounded-[10px] bg-discord/16 text-discord-soft shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)] md:size-11 md:rounded-[12px]"
         >
           <FontAwesomeIcon icon={faDiscord} className="size-5 md:size-5.5" />
         </span>
@@ -58,7 +60,7 @@ export function DiscordCard({ className }: { className?: string }) {
         </span>
         {widget ? (
           <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-            <span aria-hidden="true" className="ping size-2 rounded-full bg-ok" />
+            {widget.presence_count > 0 && <span aria-hidden="true" className="ping size-2 rounded-full bg-ok" />}
             <span>
               <strong className="text-foreground">{countFormat.format(widget.presence_count)}</strong> online
             </span>
@@ -74,17 +76,16 @@ export function DiscordCard({ className }: { className?: string }) {
       ) : firstLoad ? (
         <MembersSkeleton />
       ) : (
-        <LoadError message="Most nem sikerült betölteni a Discordot." onRetry={() => void refetch()} retrying={isFetching} />
+        <LoadError message="Most nem sikerült betölteni a Discordot." query={discord} />
       )}
 
-      <a
-        {...externalLink(invite)}
+      <ExternalLink
+        href={invite}
         className="mt-auto flex h-11 items-center justify-center gap-2 rounded-xl bg-discord font-extrabold text-white transition-colors outline-none hover:bg-discord-hover focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
       >
         <FontAwesomeIcon icon={faDiscord} className="size-4.5" aria-hidden="true" />
         Csatlakozás a Discordhoz
-        <span className="sr-only"> (új lapon nyílik)</span>
-      </a>
+      </ExternalLink>
     </section>
   )
 }
@@ -140,6 +141,8 @@ function MembersSkeleton() {
           <Skeleton className="h-4" style={{ width: width * 4 }} />
         </div>
       ))}
+      {/* The "+N további" line. */}
+      <Skeleton className="mt-1 ml-11 h-5 w-20" />
       <span className="sr-only">A Discord betöltése…</span>
     </div>
   )

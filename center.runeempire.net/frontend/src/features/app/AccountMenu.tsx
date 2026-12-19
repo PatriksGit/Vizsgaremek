@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Link, useLocation } from 'react-router'
 
 import { PlayerHead } from '@/components/app/PlayerHead'
-import { RailMenu, railMenuRow } from '@/components/app/Rail'
+import { RailMenu, railMenuRow } from '@/components/app/railItems'
 import { useAccount, useLogout } from '@/features/auth/queries'
 import { useManagementLogout, useManagementPresence } from '@/features/management/api'
 import { ManagementLogoutItem } from '@/features/management/ManagementLogoutItem'
@@ -69,10 +69,10 @@ export function AccountMenu() {
           disabled={logout.isPending}
           className={cn(
             railMenuRow,
-            'text-foreground data-disabled:opacity-60 data-highlighted:bg-danger/10 data-highlighted:text-danger',
+            'group text-foreground data-disabled:opacity-60 data-highlighted:bg-danger/10 data-highlighted:text-danger',
           )}
         >
-          <FontAwesomeIcon icon={faRightFromBracket} className="size-3.75" aria-hidden="true" />
+          <FontAwesomeIcon icon={faRightFromBracket} className="size-3.75 text-muted-foreground group-data-highlighted:text-danger" aria-hidden="true" />
           {logout.isPending ? 'Kijelentkezés…' : 'Kijelentkezés'}
         </MenuPrimitive.Item>
       </MenuPrimitive.Group>

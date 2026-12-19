@@ -253,7 +253,7 @@ it('the copy button copies the uuid', async () => {
   // A refusal (no permission, no clipboard) says so.
   writeText.mockRejectedValueOnce(new Error('denied'))
   fireEvent.click(within(card('Fiók')).getByRole('button', { name: 'UUID másolása' }))
-  await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('A másolás nem sikerült.'))
+  await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('A másolás nem sikerült.', expect.anything()))
 })
 
 it('changing the e-mail asks first and then shows the new address', async () => {
@@ -272,7 +272,7 @@ it('changing the e-mail asks first and then shows the new address', async () => 
   fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
 
   const confirm = await screen.findByRole('alertdialog')
-  expect(within(confirm).getByText('Biztosan átírod az e-mail címet?')).toBeTruthy()
+  expect(within(confirm).getByRole('heading', { name: 'Biztosan átírod az e-mail címet?' })).toBeTruthy()
   expect(confirm.textContent).toContain('Steve: steve@example.com → new@example.com')
   fireEvent.click(within(confirm).getByRole('button', { name: 'Átírás' }))
 
@@ -856,7 +856,7 @@ describe('Rúna módosítása', () => {
     fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
 
     const confirm = await screen.findByRole('alertdialog')
-    expect(confirm.textContent).toContain(`Steve: -${countFormat.format(12000)} rúna`)
+    expect(confirm.textContent).toContain(`Steve: −${countFormat.format(12000)} rúna`)
     expect(confirm.textContent).toContain('Indok: Visszatérítés')
     expect(within(confirm).queryByRole('button', { name: 'Jóváírás' })).toBeNull()
     const levonas = within(confirm).getByRole('button', { name: 'Levonás' })
@@ -947,7 +947,7 @@ describe('Rúna módosítása', () => {
     fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
 
     const confirm = await screen.findByRole('alertdialog')
-    expect(confirm.textContent).toContain(`-${countFormat.format(1000000)} rúna`)
+    expect(confirm.textContent).toContain(`−${countFormat.format(1000000)} rúna`)
     expect(confirm.textContent).not.toContain('Egyenleg')
   })
 
@@ -972,7 +972,7 @@ describe('Rúna módosítása', () => {
     expect(tile('Rúna').textContent).toContain(countFormat.format(12500))
   })
 
-  it('a refused field shows under it and any other failure in the popup', async () => {
+  it('a refused field shows under it and any other failure in a toast', async () => {
     let reply: Reply = {
       status: 422,
       data: { message: 'Az indok túl hosszú.', code: 'validation_failed', errors: { reason: ['Az indok túl hosszú.'] } },
@@ -989,12 +989,13 @@ describe('Rúna módosítása', () => {
     await waitFor(() => expect(describedBy(reason)).toContain('Az indok túl hosszú.'))
     expect(reason.getAttribute('aria-invalid')).toBe('true')
 
-    // A manager's account (refused by the backend) or any other failure: the popup's own line.
+    // A manager's account (refused by the backend) or any other definite refusal: the error toast, so the popup does not jump.
     reply = { status: 403, data: { message: 'Manager fiókja nem módosítható.', code: 'management.protected_account' } }
     fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Jóváírás' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-    expect(await within(screen.getByRole('dialog', { name: 'Rúna módosítása' })).findByText('Manager fiókja nem módosítható.')).toBeTruthy()
+    expect(toastMock.error).toHaveBeenCalledWith('Manager fiókja nem módosítható.', expect.anything())
+    expect(within(screen.getByRole('dialog', { name: 'Rúna módosítása' })).queryByText('Manager fiókja nem módosítható.')).toBeNull()
     expect(toastMock.success).not.toHaveBeenCalled()
   })
 

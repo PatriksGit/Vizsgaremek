@@ -7,10 +7,11 @@ import { NoData } from '@/components/app/NoData'
 import { budapestUntil, countFormat, dateOrDash } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
+import { StatTile } from './cards'
+import { IconButton } from './controls'
 import type { ManagementPlayer } from './playersApi'
 import { RankImage } from './RankMark'
 import { RuneChangeDialog } from './RuneChangeDialog'
-import { IconButton, StatTile } from './ui'
 
 /**
  * "Vásárolt rang" (the tiles of artboards Adatlap, AdatlapAktiv, MobilAdatlap): the shop rank's in-game prefix image

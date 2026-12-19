@@ -534,11 +534,11 @@ it('a filled image tile keeps its image clear of the Eltávolítás button', asy
   renderPage()
 
   await loaded()
-  // Browser pass (Task 13): on a phone the 44 px button covered the image's top, and at 200 % text its rem padding
+  // Browser pass (Task 13, review 2026-12-19): the button covered the image's top, and at 200 % text its rem padding
   // made it wider than the tile. jsdom has no layout, so the classes are the only unit check.
   for (const name of ['GIF', 'Prefix kép']) {
     const remove = within(screen.getByRole('region', { name })).getByRole('button', { name: /^Eltávolítás: / })
-    expect(remove.parentElement?.className).toContain('max-md:pt-14')
+    expect(remove.parentElement?.className).toContain('pt-14 md:pt-12')
     expect(remove.className).toContain('px-2.5')
   }
 })

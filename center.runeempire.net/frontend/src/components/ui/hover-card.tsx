@@ -30,6 +30,7 @@ function HoverCardContent({
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
+        collisionPadding={16}
         className="isolate z-50"
       >
         <PreviewCardPrimitive.Popup

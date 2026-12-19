@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
+import { ImageOr } from '@/components/app/ImageOr'
 import { rankColor } from '@/components/app/rankColor'
 import { cn } from '@/lib/utils'
 
 import { useRankLooks } from './rankLooks'
-import { Tag } from './ui'
+import { Tag } from './Tag'
 
 /**
  * A rank as a label ("Manager", "Admin+", "Caster"): its own colour on a 14% tint of it, with a 1 px edge in a stronger
@@ -31,15 +32,11 @@ export function RankTag({ rank, className }: { rank: { name: string; color: stri
  */
 function PrefixImage({ group, name, className, fallback }: { group: string; name?: string; className: string; fallback: ReactNode }) {
   const look = useRankLooks()(group)
-  // The address that failed to load: a corrected address is tried again.
-  const [broken, setBroken] = useState<string | null>(null)
-  const url = look?.prefixUrl
-  if (!url || url === broken) return fallback
   return (
-    <img
-      src={url}
-      alt={name ?? look.name}
-      onError={() => setBroken(url)}
+    <ImageOr
+      src={look?.prefixUrl}
+      fallback={fallback}
+      alt={name ?? look?.name}
       className={cn('w-auto max-w-full shrink-0 object-contain [image-rendering:pixelated]', className)}
     />
   )

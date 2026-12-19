@@ -1,19 +1,17 @@
-import { faEnvelope, faPaperPlane, faUser } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useEffect, useId, useState, type ReactNode } from 'react'
-import { Controller, useFormContext, useWatch } from 'react-hook-form'
+import { faPaperPlane } from '@fortawesome/free-solid-svg-icons'
+import { useEffect, useId, useState } from 'react'
+import { useFormContext, useWatch } from 'react-hook-form'
 
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Field, FieldContent, FieldDescription, FieldError, FieldGroup } from '@/components/ui/field'
+import { FieldDescription, FieldGroup } from '@/components/ui/field'
 import { ApiError } from '@/lib/api'
 import { applyApiError } from '@/lib/applyApiError'
-import { cn } from '@/lib/utils'
 
-import { CodeMayBeOutHint, HoneypotField, PasswordField, TextField } from './fields'
+import { CodeMayBeOutHint } from './CodeMayBeOutHint'
+import { ConsentField } from './ConsentField'
+import { EmailField, HoneypotField, NameField, PasswordField } from './fields'
 import { LegalDialog } from './LegalDialog'
 import { PASSWORD_HINT, registerFieldForKey, type RegisterValues } from './schemas'
-import { submitButtonClass } from './styles'
+import { SubmitButton } from './SubmitButton'
 
 type RegisterDetailsStepProps = {
   /** Sends the details; resolves once the code is on its way. */
@@ -52,29 +50,14 @@ export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode 
   return (
     <form onSubmit={submit} noValidate>
       <FieldGroup>
-        <TextField
-          label="Játékosnév"
-          icon={faUser}
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          placeholder="Játékosnév"
+        <NameField
           description="3–16 karakter: betű, szám vagy aláhúzás. Ezzel a névvel lépsz be a szerverre is."
           error={errors.name?.message}
           {...form.register('name')}
         />
-        <TextField
-          label="E-mail cím"
-          icon={faEnvelope}
-          type="email"
-          placeholder="pl. peldaemail@gmail.com"
-          autoComplete="email"
-          spellCheck={false}
-          error={errors.email?.message}
-          {...form.register('email')}
-        />
+        <EmailField error={errors.email?.message} {...form.register('email')} />
         <HoneypotField {...form.register('newsletter')} />
-        <div className="grid items-start gap-x-4 gap-y-7 sm:grid-cols-2">
+        <div className="grid items-start gap-x-4 gap-y-7 sm:max-md:grid-cols-2 lg:grid-cols-2">
           <PasswordField
             label="Jelszó"
             autoComplete="new-password"
@@ -82,8 +65,9 @@ export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode 
             error={errors.password?.message}
             {...form.register('password', { deps: ['passwordConfirmation'] })}
           />
-          {/* Under both fields where they stand side by side: in the narrow first column it took four lines. */}
-          <FieldDescription id={passwordHintId} className="-mt-1 sm:order-last sm:col-span-2">
+          {/* Under both fields where they stand side by side (not from md to lg: half of the halved card cut the texts): in the
+              narrow first column it took four lines. */}
+          <FieldDescription id={passwordHintId} className="sm:max-md:order-last sm:max-md:col-span-2 lg:order-last lg:col-span-2">
             {PASSWORD_HINT}
           </FieldDescription>
           <PasswordField
@@ -94,7 +78,7 @@ export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode 
           />
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-7">
           <ConsentField name="termsAccepted">
             {(label) => (
               <>
@@ -108,59 +92,11 @@ export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode 
           </ConsentField>
         </div>
 
-        <Button type="submit" disabled={isSubmitting} className={cn('mt-1', submitButtonClass)}>
-          <FontAwesomeIcon icon={faPaperPlane} aria-hidden="true" />
+        <SubmitButton icon={faPaperPlane} disabled={isSubmitting}>
           {isSubmitting ? 'Kód küldése…' : 'Kód küldése'}
-        </Button>
+        </SubmitButton>
         <CodeMayBeOutHint offeredFor={codeMayBeOut} typed={typedEmail} onEnter={onEnterCode} />
       </FieldGroup>
     </form>
-  )
-}
-
-type ConsentFieldProps = {
-  name: 'termsAccepted' | 'ageConfirmed'
-  /**
-   * The sentence beside the box. `label` wraps the part that toggles the box;
-   * the rest may hold links, which a <label> must not contain.
-   */
-  children: (label: (text: string) => ReactNode) => ReactNode
-}
-
-/** A required checkbox with its sentence; only validated, never stored. */
-function ConsentField({ name, children }: ConsentFieldProps) {
-  const form = useFormContext<RegisterValues>()
-  const id = useId()
-
-  return (
-    <Controller
-      control={form.control}
-      name={name}
-      render={({ field, fieldState }) => (
-        <Field orientation="horizontal" data-invalid={fieldState.error ? true : undefined}>
-          <Checkbox
-            id={id}
-            checked={field.value}
-            onCheckedChange={field.onChange}
-            inputRef={field.ref}
-            aria-labelledby={`${id}-text`}
-            aria-describedby={fieldState.error ? `${id}-error` : undefined}
-            aria-invalid={fieldState.error ? true : undefined}
-            // The default border disappears on the dark glass.
-            className="mt-0.5 size-5 border-white/40 bg-black/30 hover:border-white/60"
-          />
-          <FieldContent>
-            <p id={`${id}-text`} className="text-sm leading-snug text-foreground">
-              {children((text) => (
-                <label htmlFor={id} className="cursor-pointer">
-                  {text}
-                </label>
-              ))}
-            </p>
-            <FieldError id={`${id}-error`}>{fieldState.error?.message}</FieldError>
-          </FieldContent>
-        </Field>
-      )}
-    />
   )
 }

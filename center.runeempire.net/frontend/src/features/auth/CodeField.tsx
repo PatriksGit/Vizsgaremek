@@ -50,6 +50,8 @@ export function CodeField({ id, label, control, disabled = false, success = fals
             onBlur={field.onBlur}
             onComplete={onComplete}
             disabled={disabled || success}
+            // Locked, but not faded: it is the good news.
+            containerClassName={success ? 'has-disabled:opacity-100' : undefined}
             aria-invalid={fieldState.error ? true : undefined}
             aria-describedby={fieldState.error ? errorId : undefined}
           >
@@ -60,7 +62,7 @@ export function CodeField({ id, label, control, disabled = false, success = fals
                   index={index}
                   className={cn(
                     // Squares (owner, 2026-11-22: not long bars), at most 56 px, shrinking together on a narrow phone.
-                    'aspect-square size-auto max-w-14 min-w-0 flex-1 rounded-[10px] border border-field-line bg-black/40 text-2xl font-semibold text-foreground tabular-nums first:rounded-[10px] last:rounded-[10px]',
+                    'aspect-square size-auto max-w-14 min-w-0 flex-1 rounded-[10px] border border-field-line bg-black/40 text-2xl leading-none font-semibold text-foreground tabular-nums first:rounded-[10px] last:rounded-[10px]',
                     fieldState.error && 'border-danger',
                     success && 'border-ok text-ok',
                   )}

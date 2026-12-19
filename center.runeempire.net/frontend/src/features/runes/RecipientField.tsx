@@ -4,9 +4,11 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useState } from 'react'
 
 import { FitLine } from '@/components/app/FitLine'
+import { InputIcon } from '@/components/app/InputIcon'
 import { focusRing, textBoxLook } from '@/components/app/interactive'
 import { popupLook } from '@/components/app/Panel'
 import { PlayerHead } from '@/components/app/PlayerHead'
+import { FieldError } from '@/components/ui/field'
 import { useAccount } from '@/features/auth/queries'
 import { morePlayersText, resultsFor, searchable, SEARCH_MIN_LENGTH, usePlayerSearch } from '@/features/players/api'
 import { useDebounced } from '@/hooks/useDebounced'
@@ -19,16 +21,15 @@ const SHOWN = 6
 /** The search knows the website's accounts only: a friend who never registered is not among them. */
 const NO_SUCH_PLAYER = 'Nincs ilyen regisztrált játékos.'
 
+const LABEL = 'Kinek küldesz?'
+
 type RecipientFieldProps = {
-  /** The label's target. */
+  /** The label's target; the error's id is made from it. */
   id: string
-  /** The label's text again: while the list is open Base UI hides the rest of the page, the label too, from screen readers. */
-  label: string
   /** The picked player's name, or null. */
   recipient: string | null
   onChange: (name: string | null) => void
-  invalid: boolean
-  describedBy?: string
+  error?: string
 }
 
 /**
@@ -36,37 +37,52 @@ type RecipientFieldProps = {
  * heads, and only a picked one counts, so a name that does not exist or is misspelt cannot be sent to. The picked
  * player takes the box's place until the X puts the search back.
  */
-export function RecipientField({ id, label, recipient, onChange, invalid, describedBy }: RecipientFieldProps) {
+export function RecipientField({ id, recipient, onChange, error }: RecipientFieldProps) {
   // After the X the caret goes back into the search box; on arrival, or when a sent transfer empties the form, it does not.
   const [cleared, setCleared] = useState(false)
+  const errorId = `${id}-error`
+  const box = { id, invalid: error !== undefined, describedBy: error && errorId }
 
-  if (recipient === null) {
-    const pick = (name: string) => {
-      setCleared(false)
-      onChange(name)
-    }
-    return <RecipientSearch id={id} label={label} onPick={pick} invalid={invalid} describedBy={describedBy} autoFocus={cleared} />
+  const change = (name: string | null) => {
+    setCleared(name === null)
+    onChange(name)
   }
 
   return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-sm font-semibold text-soft">
+        {LABEL}
+      </label>
+      {recipient === null ? (
+        <RecipientSearch {...box} onPick={change} autoFocus={cleared} />
+      ) : (
+        <PickedRecipient {...box} name={recipient} onClear={() => change(null)} />
+      )}
+      <FieldError id={errorId}>{error}</FieldError>
+    </div>
+  )
+}
+
+/** What the search box and the picked player's card both get. */
+type BoxProps = { id: string; invalid: boolean; describedBy?: string }
+
+function PickedRecipient({ id, invalid, describedBy, name, onClear }: BoxProps & { name: string; onClear: () => void }) {
+  return (
     <div
       className={cn(
-        'fade-in flex min-h-14 items-center gap-3 rounded-xl border bg-sunken py-1.5 pr-1.5 pl-3',
+        'fade-in flex h-14 items-center gap-3 rounded-[10px] border bg-sunken pr-1.5 pl-3',
         invalid ? 'border-danger' : 'border-primary/45',
       )}
     >
-      <PlayerHead name={recipient} className="size-9 shrink-0 rounded-md" />
+      <PlayerHead name={name} className="size-9 shrink-0 rounded-md" />
       {/* The whole name, never cut: it says who gets the runes. */}
-      <FitLine className="min-w-0 flex-1 font-bold text-foreground">{recipient}</FitLine>
+      <FitLine className="min-w-0 flex-1 font-bold text-foreground">{name}</FitLine>
       <button
         type="button"
         id={id}
-        aria-label={`${recipient} a címzett. Másik játékos választása`}
+        aria-label={`${name} a címzett. Másik játékos választása`}
         aria-describedby={describedBy}
-        onClick={() => {
-          setCleared(true)
-          onChange(null)
-        }}
+        onClick={onClear}
         className={cn('flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground', focusRing)}
       >
         <FontAwesomeIcon icon={faXmark} className="size-4" />
@@ -75,21 +91,7 @@ export function RecipientField({ id, label, recipient, onChange, invalid, descri
   )
 }
 
-function RecipientSearch({
-  id,
-  label,
-  onPick,
-  invalid,
-  describedBy,
-  autoFocus,
-}: {
-  id: string
-  label: string
-  onPick: (name: string) => void
-  invalid: boolean
-  describedBy?: string
-  autoFocus: boolean
-}) {
+function RecipientSearch({ id, invalid, describedBy, onPick, autoFocus }: BoxProps & { onPick: (name: string) => void; autoFocus: boolean }) {
   const { data: account } = useAccount()
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
@@ -127,14 +129,11 @@ function RecipientSearch({
       autoHighlight
     >
       <div className="relative">
-        <FontAwesomeIcon
-          icon={faMagnifyingGlass}
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
-        />
+        <InputIcon icon={faMagnifyingGlass} className="left-4" />
         <Combobox.Input
           id={id}
-          aria-label={label}
+          // The label's text again: while the list is open Base UI hides the rest of the page, the label too, from screen readers.
+          aria-label={LABEL}
           placeholder="Írj be egy játékosnevet"
           maxLength={16}
           autoComplete="off"
@@ -152,7 +151,7 @@ function RecipientSearch({
           <Combobox.Popup
             className={cn(
               popupLook,
-              'drop-in max-h-[min(24rem,var(--available-height))] w-(--anchor-width) [scrollbar-width:thin] overflow-y-auto overscroll-contain rounded-xl bg-popover p-1.5',
+              'drop-in max-h-[min(24rem,var(--available-height))] w-(--anchor-width) [scrollbar-width:thin] overflow-y-auto overscroll-contain rounded-[10px] bg-popover p-1.5',
             )}
           >
             <Combobox.Status>

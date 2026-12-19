@@ -10,7 +10,8 @@ import { Link, MemoryRouter, useLocation, useNavigate } from 'react-router'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 
 import { focusRing } from '@/components/app/interactive'
-import { Rail, RailGroup, RailLink, RailLogo, RailMenu, railMenuRow } from '@/components/app/Rail'
+import { Rail, RailLogo } from '@/components/app/Rail'
+import { RailGroup, RailLink, RailMenu, railMenuRow } from '@/components/app/railItems'
 import { isActive, isNavGroup, NAV, type NavGroupItem, type NavLinkItem } from '@/features/app/nav'
 import { stubBrowserApis } from '@/test/fakeBackend'
 

@@ -1,23 +1,24 @@
 import { faCalendarDays, faCheck, faClock, faHourglassEnd, faHourglassHalf } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
+import { ImageOr } from '@/components/app/ImageOr'
 import { Pill } from '@/components/app/Pill'
 import { budapestDay, DAY_MS } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
 import type { Rank } from './api'
-import { type Ownership, seasonEndText, timeLeft } from './dates'
+import { seasonEndText, timeLeft } from './dates'
+import type { Ownership } from './ownership'
 
 /**
- * The rank's animated banner, 5:2 with a small inset. Without a GIF the strip stays, empty (its tint only), so the
- * cards keep their shape: no "the GIF goes here" placeholder for players (review 2026-11-23, ranks-players K3).
+ * The rank's animated banner, 5:2 with a small inset. Without a GIF, or with one that does not load, the strip stays,
+ * empty (its tint only), so the cards keep their shape: no "the GIF goes here" placeholder for players (review
+ * 2026-11-23, ranks-players K3).
  */
 export function RankBanner({ rank, className }: { rank: Rank; className?: string }) {
   return (
     <div className={cn('flex aspect-5/2 items-center justify-center', className)}>
-      {rank.gifUrl && (
-        <img src={rank.gifUrl} alt={`${rank.name} rang animációja`} className="rank-reveal size-full object-contain" />
-      )}
+      <ImageOr src={rank.gifUrl} alt={`${rank.name} rang animációja`} className="rank-reveal size-full object-contain" />
     </div>
   )
 }
@@ -55,7 +56,7 @@ export function SeasonDate({ text }: { text: string }) {
  * is over. Not a long ticking timer: the players are 13-17, and false urgency
  * is what the Dutch ACM fined Epic for (owner, 2026-11-17).
  */
-export function SeasonInfo({ endsAt, now }: { endsAt: string; now: Date }) {
+function SeasonInfo({ endsAt, now }: { endsAt: string; now: Date }) {
   const left = new Date(endsAt).getTime() - now.getTime()
 
   if (left <= 0) {
@@ -84,11 +85,26 @@ export function SeasonInfo({ endsAt, now }: { endsAt: string; now: Date }) {
   return <SeasonDate text={seasonEndText(endsAt)} />
 }
 
-/** Until when the player has this rank, and that a bought one is on its way; on the card and in "Mit kapsz?". */
-export function OwnedStatus({ ownership: { until, pending } }: { ownership: Ownership }) {
+/**
+ * The lines under a rank's name, on the card and in "Mit kapsz?": its season, until when the player has it, and that a
+ * bought one is on its way (ownership.ts hasStatus: whether there is any).
+ */
+export function RankStatus({
+  rank,
+  ownership: { until, pending },
+  now,
+  short = false,
+}: {
+  rank: Rank
+  ownership: Ownership
+  now: Date
+  /** The card: while a bought one is on its way only that, so the card keeps the height of the ones beside it. */
+  short?: boolean
+}) {
   return (
     <>
-      {until && (
+      {rank.seasonEndsAt && <SeasonInfo endsAt={rank.seasonEndsAt} now={now} />}
+      {until && !(short && pending) && (
         <span className="flex items-center justify-center gap-1.5 text-sm font-bold text-ok">
           <FontAwesomeIcon icon={faCheck} aria-hidden="true" className="size-3.5" />
           Aktív eddig: {budapestDay(until)}

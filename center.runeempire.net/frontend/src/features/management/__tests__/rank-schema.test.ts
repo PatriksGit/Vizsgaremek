@@ -7,7 +7,8 @@
 import { expect, it } from 'vitest'
 
 import type { PriceRow } from '@/features/management/priceRows'
-import { rankFormValues, rankSchema, rankText, type RankFormValues } from '@/features/management/rankSchema'
+import { rankFormValues, rankText } from '@/features/management/rankFormValues'
+import { rankSchema, type RankFormValues } from '@/features/management/rankSchema'
 import type { ManagementRank } from '@/features/management/ranksApi'
 
 const valid: RankFormValues = {

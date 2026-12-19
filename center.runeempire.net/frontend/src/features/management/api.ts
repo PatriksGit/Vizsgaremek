@@ -18,7 +18,7 @@ type ManagementMe = { signed_in: false } | { signed_in: true; email: string; exp
 export const GOOGLE_REDIRECT_URL = '/api/management/google/redirect'
 
 /** The presence's own query: the peek's answers, and every sliding /me answer written over them (managementMeQuery). */
-export const managementPresenceKey = (uuid: string | undefined) => ['management', 'presence', uuid] as const
+const managementPresenceKey = (uuid: string | undefined) => ['management', 'presence', uuid] as const
 
 /**
  * One key and fetcher for the page's query and the menu's check, so the check's answer lands in the page's cache.
@@ -41,6 +41,11 @@ export function managementMeQuery(uuid: string | undefined) {
     // Offline the ask fails at once and the menu's click says why, instead of waiting in silence.
     networkMode: 'always',
   })
+}
+
+/** Asks for the grant now, whatever the cache holds (the menu's click, the popup's end). */
+export function askManagementMe(client: QueryClient, uuid: string | undefined) {
+  return client.fetchQuery({ ...managementMeQuery(uuid), staleTime: 0 })
 }
 
 /** How long an answer counts as fresh: the menu's check just before opening the page is not asked again. */
@@ -103,7 +108,7 @@ export function useManagementPresence() {
 }
 
 /** The grant is gone (the logout, a lapsed grant's answer): the menu's Kilépés goes too. */
-export function forgetManagementPresence(client: QueryClient) {
+function forgetManagementPresence(client: QueryClient) {
   client.setQueriesData({ queryKey: ['management', 'presence'] }, { signed_in: false })
 }
 

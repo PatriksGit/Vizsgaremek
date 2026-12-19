@@ -1,39 +1,30 @@
-import { useState } from 'react'
-
+import { ImageOr } from '@/components/app/ImageOr'
 import { countFormat } from '@/lib/budapest'
 
+import { CardRow } from './cards'
 import { countryName, topCountries, type CountryRow } from './countries'
-import { CardRow, Tag } from './ui'
+import { percentOf } from './percent'
+import { Tag } from './Tag'
 
 /**
  * A country's flag (the self-hosted flag-icons, public/flags). It is decoration: the name beside it carries the meaning.
  * When the file is missing (a code without a flag) it becomes the two-letter chip, like RankMark's text fallback.
  */
 function CountryFlag({ code }: { code: string }) {
-  const [broken, setBroken] = useState(false)
-  if (broken) {
-    return (
-      <Tag tone="neutral" aria-hidden="true" className="w-8 shrink-0 justify-center px-0">
-        {code}
-      </Tag>
-    )
-  }
   return (
-    <img
+    <ImageOr
       src={`/flags/${code.toLowerCase()}.svg`}
       alt=""
       width={24}
       height={18}
-      onError={() => setBroken(true)}
       className="h-4.5 w-6 shrink-0 rounded-[3px] object-cover"
+      fallback={
+        <Tag tone="neutral" aria-hidden="true" className="w-8 shrink-0 justify-center px-0">
+          {code}
+        </Tag>
+      }
     />
   )
-}
-
-/** The share of the known accounts, whole percent; a country that has players never reads 0%. */
-function share(count: number, total: number) {
-  const percent = Math.round((count / total) * 100)
-  return count > 0 && percent === 0 ? '<1%' : `${percent}%`
 }
 
 /**
@@ -77,9 +68,9 @@ function Row({
           />
         </span>
         <span className="ml-auto flex shrink-0 items-baseline gap-2 @min-[26rem]:gap-3">
-          <span className="text-right font-bold text-foreground tabular-nums @min-[26rem]:w-12">{countFormat.format(count)}</span>
+          <span className="text-right font-bold text-foreground tabular-nums @min-[26rem]:w-17">{countFormat.format(count)}</span>
           <span className="sr-only"> fiók</span>
-          <span className="w-9 text-right text-[13px] text-muted-foreground tabular-nums">{share(count, total)}</span>
+          <span className="w-9 text-right text-[13px] text-muted-foreground tabular-nums">{percentOf(count, total)}</span>
         </span>
       </CardRow>
     </li>

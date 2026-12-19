@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { MANAGEMENT_LOGOUT_LABEL, type useManagementLogout } from './api'
 
 /**
- * A row of the frame's menu: the icon and the label, 44 px tall, 14.5 px; gold and bold on the gold-tinted row while it
+ * A row of the frame's menu: the icon and the label, 44 px tall, 15 px; gold and bold on the gold-tinted row while it
  * is the open page. The canvas's 10 px corners are not on the site's radius scale (--radius 4 px).
  */
 function rowClass(current: boolean) {
@@ -32,7 +32,7 @@ const backClass = cn(
 
 /** The phone panel's way out of Management, a quiet full-width text button (the rail has it in the manager's menu). */
 const logoutClass = cn(
-  'flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-sm font-semibold text-soft transition-colors hover:bg-sunken hover:text-foreground disabled:cursor-default disabled:opacity-60',
+  'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[10px] px-3 text-[15px] font-semibold text-soft transition-colors hover:bg-sunken hover:text-foreground disabled:cursor-default disabled:opacity-60',
   focusRing,
 )
 
@@ -55,10 +55,10 @@ function Logo() {
 }
 
 /** The phone panel's four pages, with their labels (the rail shows them as icons, RailLink). */
-function FrameNav({ label }: { label: string }) {
+function FrameNav() {
   const { pathname } = useLocation()
   return (
-    <nav aria-label={label} className="flex flex-col gap-1">
+    <nav aria-label={`${MANAGEMENT_NAV.label} menü`} className="flex flex-col gap-1">
       {MANAGEMENT_FRAME_NAV.map((item) => {
         const current = isManagementNavActive(item, pathname)
         return (
@@ -91,7 +91,7 @@ function BackToCenter() {
 function LogoutButton({ logout }: { logout: ReturnType<typeof useManagementLogout> }) {
   return (
     <button type="button" onClick={() => logout.mutate()} disabled={logout.isPending} className={logoutClass}>
-      <FontAwesomeIcon icon={faRightFromBracket} className="size-3.75 shrink-0" aria-hidden="true" />
+      <FontAwesomeIcon icon={faRightFromBracket} className="size-4.5 shrink-0" aria-hidden="true" />
       {MANAGEMENT_LOGOUT_LABEL}
     </button>
   )
@@ -107,6 +107,12 @@ export function PhoneBar({ logout }: { logout: ReturnType<typeof useManagementLo
   const [open, setOpen] = useOpenOnThisPage()
   const menuButton = useRef<HTMLButtonElement>(null)
 
+  /** Closes the menu and hands the focus back to its button (Escape, a tap beside the panel). */
+  function closeToButton() {
+    setOpen(false)
+    menuButton.current?.focus()
+  }
+
   return (
     <header
       onBlur={(event) => {
@@ -114,11 +120,7 @@ export function PhoneBar({ logout }: { logout: ReturnType<typeof useManagementLo
         if (open && event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
       }}
       onKeyDown={(event) => {
-        // Escape closes the open menu and hands the focus back to its button.
-        if (event.key === 'Escape' && open) {
-          setOpen(false)
-          menuButton.current?.focus()
-        }
+        if (event.key === 'Escape' && open) closeToButton()
       }}
       className="sticky top-0 z-30 border-b border-border bg-sidebar md:hidden"
     >
@@ -143,19 +145,17 @@ export function PhoneBar({ logout }: { logout: ReturnType<typeof useManagementLo
         <div
           data-testid="management-menu-scrim"
           aria-hidden="true"
-          onClick={() => {
-            setOpen(false)
-            menuButton.current?.focus()
-          }}
+          onClick={closeToButton}
           className="fade-in fixed inset-x-0 top-16 bottom-0 bg-black/60"
         />
       )}
       {open && (
         <div
           id="management-menu"
-          className="drop-in absolute inset-x-0 top-full flex flex-col gap-3 border-b border-border bg-sidebar px-4 pt-2 pb-4 shadow-lg"
+          // A phone on its side is lower than the menu: it scrolls in itself (the header is sticky, the page cannot bring its end in).
+          className="drop-in absolute inset-x-0 top-full flex max-h-[calc(100svh-4rem)] flex-col gap-3 border-b border-border overflow-y-auto bg-sidebar px-4 pt-2 pb-4 shadow-lg"
         >
-          <FrameNav label={`${MANAGEMENT_NAV.label} menü`} />
+          <FrameNav />
           <BackToCenter />
           <LogoutButton logout={logout} />
         </div>

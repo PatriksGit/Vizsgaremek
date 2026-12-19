@@ -13,7 +13,7 @@ import { ManagementRankPage } from '@/features/management/ManagementRankPage'
 import { http } from '@/lib/api'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
 vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 
 const originalAdapter = http.defaults.adapter

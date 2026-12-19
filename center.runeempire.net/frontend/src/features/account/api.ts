@@ -1,3 +1,5 @@
+import type { UseMutationResult } from '@tanstack/react-query'
+
 import { http } from '@/lib/api'
 import { postData } from '@/lib/resource'
 
@@ -20,6 +22,9 @@ export async function changePassword(request: { currentPassword: string; passwor
 
 /** A 2FA secret to switch on, kept on the server until a code from the app confirms it. */
 export type TwoFactorSetup = { secret: string; otpauthUrl: string }
+
+/** The ask for that secret, as the setup popup hands it to its steps. */
+export type TwoFactorSetupRequest = UseMutationResult<TwoFactorSetup, unknown, void>
 
 export async function startTwoFactorSetup(): Promise<TwoFactorSetup> {
   const setup = await postData<{ secret: string; otpauth_url: string }>('/auth/two-factor/setup')
