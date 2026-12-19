@@ -27,6 +27,7 @@ class RateLimitServiceProvider extends ServiceProvider
         RateLimiter::for('register', fn (Request $request): array => [
             Limit::perMinute(config('rate_limits.register.per_minute'))->by('minute:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
             Limit::perHour(config('rate_limits.register.per_hour'))->by('hour:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
+            Limit::perDay(config('rate_limits.register.per_day'))->by('day:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
         ]);
 
         RateLimiter::for('register-verify', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.register_verify.per_minute'))->by(RateLimitClient::of($request))->response(self::tooManyAttempts()));
@@ -46,6 +47,7 @@ class RateLimitServiceProvider extends ServiceProvider
         RateLimiter::for('password-forgot', fn (Request $request): array => [
             Limit::perMinute(config('rate_limits.password_forgot.per_minute'))->by('minute:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
             Limit::perHour(config('rate_limits.password_forgot.per_hour'))->by('hour:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
+            Limit::perDay(config('rate_limits.password_forgot.per_day'))->by('day:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
         ]);
 
         // Per account once logged in (switching 2FA on and off), per IP at the login's code step.
@@ -84,7 +86,11 @@ class RateLimitServiceProvider extends ServiceProvider
     {
         return function (Request $request, array $headers): JsonResponse {
             $seconds = (int) $headers['Retry-After'];
-            $wait = $seconds < 60 ? $seconds.' másodperc' : (int) ceil($seconds / 60).' perc';
+            $wait = match (true) {
+                $seconds < 60 => $seconds.' másodperc',
+                $seconds <= 3600 => (int) ceil($seconds / 60).' perc',
+                default => (int) ceil($seconds / 3600).' óra',
+            };
 
             return ApiErrorResponse::make('too_many_requests', "Túl sok próbálkozás. Próbáld újra {$wait} múlva.", 429, $headers);
         };

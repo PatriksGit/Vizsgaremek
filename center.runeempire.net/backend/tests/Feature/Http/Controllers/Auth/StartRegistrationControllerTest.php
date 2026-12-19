@@ -727,4 +727,21 @@ class StartRegistrationControllerTest extends TestCase
             ->assertJsonPath('message', fn (string $message): bool => str_starts_with($message, 'Túl sok próbálkozás.'))
             ->assertJsonPath('code', 'too_many_requests');
     }
+
+    public function test_returns_429_after_the_per_day_limit_from_config_and_names_the_hours(): void
+    {
+        config(['rate_limits.register.per_day' => 2]);
+        $this->postJson('/api/auth/register', ['display_name' => 'ab'])->assertUnprocessable();
+        $this->postJson('/api/auth/register', ['display_name' => 'ab'])->assertUnprocessable();
+        // The hour's budget is fresh again, the day's is not.
+        $this->travel(61)->minutes();
+
+        $this->postJson('/api/auth/register', ['display_name' => 'ab'])
+            ->assertTooManyRequests()
+            ->assertJsonPath('message', 'Túl sok próbálkozás. Próbáld újra 23 óra múlva.')
+            ->assertJsonPath('code', 'too_many_requests');
+
+        $this->travel(23)->hours();
+        $this->postJson('/api/auth/register', ['display_name' => 'ab'])->assertUnprocessable();
+    }
 }

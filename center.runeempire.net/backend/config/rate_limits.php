@@ -11,11 +11,16 @@ $cooldownSeconds = (int) env('RATE_LIMITS_REGISTRATION_MAIL_COOLDOWN_SECONDS', 6
 return [
 
     /*
-     * POST /api/auth/register, per IP.
+     * POST /api/auth/register, per IP. The day's limit guards the mail plan
+     * (Resend's free one sends 100 a day): a script with a new address each
+     * time would use it up, and nobody would get a code. Refused and mistyped
+     * requests count too, and players on one mobile network may share an IP,
+     * so it is not tighter.
      */
     'register' => [
         'per_minute' => max(1, (int) env('RATE_LIMITS_REGISTER_PER_MINUTE', 5)),
         'per_hour' => max(1, (int) env('RATE_LIMITS_REGISTER_PER_HOUR', 20)),
+        'per_day' => max(1, (int) env('RATE_LIMITS_REGISTER_PER_DAY', 20)),
     ],
 
     /*
@@ -69,12 +74,13 @@ return [
     ],
 
     /*
-     * POST /api/auth/password/forgot, per IP. Each account also waits
+     * POST /api/auth/password/forgot, per IP (the day's limit as at register). Each account also waits
      * registration_mail.cooldown_seconds between two reset codes.
      */
     'password_forgot' => [
         'per_minute' => max(1, (int) env('RATE_LIMITS_PASSWORD_FORGOT_PER_MINUTE', 5)),
         'per_hour' => max(1, (int) env('RATE_LIMITS_PASSWORD_FORGOT_PER_HOUR', 20)),
+        'per_day' => max(1, (int) env('RATE_LIMITS_PASSWORD_FORGOT_PER_DAY', 20)),
     ],
 
     /*

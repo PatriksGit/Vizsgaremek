@@ -273,4 +273,21 @@ class ForgotPasswordControllerTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['email']);
     }
+
+    public function test_returns_429_after_the_per_day_limit_from_config_and_names_the_hours(): void
+    {
+        config(['rate_limits.password_forgot.per_day' => 2]);
+        $this->forgot('nincs@example.com')->assertUnprocessable();
+        $this->forgot('nincs@example.com')->assertUnprocessable();
+        // The hour's budget is fresh again, the day's is not.
+        $this->travel(61)->minutes();
+
+        $this->forgot('nincs@example.com')
+            ->assertTooManyRequests()
+            ->assertJsonPath('message', 'Túl sok próbálkozás. Próbáld újra 23 óra múlva.')
+            ->assertJsonPath('code', 'too_many_requests');
+
+        $this->travel(23)->hours();
+        $this->forgot('nincs@example.com')->assertUnprocessable();
+    }
 }

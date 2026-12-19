@@ -276,6 +276,7 @@ class ConfigDefaultsTest extends TestCase
         $limits = [
             'RATE_LIMITS_REGISTER_PER_MINUTE' => ['register', 'per_minute'],
             'RATE_LIMITS_REGISTER_PER_HOUR' => ['register', 'per_hour'],
+            'RATE_LIMITS_REGISTER_PER_DAY' => ['register', 'per_day'],
             'RATE_LIMITS_REGISTER_VERIFY_PER_MINUTE' => ['register_verify', 'per_minute'],
             'RATE_LIMITS_LOGIN_PER_MINUTE' => ['login', 'per_minute'],
             'RATE_LIMITS_LOGIN_PER_MINUTE_PER_IP' => ['login', 'per_minute_per_ip'],
@@ -284,6 +285,7 @@ class ConfigDefaultsTest extends TestCase
             'RATE_LIMITS_REGISTRATION_MAIL_PER_ADDRESS_PER_HOUR' => ['registration_mail', 'per_address_per_hour'],
             'RATE_LIMITS_PASSWORD_FORGOT_PER_MINUTE' => ['password_forgot', 'per_minute'],
             'RATE_LIMITS_PASSWORD_FORGOT_PER_HOUR' => ['password_forgot', 'per_hour'],
+            'RATE_LIMITS_PASSWORD_FORGOT_PER_DAY' => ['password_forgot', 'per_day'],
             'RATE_LIMITS_PASSWORD_RESET_PER_MINUTE' => ['password_reset', 'per_minute'],
             'RATE_LIMITS_PASSWORD_RESET_GUESSES_PER_DAY' => ['password_reset_guesses', 'per_day'],
             'RATE_LIMITS_SKINS_PER_MINUTE' => ['skins', 'per_minute'],
