@@ -1,6 +1,6 @@
 /*
  * The browser's checks on a picked rank image, before any upload: the one home of them (both image fields of the
- * edit page and the create page's pickers). Each refusal is an Error carrying the backend's own text, so the field
+ * edit page and the create page's pickers). Each refusal is a Refusal carrying the backend's own text, so the field
  * shows it as is; the backend checks everything again.
  */
 import { trimmedPng } from './trimTransparent'
@@ -15,13 +15,16 @@ export const PREFIX_TOO_BIG = 'A prefix kép legfeljebb 64 KB lehet.'
 export const PREFIX_EMPTY = 'A kép teljesen átlátszó, nincs mit feltölteni.'
 export const PREFIX_UNREADABLE = 'A képet nem sikerült beolvasni.'
 
+/** The browser's own refusal of a picked file, apart from a failed write: its message is shown as is. */
+export class Refusal extends Error {}
+
 /** Every PNG file starts with these 8 bytes. */
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 
 /** The banner GIF as picked, or a refusal: not a GIF, or over 5 MB. */
 export function checkedGif(file: File): File {
-  if (file.type !== 'image/gif') throw new Error(GIF_NOT_GIF)
-  if (file.size > GIF_MAX_BYTES) throw new Error(GIF_TOO_BIG)
+  if (file.type !== 'image/gif') throw new Refusal(GIF_NOT_GIF)
+  if (file.size > GIF_MAX_BYTES) throw new Refusal(GIF_TOO_BIG)
   return file
 }
 
@@ -41,23 +44,23 @@ function firstBytes(file: File, count: number): Promise<Uint8Array> {
  * fails at is PREFIX_UNREADABLE, never the browser's own English text.
  */
 export async function checkedPrefix(file: File): Promise<File> {
-  if (file.type !== 'image/png') throw new Error(PREFIX_NOT_PNG)
+  if (file.type !== 'image/png') throw new Refusal(PREFIX_NOT_PNG)
 
   let head: Uint8Array
   try {
     head = await firstBytes(file, PNG_SIGNATURE.length)
   } catch {
-    throw new Error(PREFIX_UNREADABLE)
+    throw new Refusal(PREFIX_UNREADABLE)
   }
-  if (!PNG_SIGNATURE.every((byte, index) => head[index] === byte)) throw new Error(PREFIX_NOT_PNG)
+  if (!PNG_SIGNATURE.every((byte, index) => head[index] === byte)) throw new Refusal(PREFIX_NOT_PNG)
 
   let trimmed: File | null
   try {
     trimmed = await trimmedPng(file)
   } catch {
-    throw new Error(PREFIX_UNREADABLE)
+    throw new Refusal(PREFIX_UNREADABLE)
   }
-  if (!trimmed) throw new Error(PREFIX_EMPTY)
-  if (trimmed.size > PREFIX_MAX_BYTES) throw new Error(PREFIX_TOO_BIG)
+  if (!trimmed) throw new Refusal(PREFIX_EMPTY)
+  if (trimmed.size > PREFIX_MAX_BYTES) throw new Refusal(PREFIX_TOO_BIG)
   return trimmed
 }

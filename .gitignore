@@ -46,3 +46,7 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# --- Impeccable (the design skill) ---------------------------------------------
+# Its hook's cache changes on every edit
+**/.impeccable/hook.cache.json

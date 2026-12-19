@@ -35,15 +35,26 @@ export function isNavGroup(item: NavItem): item is NavGroupItem {
   return item.children !== undefined
 }
 
+/** The logged-in pages' addresses: App.tsx's routes, the menu and every link to them. */
+export const PAGES = {
+  home: '/',
+  settings: '/beallitasok',
+  runes: '/runak',
+  transfer: '/runak/atutalas',
+  runeLog: '/runak/naplo',
+  ranks: '/rangok',
+  players: '/jatekosok',
+} as const
+
 /**
  * The account settings: in the account menu under the player's head at the bottom of the rail (the row with the gear),
  * on phones the tab bar's last tab (with the player's head, not the icon).
  */
-export const ACCOUNT_NAV: NavLinkItem = { label: 'Fiók', icon: faGear, to: '/beallitasok' }
+export const ACCOUNT_NAV: NavLinkItem = { label: 'Fiók', icon: faGear, to: PAGES.settings }
 
 /**
  * The way into Management (owner, 2026-11-23: faUserTie): only for can_manage, in the rail's account menu
- * above Beállítások, on phones a row on Beállítások. Both links ask first (management/api.ts useOpenManagement).
+ * above Beállítások, on phones a row on Beállítások. Both links ask first (management/useOpenManagement.ts).
  * Its pages have their own frame (ManagementFrame), not the app's layout.
  */
 export const MANAGEMENT_NAV: NavLinkItem = { label: 'Management', icon: faUserTie, to: '/management' }
@@ -78,19 +89,19 @@ export function managementRankPage(group: string) {
  * hidden until then.
  */
 export const NAV: NavItem[] = [
-  { label: 'Főoldal', icon: faHouse, to: '/' },
+  { label: 'Főoldal', icon: faHouse, to: PAGES.home },
   {
     label: 'Rúnák',
     // The coin is the runes' icon everywhere on the site (owner, 2026-11-13).
     icon: faCoins,
-    to: '/runak',
+    to: PAGES.runes,
     children: [
-      { label: 'Átutalás', icon: faRightLeft, to: '/runak/atutalas', description: 'Küldj rúnát egy másik játékosnak' },
-      { label: 'Napló', icon: faClockRotateLeft, to: '/runak/naplo', description: 'Honnan jöttek és hova mentek a rúnáid' },
+      { label: 'Átutalás', icon: faRightLeft, to: PAGES.transfer, description: 'Küldj rúnát egy másik játékosnak' },
+      { label: 'Napló', icon: faClockRotateLeft, to: PAGES.runeLog, description: 'Honnan jöttek és hova mentek a rúnáid' },
     ],
   },
-  { label: 'Rangok', icon: faHatWizard, to: '/rangok' },
-  { label: 'Játékosok', icon: faUsers, to: '/jatekosok' },
+  { label: 'Rangok', icon: faHatWizard, to: PAGES.ranks },
+  { label: 'Játékosok', icon: faUsers, to: PAGES.players },
 ]
 
 /**

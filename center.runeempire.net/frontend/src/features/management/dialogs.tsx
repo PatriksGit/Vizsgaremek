@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 
 import { PopupHeader } from '@/components/app/PopupHeader'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -42,7 +42,8 @@ export function PopupDialog({
 
 /**
  * A "Biztosan?" confirm (`ui/alert-dialog`): the title, `description` (or `children`, a description of its own),
- * Mégse and the action's button ("<action>…" while pending). It cannot be closed while pending.
+ * Mégse and the action's button ("<action>…" while pending). It cannot be closed while pending. `onConfirm` gives back
+ * the promise of its request: until that ends, another press does nothing.
  */
 export function ConfirmDialog({
   open,
@@ -63,8 +64,21 @@ export function ConfirmDialog({
   action: string
   danger?: boolean
   pending: boolean
-  onConfirm: () => void
+  onConfirm: () => Promise<void>
 }) {
+  // `pending` updates only after a render: a double click must not send twice.
+  const sending = useRef(false)
+
+  async function confirm() {
+    if (sending.current) return
+    sending.current = true
+    try {
+      await onConfirm()
+    } finally {
+      sending.current = false
+    }
+  }
+
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
       <AlertDialogContent className="gap-4 p-6 text-left sm:max-w-115">
@@ -75,7 +89,7 @@ export function ConfirmDialog({
           <AlertDialogCancel variant="outline" disabled={pending} className={secondaryButtonClass}>
             Mégse
           </AlertDialogCancel>
-          <Button type="button" onClick={onConfirm} disabled={pending} className={danger ? dangerButtonClass : goldButtonClass}>
+          <Button type="button" onClick={() => void confirm()} disabled={pending} className={danger ? dangerButtonClass : goldButtonClass}>
             {pending ? `${action}…` : action}
           </Button>
         </div>

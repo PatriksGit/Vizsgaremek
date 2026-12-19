@@ -18,19 +18,12 @@ import { RequireAccount } from '@/features/auth/guards'
 import { queryClient } from '@/queryClient'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 
+import { ACCOUNT } from './settingsPage'
+
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
 vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `data:image/png;base64,${btoa(url)}`) } }))
 
-const ACCOUNT = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: false,
-  registered_at: '2026-01-01T00:00:00Z',
-}
 const GONE: Reply = { status: 401, data: { message: 'Ehhez be kell jelentkezned.', code: 'unauthenticated' } }
 
 beforeAll(stubBrowserApis)

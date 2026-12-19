@@ -3,8 +3,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useEffect, useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { ApiError } from '@/lib/api'
 
-import type { PendingRegistration } from './api'
 import { CodeField } from './CodeField'
 import { useVerifyRegistration } from './queries'
 import { CODE_LENGTH, codeSchema } from './schemas'
@@ -12,14 +12,22 @@ import { linkButtonClass, submitButtonClass } from './styles'
 import { useCodeForm } from './useCodeForm'
 import { useResendCode } from './useResendCode'
 
+export type PendingRegistration = {
+  email: string
+  /** How long the code still works; null for a code mailed before a reload, whose time is not known here. */
+  expiresInMinutes: number | null
+}
+
 type RegisterCodeStepProps = {
   pending: PendingRegistration
   /** Sends a fresh code to the same address; false when the details went back to be fixed. */
   onResend: () => Promise<boolean>
   onBack: () => void
+  /** The name or the address got an account meanwhile: the backend dropped this registration, its code is dead. */
+  onDropped?: () => void
 }
 
-export function RegisterCodeStep({ pending, onResend, onBack }: RegisterCodeStepProps) {
+export function RegisterCodeStep({ pending, onResend, onBack, onDropped }: RegisterCodeStepProps) {
   const verify = useVerifyRegistration()
   // Sent on the last digit like every other code field (review 2026-11-23 auth K1); a wrong code empties the boxes.
   const codeForm = useCodeForm({
@@ -29,6 +37,10 @@ export function RegisterCodeStep({ pending, onResend, onBack }: RegisterCodeStep
     send: async (code) => {
       // The account exists and the player is logged in: the login page sends them on.
       await verify.mutateAsync({ email: pending.email, code })
+    },
+    onRefused: (error) => {
+      if (error instanceof ApiError && error.fieldErrors.email) onDropped?.()
+      return false
     },
   })
   const { form, submit } = codeForm

@@ -2,22 +2,16 @@
 
 export type CountryRow = { code: string; count: number }
 
+const regionNames = new Intl.DisplayNames('hu', { type: 'region' })
+
 /** The Hungarian name of a region code ("HU" gives "Magyarország"); the code itself when there is no name. */
 export function countryName(code: string): string {
-  try {
-    const name = new Intl.DisplayNames('hu', { type: 'region' }).of(code)
-    return name && name !== code ? name : code
-  } catch {
-    return code
-  }
+  return regionNames.of(code) ?? code
 }
 
-/** The biggest `limit` countries (most accounts first) and the sum of all the others. */
+/** The first `limit` countries (the answer comes sorted, most accounts first) and the sum of all the others. */
 export function topCountries(known: CountryRow[], limit = 8): { rows: CountryRow[]; other: number } {
-  const sorted = [...known].sort((a, b) => b.count - a.count || a.code.localeCompare(b.code))
-  const rows = sorted.slice(0, limit)
-  const other = sorted.slice(limit).reduce((sum, row) => sum + row.count, 0)
-  return { rows, other }
+  return { rows: known.slice(0, limit), other: known.slice(limit).reduce((sum, row) => sum + row.count, 0) }
 }
 
 /** A country's map shade, 1 (faintest) to 4 (strongest): log-scaled, so one big country does not wash out the small ones. */

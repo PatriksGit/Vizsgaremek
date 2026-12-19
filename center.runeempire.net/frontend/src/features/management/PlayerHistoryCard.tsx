@@ -1,7 +1,7 @@
 import { LoadMore } from '@/components/app/LoadError'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useLastError } from '@/hooks/useLastError'
 import { formMessage } from '@/lib/api'
-import { useLastError } from '@/lib/lastError'
 
 import { ActionRow } from './ActionRow'
 import { useManagementActions } from './logApi'

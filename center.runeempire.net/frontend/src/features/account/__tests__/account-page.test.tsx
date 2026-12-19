@@ -2,26 +2,17 @@
  * The Beállítások page (owner's design "Asztali/Mobil – Beállítások", 2026-11-22):
  * the account's details and the password change against PUT /api/auth/password.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
-import { AccountPage } from '@/features/account/AccountPage'
 import { PASSWORD_EXAMPLE } from '@/features/auth/schemas'
 import { watchErrorToast } from '@/test/errorToast'
 import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
 
+import { ACCOUNT, renderSettings } from './settingsPage'
+
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-const ACCOUNT = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  registered_at: '2026-01-01T00:00:00Z',
-}
 
 beforeAll(stubBrowserApis)
 afterEach(() => {
@@ -38,15 +29,7 @@ function renderPage(changePassword: Handler = () => ({ status: 204 })) {
       return changePassword(config)
     },
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <AccountPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderSettings()
   return { calls, bodies }
 }
 

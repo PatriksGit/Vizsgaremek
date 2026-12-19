@@ -64,18 +64,15 @@ type RegistrationRequest = {
   newsletter?: boolean
 }
 
-export type PendingRegistration = {
+/** A mailed code that went out; the times are epoch ms on the visitor's clock. */
+export type CodeSent = {
   email: string
-  /**
-   * How long the emailed code works, counted when the response arrived; null
-   * when the player opens the code step for a code mailed earlier (after a
-   * reload), whose time is not known here.
-   */
-  expiresInMinutes: number | null
+  /** Until when the code works. */
+  expiresAt: number
 }
 
 /** Parks the registration and emails the code that creates the account. */
-export async function startRegistration(request: RegistrationRequest): Promise<PendingRegistration> {
+export async function startRegistration(request: RegistrationRequest): Promise<CodeSent> {
   const response = await http.post<Envelope<{ email: string; expires_at: string }>>('/auth/register', {
     display_name: request.displayName,
     email: request.email,
@@ -86,8 +83,7 @@ export async function startRegistration(request: RegistrationRequest): Promise<P
     ...(request.newsletter ? { newsletter: true } : {}),
   })
   // Counted on the server's clock (its Date header): the visitor's clock can be hours off.
-  const millisecondsLeft = localTime(response.data.data.expires_at, response.headers.date) - Date.now()
-  return { email: response.data.data.email, expiresInMinutes: Math.max(1, Math.round(millisecondsLeft / 60_000)) }
+  return { email: response.data.data.email, expiresAt: localTime(response.data.data.expires_at, response.headers.date) }
 }
 
 /** A server time (ISO 8601) on the visitor's clock, measured against the response's Date header. */
@@ -95,11 +91,7 @@ function localTime(serverIso: string, dateHeader: unknown): number {
   return Date.now() + Date.parse(serverIso) - serverMoment(dateHeader)
 }
 
-/** A password reset code that went out; the times are epoch ms on the visitor's clock. */
-type ResetCodeSent = {
-  email: string
-  /** Until when the code works. */
-  expiresAt: number
+type ResetCodeSent = CodeSent & {
   /** From when "Kód újraküldése" may be used. */
   resendAt: number
 }

@@ -15,20 +15,13 @@ import { AccountPage } from '@/features/account/AccountPage'
 import { queryClient } from '@/queryClient'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 
+import { ACCOUNT } from './settingsPage'
+
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `data:image/png;base64,${btoa(url)}`) } }))
 
 const SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
 const OTPAUTH = `otpauth://totp/RuneEmpire:Steve_01?secret=${SECRET}&issuer=RuneEmpire`
 const EXPIRED = 'A bekapcsolás lejárt, kezdd újra.'
-const ACCOUNT = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: false,
-  registered_at: '2026-01-01T00:00:00Z',
-}
 
 beforeAll(stubBrowserApis)
 afterEach(() => {

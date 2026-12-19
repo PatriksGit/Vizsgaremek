@@ -9,10 +9,10 @@ import { Link, MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { ManagementLogPage } from '@/features/management/ManagementLogPage'
-import type { ManagementAction } from '@/features/management/playersApi'
+import type { ManagementAction } from '@/features/management/logApi'
 import { http } from '@/lib/api'
 import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
-import { matchOnly, TABLET } from '@/test/media'
+import { matchOnly, PHONE, TABLET } from '@/test/media'
 
 const originalAdapter = http.defaults.adapter
 beforeAll(stubBrowserApis)
@@ -76,24 +76,6 @@ const shopRank = (group: string, name: string) => ({
   season_ends_at: null,
   color: null,
 })
-
-/** The phone tree: jsdom's matchMedia stub answers "not matching", so the phone width needs its own answer. */
-function phoneWidth() {
-  const original = window.matchMedia
-  window.matchMedia = ((query: string) => ({
-    matches: true,
-    media: query,
-    onchange: null,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia
-  return () => {
-    window.matchMedia = original
-  }
-}
 
 it('groups the rows by Budapest day', async () => {
   vi.stubEnv('TZ', 'America/New_York')
@@ -349,7 +331,7 @@ it('a rune change shows its signed amount and reason', async () => {
   expect(document.querySelector('del, ins')).toBeNull()
   cleanup()
 
-  const restore = phoneWidth()
+  const restore = matchOnly(PHONE)
   try {
     renderLog(rows())
     const phone = await screen.findAllByRole('listitem')
@@ -382,7 +364,7 @@ it('renders one tree: the phone shows the shared rows with the clock last, the d
   expect(document.querySelectorAll('[data-slot="action-values"]')).toHaveLength(0)
   cleanup()
 
-  const restore = phoneWidth()
+  const restore = matchOnly(PHONE)
   try {
     renderLog(answer(action(2), action(1)))
     await screen.findAllByRole('listitem')

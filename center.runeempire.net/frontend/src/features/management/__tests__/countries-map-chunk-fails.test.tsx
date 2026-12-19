@@ -13,7 +13,7 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import type { ManagementOverview } from '@/features/management/overviewApi'
 import { stubBrowserApis } from '@/test/fakeBackend'
-import { matchOnly } from '@/test/media'
+import { matchOnly, PHONE } from '@/test/media'
 
 // A desktop window (jsdom's stub matches no query), so the card asks for the map at all.
 beforeAll(stubBrowserApis)
@@ -80,7 +80,7 @@ it('no known country on a phone does not even ask for the map chunk', { timeout:
     requested = true
     return { default: () => null }
   })
-  const restore = matchOnly('(max-width: 767px)')
+  const restore = matchOnly(PHONE)
   try {
     await renderCard(NO_COUNTRY)
     await flush()

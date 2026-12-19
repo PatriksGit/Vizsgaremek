@@ -5,12 +5,12 @@ import { BackLink } from '@/components/app/BackLink'
 import { Notice } from '@/components/app/Notice'
 import { Panel } from '@/components/app/Panel'
 import { site } from '@/config/site'
-import { ApiError, formMessage } from '@/lib/api'
+import { formMessage } from '@/lib/api'
 import { enterAfter } from '@/lib/motion'
 
 import { GOOGLE_REDIRECT_URL, useManagementMe } from './api'
 import { ManagementFrame } from './ManagementFrame'
-import { errorText, toastSignInError } from './signInErrors'
+import { toastSignInError } from './signInErrors'
 
 /**
  * /management (owner, 2026-11-23: no login card, and no full reload like the
@@ -108,16 +108,15 @@ function SignInError({ errorCode, email }: { errorCode: string | null; email: st
 
 /**
  * The grant could not be read (a 403 without the permission, the server down): the text, no retry button; a refresh asks again.
- * A management code gets its own text; anything else (a timeout, no connection, a 5xx) the app's usual message (review K1).
+ * The app's usual message: a refusal's own text, or what a timeout, no connection or a 5xx says (review K1).
  */
 function FailedCard({ error }: { error: unknown }) {
-  const code = error instanceof ApiError ? (error.code ?? (error.status === 429 ? 'too_many_requests' : null)) : null
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-4">
       <h1 className="sr-only">Management</h1>
       <Panel as="section" style={enterAfter(50)} className="content-in w-full">
         <Notice tone="danger" role="alert">
-          <p className="font-semibold">{errorText(code, formMessage(error))}</p>
+          <p className="font-semibold">{formMessage(error)}</p>
         </Notice>
       </Panel>
       {/* No app menu here: the one way on, back to the website. */}

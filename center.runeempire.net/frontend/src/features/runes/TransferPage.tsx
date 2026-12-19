@@ -2,6 +2,7 @@ import { faPaperPlane, faQuestion } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { toast } from 'sonner'
 
 import { BackLink } from '@/components/app/BackLink'
 import { BalanceBar } from '@/components/app/BalanceBar'
@@ -14,7 +15,9 @@ import { Popup, PopupChoice, PopupFrame } from '@/components/app/Popup'
 import { AlertDialog } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
+import { PAGES } from '@/features/app/nav'
 import { useMyBalance } from '@/features/home/api'
+import { useHere } from '@/hooks/useHere'
 import type { ApiError } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
@@ -25,6 +28,7 @@ import { cn } from '@/lib/utils'
 
 import { type RuneTransfer, useSendRunes } from './api'
 import { RecipientField } from './RecipientField'
+import { useUnanswered } from './unanswered'
 
 /** The backend's limit (SendRunesRequest::MAX_AMOUNT); the real one is the balance. */
 const MAX_AMOUNT = 1_000_000_000
@@ -45,8 +49,12 @@ const RECIPIENT_LABEL = 'Kinek küldesz?'
 /** No answer, or a server error: the runes may have gone. Pressing Igen again is safe (the transfer's id). */
 const UNKNOWN_OUTCOME = 'Nem kaptunk biztos választ. Nyomd meg újra az Igent: kétszer biztosan nem küldjük el.'
 
-/** What the popup asks about: the checked values, and the balance when it opened. */
-type Asked = RuneTransfer & { balance: number | null | undefined }
+/** What the popup asks about: the checked values, the balance when it opened, and whether it was sent already with no answer. */
+type Asked = RuneTransfer & { balance: number | null | undefined; unknown: boolean }
+
+/** What a transfer that went says. After an unanswered try it was asked for twice: that only one went must be said. */
+const sentText = ({ amount, recipient, unknown }: Asked) =>
+  `Elküldtél ${countFormat.format(amount)} rúnát neki: ${recipient}.${unknown ? ' Összesen egyszer küldtük el.' : ''}`
 
 type Errors = { recipient?: string; amount?: string }
 
@@ -68,7 +76,7 @@ function errorsOf({ code, message, fieldErrors }: ApiError): Errors {
  */
 export function TransferPage() {
   const balance = useMyBalance()
-  const { mutate, isPending: busy } = useSendRunes()
+  const { mutateAsync, isPending: busy } = useSendRunes()
   const id = useId()
   const [recipient, setRecipient] = useState<string | null>(null)
   const [amountText, setAmountText] = useState('')
@@ -76,16 +84,18 @@ export function TransferPage() {
   const [asked, setAsked] = useState<Asked | null>(null)
   const [open, setOpen] = useState(false)
   /** Sent, but how they ended is not known. Only a definite answer takes one out. */
-  const [unresolved, setUnresolved] = useState<Asked[]>([])
+  const unanswered = useUnanswered<RuneTransfer>('transfers')
   /** The transfer that has just gone, until the form is used again. */
-  const [done, setDone] = useState<RuneTransfer | null>(null)
+  const [done, setDone] = useState<Asked | null>(null)
   // State updates only after a render: a double click must not send two requests.
   const sending = useRef(false)
   /** Where the closing popup puts the focus; null: back where it was. */
   const focusNext = useRef<string | null>(null)
+  /** null once the player has left: what the page would have said is then a toast. */
+  const here = useHere()
 
   const part = (name: 'recipient' | 'amount' | 'done') => `${id}-${name}`
-  const unknown = unresolved.some((one) => one.id === asked?.id)
+  const unknown = asked?.unknown === true
 
   /** An edit of a field: what was said about it is out of date. */
   const edited = (field: 'recipient' | 'amount') => {
@@ -105,8 +115,8 @@ export function TransferPage() {
     event.preventDefault()
     const amount = parseRuneAmount(amountText, MAX_AMOUNT)
     // Before the balance check: if it did go through, the new balance may be too small for it.
-    const again = unresolved.find((one) => one.recipient === recipient && one.amount === amount)
-    if (again) return openPopup(again)
+    const again = unanswered.writes.find((one) => one.recipient === recipient && one.amount === amount)
+    if (again) return openPopup({ ...again, balance, unknown: true })
 
     const problem = amountProblem(amountText, balance)
     if (recipient === null || amount === null || problem) {
@@ -114,38 +124,39 @@ export function TransferPage() {
       document.getElementById(part(recipient === null ? 'recipient' : 'amount'))?.focus()
       return
     }
-    openPopup({ id: crypto.randomUUID(), recipient, amount, balance })
+    openPopup({ id: crypto.randomUUID(), recipient, amount, balance, unknown: false })
   }
 
-  const send = () => {
+  // Awaited, not mutate()'s callbacks: those do not run once the player has left the page.
+  const send = async () => {
     if (!asked || sending.current) return
     sending.current = true
-    const resolved = () => setUnresolved((current) => current.filter((one) => one.id !== asked.id))
-    mutate(asked, {
-      onSuccess: () => {
-        resolved()
-        focusNext.current = part('done')
-        setDone(asked)
-        setOpen(false)
-        setRecipient(null)
-        setAmountText('')
-      },
-      onError: (error) => {
-        if (!isRefusal(error, unknown, 'runes.transfer_busy')) {
-          setUnresolved((current) => (unknown ? current : [...current, asked]))
-          return
-        }
-        resolved()
-        const found = errorsOf(error)
-        focusNext.current = found.recipient ? part('recipient') : found.amount ? part('amount') : null
-        setErrors(found)
-        if (!found.recipient && !found.amount) toastMessage(error.fieldErrors.transfer_id || error.message)
-        setOpen(false)
-      },
-      onSettled: () => {
-        sending.current = false
-      },
-    })
+    const { id, recipient, amount } = asked
+    unanswered.add({ id, recipient, amount })
+    try {
+      await mutateAsync(asked)
+      unanswered.remove(id)
+      if (here.current === null) toast.success(sentText(asked))
+      focusNext.current = part('done')
+      setDone(asked)
+      setOpen(false)
+      setRecipient(null)
+      setAmountText('')
+    } catch (error) {
+      if (!isRefusal(error, unknown, 'runes.transfer_busy')) {
+        setAsked({ ...asked, unknown: true })
+        if (here.current === null) toastMessage('Nem tudjuk, hogy az átutalás sikerült-e. Nézd meg a Naplót.')
+        return
+      }
+      unanswered.remove(id)
+      const found = errorsOf(error)
+      focusNext.current = found.recipient ? part('recipient') : found.amount ? part('amount') : null
+      setErrors(found)
+      if (here.current === null || (!found.recipient && !found.amount)) toastMessage(error.fieldErrors.transfer_id || error.message)
+      setOpen(false)
+    } finally {
+      sending.current = false
+    }
   }
 
   const recipientError = `${part('recipient')}-error`
@@ -153,7 +164,7 @@ export function TransferPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-5 lg:mt-6">
-      <BackLink to="/runak" className="md:hidden">
+      <BackLink to={PAGES.runes} className="md:hidden">
         Vissza: Rúnák
       </BackLink>
       <PageTitle>Átutalás</PageTitle>
@@ -165,7 +176,7 @@ export function TransferPage() {
             <Notice tone="ok" className="fade-in">
               {/* It takes the focus when the popup closes, which also reads it out: no live region, no toast over the title. */}
               <p id={part('done')} tabIndex={-1} className="font-semibold wrap-anywhere outline-none">
-                Elküldtél {countFormat.format(done.amount)} rúnát neki: {done.recipient}.
+                {sentText(done)}
               </p>
               <LogLink>Megnézem a Naplóban</LogLink>
             </Notice>
@@ -220,9 +231,9 @@ export function TransferPage() {
           </div>
 
           <div className="flex flex-col gap-3">
-            {!open && unresolved.length > 0 && (
+            {!open && unanswered.writes.length > 0 && (
               <Notice tone="warn" role="alert">
-                {unresolved.map((one) => (
+                {unanswered.writes.map((one) => (
                   <p key={one.id} className="font-semibold wrap-anywhere">
                     Lehet, hogy elment: {countFormat.format(one.amount)} rúna neki: {one.recipient}.
                   </p>
@@ -265,7 +276,7 @@ export function TransferPage() {
                 busy={busy}
                 busyLabel="Küldés…"
                 message={unknown && !busy ? UNKNOWN_OUTCOME : undefined}
-                onConfirm={send}
+                onConfirm={() => void send()}
               />
             </Popup>
           )}
@@ -278,7 +289,7 @@ export function TransferPage() {
 function LogLink({ children }: { children: string }) {
   return (
     <Link
-      to="/runak/naplo"
+      to={PAGES.runeLog}
       className={cn('inline-flex items-center self-start rounded-md text-sm font-semibold text-primary underline-offset-4 hover:underline max-md:min-h-11', focusRing)}
     >
       {children}

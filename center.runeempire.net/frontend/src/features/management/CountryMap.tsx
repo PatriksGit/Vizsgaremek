@@ -1,7 +1,7 @@
 import { countFormat } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
-import { countryName, fillStep, topCountries, type CountryRow } from './countries'
+import { countryName, fillStep, type CountryRow } from './countries'
 import { WORLD_SHAPES } from './worldMap'
 
 /**
@@ -27,7 +27,8 @@ const LAND_VIEWBOX = '0 12 1000 398'
  * when the top count is 1 ("1 [swatches] 1" says nothing) or there is no known country.
  */
 export default function CountryMap({ known }: { known: CountryRow[] }) {
-  const top = topCountries(known, 1).rows[0]
+  // Sorted by the backend, most accounts first; none yet: undefined.
+  const top = known.at(0)
   const counts = new Map(known.map((row) => [row.code, row.count]))
   const label = top
     ? `Játékosok országonként; a legtöbb: ${countryName(top.code)}, ${countFormat.format(top.count)} fiók`

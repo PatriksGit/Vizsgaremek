@@ -18,7 +18,7 @@ import { formMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 import type { TwoFactorSetup } from './api'
-import { AUTHENTICATOR_APPS, groupedKey } from './twoFactor'
+import { AUTHENTICATOR_APPS } from './authenticatorApps'
 
 /*
  * The pieces of TwoFactorSetupDialog: what each step shows. The dialog keeps the state
@@ -149,6 +149,11 @@ export function AppsStep() {
       </ul>
     </div>
   )
+}
+
+/** The key in groups of four, easier to type into an app by hand (the app ignores the spaces). */
+function groupedKey(secret: string) {
+  return secret.match(/.{1,4}/g)?.join(' ') ?? secret
 }
 
 /** Step 2: the QR code and the key to type, or why the server gave none. */

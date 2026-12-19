@@ -3,8 +3,11 @@ import { useRef, useState } from 'react'
 
 import { Popup, PopupChoice, PopupClose, PopupFrame } from '@/components/app/Popup'
 import { AlertDialog } from '@/components/ui/alert-dialog'
+import type { useUnanswered } from '@/features/runes/unanswered'
+import { useHere } from '@/hooks/useHere'
 import { budapestDay, countFormat } from '@/lib/budapest'
 import { isRefusal } from '@/lib/refusal'
+import { toastMessage } from '@/lib/toastError'
 
 import { type MyRank, type Rank, useBuyRank } from './api'
 import { addDays, isExtending, type Ownership, ownershipOf, seasonOver } from './dates'
@@ -22,8 +25,8 @@ type PurchaseDialogProps = {
   balance: number | null | undefined
   now: Date
   onClose: () => void
-  /** The server answered Igen (true), or nobody told how it ended (false). */
-  onAnswer: (known: boolean) => void
+  /** The purchases nobody told the end of: this one is in it from Igen until a definite answer. */
+  unanswered: ReturnType<typeof useUnanswered<SentPurchase>>
   /**
    * Open or closing. The rank stays while it closes, so the exit animation shows its content, not an
    * empty frame (review 2026-11-17, UI-N2).
@@ -40,18 +43,30 @@ type PurchaseDialogProps = {
 /** No answer, or a server error: the runes may have been taken. Pressing Igen again is safe (the purchase id). */
 const UNKNOWN_OUTCOME = 'Nem biztos, hogy a vásárlás sikerült. Nyomd meg újra az Igent: kétszer biztosan nem vonjuk le az árát.'
 
+/** What the popup knew when Igen was pressed. Sent again, it is the purchase the player said yes to: the same price. */
+export type SentPurchase = {
+  /** The purchase id. */
+  id: string
+  group: string
+  days: number
+  price: number
+  balance: number | null | undefined
+  ownership: Ownership
+}
+
+/** After a page refresh it comes from sessionStorage (useUnanswered), where a date is text. */
+function readBack(sent: SentPurchase): SentPurchase {
+  const { until } = sent.ownership
+  return { ...sent, ownership: { ...sent.ownership, until: until && new Date(until) } }
+}
+
 /** What happened to a purchase since Igen was pressed. */
-type Attempt = {
-  purchaseId: string
+type Attempt = SentPurchase & {
   /** `unknown`: it was sent, and nobody told how it ended. `refused`: the server said no, nothing was taken. */
   state: 'sending' | 'unknown' | 'refused' | 'done'
   message?: string
   /** An earlier press may have taken the price already, so what is left cannot be told. */
   unsure: boolean
-  /** What the popup knew when Igen was pressed. Sent again, it is the purchase the player said yes to: the same price. */
-  price: number
-  balance: number | null | undefined
-  ownership: Ownership
 }
 
 /**
@@ -82,19 +97,24 @@ export function PurchaseDialog({
   balance: balanceNow,
   now,
   onClose,
-  onAnswer,
+  unanswered,
   open,
   onSale,
   onClosed,
   finalFocus,
 }: PurchaseDialogProps) {
-  const buy = useBuyRank()
+  const { mutateAsync } = useBuyRank()
   // isPending updates only after a render: a double click must not send two requests.
   const sending = useRef(false)
-  // By purchase id: one that ended unknown is still unknown when its popup is opened again.
-  const [attempts, setAttempts] = useState<Record<string, Attempt | undefined>>({})
-  const setAttempt = (next: Attempt) => setAttempts((current) => ({ ...current, [next.purchaseId]: next }))
-  const attempt = attempts[purchaseId] ?? null
+  /** null once the player has left the shop: what the popup would have said is then a toast. */
+  const here = useHere()
+  const [last, setAttempt] = useState<Attempt | null>(null)
+  // One that ended unknown is still unknown when its popup is opened again.
+  const sentBefore = unanswered.writes.find((one) => one.id === purchaseId)
+  const earlier: Attempt | null = sentBefore
+    ? { ...readBack(sentBefore), state: 'unknown', message: UNKNOWN_OUTCOME, unsure: true }
+    : null
+  const attempt = last?.id === purchaseId ? last : earlier
   const asked = attempt !== null && attempt.state !== 'refused' ? attempt : null
   const busy = attempt?.state === 'sending'
 
@@ -104,34 +124,32 @@ export function PurchaseDialog({
   const extending = ownership !== null && isExtending(ownership)
   const missing = typeof balance === 'number' ? price - balance : 0
 
-  const confirm = () => {
+  // Awaited, not mutate()'s callbacks: those do not run once the player has left the page.
+  const confirm = async () => {
     if (!rank || !ownership || sending.current) return
     sending.current = true
     const afterUnknown = attempt?.state === 'unknown'
-    const sent = { purchaseId, price, balance, ownership, unsure: afterUnknown }
-    setAttempt({ ...sent, state: 'sending' })
-    buy.mutate(
-      { rank, days, price, purchaseId },
-      {
-        onSuccess: () => {
-          setAttempt({ ...sent, state: 'done' })
-          onAnswer(true)
-          onClose()
-        },
-        onError: (error) => {
-          const refused = isRefusal(error, afterUnknown, 'ranks.purchase_busy')
-          setAttempt(
-            refused
-              ? { ...sent, unsure: false, state: 'refused', message: error.fieldErrors.purchase_id || error.message }
-              : { ...sent, unsure: true, state: 'unknown', message: UNKNOWN_OUTCOME },
-          )
-          onAnswer(refused)
-        },
-        onSettled: () => {
-          sending.current = false
-        },
-      },
-    )
+    const sent = { id: purchaseId, group: rank.group, days, price, balance, ownership }
+    setAttempt({ ...sent, state: 'sending', unsure: afterUnknown })
+    unanswered.add(sent)
+    try {
+      await mutateAsync({ rank, days, price, purchaseId, again: afterUnknown })
+      unanswered.remove(purchaseId)
+      setAttempt({ ...sent, state: 'done', unsure: afterUnknown })
+      onClose()
+    } catch (error) {
+      if (!isRefusal(error, afterUnknown, 'ranks.purchase_busy')) {
+        setAttempt({ ...sent, state: 'unknown', message: UNKNOWN_OUTCOME, unsure: true })
+        if (here.current === null) toastMessage('Nem tudjuk, hogy a vásárlás sikerült-e. Nézd meg a Naplót.')
+        return
+      }
+      unanswered.remove(purchaseId)
+      const message = error.fieldErrors.purchase_id || error.message
+      setAttempt({ ...sent, state: 'refused', message, unsure: false })
+      if (here.current === null) toastMessage(message)
+    } finally {
+      sending.current = false
+    }
   }
 
   return (
@@ -182,7 +200,7 @@ export function PurchaseDialog({
                 </>
               }
             >
-              <PopupChoice busy={busy} busyLabel="Vásárlás…" message={attempt?.message} onConfirm={confirm} />
+              <PopupChoice busy={busy} busyLabel="Vásárlás…" message={attempt?.message} onConfirm={() => void confirm()} />
             </Popup>
           ))}
       </PopupFrame>

@@ -9,13 +9,19 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { FieldDescription, FieldGroup } from '@/components/ui/field'
 import { changePassword } from '@/features/account/api'
-import { applyApiError } from '@/features/auth/errors'
 import { PasswordField } from '@/features/auth/fields'
 import { changePasswordSchema, type ChangePasswordValues } from '@/features/auth/schemas'
+import { useHere } from '@/hooks/useHere'
+import { ApiError, formMessage } from '@/lib/api'
+import { applyApiError } from '@/lib/applyApiError'
+import { toastMessage } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
 import { PasswordRules } from './PasswordRules'
 import { SettingsRow } from './SettingsRow'
+
+/** No answer (a timeout, a 5xx): the change may have gone through, and then the old password is refused everywhere. */
+const UNKNOWN_OUTCOME = 'Nem biztos, hogy megváltozott a jelszavad. Ha a régivel nem tudsz belépni, próbáld az újat.'
 
 const empty: ChangePasswordValues = { currentPassword: '', password: '', passwordConfirmation: '' }
 
@@ -34,6 +40,7 @@ export function PasswordRow({ username }: { username: string }) {
   const { errors, isSubmitting } = form.formState
   // Bumped on every close: a refusal that arrives after Mégse belongs to no opening.
   const opening = useRef(0)
+  const here = useHere()
   const toggle = useRef<HTMLButtonElement>(null)
   const formBox = useRef<HTMLFormElement>(null)
   // Closed from inside the form: the focused Mégse / Mentés turns inert, so the keyboard goes back to the toggle.
@@ -64,7 +71,10 @@ export function PasswordRow({ username }: { username: string }) {
       if (mine === opening.current) close()
       toast.success('Megváltozott a jelszavad. A többi eszközödről kijelentkeztettünk.')
     } catch (error) {
+      if (error instanceof ApiError && (error.status === 0 || error.status >= 500)) return toastMessage(UNKNOWN_OUTCOME)
       if (mine !== opening.current) return
+      // Left the page: no field to say it on, and silence would look like a changed password.
+      if (here.current === null) return toastMessage(`Nem változott meg a jelszavad. ${formMessage(error)}`)
       applyApiError(error, form.setError, {
         current_password: 'currentPassword',
         password: 'password',
@@ -111,7 +121,7 @@ export function PasswordRow({ username }: { username: string }) {
                   label="Jelenlegi jelszó"
                   autoComplete="current-password"
                   error={errors.currentPassword?.message}
-                  {...form.register('currentPassword')}
+                  {...form.register('currentPassword', { deps: ['password'] })}
                 />
                 {/* Beside the label, outside it, so the label stays the field's whole name. */}
                 <Link
@@ -146,7 +156,7 @@ export function PasswordRow({ username }: { username: string }) {
               <Button type="button" variant="outline" size="pill" onClick={close}>
                 Mégse
               </Button>
-              <Button type="submit" size="pill" disabled={isSubmitting}>
+              <Button type="submit" size="pill" disabled={isSubmitting} focusableWhenDisabled>
                 {isSubmitting ? 'Mentés…' : 'Mentés'}
               </Button>
             </div>

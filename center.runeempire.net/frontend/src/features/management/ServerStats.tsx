@@ -26,16 +26,16 @@ export function ServerStats({ stats }: { stats: ManagementOverview['stats'] | un
     <section aria-label="Szerver számai" className={cn(statTilesClass, 'lg:grid-cols-4')}>
       {/* The window is the hint, not part of the label: "Aktív játékos (30 nap)" wrapped at 360-390 px and pushed its
           value below the row's other value; not the aside either, where "412 30 nap" would read as one number. */}
-      <StatTile size="sm" label="Aktív játékos" hint="az elmúlt 30 napban">
+      <StatTile label="Aktív játékos" hint="az elmúlt 30 napban">
         {value(stats?.active_last_30_days)}
       </StatTile>
-      <StatTile size="sm" label="Összes játékidő" aside={typeof seconds === 'number' ? 'óra' : undefined}>
+      <StatTile label="Összes játékidő" aside={typeof seconds === 'number' ? 'óra' : undefined}>
         {value(seconds, (s) => countFormat.format(Math.floor(s / SECONDS_PER_HOUR)))}
       </StatTile>
-      <StatTile size="sm" label="Aktív kitiltás">
+      <StatTile label="Aktív kitiltás">
         {value(stats?.bans_active)}
       </StatTile>
-      <StatTile size="sm" label="Rúna forgalomban">
+      <StatTile label="Rúna forgalomban">
         {value(stats?.runes_total)}
       </StatTile>
     </section>

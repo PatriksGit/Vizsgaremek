@@ -4,6 +4,7 @@ import { focusRing } from '@/components/app/interactive'
 import { NoData } from '@/components/app/NoData'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { budapestDayAndTime, dateOrDash } from '@/lib/budapest'
+import { prefersReducedMotion } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 import { tableClass, tdClass, thClass } from './look'
@@ -27,45 +28,34 @@ const SECTION_ID = 'buntetesek'
  * and focuses it.
  */
 export function PunishmentsTile({ punishments }: { punishments: PlayerPunishment[] | null }) {
-  if (punishments === null) {
-    return (
-      <StatTile size="sm" label="Büntetések">
-        <NoData />
-      </StatTile>
-    )
-  }
-  if (punishments.length === 0) {
-    return (
-      <StatTile size="sm" label="Büntetések">
-        <span className="text-soft">Nincs</span>
-      </StatTile>
-    )
-  }
-  const active = punishments.filter((punishment) => punishment.active).length
+  const count = punishments?.length ?? 0
   return (
     <StatTile
-      size="sm"
       label="Büntetések"
-      aside={`${active} aktív`}
-      action={
-        <IconLink
-          icon={faArrowDown}
-          size="sm"
-          label="Büntetések megnyitása"
-          className="-my-1"
-          to={`#${SECTION_ID}`}
-          onClick={(event) => {
-            event.preventDefault()
-            const section = document.getElementById(SECTION_ID)
-            const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            section?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
-            section?.focus({ preventScroll: true })
-          }}
-        />
-      }
+      aside={count > 0 && `${punishments?.filter((punishment) => punishment.active).length} aktív`}
+      action={count > 0 && <SectionLink />}
     >
-      {punishments.length}
+      {punishments === null ? <NoData /> : count || <span className="text-soft">Nincs</span>}
     </StatTile>
+  )
+}
+
+/** The tile's arrow down to the Büntetések card. */
+function SectionLink() {
+  return (
+    <IconLink
+      icon={faArrowDown}
+      size="sm"
+      label="Büntetések megnyitása"
+      className="-my-1"
+      to={`#${SECTION_ID}`}
+      onClick={(event) => {
+        event.preventDefault()
+        const section = document.getElementById(SECTION_ID)
+        section?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+        section?.focus({ preventScroll: true })
+      }}
+    />
   )
 }
 

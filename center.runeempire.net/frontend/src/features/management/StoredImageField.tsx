@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { useHere } from '@/hooks/useHere'
 import { ApiError, formMessage } from '@/lib/api'
-import { useHere } from '@/lib/here'
+import { toastMessage } from '@/lib/toastError'
 
-import { checkedGif, checkedPrefix } from './rankImages'
+import { checkedGif, checkedPrefix, Refusal } from './rankImages'
 import { ImageTile, TileImage, type Busy } from './RankImageTile'
 import { useChangeRankImage, useRemoveRankImage, type ManagementRank, type RankImagePart as Part } from './ranksApi'
 import { useLeaveWhenGone } from './useLeaveWhenGone'
@@ -15,12 +16,9 @@ const UNDO_MS = 10_000
 /** What a write ends with: the success toast's text, and optionally what its "Visszavonás" button does. */
 type Done = string | { text: string; undo?: () => void }
 
-/** The browser's own refusal of a picked file (rankImages.ts), apart from a failed write. */
-class Refusal extends Error {}
-
 /**
  * One image's writes, one at a time (a ref set before the request: isPending updates only after a render). A refusal
- * or a failure shows under the tile; a rank another manager deleted meanwhile toasts and returns to the list while
+ * or a failure shows under the tile (in a toast once the page is left); a rank another manager deleted meanwhile toasts and returns to the list while
  * the manager is still on the page (useLeaveWhenGone, shared with the page's save and delete).
  */
 function useImageWrites(part: Part) {
@@ -56,8 +54,11 @@ function useImageWrites(part: Part) {
       } else toast.success(done.text)
     } catch (failure) {
       if (leaveWhenGone(failure)) return
-      if (failure instanceof Refusal) setError(failure.message)
-      else setError(failure instanceof ApiError ? failure.fieldErrors[part] || failure.message : formMessage(failure))
+      const fieldError = failure instanceof ApiError ? failure.fieldErrors[part] : undefined
+      const text = failure instanceof Refusal ? failure.message : fieldError || formMessage(failure)
+      // The tile is gone with its page: a toast says it instead.
+      if (here.current === null) toastMessage(text)
+      else setError(text)
     } finally {
       sending.current = false
       setBusy(null)
@@ -67,13 +68,7 @@ function useImageWrites(part: Part) {
   /** A picked file: checked (a refusal is the check's own text), then uploaded at once. */
   function upload(file: File, check: (file: File) => File | Promise<File>, send: (file: File) => Promise<unknown>, done: string) {
     void run('upload', async () => {
-      let ready: File
-      try {
-        ready = await check(file)
-      } catch (refusal) {
-        // The checks refuse only with the backend's own texts (rankImages.ts).
-        throw new Refusal(refusal instanceof Error ? refusal.message : formMessage(refusal))
-      }
+      const ready = await check(file)
       // Only now: a refused file changed nothing, so the removed image can still be put back.
       withdrawUndo()
       await send(ready)

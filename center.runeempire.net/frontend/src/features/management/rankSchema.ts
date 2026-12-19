@@ -181,6 +181,12 @@ export function rankFormValues(rank?: ManagementRank): RankFormValues {
   }
 }
 
+/** The fields whose value differs between two states of the form (by value: the price rows are an array). */
+export function changedFields(from: RankFormValues, to: RankFormValues) {
+  const fields = Object.keys(to) as Array<keyof RankFormValues>
+  return fields.filter((field) => JSON.stringify(from[field]) !== JSON.stringify(to[field]))
+}
+
 /**
  * The checked values as the API takes them: the durations as numbers in form order (never sorted: a backend error on
  * `prices.N` must name row N; the percent stays behind), the upper-cased hex or null (LuckPerms' own) for the colour,

@@ -133,14 +133,13 @@ describe('countries.ts', () => {
   it('countryName falls back to the code', () => {
     expect(countryName('HU')).toBe('Magyarország')
     expect(countryName('QZ')).toBe('QZ')
-    expect(countryName('not a code')).toBe('not a code')
   })
 
-  it('topCountries sorts, limits and sums the rest', () => {
+  it('topCountries limits and sums the rest', () => {
     const { rows, other } = topCountries(
       [
-        { code: 'RO', count: 2 },
         { code: 'HU', count: 9 },
+        { code: 'RO', count: 2 },
         { code: 'DE', count: 1 },
       ],
       2,

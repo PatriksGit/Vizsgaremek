@@ -146,7 +146,7 @@ it('a blocked popup falls back to today\'s check and redirect', async () => {
 
 it('on a phone the click keeps today\'s path', async () => {
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query === '(max-width: 767px)',
+    matches: query === '(width < 48rem)',
     media: query,
     addEventListener: () => {},
     removeEventListener: () => {},

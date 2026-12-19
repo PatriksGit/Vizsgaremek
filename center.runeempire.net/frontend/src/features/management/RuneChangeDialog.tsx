@@ -1,14 +1,16 @@
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
 import { Notice } from '@/components/app/Notice'
 import { AlertDialogDescription } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
+import { useHere } from '@/hooks/useHere'
 import { ApiError } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
 import { parseRuneAmount } from '@/lib/runeAmount'
 import { characters } from '@/lib/text'
+import { toastMessage } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
 import {
@@ -37,7 +39,7 @@ const CHANGES: { value: RuneChange['change']; label: string }[] = [
 ]
 
 /** A line under a field (its name as the backend's 422 names it), or the popup's own line (`form`). */
-type Errors = Partial<Record<'change' | 'amount' | 'reason' | 'form', string>>
+type Errors = Partial<Record<'amount' | 'reason' | 'form', string>>
 
 /** The balance after the asked change. */
 function after(balance: number, { change, amount }: Omit<RuneChange, 'reason'>) {
@@ -57,8 +59,8 @@ const UNKNOWN_OUTCOME = 'Nem biztos, hogy a módosítás megtörtént. Nézd meg
 function refusal(failure: unknown): Errors {
   if (!(failure instanceof ApiError) || failure.code === null || failure.status >= 500) return { form: UNKNOWN_OUTCOME }
   if (failure.code === 'management.not_enough_runes') return { amount: failure.message }
-  const { change, amount, reason } = failure.fieldErrors
-  if (change || amount || reason) return { change, amount, reason }
+  const { amount, reason } = failure.fieldErrors
+  if (amount || reason) return { amount, reason }
   return { form: failure.message }
 }
 
@@ -86,9 +88,8 @@ export function RuneChangeDialog({
 
 /**
  * The popup's body and footer. "Tovább" checks the fields here first (no request for a refused one), then asks. The
- * confirm sends once (the `sending` lock: isPending updates only after a render, so a double click would send twice and
- * write two Napló rows); a success closes both and the tile shows the answer's balance, a refusal closes only the
- * confirm and shows under its field in the still-open popup. After any failure the tile and Előzmények are asked again
+ * confirm sends once (ConfirmDialog); a success closes both and the tile shows the answer's balance, a refusal closes
+ * only the confirm and shows under its field in the still-open popup. After any failure the tile and Előzmények are asked again
  * (useChangePlayerRunes), so they show whether a change whose answer was lost landed.
  */
 function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: () => void }) {
@@ -103,7 +104,11 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
   // The balance it was asked with: the page's own may already hold the change while the confirm is open.
   const [askedBalance, setAskedBalance] = useState<number | null>(null)
   const [confirming, setConfirming] = useState(false)
-  const sending = useRef(false)
+  // The answer a change of unknown outcome was sent over: until a newer one comes, its balance may be out of date.
+  const [lostAt, setLostAt] = useState<number | null>(null)
+  const outdated = lostAt === player.answeredAt
+  const balance = outdated ? null : player.runes
+  const here = useHere()
   const reasonCount = characters(reasonText.trim())
   const debit = asked?.change === 'debit'
   const verb = debit ? 'Levonás' : 'Jóváírás'
@@ -122,7 +127,6 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
     if (!reason) found.reason = 'Írd be az indokot.'
     else if (characters(reason) > MAX_REASON) found.reason = 'Az indok legfeljebb 200 karakter lehet.'
     // A debit larger than the balance shown is refused here (the backend checks it again); equal is allowed (it ends at 0).
-    const balance = player.runes
     if (amount !== null && direction === 'debit' && balance !== null && amount > balance) found.amount = NOT_ENOUGH_RUNES
     setErrors(found)
     if (amount === null || found.amount || found.reason) return
@@ -131,23 +135,22 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
     setConfirming(true)
   }
 
-  function send() {
-    if (!asked || sending.current) return
-    sending.current = true
-    change.mutate(asked, {
-      onSettled: () => {
-        sending.current = false
-      },
-      onSuccess: () => {
-        setConfirming(false)
-        toast.success('Rúnák módosítva.')
-        onDone()
-      },
-      onError: (failure) => {
-        setConfirming(false)
-        setErrors(refusal(failure))
-      },
-    })
+  // Awaited, not mutate()'s callbacks: those never run once the manager has gone Back, and a failure would stay unsaid.
+  async function send() {
+    if (!asked) return
+    try {
+      await change.mutateAsync(asked)
+      setConfirming(false)
+      toast.success('Rúnák módosítva.')
+      onDone()
+    } catch (failure) {
+      setConfirming(false)
+      const found = refusal(failure)
+      if (found.form === UNKNOWN_OUTCOME) setLostAt(player.answeredAt)
+      setErrors(found)
+      // The popup is gone with its page: a toast says it instead, and about whom.
+      if (here.current === null) toastMessage(`${player.name}: ${Object.values(found).find(Boolean)}`)
+    }
   }
 
   const errorId = (field: keyof Errors) => `${id}-${field}-error`
@@ -155,25 +158,22 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
   const balanceId = `${id}-balance`
   // What the typed amount would leave, as soon as it is one the popup accepts.
   const typed = parseRuneAmount(amountText, MAX_AMOUNT)
-  const left = typed === null || player.runes === null || errors.amount ? null : after(player.runes, { change: direction, amount: typed })
+  const left = typed === null || balance === null || errors.amount ? null : after(balance, { change: direction, amount: typed })
 
   return (
     <>
       <form onSubmit={ask} noValidate>
         <div className="flex flex-col gap-7 p-6">
-          <div className="flex flex-col gap-2">
-            <Segmented
-              legend="Módosítás iránya"
-              name={`${id}-change`}
-              options={CHANGES}
-              value={direction}
-              onChange={(next) => {
-                setDirection(next)
-                edited('amount')
-              }}
-            />
-            <FieldError id={errorId('change')}>{errors.change}</FieldError>
-          </div>
+          <Segmented
+            legend="Módosítás iránya"
+            name={`${id}-change`}
+            options={CHANGES}
+            value={direction}
+            onChange={(next) => {
+              setDirection(next)
+              edited('amount')
+            }}
+          />
 
           <div className="flex flex-col gap-2">
             <label htmlFor={`${id}-amount`} className={fieldLabelClass}>
@@ -198,8 +198,14 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
             </div>
             {player.runes !== null && (
               <p id={balanceId} className={cn(hintClass, 'tabular-nums')}>
-                Most {countFormat.format(player.runes)} rúnája van
-                {left !== null && left >= 0 && `, utána ${countFormat.format(left)} lesz`}.
+                {outdated ? (
+                  `A módosítás előtt ${countFormat.format(player.runes)} rúnája volt, azóta nem jött friss adat: töltsd újra az oldalt.`
+                ) : (
+                  <>
+                    Most {countFormat.format(player.runes)} rúnája van
+                    {left !== null && left >= 0 && `, utána ${countFormat.format(left)} lesz`}.
+                  </>
+                )}
               </p>
             )}
             <FieldError id={errorId('amount')}>{errors.amount}</FieldError>

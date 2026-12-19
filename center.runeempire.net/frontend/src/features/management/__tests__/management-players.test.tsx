@@ -12,7 +12,7 @@ import { ManagementPlayersPage } from '@/features/management/ManagementPlayersPa
 import type { PlayerRow } from '@/features/management/playersApi'
 import { http } from '@/lib/api'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
-import { matchOnly, TABLET } from '@/test/media'
+import { matchOnly, PHONE, TABLET } from '@/test/media'
 
 const originalAdapter = http.defaults.adapter
 beforeAll(stubBrowserApis)
@@ -423,24 +423,14 @@ it('renders one tree: one link per player, a table only on the desktop', async (
   expect(screen.getByRole('table')).toBeTruthy()
   cleanup()
 
-  const original = window.matchMedia
-  window.matchMedia = ((query: string) => ({
-    matches: query === '(max-width: 767px)',
-    media: query,
-    onchange: null,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia
+  const restore = matchOnly(PHONE)
   try {
     renderPage(() => page([CLAUDE, PATRIK]))
     await screen.findByRole('link', { name: 'PatrikT' })
     expect(screen.getAllByRole('link', { name: /^(ClaudeTeszt|PatrikT)$/ })).toHaveLength(2)
     expect(screen.queryByRole('table')).toBeNull()
   } finally {
-    window.matchMedia = original
+    restore()
   }
 })
 
@@ -507,17 +497,7 @@ it('the phone card shows a rank as its prefix image, none for the default group'
 })
 
 it('the phone card shows the name, rank, masked e-mail and last login', async () => {
-  const original = window.matchMedia
-  window.matchMedia = ((query: string) => ({
-    matches: query === '(max-width: 767px)',
-    media: query,
-    onchange: null,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia
+  const restore = matchOnly(PHONE)
   try {
     renderPage(() => page([CLAUDE, PATRIK]))
     await screen.findByRole('link', { name: 'PatrikT' })
@@ -542,7 +522,7 @@ it('the phone card shows the name, rank, masked e-mail and last login', async ()
     expect(Array.from(select('2FA').options)[0].textContent).toBe('2FA')
     expect(Array.from(select('Állapot').options)[0].textContent).toBe('Állapot')
   } finally {
-    window.matchMedia = original
+    restore()
   }
 })
 

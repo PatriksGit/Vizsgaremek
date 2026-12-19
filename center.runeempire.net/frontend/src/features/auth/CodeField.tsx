@@ -15,7 +15,7 @@ type CodeFieldProps = {
   /** The code checked out: green, locked, with a check mark. */
   success?: boolean
   /** Called once the last digit is typed (or a whole code is pasted). */
-  onComplete?: (code: string) => void
+  onComplete: () => void
   /** Digits: the e-mail code's by default; an authenticator code is TOTP_LENGTH. */
   length?: number
 }

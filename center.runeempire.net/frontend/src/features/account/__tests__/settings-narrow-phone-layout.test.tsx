@@ -5,13 +5,12 @@
  * other rows' actions fill the width (VI-10); below 354 px every row's title fell under its icon (AC-3: the icon sat in the
  * same wrapping row). jsdom has no layout, so this pins the structure; the browser guards are VI-settings.js, AC-3 and AC-6.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
-import { AccountPage } from '@/features/account/AccountPage'
 import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+
+import { renderSettings } from './settingsPage'
 
 const ACCOUNT = {
   uuid: 'u-1',
@@ -28,15 +27,7 @@ afterEach(cleanup)
 
 function renderPage() {
   installFakeBackend({ 'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }) })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <AccountPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderSettings(ACCOUNT)
 }
 
 describe('Beállítások on a narrow phone', () => {

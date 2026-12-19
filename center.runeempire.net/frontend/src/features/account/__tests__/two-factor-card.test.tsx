@@ -1,20 +1,18 @@
 /**
  * Switching 2FA on and off on the Beállítások page (the owner's design, 2026-11-22).
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
-import { AccountPage } from '@/features/account/AccountPage'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+
+import { renderSettings, SECRET, twoFactorCard } from './settingsPage'
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 // jsdom has no canvas: the QR image is a stand-in that shows which address it encodes.
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `data:image/png;base64,${btoa(url)}`) } }))
 
-const SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
 const OTPAUTH = `otpauth://totp/RuneEmpire:Steve_01?secret=${SECRET}&issuer=RuneEmpire&algorithm=SHA1&digits=6&period=30`
 const WRONG = 'Hibás kód. Írd be az app mostani kódját.'
 
@@ -41,32 +39,23 @@ function renderPage(twoFactor: boolean, routes: Record<string, Handler> = {}) {
     'POST /auth/two-factor/disable': () => ({ status: 204 }),
     ...routes,
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
-  client.setQueryData(['account'], account(twoFactor))
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <AccountPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  const client = renderSettings(account(twoFactor))
   return { calls, client }
 }
 
-const card = () => within(screen.getByRole('region', { name: 'Kétlépcsős azonosítás' }))
 const next = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole('button', { name: 'Tovább' }))
 
 it('shows it off, with the way to switch it on', () => {
   renderPage(false)
 
-  expect(card().getByText('Kikapcsolva')).toBeTruthy()
-  expect(card().getByRole('button', { name: 'Bekapcsolás' })).toBeTruthy()
+  expect(twoFactorCard().getByText('Kikapcsolva')).toBeTruthy()
+  expect(twoFactorCard().getByRole('button', { name: 'Bekapcsolás' })).toBeTruthy()
 })
 
 it('step 1 offers three apps, each with its App Store and Google Play listing', async () => {
   renderPage(false)
 
-  fireEvent.click(card().getByRole('button', { name: 'Bekapcsolás' }))
+  fireEvent.click(twoFactorCard().getByRole('button', { name: 'Bekapcsolás' }))
   const dialog = await screen.findByRole('dialog', { name: 'Kétlépcsős azonosítás bekapcsolása' })
 
   expect(within(dialog).getByRole('heading', { name: 'Telepíts egy hitelesítő alkalmazást' })).toBeTruthy()
@@ -80,7 +69,7 @@ it('step 1 offers three apps, each with its App Store and Google Play listing', 
 it('switching on goes app → QR code and key → code, and the right code turns it on', async () => {
   const { client } = renderPage(false)
 
-  fireEvent.click(card().getByRole('button', { name: 'Bekapcsolás' }))
+  fireEvent.click(twoFactorCard().getByRole('button', { name: 'Bekapcsolás' }))
   const dialog = await screen.findByRole('dialog', { name: 'Kétlépcsős azonosítás bekapcsolása' })
   next(dialog)
 
@@ -97,7 +86,7 @@ it('switching on goes app → QR code and key → code, and the right code turns
   expect(await screen.findByRole('heading', { name: 'Kétlépcsős azonosítás bekapcsolva' })).toBeTruthy()
   expect(client.getQueryData<{ two_factor_enabled: boolean }>(['account'])?.two_factor_enabled).toBe(true)
   fireEvent.click(screen.getByRole('button', { name: 'Kész' }))
-  await waitFor(() => expect(card().getByText('Bekapcsolva')).toBeTruthy())
+  await waitFor(() => expect(twoFactorCard().getByText('Bekapcsolva')).toBeTruthy())
 })
 
 it('a wrong code keeps it off and says why', async () => {
@@ -105,7 +94,7 @@ it('a wrong code keeps it off and says why', async () => {
     'POST /auth/two-factor/enable': () => ({ status: 422, data: { message: WRONG, code: 'validation_failed', errors: { code: [WRONG] } } }),
   })
 
-  fireEvent.click(card().getByRole('button', { name: 'Bekapcsolás' }))
+  fireEvent.click(twoFactorCard().getByRole('button', { name: 'Bekapcsolás' }))
   const dialog = await screen.findByRole('dialog')
   next(dialog)
   await within(dialog).findByText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP')
@@ -119,7 +108,7 @@ it('a wrong code keeps it off and says why', async () => {
 
 /** Owner, 2026-11-30 (review K-A2-1): an open session alone must not switch 2FA on. */
 async function openCodeStep() {
-  fireEvent.click(card().getByRole('button', { name: 'Bekapcsolás' }))
+  fireEvent.click(twoFactorCard().getByRole('button', { name: 'Bekapcsolás' }))
   const dialog = await screen.findByRole('dialog')
   next(dialog)
   await within(dialog).findByText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP')
@@ -190,7 +179,7 @@ it('without a key on the server the dialog says it is not available', async () =
     }),
   })
 
-  fireEvent.click(card().getByRole('button', { name: 'Bekapcsolás' }))
+  fireEvent.click(twoFactorCard().getByRole('button', { name: 'Bekapcsolás' }))
   next(await screen.findByRole('dialog'))
 
   expect(await screen.findByText('A kétlépcsős azonosítás most nem érhető el, próbáld újra később.')).toBeTruthy()
@@ -207,7 +196,7 @@ it('without a key on the server the dialog says it is not available', async () =
 it("the code step's submit button is a new element, not the reused Tovább button", async () => {
   const { calls } = renderPage(false)
 
-  fireEvent.click(card().getByRole('button', { name: 'Bekapcsolás' }))
+  fireEvent.click(twoFactorCard().getByRole('button', { name: 'Bekapcsolás' }))
   const dialog = await screen.findByRole('dialog')
   next(dialog)
   await within(dialog).findByText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP')
@@ -223,9 +212,9 @@ it("the code step's submit button is a new element, not the reused Tovább butto
 
 it('switching off asks for a code, then shows it off', async () => {
   const { calls, client } = renderPage(true)
-  expect(card().getByText('Bekapcsolva')).toBeTruthy()
+  expect(twoFactorCard().getByText('Bekapcsolva')).toBeTruthy()
 
-  fireEvent.click(card().getByRole('button', { name: 'Kikapcsolás' }))
+  fireEvent.click(twoFactorCard().getByRole('button', { name: 'Kikapcsolás' }))
   const dialog = await screen.findByRole('alertdialog', { name: 'Kétlépcsős azonosítás kikapcsolása' })
   fireEvent.change(within(dialog).getByLabelText('6 jegyű kód'), { target: { value: '123456' } })
 

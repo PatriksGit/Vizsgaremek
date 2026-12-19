@@ -23,6 +23,7 @@ import { Panel, quietTileLook } from '@/components/app/Panel'
 import { Pill } from '@/components/app/Pill'
 import { Skeleton } from '@/components/ui/skeleton'
 import { externalLink, site } from '@/config/site'
+import { PAGES } from '@/features/app/nav'
 import { useMyBalance } from '@/features/home/api'
 import { budapestClock, budapestDayHeading, countFormat, dateOrDash, groupByBudapestDay } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
@@ -59,7 +60,7 @@ export function RuneLogPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-220 flex-col gap-5 lg:mt-6">
-      <BackLink to="/runak" className="md:hidden">
+      <BackLink to={PAGES.runes} className="md:hidden">
         Vissza: Rúnák
       </BackLink>
       <PageTitle>Napló</PageTitle>

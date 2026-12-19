@@ -116,18 +116,9 @@ function LabeledField({
  */
 export function RankForm({ defaults, group, luckpermsColor, previewImages, onSubmit, footer, children }: RankFormProps) {
   const form = useForm<RankFormValues>({ resolver: zodResolver(rankSchema), defaultValues: defaults })
-  // The whole form as typed: the preview, the two choices. (form.watch() trips the react-hooks lint.)
-  const watched = useWatch({ control: form.control })
-  const values: RankFormValues = {
-    ...defaults,
-    ...watched,
-    // A watched row is a partial one to TypeScript: every value is there as text.
-    prices: (watched.prices ?? defaults.prices).map((row) => ({
-      days: row.days ?? '',
-      runes: row.runes ?? '',
-      percent: row.percent ?? '',
-    })),
-  }
+  // The whole form as typed: the preview, the two choices. (form.watch() trips the react-hooks lint.) Partial only to
+  // TypeScript: every field has a default value, and no field is ever unregistered.
+  const values = useWatch({ control: form.control }) as RankFormValues
   // formState is a proxy: isDirty must be read during render to be subscribed to (the page's footer reads it too).
   const { errors } = form.formState
   // isSubmitting goes false when a second, refused submit ends: a ref set before the request, and our own busy flag.

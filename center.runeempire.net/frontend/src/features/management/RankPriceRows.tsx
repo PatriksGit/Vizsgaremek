@@ -108,33 +108,27 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
     if (part === 'days' && form.formState.isSubmitted) void form.trigger('prices')
   }
 
+  /**
+   * A whole 0..99 fills the price. Anything else (emptied, "x", "1.") puts back at once the price from before the edit:
+   * Enter saves without leaving the field, and a price nobody typed must not be in it.
+   */
   function typePercent(index: number, typed: string) {
-    setEditing((edit) => (edit?.index === index ? { ...edit, text: typed } : { index, runes: current[index].runes, text: typed }))
+    const before = editing?.index === index ? editing.runes : current[index].runes
+    setEditing({ index, runes: before, text: typed })
     form.setValue(`prices.${index}.percent`, typed)
+    if (base === null) return
     const percent = typed.trim()
-    const days = typedDays(current[index].days)
-    if (!WHOLE_PERCENT.test(percent) || base === null || base.runes === 0 || days === 0) return
-    form.setValue(`prices.${index}.runes`, String(priceForPercent(base, days, Number(percent))), {
+    const filled = () => String(priceForPercent(base, typedDays(current[index].days), Number(percent)))
+    form.setValue(`prices.${index}.runes`, WHOLE_PERCENT.test(percent) ? filled() : before, {
       shouldDirty: true,
       shouldValidate: Boolean(errors?.[index]?.runes),
     })
   }
 
-  /**
-   * Leaving a % field: a whole 0..99 keeps the price it gave. Anything else (emptied, "x", "1.") was an abandoned edit:
-   * the price goes back to what it was when the edit began, and the field shows the real percent again.
-   */
+  /** Leaving a % field: one that holds no whole 0..99 was an abandoned edit and shows the real percent again. */
   function leavePercent(index: number) {
-    const edit = editing
     setEditing(null)
-    if (edit?.index !== index || WHOLE_PERCENT.test(form.getValues(`prices.${index}.percent`).trim())) return
-    form.setValue(`prices.${index}.percent`, '')
-    if (form.getValues(`prices.${index}.runes`) !== edit.runes) {
-      form.setValue(`prices.${index}.runes`, edit.runes, {
-        shouldDirty: true,
-        shouldValidate: Boolean(errors?.[index]?.runes),
-      })
-    }
+    if (!WHOLE_PERCENT.test(form.getValues(`prices.${index}.percent`).trim())) form.setValue(`prices.${index}.percent`, '')
   }
 
   /** The next row's remove button, else the previous row's; with one row left there is none, so "Időtartam". */
@@ -221,6 +215,8 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
                 >
                   <span className="hidden text-[13px] text-muted-foreground @max-3xs:inline">Kedvezmény</span>
                   <input
+                    // Not registered (never sent); named, so a save's answer can give it the focus back like the others.
+                    name={`prices.${index}.percent`}
                     aria-label={`${n}. időtartam kedvezménye`}
                     inputMode="numeric"
                     autoComplete="off"

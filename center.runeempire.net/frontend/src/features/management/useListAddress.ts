@@ -1,7 +1,8 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { useAddressText } from '@/lib/addressText'
+import { useAddressText } from '@/hooks/useAddressText'
+
 
 /** The shortest text the backend searches for; a one-letter text asks without it (it would match too much). */
 const MIN_SEARCH = 2

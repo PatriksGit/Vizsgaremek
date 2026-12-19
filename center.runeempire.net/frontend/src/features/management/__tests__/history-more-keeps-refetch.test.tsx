@@ -10,7 +10,8 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { managementPlayerPage } from '@/features/app/nav'
 import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
-import type { ManagementAction, ManagementPlayerResponse } from '@/features/management/playersApi'
+import type { ManagementAction } from '@/features/management/logApi'
+import type { ManagementPlayerResponse } from '@/features/management/playersApi'
 import { http } from '@/lib/api'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
 

@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { matchPath, Navigate, useLocation } from 'react-router'
 
 import { isSitePath } from '@/lib/sitePath'
 
-import type { FromState } from './fromState'
+import { useFromState, type FromState } from './fromState'
 import { endedByLogout, useAccount } from './queries'
 
 /**
@@ -21,7 +21,8 @@ export function RequireAccount({ children }: { children: ReactNode }) {
     const state: FromState = endedByLogout() ? null : { from: pathname + search }
     return <Navigate to="/login" replace state={state} />
   }
-  return children
+  // Another account (logged in in another tab) starts the page over: a half-done purchase or transfer would be paid by it.
+  return <Fragment key={account.uuid}>{children}</Fragment>
 }
 
 /**
@@ -32,11 +33,11 @@ export function RequireAccount({ children }: { children: ReactNode }) {
  */
 export function GuestOnly({ children }: { children: ReactNode }) {
   const { data: account, isFetched } = useAccount()
-  const location = useLocation()
-  const from: unknown = (location.state as { from?: unknown } | null)?.from
+  const { pathname } = useLocation()
+  const from = useFromState()?.from
 
   if (!isFetched) return null
-  if (account && !matchPath('/forgot-password', location.pathname)) {
+  if (account && !matchPath('/forgot-password', pathname)) {
     return <Navigate to={isSitePath(from) ? from : '/'} replace />
   }
   return children

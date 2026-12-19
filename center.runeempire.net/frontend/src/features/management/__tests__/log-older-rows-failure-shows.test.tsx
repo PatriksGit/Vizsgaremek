@@ -11,7 +11,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, expect, it } from 'vitest'
 
 import { ManagementLogPage } from '@/features/management/ManagementLogPage'
-import type { ManagementAction } from '@/features/management/playersApi'
+import type { ManagementAction } from '@/features/management/logApi'
 import { http } from '@/lib/api'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 

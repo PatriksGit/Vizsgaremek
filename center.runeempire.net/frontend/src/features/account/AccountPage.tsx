@@ -1,22 +1,19 @@
 import { faRightFromBracket } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Link } from 'react-router'
 
 import { FitLine } from '@/components/app/FitLine'
 import { PageTitle } from '@/components/app/PageTitle'
-import { panelLook } from '@/components/app/Panel'
+import { CardTitle, panelLook } from '@/components/app/Panel'
 import { PlayerHead } from '@/components/app/PlayerHead'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { MANAGEMENT_NAV } from '@/features/app/nav'
+import { Button } from '@/components/ui/button'
 import type { Account } from '@/features/auth/api'
 import { useAccount, useLogout } from '@/features/auth/queries'
-import { useManagementLogout, useManagementPresence, useOpenManagement } from '@/features/management/api'
 import { enterAfter } from '@/lib/motion'
 import { NO_DATA } from '@/lib/noData'
 import { cn } from '@/lib/utils'
 
+import { ManagementRows } from './ManagementRows'
 import { PasswordRow } from './PasswordRow'
-import { SettingsRow } from './SettingsRow'
 import { TwoFactorRow } from './TwoFactorRow'
 
 /**
@@ -26,9 +23,6 @@ import { TwoFactorRow } from './TwoFactorRow'
 export function AccountPage() {
   // RequireAccount renders this page only for a logged-in player.
   const account = useAccount().data!
-  const openManagement = useOpenManagement()
-  const managementSignedIn = useManagementPresence()
-  const managementLogout = useManagementLogout()
 
   return (
     <div className="mx-auto flex w-full max-w-220 flex-col gap-6 lg:mt-6">
@@ -37,63 +31,11 @@ export function AccountPage() {
       <ProfileCard account={account} />
 
       <section aria-labelledby="security-title" style={enterAfter(200)} className="content-in flex flex-col gap-3">
-        <h2 id="security-title" className="font-heading text-lg font-bold text-foreground md:text-xl">
-          Biztonság
-        </h2>
-        <div className={cn(panelLook, 'divide-y divide-border p-0')}>
+        <CardTitle id="security-title">Biztonság</CardTitle>
+        <div className={cn(panelLook, 'p-0 *:border-border *:not-first:border-t')}>
           <PasswordRow username={account.username} />
           <TwoFactorRow enabled={account.two_factor_enabled} />
-          {/* The rail's account menu is a desktop thing: phones reach the management page from here. */}
-          {account.can_manage && (
-            <div className="md:hidden">
-              <SettingsRow
-                id="management-title"
-                icon={MANAGEMENT_NAV.icon}
-                title={MANAGEMENT_NAV.label}
-                description={
-                  // Never broken at its hyphen ("Google-" / "fiókkal" at 320-360 px, review 2026-11-24 VI-7). A span, not a
-                  // no-break hyphen (U+2011): neither Manrope nor Fraunces has that glyph, so it came from a fallback font.
-                  <>
-                    A szerver kezelőfelülete, <span className="whitespace-nowrap">Google-fiókkal</span> léphetsz be.
-                  </>
-                }
-                action={
-                  // The router's link, like the rail's account menu row: the click asks first and goes to Google only without a live grant.
-                  <Link
-                    to={MANAGEMENT_NAV.to}
-                    onClick={openManagement}
-                    // Shaped like the other rows' actions (PasswordRow, TwoFactorRow): full width under the text on phones (VI-10).
-                    className={cn(buttonVariants({ variant: 'outline', size: 'pill' }), 'max-sm:w-full')}
-                  >
-                    Megnyitás
-                  </Link>
-                }
-              />
-            </div>
-          )}
-          {/* "Management kilépés" for phones, which have no rail account menu (owner, 2026-11-26), only while signed in to management. */}
-          {managementSignedIn && (
-            <div className="md:hidden">
-              <SettingsRow
-                id="management-logout-title"
-                icon={faRightFromBracket}
-                title="Management-belépés"
-                description="Be vagy lépve a managementbe. Ha nem használod, magától is lejár."
-                action={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="pill"
-                    onClick={() => managementLogout.mutate()}
-                    disabled={managementLogout.isPending}
-                    className="max-sm:w-full"
-                  >
-                    Management kilépés
-                  </Button>
-                }
-              />
-            </div>
-          )}
+          <ManagementRows canManage={account.can_manage} />
         </div>
       </section>
 

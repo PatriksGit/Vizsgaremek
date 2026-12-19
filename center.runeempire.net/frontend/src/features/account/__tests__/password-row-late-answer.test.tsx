@@ -4,24 +4,14 @@
  * closes the form; the late 422 then puts "A jelenlegi jelszó hibás." on the closed (inert, still
  * mounted) form, and the next "Jelszó módosítása" opens empty fields with that error under them.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
-import { AccountPage } from '@/features/account/AccountPage'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 
+import { ACCOUNT, renderSettings } from './settingsPage'
+
 const WRONG = 'A jelenlegi jelszó hibás.'
-const ACCOUNT = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: false,
-  registered_at: '2026-01-01T00:00:00Z',
-}
 
 beforeAll(stubBrowserApis)
 afterEach(() => {
@@ -35,15 +25,7 @@ function renderPage() {
     'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }),
     'PUT /auth/password': () => new Promise<Reply>((resolve) => (release = resolve)),
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <AccountPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderSettings()
   return {
     answer: async (reply: Reply) => {
       await waitFor(() => expect(release).not.toBeNull())

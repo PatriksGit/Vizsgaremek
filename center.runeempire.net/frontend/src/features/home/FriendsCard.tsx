@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 
 import { playerCardHover, playerGridColumns, playerHeadGrow } from '@/components/app/interactive'
-import { panelLook } from '@/components/app/Panel'
+import { CardTitle, panelLook } from '@/components/app/Panel'
 import { Pill } from '@/components/app/Pill'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { rankColor } from '@/components/app/rankColor'
@@ -44,9 +44,7 @@ export function FriendsCard({
       style={enterAfter(1060)}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="friends-title" className="font-heading text-lg font-bold text-foreground md:text-xl">
-          {title}
-        </h2>
+        <CardTitle id="friends-title">{title}</CardTitle>
         {friends ? (
           <span className="flex items-center gap-2 text-xs text-muted-foreground md:text-[13px]">
             {online > 0 && <span aria-hidden="true" className="ping size-2 rounded-full bg-ok" />}

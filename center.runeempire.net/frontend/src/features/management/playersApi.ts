@@ -1,7 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AxiosResponse } from 'axios'
 
-import { http, serverMoment } from '@/lib/api'
+import { http, type Envelope } from '@/lib/api'
+import { answered } from '@/lib/resource'
 
 import { actionsKey } from './logApi'
 
@@ -31,29 +32,6 @@ export type PlayerRow = {
   online: boolean
   last_login_at: string | null
   registered_at: string | null
-}
-
-/**
- * One staff log entry; old_value / new_value are the e-mails of a change, null for 2FA; a rune change has only
- * new_value, the signed amount and the reason ("+500 · Event nyeremény").
- * For the rank actions target.name is the rank's group.
- */
-export type ManagementAction = {
-  id: number
-  action:
-    | 'email_changed'
-    | 'two_factor_disabled'
-    | 'rank_created'
-    | 'rank_updated'
-    | 'rank_gif_changed'
-    | 'rank_prefix_changed'
-    | 'rank_deleted'
-    | 'runes_changed'
-  manager: { name: string; email: string }
-  target: { name: string; type: 'player' | 'rank' }
-  old_value: string | null
-  new_value: string | null
-  created_at: string
 }
 
 /** A rank as the player's page gets it: the highest rank, or the shop rank the player holds; expires_at null = permanent. */
@@ -107,16 +85,6 @@ export type ManagementPlayer = {
 export type ManagementPlayerResponse = Omit<ManagementPlayer, 'answeredAt'>
 
 /**
- * The answer of a player request, with the server's moment of it. A body without the player throws (the GET and a
- * staff action alike fail, and the page shows its own failure line), never a bare `{answeredAt}`.
- */
-function playerAnswer(response: AxiosResponse<{ data?: ManagementPlayerResponse }>): ManagementPlayer {
-  const player = response.data.data
-  if (!player) throw new Error('The player answer has no player.')
-  return { ...player, answeredAt: serverMoment(response.headers?.date) }
-}
-
-/**
  * Whether the backend takes the text as a search: 2-255 printable ASCII characters (ListManagementPlayersRequest's
  * q), trimmed like the backend trims it. Anything else (an accent, a space inside) answers 422, so it is not asked.
  */
@@ -168,15 +136,13 @@ export function useManagementPlayers(filters: PlayersFilters) {
 export function useManagementPlayer(name: string) {
   return useQuery({
     queryKey: playerKey(name),
-    queryFn: async () => {
-      return playerAnswer(await http.get<{ data: ManagementPlayerResponse }>(`/management/players/${name}`))
-    },
+    queryFn: async () => answered(await http.get<Envelope<ManagementPlayerResponse>>(`/management/players/${name}`)),
     retry: false,
   })
 }
 
 /** The player's staff actions all answer with the fresh details. */
-type PlayerReply = Promise<AxiosResponse<{ data: ManagementPlayerResponse }>>
+type PlayerReply = Promise<AxiosResponse<Envelope<ManagementPlayerResponse>>>
 
 /**
  * One staff action on a player (the e-mail, 2FA, the runes): `send` makes the request under the player's address.
@@ -188,7 +154,7 @@ type PlayerReply = Promise<AxiosResponse<{ data: ManagementPlayerResponse }>>
 function usePlayerAction<Variables = void>(name: string, send: (path: string, variables: Variables) => PlayerReply) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (variables: Variables) => playerAnswer(await send(`/management/players/${name}`, variables)),
+    mutationFn: async (variables: Variables) => answered(await send(`/management/players/${name}`, variables)),
     onSuccess: async (player) => {
       // A player request that left before the change would put the old details back over this answer.
       await client.cancelQueries({ queryKey: playerKey(name) })

@@ -52,7 +52,7 @@ beforeEach(() => {
   listeners.clear()
   window.matchMedia = ((query: string) => ({
     get matches() {
-      return query.includes('max-width') ? mobile : false
+      return query === '(width < 48rem)' ? mobile : false
     },
     media: query,
     addEventListener: (_: string, listener: () => void) => listeners.add(listener),

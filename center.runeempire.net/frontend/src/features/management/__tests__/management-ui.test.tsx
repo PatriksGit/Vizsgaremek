@@ -14,7 +14,7 @@ import { EmptyState } from '@/components/app/EmptyState'
 import { NativeSelect } from '@/components/ui/native-select'
 import { fieldBoxClass, inputClass } from '@/features/management/look'
 import { kindOf, LOG_KINDS } from '@/features/management/logKinds'
-import type { ManagementAction } from '@/features/management/playersApi'
+import type { ManagementAction } from '@/features/management/logApi'
 import { ActionRow } from '@/features/management/ActionRow'
 import { ConfirmDialog, PopupDialog } from '@/features/management/dialogs'
 import { RankImage, RankMark, RankTag } from '@/features/management/RankMark'
@@ -72,20 +72,14 @@ it("a rank tag wears the rank's colour with a stronger edge of it", () => {
   expect(screen.getByText('Játékos').className).toContain('border-line')
 })
 
-it('a large stat tile and a small one with its side text', () => {
+it('a stat tile with its side text and its quiet line', () => {
   render(
-    <>
-      <StatTile size="lg" label="Regisztrált játékos" hint="+3 az elmúlt 7 napban">
-        16
-      </StatTile>
-      <StatTile size="sm" label="Vásárolt rang" aside="dec. 28-ig">
-        Caster
-      </StatTile>
-    </>,
+    <StatTile label="Vásárolt rang" aside="dec. 28-ig" hint="az elmúlt 30 napban">
+      Caster
+    </StatTile>,
   )
 
-  expect(screen.getByText('16').className).toContain('text-4xl')
-  expect(screen.getByText('+3 az elmúlt 7 napban')).toBeTruthy()
+  expect(screen.getByText('az elmúlt 30 napban')).toBeTruthy()
   expect(screen.getByText('Caster').className).toContain('text-lg')
   expect(screen.getByText('dec. 28-ig').className).toContain('text-muted-foreground')
 })
@@ -497,7 +491,7 @@ it('the popup and the confirm dialog share one title class', () => {
       <PopupDialog title="Előnézet" open onOpenChange={() => {}}>
         <p>Tartalom</p>
       </PopupDialog>
-      <ConfirmDialog open onClose={() => {}} title="Biztosan?" action="Törlés" pending={false} onConfirm={() => {}} />
+      <ConfirmDialog open onClose={() => {}} title="Biztosan?" action="Törlés" pending={false} onConfirm={async () => {}} />
     </>,
   )
 
@@ -509,7 +503,7 @@ it('the popup and the confirm dialog share one title class', () => {
 
 it('the confirm dialog buttons wear the site button shapes, not the pill', () => {
   const { rerender } = render(
-    <ConfirmDialog open onClose={() => {}} title="Biztosan?" action="Törlés" pending={false} onConfirm={() => {}} />,
+    <ConfirmDialog open onClose={() => {}} title="Biztosan?" action="Törlés" pending={false} onConfirm={async () => {}} />,
   )
   const cancel = screen.getByRole('button', { name: 'Mégse' })
   expect(cancel.className).toContain('rounded-[10px]')
@@ -519,7 +513,7 @@ it('the confirm dialog buttons wear the site button shapes, not the pill', () =>
   expect(gold.className).toContain('rounded-[10px]')
   expect(gold.className).not.toContain('rounded-full')
 
-  rerender(<ConfirmDialog open onClose={() => {}} title="Biztosan?" action="Törlés" danger pending={false} onConfirm={() => {}} />)
+  rerender(<ConfirmDialog open onClose={() => {}} title="Biztosan?" action="Törlés" danger pending={false} onConfirm={async () => {}} />)
   const danger = screen.getByRole('button', { name: 'Törlés' })
   expect(danger.className).toContain('text-danger')
   expect(danger.className).not.toContain('bg-primary')

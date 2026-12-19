@@ -47,15 +47,17 @@ src/
   queryClient.ts       TanStack Query defaults; a 401 forgets the account (the guard sends to /login)
   config/site.ts       site texts and links
   lib/                 app-wide helpers without UI: api.ts (the axios client: CSRF cookie, one retry on 419,
-                       Hungarian error messages, the server clock), budapest.ts (the server's days and formats),
-                       noData.ts, motion.ts, focus.ts, fitScale.ts, sitePath.ts, toastError.ts
-  hooks/               shared React hooks (useCountUp, use-mobile)
+                       Hungarian error messages, the server clock), resource.ts (reading and sending its data),
+                       budapest.ts (the server's days and formats), applyApiError.ts and toastError.ts (where an
+                       error shows), runeAmount.ts, motion.ts, focus.ts, ...
+  hooks/               shared React hooks (useHere, useLastError, useCountUp, use-mobile, ...)
   features/
     auth/              login, two-step registration, forgotten password; the login page's server status
-    app/               the logged-in frame: sidebar, account menu (PlayerCard), phone tab bar, menu (nav.ts)
+    app/               the logged-in frame: sidebar, account menu (AccountMenu), phone tab bar, menu (nav.ts)
     home/              the overview: its cards and their data (api.ts)
     players/           the player search (/jatekosok) and profiles
     ranks/             the rank shop (/rangok): cards, the rank text, the purchase popup
+    runes/             sending runes (/runak/atutalas) and the player's rune log (/runak/naplo)
     account/           account settings (Beállítások)
     management/        the management page (/management, Google sign-in)
   components/

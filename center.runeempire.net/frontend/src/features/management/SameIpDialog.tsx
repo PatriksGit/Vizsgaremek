@@ -26,7 +26,7 @@ export function SameIpTile({ accounts }: { accounts: { name: string }[] }) {
   const [open, setOpen] = useState(false)
   if (accounts.length === 0) {
     return (
-      <StatTile size="sm" label="Fiókok azonos IP-ről">
+      <StatTile label="Fiókok azonos IP-ről">
         <span className="text-soft">Nincs</span>
       </StatTile>
     )
@@ -34,7 +34,6 @@ export function SameIpTile({ accounts }: { accounts: { name: string }[] }) {
   return (
     <>
       <StatTile
-        size="sm"
         label="Fiókok azonos IP-ről"
         action={
           // -my-1 as drawn: the 32 px button does not make the tile taller than its neighbours.

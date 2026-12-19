@@ -8,7 +8,7 @@ import { SiteFooter } from '@/components/SiteFooter'
 import { Toaster } from '@/components/ui/sonner'
 import { AccountPage } from '@/features/account/AccountPage'
 import { AppLayout } from '@/features/app/AppLayout'
-import { isNavGroup, MANAGEMENT_NAV, MANAGEMENT_PAGES, MANAGEMENT_RANKS_SEGMENT, NAV } from '@/features/app/nav'
+import { isNavGroup, MANAGEMENT_NAV, MANAGEMENT_PAGES, MANAGEMENT_RANKS_SEGMENT, NAV, PAGES } from '@/features/app/nav'
 import { SectionPage } from '@/features/app/SectionPage'
 import { AuthPage } from '@/features/auth/AuthPage'
 import { GuestOnly, RequireAccount } from '@/features/auth/guards'
@@ -28,8 +28,8 @@ import { PlayersPage } from '@/features/players/PlayersPage'
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { RuneLogPage } from '@/features/runes/RuneLogPage'
 import { TransferPage } from '@/features/runes/TransferPage'
+import { useLastError } from '@/hooks/useLastError'
 import { ApiError } from '@/lib/api'
-import { useLastError } from '@/lib/lastError'
 import { queryClient } from '@/queryClient'
 
 function RootLayout() {
@@ -77,12 +77,12 @@ const router = createBrowserRouter([
         ),
         children: [
           { index: true, element: <HomePage /> },
-          { path: 'beallitasok', element: <AccountPage /> },
-          { path: 'rangok', element: <RanksPage /> },
-          { path: 'runak/atutalas', element: <TransferPage /> },
-          { path: 'runak/naplo', element: <RuneLogPage /> },
-          { path: 'jatekosok', element: <PlayersPage /> },
-          { path: 'jatekosok/:name', element: <PlayerProfilePage /> },
+          { path: PAGES.settings, element: <AccountPage /> },
+          { path: PAGES.ranks, element: <RanksPage /> },
+          { path: PAGES.transfer, element: <TransferPage /> },
+          { path: PAGES.runeLog, element: <RuneLogPage /> },
+          { path: PAGES.players, element: <PlayersPage /> },
+          { path: `${PAGES.players}/:name`, element: <PlayerProfilePage /> },
           ...groupPages,
         ],
       },

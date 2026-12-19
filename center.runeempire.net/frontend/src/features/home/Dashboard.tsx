@@ -8,8 +8,9 @@ import type { ProfileBack } from '@/features/players/links'
 
 import { countFormat, shortDate } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
+import type { Answered } from '@/lib/resource'
 
-import type { Friend, MyStats, StatPart, StatsAnswer } from './api'
+import { type Friend, type MyStats, shownData, type StatPart, statPart } from './api'
 import { DiscordCard } from './DiscordCard'
 import { FriendsCard } from './FriendsCard'
 import { HeroCard } from './HeroCard'
@@ -28,7 +29,7 @@ type DashboardProps = {
   wording: DashboardWording
   name?: string
   registeredAt?: string | null
-  stats: Loaded<StatsAnswer>
+  stats: Loaded<Answered<MyStats>>
   friends: Loaded<Friend[]>
   /** Where a friend's profile, opened from this page, leads back to. */
   friendBack: ProfileBack
@@ -43,20 +44,10 @@ type DashboardProps = {
  * the numbers answer, skeletons.
  */
 export function Dashboard({ wording, name, registeredAt, stats: statsQuery, friends: friendsQuery, friendBack, children }: DashboardProps) {
-  const stats = statsQuery.data
-  // Failed = answered without data. Not isError: TanStack v5 makes a refetch of a failed query without data
-  // pending again, so the dash would flip to a skeleton on every retry (review 2026-11-17).
-  const statsFailed = !stats && statsQuery.isFetched
+  const stats = shownData(statsQuery)
   /** The server's moment of the numbers: their week and today are that moment's, also when a later refresh fails. */
   const asOf = stats ? new Date(stats.answeredAt) : new Date()
-  const friends = friendsQuery.data
-  const friendsFailed = !friends && friendsQuery.isFetched
-
-  /** A part that will not come: its plugin could not be read, or the whole request failed. */
-  const missing = (part: StatPart) => (stats ? stats.unavailable.includes(part) : statsFailed)
-  /** undefined while loading (a skeleton), null when missing (a dash), else the value. */
-  const shown = <T,>(part: StatPart, value: (loaded: MyStats) => T | null): T | null | undefined =>
-    missing(part) ? null : stats ? value(stats) : undefined
+  const shown = <T,>(part: StatPart, value: (loaded: MyStats) => T | null) => statPart(stats, part, value)
 
   return (
     <div className="flex flex-col gap-3.5 md:gap-5">
@@ -113,7 +104,7 @@ export function Dashboard({ wording, name, registeredAt, stats: statsQuery, frie
           <PunishmentCard
             label={wording.punishment}
             punishment={stats?.punishment}
-            unavailable={missing('punishment')}
+            unavailable={stats === null || stats?.unavailable.includes('punishment')}
             className="content-in"
             style={enterAfter(740)}
           />
@@ -134,7 +125,7 @@ export function Dashboard({ wording, name, registeredAt, stats: statsQuery, frie
         title={wording.friends}
         emptyText={wording.noFriends}
         back={friendBack}
-        friends={friends ?? (friendsFailed ? null : undefined)}
+        friends={shownData(friendsQuery)}
       />
     </div>
   )

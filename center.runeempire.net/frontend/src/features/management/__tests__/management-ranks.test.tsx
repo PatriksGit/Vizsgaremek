@@ -12,7 +12,7 @@ import { ManagementRanksPage } from '@/features/management/ManagementRanksPage'
 import { http } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
-import { matchOnly, TABLET } from '@/test/media'
+import { matchOnly, PHONE, TABLET } from '@/test/media'
 
 const originalAdapter = http.defaults.adapter
 let originalMatchMedia: typeof window.matchMedia
@@ -25,20 +25,6 @@ afterEach(() => {
   http.defaults.adapter = originalAdapter
   window.matchMedia = originalMatchMedia
 })
-
-/** jsdom applies no media rule: a phone is a matchMedia that answers "matches" (useIsMobile's query). */
-function stubPhone() {
-  window.matchMedia = ((query: string) => ({
-    matches: true,
-    media: query,
-    onchange: null,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia
-}
 
 const prices = (p30: number, p90: number) => [
   { days: 30, runes: p30 },
@@ -248,7 +234,7 @@ it('renders one tree: the table on desktop with one pencil link per rank', async
 })
 
 it('renders one tree: one card per rank on a phone, no table, one pencil link each', async () => {
-  stubPhone()
+  matchOnly(PHONE)
   renderPage(
     ok(
       wire('caster', 'Caster', { weight: 10, holders: 0 }),
@@ -279,7 +265,7 @@ it('a tablet (below lg) gets the cards too, no table', async () => {
 })
 
 it('a phone card lists every option of a rank, each discounted one with its own discount tag', async () => {
-  stubPhone()
+  matchOnly(PHONE)
   renderPage(ok(wire('a', 'Alpha', { prices: threePrices })))
 
   const card = (await screen.findByRole('link', { name: 'Szerkesztés: Alpha' })).closest('div.relative') as HTMLElement

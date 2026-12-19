@@ -85,6 +85,8 @@ export type RankPurchase = {
   price: number
   /** One per opened purchase popup. Sent again it is the same purchase: the server never charges it twice. */
   purchaseId: string
+  /** Sent before, with no answer. */
+  again: boolean
 }
 
 /** POST /api/ranks/{group}/purchase: takes the runes and orders the rank, which the game gives a little later. */
@@ -96,7 +98,10 @@ export function useBuyRank() {
       postData(`/ranks/${encodeURIComponent(rank.group)}/purchase`, { days, price, purchase_id: purchaseId }),
     // Here, not on mutate(): the player may have left the page by the time it answers. It does not say the rank is
     // theirs already: the game gives it when it next takes the order.
-    onSuccess: (_, { rank, days }) => toast.success(`Megvetted: ${rank.name}, ${days} nap. Hamarosan megkapod a szerveren.`),
+    onSuccess: (_, { rank, days, again }) =>
+      toast.success(
+        `Megvetted: ${rank.name}, ${days} nap. Hamarosan megkapod a szerveren.${again ? ' Összesen egyszer vontuk le az árát.' : ''}`,
+      ),
     // A failure too: a lost answer may have been a purchase, and a refusal means this page showed something old.
     onSettled: () => {
       for (const queryKey of [['stats'], ['my-ranks'], ['ranks'], runeLogKey]) void client.invalidateQueries({ queryKey })

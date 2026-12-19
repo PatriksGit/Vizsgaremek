@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-function prefersReducedMotion() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
+import { prefersReducedMotion } from '@/lib/motion'
 
 /**
  * Counts from `startAt` (0) up to target once, easing out, so a number "spins up" when

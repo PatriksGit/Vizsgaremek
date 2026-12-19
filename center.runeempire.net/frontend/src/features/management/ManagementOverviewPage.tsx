@@ -14,7 +14,7 @@ import { useManagementOverview, type ManagementOverview } from './overviewApi'
 import { PageHeader } from './PageHeader'
 import { PlayersCard } from './PlayersCard'
 import { ServerStats } from './ServerStats'
-import { Card, CardHeader, LoadError } from './ui'
+import { Card, CardHeader, CardRow, LoadError } from './ui'
 
 const FAILED = 'Nem sikerült betölteni az áttekintést.'
 
@@ -41,10 +41,10 @@ function RecentActions({ actions, now }: { actions: ManagementOverview['recent_a
       />
       {(actions === undefined || now === undefined) &&
         [0, 1, 2].map((row) => (
-          <div key={row} aria-hidden="true" className="flex items-center gap-3 border-t border-border px-5 py-3.5">
+          <CardRow key={row} aria-hidden="true">
             <Skeleton className="size-7 shrink-0 rounded-[5px]" />
             <Skeleton className="h-4 flex-1" />
-          </div>
+          </CardRow>
         ))}
       {actions?.length === 0 && (
         <div className="flex flex-1 flex-col border-t border-border">

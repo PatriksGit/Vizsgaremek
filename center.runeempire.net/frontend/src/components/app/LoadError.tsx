@@ -79,7 +79,7 @@ export function LoadError({
           focusableWhenDisabled
           className={cn('mt-1.5 data-disabled:opacity-60', buttonClassName)}
         >
-          <FontAwesomeIcon icon={faRotateRight} className={cn('size-3.5', retrying && 'animate-spin')} aria-hidden="true" />
+          <FontAwesomeIcon icon={faRotateRight} className={cn('size-3.5', retrying && 'motion-safe:animate-spin')} aria-hidden="true" />
           Újrapróbálás
         </Button>
       )}

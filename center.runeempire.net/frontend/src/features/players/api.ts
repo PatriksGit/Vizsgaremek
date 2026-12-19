@@ -1,10 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
-import type { Friend, MyStats, StatsAnswer } from '@/features/home/api'
+import type { Friend, MyStats } from '@/features/home/api'
 import { NAME_PATTERN } from '@/features/auth/schemas'
-import { ApiError, http, serverMoment, type Envelope } from '@/lib/api'
+import { ApiError, http, type Envelope } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
-import { getData } from '@/lib/resource'
+import { answered, getData } from '@/lib/resource'
 
 /** What the search may start with: the characters a name can have, at most a whole name. */
 const NAME_START = /^[A-Za-z0-9_]{1,16}$/
@@ -99,19 +99,15 @@ const profileQuery = (name: string) => ({
   refetchInterval: everyMinuteUnlessMissing,
   refetchOnWindowFocus: againUnlessMissing,
   refetchOnReconnect: againUnlessMissing,
-  // Back to a profile whose last answer failed (a 404 in the cache): show that answer, not a refetch that clears it while
-  // isFetched stays true (a dashboard of dashes); a 429 or 5xx is asked again by the minute's refetch.
-  retryOnMount: false,
+  // Back to a missing player (a 404 in the cache): the same; after a 429 or 5xx the numbers are asked again at once.
+  retryOnMount: againUnlessMissing,
 })
 
 /** Another player's numbers, asked again every minute like the overview's. */
 export function usePlayerProfile(name: string) {
   return useQuery({
     queryKey: ['player', name.toLowerCase(), 'stats'],
-    queryFn: async (): Promise<StatsAnswer<PlayerProfile>> => {
-      const response = await http.get<Envelope<PlayerProfile>>(`/players/${encodeURIComponent(name)}/stats`)
-      return { ...response.data.data, answeredAt: serverMoment(response.headers?.date) }
-    },
+    queryFn: async () => answered(await http.get<Envelope<PlayerProfile>>(`/players/${encodeURIComponent(name)}/stats`)),
     ...profileQuery(name),
   })
 }

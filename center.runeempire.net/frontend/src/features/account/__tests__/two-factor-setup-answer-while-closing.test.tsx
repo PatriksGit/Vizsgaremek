@@ -5,29 +5,18 @@
  * belonged to the opening: the closing dialog asked a new secret (a second POST /two-factor/setup
  * with nobody looking). The close now counts the moment `open` goes false (useCodeForm's active).
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
-import { AccountPage } from '@/features/account/AccountPage'
 import { watchErrorToast } from '@/test/errorToast'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 
+import { ACCOUNT, openSetupAndTypeCode, renderSettings, SECRET } from './settingsPage'
+
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `data:image/png;base64,${btoa(url)}`) } }))
 
-const SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
 const OTPAUTH = `otpauth://totp/RuneEmpire:Steve_01?secret=${SECRET}&issuer=RuneEmpire`
 const EXPIRED = 'A bekapcsolás lejárt, kezdd újra.'
-const ACCOUNT = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: false,
-  registered_at: '2026-01-01T00:00:00Z',
-}
 
 beforeAll(stubBrowserApis)
 afterEach(() => {
@@ -44,15 +33,7 @@ function renderPage() {
     'POST /auth/two-factor/setup': () => ({ status: 200, data: { data: { secret: SECRET, otpauth_url: OTPAUTH } } }),
     'POST /auth/two-factor/enable': () => new Promise<Reply>((resolve) => (release = resolve)),
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
-  client.setQueryData(['account'], ACCOUNT)
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <AccountPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderSettings()
   return {
     calls,
     /** The enable request is on its way. */
@@ -62,20 +43,7 @@ function renderPage() {
   }
 }
 
-const card = () => within(screen.getByRole('region', { name: 'Kétlépcsős azonosítás' }))
 const setupCalls = (calls: string[]) => calls.filter((call) => call === 'POST /auth/two-factor/setup').length
-
-async function openSetupAndTypeCode() {
-  fireEvent.click(card().getByRole('button', { name: 'Bekapcsolás' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Kétlépcsős azonosítás bekapcsolása' })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Tovább' }))
-  await within(dialog).findByText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP')
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Tovább' }))
-  fireEvent.change(within(dialog).getByLabelText('Jelenlegi jelszó'), { target: { value: 'titkos-jelszo' } })
-  fireEvent.change(within(dialog).getByLabelText('Kód az alkalmazásból'), { target: { value: '123456' } })
-  await within(dialog).findByRole('button', { name: 'Bekapcsolás…' })
-  return dialog
-}
 
 /**
  * jsdom has no animations, so Base UI ends a close at once. A browser waits for the ~200 ms exit

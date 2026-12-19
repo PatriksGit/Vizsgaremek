@@ -4,38 +4,19 @@
  * four emoji (4 characters, 8 units) tick it, while the backend (PlayablePassword, mb_strlen) and the line's own text
  * count characters.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it } from 'vitest'
 
-import { AccountPage } from '@/features/account/AccountPage'
 import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
 
-const ACCOUNT = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: false,
-  registered_at: '2026-01-01T00:00:00Z',
-}
+import { ACCOUNT, renderSettings } from './settingsPage'
 
 beforeAll(stubBrowserApis)
 afterEach(cleanup)
 
 function renderPage() {
   installFakeBackend({ 'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }) })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <AccountPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderSettings()
   fireEvent.click(screen.getByRole('button', { name: 'Jelszó módosítása' }))
 }
 

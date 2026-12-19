@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router'
 
 import { MANAGEMENT_PAGES } from '@/features/app/nav'
+import { useHere } from '@/hooks/useHere'
 import { ApiError } from '@/lib/api'
-import { useHere } from '@/lib/here'
 import { toastError } from '@/lib/toastError'
 
 /**

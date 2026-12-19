@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { useAccount } from '@/features/auth/queries'
-import { http, serverMoment, type Envelope } from '@/lib/api'
-import { getData } from '@/lib/resource'
+import { http, type Envelope } from '@/lib/api'
+import { answered, getData } from '@/lib/resource'
 
 /** The parts of the stats a plugin may leave out when it cannot be read. */
 export type StatPart = 'runes' | 'playtime' | 'streak' | 'rank' | 'punishment'
@@ -41,9 +41,6 @@ export type MyStats = {
   } | null
   unavailable: StatPart[]
 }
-
-/** The stats with the server's moment of the answer (epoch ms): the day their week and today are for. */
-export type StatsAnswer<T = MyStats> = T & { answeredAt: number }
 
 /** A friend from RuneFriends, as GET /api/me/friends sends it. */
 export type Friend = {
@@ -86,21 +83,26 @@ export function useMyQuery<T>(key: string, queryFn: () => Promise<T>) {
   })
 }
 
-async function fetchMyStats(): Promise<StatsAnswer> {
-  const response = await http.get<Envelope<MyStats>>('/me/stats')
-  return { ...response.data.data, answeredAt: serverMoment(response.headers?.date) }
+/** The overview's numbers. */
+export const useMyStats = () => useMyQuery('stats', async () => answered(await http.get<Envelope<MyStats>>('/me/stats')))
+
+/**
+ * What a card shows of a query: undefined while it loads (a skeleton), null once it failed (a dash), else its data.
+ * Failed = answered without data, not isError: TanStack v5 makes a refetch of a failed query without data pending again, so
+ * the dash would flip to a skeleton on every retry (review 2026-11-17).
+ */
+export function shownData<T>({ data, isFetched }: { data?: T; isFetched: boolean }): T | null | undefined {
+  return data ?? (isFetched ? null : undefined)
 }
 
-/** The overview's numbers. */
-export const useMyStats = () => useMyQuery('stats', fetchMyStats)
+/** One part of the stats, the same way: null also when its plugin could not be read. */
+export function statPart<T>(stats: MyStats | null | undefined, part: StatPart, value: (loaded: MyStats) => T | null) {
+  if (!stats) return stats
+  return stats.unavailable.includes(part) ? null : value(stats)
+}
 
 /** The player's runes from the stats: undefined while they load, null when they cannot be read. */
-export function useMyBalance(): number | null | undefined {
-  const { data: stats, isFetched } = useMyStats()
-  // Failed = answered without data, not isError (see the Queries rule: a refetch would be pending again).
-  if (!stats) return isFetched ? null : undefined
-  return stats.unavailable.includes('runes') ? null : stats.runes
-}
+export const useMyBalance = () => statPart(shownData(useMyStats()), 'runes', (stats) => stats.runes)
 
 /** The player's friends (GET /api/me/friends), online ones first. */
 export const useMyFriends = () => useMyQuery('friends', () => getData<Friend[]>('/me/friends'))

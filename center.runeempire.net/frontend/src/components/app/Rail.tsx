@@ -69,7 +69,7 @@ function useCurrentBar() {
   useLayoutEffect(place)
   useEffect(() => {
     const element = nav.current
-    if (!element || typeof ResizeObserver === 'undefined') return
+    if (!element) return
     // A resize (a phone turned, a window widened past md) moves the items without a render.
     const observer = new ResizeObserver(place)
     observer.observe(element)

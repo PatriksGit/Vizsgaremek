@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { countryName, type CountryRow } from './countries'
 import { CountryList } from './CountryList'
 import type { ManagementOverview } from './overviewApi'
-import { Card, CardFooter, CardHeader } from './ui'
+import { Card, CardFooter, CardRow } from './ui'
 
 const TITLE = 'Játékosok országonként'
 
@@ -67,13 +67,12 @@ export function CountriesCard({ countries }: { countries: ManagementOverview['co
 
   if (countries === undefined) {
     return (
-      <Card aria-label={TITLE}>
-        <CardHeader title={TITLE} />
+      <Card aria-label={TITLE} title={TITLE}>
         {[0, 1, 2].map((row) => (
-          <div key={row} aria-hidden="true" className="flex items-center gap-3 border-t border-border px-5 py-3.5">
+          <CardRow key={row} aria-hidden="true">
             <Skeleton className="h-4.5 w-6 shrink-0 rounded-[3px]" />
             <Skeleton className="h-4 flex-1" />
-          </div>
+          </CardRow>
         ))}
       </Card>
     )
@@ -91,16 +90,14 @@ export function CountriesCard({ countries }: { countries: ManagementOverview['co
 
   if (empty && !map) {
     return (
-      <Card aria-label={TITLE}>
-        <CardHeader title={TITLE} />
+      <Card aria-label={TITLE} title={TITLE}>
         <div className="border-t border-border">{noCountry}</div>
       </Card>
     )
   }
 
   return (
-    <Card aria-label={TITLE}>
-      <CardHeader title={TITLE} />
+    <Card aria-label={TITLE} title={TITLE}>
       <div className={cn('border-t border-border', map && 'lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]')}>
         {map && (
           <div data-map="" className="p-5 lg:flex lg:flex-col lg:justify-center">

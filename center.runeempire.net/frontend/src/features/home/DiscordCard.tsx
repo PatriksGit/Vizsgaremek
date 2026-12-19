@@ -2,10 +2,10 @@ import { faDiscord } from '@fortawesome/free-brands-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 import { LoadError } from '@/components/app/LoadError'
-import { panelLook } from '@/components/app/Panel'
+import { CardTitle, panelLook } from '@/components/app/Panel'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
-import { site } from '@/config/site'
+import { externalLink, site } from '@/config/site'
 import { countFormat } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
@@ -53,9 +53,7 @@ export function DiscordCard({ className }: { className?: string }) {
           <FontAwesomeIcon icon={faDiscord} className="size-5 md:size-5.5" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
-          <h2 id="discord-title" className="font-heading text-lg font-bold text-foreground md:text-xl">
-            Discord
-          </h2>
+          <CardTitle id="discord-title">Discord</CardTitle>
           <span className="text-xs text-muted-foreground">{site.name} közösség</span>
         </span>
         {widget ? (
@@ -80,9 +78,7 @@ export function DiscordCard({ className }: { className?: string }) {
       )}
 
       <a
-        href={invite}
-        target="_blank"
-        rel="noopener noreferrer"
+        {...externalLink(invite)}
         className="mt-auto flex h-11 items-center justify-center gap-2 rounded-xl bg-discord font-extrabold text-white transition-colors outline-none hover:bg-discord-hover focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
       >
         <FontAwesomeIcon icon={faDiscord} className="size-4.5" aria-hidden="true" />

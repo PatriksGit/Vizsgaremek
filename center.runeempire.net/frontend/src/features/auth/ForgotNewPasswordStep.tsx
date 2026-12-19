@@ -8,10 +8,10 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
+import { useHere } from '@/hooks/useHere'
 import { ApiError } from '@/lib/api'
-import { useHere } from '@/lib/here'
+import { applyApiError } from '@/lib/applyApiError'
 
-import { applyApiError } from './errors'
 import { PasswordField, TextField } from './fields'
 import { useFromState } from './fromState'
 import { useResetPassword } from './queries'

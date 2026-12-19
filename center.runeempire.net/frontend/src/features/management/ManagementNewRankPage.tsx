@@ -7,15 +7,16 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { MANAGEMENT_PAGES, managementRankPage } from '@/features/app/nav'
-import { applyApiError } from '@/features/auth/errors'
+import { useHere } from '@/hooks/useHere'
 import { ApiError, formMessage } from '@/lib/api'
+import { applyApiError } from '@/lib/applyApiError'
 import { blurAfterPointerClick } from '@/lib/focus'
-import { useHere } from '@/lib/here'
+import { toastError } from '@/lib/toastError'
 
 import { ghostButtonClass, goldButtonClass, secondaryButtonClass } from './look'
 import { PageHeader } from './PageHeader'
 import { barActionsClass, RankForm, StickyActions } from './RankForm'
-import { checkedGif, checkedPrefix } from './rankImages'
+import { checkedGif, checkedPrefix, Refusal } from './rankImages'
 import { ImageTile, TileImage } from './RankImageTile'
 import { useCreateRank } from './ranksApi'
 import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
@@ -57,7 +58,7 @@ function usePicked(check: (file: File) => File | Promise<File>) {
       const ready = await check(file)
       if (mine === latest.current) setPicked({ file: ready, url: URL.createObjectURL(ready) })
     } catch (refusal) {
-      if (mine === latest.current) setError(refusal instanceof Error ? refusal.message : formMessage(refusal))
+      if (mine === latest.current) setError(refusal instanceof Refusal ? refusal.message : formMessage(refusal))
     } finally {
       if (mine === latest.current) setChecking(false)
     }
@@ -100,6 +101,8 @@ export function ManagementNewRankPage() {
       toast.success('Rang létrehozva.')
       if (here.current !== null) navigate(managementRankPage(rank.group), { replace: true })
     } catch (failure) {
+      // Once the page is left its fields can say nothing: a toast does.
+      if (here.current === null) return toastError(failure)
       if (!(failure instanceof ApiError)) {
         applyApiError(failure, form.setError, RANK_FIELDS)
         return

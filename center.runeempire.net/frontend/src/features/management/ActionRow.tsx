@@ -6,8 +6,8 @@ import { managementPlayerPage, managementRankPage } from '@/features/app/nav'
 import { budapestClock, budapestRecent, dateOrDash } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
+import type { ManagementAction } from './logApi'
 import { kindOf, newValueText } from './logKinds'
-import type { ManagementAction } from './playersApi'
 import { RankImage } from './RankMark'
 import { Tag } from './ui'
 

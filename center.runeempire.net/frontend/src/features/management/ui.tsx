@@ -9,7 +9,7 @@ import { LoadError as SharedLoadError } from '@/components/app/LoadError'
 import { Pill } from '@/components/app/Pill'
 import { cn } from '@/lib/utils'
 
-import { secondaryButtonClass, tagToneClass, type TagTone } from './look'
+import { boxedInputClass, fieldBoxClass, secondaryButtonClass, tagToneClass, type TagTone } from './look'
 
 /**
  * The Management canvas's shared parts (owner, 2026-12-01; restyled from the 2026-12-03 canvas), in the site's tokens:
@@ -57,63 +57,35 @@ export function CardFooter({ children }: { children: ReactNode }) {
 }
 
 /**
- * A stat card. `lg` (the Áttekintés): 20 px padding, the value 36 px bold and tight, an optional quiet line under it
- * (13 px; its room is kept when empty, so tiles side by side line up). `sm` (the player page's four tiles): 16/20 px
- * padding, the value 17 px bold with an optional muted side text beside it (`aside`: "dec. 28-ig"). Both: the label
- * 13 px medium muted (a node, so it may carry a status dot) and an optional icon button right of the value.
- * `bare` drops the card surface (edge, colour, corners) and keeps the padding and type: a number inside a Card (the
- * Játékosok card's header), where a tile's own card would nest a card in a card.
+ * A small stat card (the player page's four tiles, the overview's server numbers): the label, the value 17 px bold with
+ * an optional muted text beside it (`aside`: "dec. 28-ig") and an optional icon button at the right (`action`), and an
+ * optional quiet line under them (`hint`).
  */
 export function StatTile({
-  size,
-  bare = false,
   label,
   children,
   hint,
   aside,
   action,
-  className,
 }: {
-  size: 'lg' | 'sm'
-  bare?: boolean
   label: ReactNode
   children: ReactNode
   hint?: ReactNode
   aside?: ReactNode
   action?: ReactNode
-  className?: string
 }) {
-  const large = size === 'lg'
   return (
-    <div
-      className={cn(
-        bare ? 'min-w-0' : cardLook,
-        'flex flex-col',
-        large ? 'p-5' : cn('gap-1.5 py-4 pl-5', action ? 'pr-3.5' : 'pr-5'),
-        className,
-      )}
-    >
-      <span className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">{label}</span>
+    <div className={cn(cardLook, 'flex flex-col gap-1.5 py-4 pl-5', action ? 'pr-3.5' : 'pr-5')}>
+      <span className="text-[13px] font-medium text-muted-foreground">{label}</span>
       {/* With a button the value side shrinks (its FitLine) before the button would drop under the number. */}
-      <div className={cn('flex min-w-0 items-center justify-between gap-x-2 gap-y-1', !action && 'flex-wrap', large && 'mt-2')}>
+      <div className={cn('flex min-w-0 items-center justify-between gap-x-2 gap-y-1', !action && 'flex-wrap')}>
         <div className={cn('flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1', action && 'flex-1')}>
-          <div
-            className={cn(
-              'min-w-0 font-bold wrap-anywhere text-foreground',
-              large ? '-ml-px text-4xl leading-[1.1] tracking-tight' : 'text-lg leading-tight',
-            )}
-          >
-            {children}
-          </div>
+          <div className="min-w-0 text-lg leading-tight font-bold wrap-anywhere text-foreground">{children}</div>
           {aside && <span className="text-[13px] font-medium text-muted-foreground">{aside}</span>}
         </div>
         {action}
       </div>
-      {large ? (
-        <div className="mt-1.5 min-h-4.75 text-[13px] text-muted-foreground">{hint}</div>
-      ) : (
-        hint && <div className="text-[13px] text-muted-foreground">{hint}</div>
-      )}
+      {hint && <div className="text-[13px] text-muted-foreground">{hint}</div>}
     </div>
   )
 }
@@ -282,7 +254,7 @@ export function SearchBox({
   maxLength?: number
 }) {
   return (
-    <label className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-[10px] border border-field-line bg-card px-3.5 text-muted-foreground transition-colors focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/30">
+    <label className={cn(fieldBoxClass, 'w-auto bg-card text-muted-foreground')}>
       <FontAwesomeIcon icon={faMagnifyingGlass} className="size-4 shrink-0" aria-hidden="true" />
       <input
         type="search"
@@ -294,7 +266,7 @@ export function SearchBox({
         placeholder={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-10.5 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm"
+        className={boxedInputClass}
       />
     </label>
   )

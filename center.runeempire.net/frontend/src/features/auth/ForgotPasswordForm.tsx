@@ -8,11 +8,12 @@ import { useForm, useWatch } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { applyApiError } from '@/lib/applyApiError'
+import { prefersReducedMotion } from '@/lib/motion'
 import { toastMessage } from '@/lib/toastError'
 
 import { resendAtFromError } from './api'
 import { CodeField } from './CodeField'
-import { applyApiError } from './errors'
 import { CodeMayBeOutHint, HoneypotField, TextField } from './fields'
 import { ForgotNewPasswordStep } from './ForgotNewPasswordStep'
 import { useRequestPasswordReset, useVerifyResetCode } from './queries'
@@ -82,7 +83,7 @@ export function ForgotPasswordForm() {
   const passwordSection = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const section = step === 'code' ? codeSection.current : step === 'password' ? passwordSection.current : null
-    if (isMobile) section?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    if (isMobile) section?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
   }, [step, isMobile])
 
   // The address typed now: "Írd be" only belongs to the address it was offered for.

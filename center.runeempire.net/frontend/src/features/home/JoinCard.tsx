@@ -3,7 +3,7 @@ import { faGamepad } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 import { IconBadge } from '@/components/app/IconBadge'
-import { Panel } from '@/components/app/Panel'
+import { CardTitle, Panel } from '@/components/app/Panel'
 import { buttonVariants } from '@/components/ui/button'
 import { externalLink, site } from '@/config/site'
 import { enterAfter } from '@/lib/motion'
@@ -25,9 +25,7 @@ export function JoinCard() {
       <div className="flex items-start gap-3">
         <IconBadge icon={faGamepad} />
         <div>
-          <h2 id="join-title" className="font-heading text-lg font-bold text-foreground md:text-xl">
-            Így csatlakozol a szerverhez
-          </h2>
+          <CardTitle id="join-title">Így csatlakozol a szerverhez</CardTitle>
           <p className="mt-1 max-w-prose text-sm text-muted-foreground">
             Lépj fel a szerverre azzal a játékosnévvel, amivel itt regisztráltál, és írd be:{' '}
             <code className="rounded bg-raised px-1.5 py-0.5 font-mono text-foreground">/login &lt;jelszavad&gt;</code>, ugyanazzal a

@@ -1,7 +1,7 @@
 import { countFormat } from '@/lib/budapest'
 
+import type { ManagementAction } from './logApi'
 import type { TagTone } from './look'
-import type { ManagementAction } from './playersApi'
 
 /** A staff-log kind: its action, its label and the Tag tone it is drawn in. */
 export type LogKind = { action: string; label: string; tone: TagTone }

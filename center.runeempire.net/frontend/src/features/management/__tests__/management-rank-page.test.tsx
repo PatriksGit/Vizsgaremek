@@ -25,7 +25,7 @@ import {
 import { http } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
-import { matchOnly } from '@/test/media'
+import { matchOnly, PHONE } from '@/test/media'
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
 vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
@@ -614,7 +614,7 @@ describe('delete confirm', () => {
   })
 
   it('on a phone sits in its own block away from Mentés', async () => {
-    const restore = matchOnly('(max-width: 767px)')
+    const restore = matchOnly(PHONE)
     try {
       renderPage()
       await loaded()

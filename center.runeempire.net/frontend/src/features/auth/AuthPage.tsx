@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Link, matchPath, useLocation } from 'react-router'
 
 import { site } from '@/config/site'
+import { PAGES } from '@/features/app/nav'
 import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
@@ -114,7 +115,7 @@ function BackLink() {
 
   return (
     <Link
-      to={account ? '/beallitasok' : '/login'}
+      to={account ? PAGES.settings : '/login'}
       state={account ? null : fromState}
       className={cn('inline-flex items-center gap-2 self-start', quietLinkClass)}
     >

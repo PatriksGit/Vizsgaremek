@@ -3,7 +3,7 @@ import { onlineManager } from '@tanstack/react-query'
 import { MANAGEMENT_NAV } from '@/features/app/nav'
 
 // The Google sign-in popup (spec 2026-12-03). This file is the main tab's half: it opens the popup and
-// watches for its answer. It must not import ./api: api.ts imports this file.
+// watches for its answer (useOpenManagement.ts decides what the answer means).
 
 /** The popup's first page: it marks the window, then forwards to Google (popupWindow.ts). */
 export const POPUP_START_PATH = `${MANAGEMENT_NAV.to}/belepes`
@@ -24,17 +24,6 @@ export function openSignInPopup(watchId: string): Window | null {
   // A reused named window can stay behind the tab, and a paused tab would look dead: bring it to the front.
   popup?.focus()
   return popup || null
-}
-
-function isPopupResult(data: unknown): data is PopupResult {
-  if (typeof data !== 'object' || data === null) return false
-  const { id, path, error, email } = data as Record<string, unknown>
-  return (
-    typeof id === 'string' &&
-    typeof path === 'string' &&
-    (error === null || typeof error === 'string') &&
-    (email === null || typeof email === 'string')
-  )
 }
 
 let stopCurrent: (() => void) | null = null
@@ -90,8 +79,9 @@ export function watchSignInPopup(
     else pause()
   }
 
-  channel.addEventListener('message', (event: MessageEvent) => {
-    if (!isPopupResult(event.data) || event.data.id !== watchId) return
+  // Only this site's own popupWindow.ts writes to the channel; another tab's watch has another id.
+  channel.addEventListener('message', (event: MessageEvent<PopupResult>) => {
+    if (event.data.id !== watchId) return
     stop()
     handlers.onMessage(event.data)
   })

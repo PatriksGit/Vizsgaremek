@@ -112,13 +112,15 @@ export function budapestShortDay(date: Date) {
   return `${shortDayText(date, true)}.`
 }
 
-/**
- * The last Budapest day of something that runs until `date`: "dec. 28-ig", with the year in front when it is not
- * `now`'s ("2027. jan. 5-ig"). An end at exactly Budapest midnight is the day before it (a stored season end is the
- * midnight after its last day, as the shop's seasonEndText reads it), so pass the stored end as it is.
- */
+/** Whether something ends at exactly Budapest midnight, so its last day is the one before (how a season's end is stored). */
+export const endsAtMidnight = (end: Date) => budapestClock(end) === '00:00'
+
+/** A moment on the last Budapest day of something that runs until `end`. */
+export const lastBudapestDay = (end: Date) => (endsAtMidnight(end) ? new Date(end.getTime() - 1000) : end)
+
+/** The last Budapest day of something that runs until `date`: "dec. 28-ig", with the year in front when it is not `now`'s ("2027. jan. 5-ig"). */
 export function budapestUntil(date: Date, now: Date) {
-  const day = budapestClock(date) === '00:00' ? new Date(date.getTime() - 1000) : date
+  const day = lastBudapestDay(date)
   const sameYear = budapestDayKey(day).slice(0, 4) === budapestDayKey(now).slice(0, 4)
   return `${shortDayText(day, !sameYear)}-ig`
 }

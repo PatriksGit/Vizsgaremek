@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useLayoutEffect, useRef, useState, type BaseSyntheticEvent } from 'react'
 import { useForm } from 'react-hook-form'
 
-import { applyApiError } from './errors'
+import { applyApiError } from '@/lib/applyApiError'
+
 import { totpSchema, type CodeValues } from './schemas'
 
 type CodeFormOptions = {

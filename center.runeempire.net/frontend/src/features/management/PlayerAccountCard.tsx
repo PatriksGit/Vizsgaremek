@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
+import { useHere } from '@/hooks/useHere'
 import { ApiError } from '@/lib/api'
 import { budapestDayAndTime, budapestRecent, dateOrDash } from '@/lib/budapest'
 import { toastError } from '@/lib/toastError'
@@ -140,8 +141,7 @@ function EmailForm({ id, player, onDone }: EmailFormProps) {
   const [error, setError] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
   const email = value.trim().toLowerCase()
-  // isPending updates only after a render: a double click must not send twice (one log row per change).
-  const sending = useRef(false)
+  const here = useHere()
   const fieldId = `${id}-field`
   const errorId = `${id}-error`
   const form = useRef<HTMLFormElement>(null)
@@ -170,25 +170,19 @@ function EmailForm({ id, player, onDone }: EmailFormProps) {
     setConfirming(true)
   }
 
-  function save() {
-    if (sending.current) return
-    sending.current = true
-    change.mutate(email, {
-      onSettled: () => {
-        sending.current = false
-      },
-      onSuccess: () => {
-        setConfirming(false)
-        toast.success('E-mail cím átírva.')
-        onDone()
-      },
-      onError: (failure) => {
-        setConfirming(false)
-        const refused = failure instanceof ApiError && failure.fieldErrors.email
-        if (refused) setError(refused)
-        else toastError(failure)
-      },
-    })
+  // Awaited, not mutate()'s callbacks: those never run once the manager has gone Back, and a failure would stay unsaid.
+  async function save() {
+    try {
+      await change.mutateAsync(email)
+      setConfirming(false)
+      toast.success('E-mail cím átírva.')
+      onDone()
+    } catch (failure) {
+      setConfirming(false)
+      const refused = failure instanceof ApiError && failure.fieldErrors.email
+      if (refused && here.current !== null) setError(refused)
+      else toastError(failure)
+    }
   }
 
   return (
@@ -201,7 +195,11 @@ function EmailForm({ id, player, onDone }: EmailFormProps) {
           id={fieldId}
           type="email"
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => {
+            setValue(event.target.value)
+            // What was said about the address before this edit is out of date.
+            setError(null)
+          }}
           disabled={player.protected}
           autoFocus
           autoComplete="off"
@@ -241,25 +239,17 @@ function EmailForm({ id, player, onDone }: EmailFormProps) {
 function TwoFactorOff({ player }: { player: ManagementPlayer }) {
   const disable = useDisablePlayerTwoFactor(player.name)
   const [confirming, setConfirming] = useState(false)
-  // isPending updates only after a render: a double click must not send twice (one log row per change).
-  const sending = useRef(false)
 
-  function save() {
-    if (sending.current) return
-    sending.current = true
-    disable.mutate(undefined, {
-      onSettled: () => {
-        sending.current = false
-      },
-      onSuccess: () => {
-        setConfirming(false)
-        toast.success('2FA kikapcsolva.')
-      },
-      onError: (failure) => {
-        setConfirming(false)
-        toastError(failure)
-      },
-    })
+  // Awaited like the e-mail's save: a failure is said after Back too.
+  async function save() {
+    try {
+      await disable.mutateAsync()
+      toast.success('2FA kikapcsolva.')
+    } catch (failure) {
+      toastError(failure)
+    } finally {
+      setConfirming(false)
+    }
   }
 
   return (

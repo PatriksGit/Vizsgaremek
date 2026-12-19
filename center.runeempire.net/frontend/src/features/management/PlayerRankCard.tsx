@@ -23,7 +23,6 @@ export function ShopRankTile({ player }: { player: ManagementPlayer }) {
   if (rank) {
     return (
       <StatTile
-        size="sm"
         label="Vásárolt rang"
         aside={rank.expires_at ? dateOrDash(rank.expires_at, (date) => budapestUntil(date, now)) : 'Végleges'}
       >
@@ -32,7 +31,7 @@ export function ShopRankTile({ player }: { player: ManagementPlayer }) {
     )
   }
   return (
-    <StatTile size="sm" label="Vásárolt rang">
+    <StatTile label="Vásárolt rang">
       {player.unavailable.includes('rank') ? <NoData /> : <span className="text-soft">Nincs aktív</span>}
     </StatTile>
   )
@@ -52,7 +51,6 @@ export function RunesTile({ player }: { player: ManagementPlayer }) {
   return (
     <>
       <StatTile
-        size="sm"
         label="Rúna"
         action={
           runes !== null && (

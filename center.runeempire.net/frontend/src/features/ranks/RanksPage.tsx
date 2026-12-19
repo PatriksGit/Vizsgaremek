@@ -10,10 +10,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { staggerDelay } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { useMyBalance, useMyStats } from '@/features/home/api'
+import { useUnanswered } from '@/features/runes/unanswered'
 
 import { type Rank, useMyRanks, useRanks } from './api'
 import { isExtending, ownershipOf } from './dates'
-import { PurchaseDialog } from './PurchaseDialog'
+import { PurchaseDialog, type SentPurchase } from './PurchaseDialog'
 import { RankCard } from './RankCard'
 import { RankDetailsDialog } from './RankDetailsDialog'
 import { useNow } from './useNow'
@@ -107,11 +108,8 @@ export function RanksPage() {
   if (purchase.rank === null && barBalance !== balance) setBarBalance(balance)
   /** A new one for every opened purchase popup, and the same for each press of Igen in it (useBuyRank). */
   const [purchaseId, setPurchaseId] = useState('')
-  /**
-   * The ids of the purchases nobody told the end of, by rank and days. Asked for again, also after Mégse, it is the same
-   * purchase, so it is never charged twice (like Átutalás).
-   */
-  const unresolved = useRef(new Map<string, string>())
+  /** The purchases nobody told the end of: one asked for again is the same purchase, never charged twice (like Átutalás). */
+  const unanswered = useUnanswered<SentPurchase>('purchases')
   // The "Mit kapsz?" button that opened the details, and where the purchase's
   // focus goes back to: a purchase started in the details returns to that
   // button, since the one that opened it is gone by then (review 2026-11-17,
@@ -125,7 +123,8 @@ export function RanksPage() {
   const buy = (rank: Rank, days: number, fromDetails = false) => {
     purchaseReturn.current = fromDetails ? detailsTrigger.current : null
     details.close()
-    setPurchaseId(unresolved.current.get(`${rank.group} ${days}`) ?? crypto.randomUUID())
+    const again = unanswered.writes.find((one) => one.group === rank.group && one.days === days)
+    setPurchaseId(again?.id ?? crypto.randomUUID())
     purchase.show(rank.group, days)
   }
 
@@ -196,11 +195,7 @@ export function RanksPage() {
         open={purchase.open}
         onSale={purchase.onSale}
         onClose={purchase.close}
-        onAnswer={(known) => {
-          const asked = `${purchase.rank?.group} ${purchase.days}`
-          if (known) unresolved.current.delete(asked)
-          else unresolved.current.set(asked, purchaseId)
-        }}
+        unanswered={unanswered}
         onClosed={purchase.closed}
         finalFocus={() => purchaseReturn.current ?? true}
       />

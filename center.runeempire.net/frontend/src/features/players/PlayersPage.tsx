@@ -10,10 +10,11 @@ import { PageTitle } from '@/components/app/PageTitle'
 import { panelLook } from '@/components/app/Panel'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Skeleton } from '@/components/ui/skeleton'
+import { PAGES } from '@/features/app/nav'
+import { useAddressText } from '@/hooks/useAddressText'
+import { useLastError } from '@/hooks/useLastError'
 import { formMessage } from '@/lib/api'
-import { useAddressText } from '@/lib/addressText'
 import { countFormat } from '@/lib/budapest'
-import { useLastError } from '@/lib/lastError'
 import { enterAfter, staggerDelay } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
@@ -114,8 +115,9 @@ function Results({ query, search }: ResultsProps) {
 
   // A failed background refresh keeps its answer on screen (like the overview's cards), also while typing on from it.
   // Asked again, a failed search is pending or shows the previous answer (TanStack): still failed, so the button keeps the focus.
+  // An earlier query's answer (placeholder data) does not stand in for it meanwhile: the pressed button would vanish.
   const failed = search.isFetched && (search.error !== null || search.isPending || search.isPlaceholderData)
-  if (failed && !shown) {
+  if (failed && (!shown || search.isPlaceholderData)) {
     return (
       <div className="content-in">
         <LoadError
@@ -161,7 +163,7 @@ function Results({ query, search }: ResultsProps) {
           <li key={player.name} className="content-in" style={enterAfter(staggerDelay(index, CARD_STEP))}>
             <Link
               to={profilePath(player.name)}
-              state={{ back: { to: `/jatekosok?q=${encodeURIComponent(query)}`, label: 'Vissza a kereséshez' } }}
+              state={{ back: { to: `${PAGES.players}?q=${encodeURIComponent(query)}`, label: 'Vissza a kereséshez' } }}
               className={cn(cardClass, playerCardHover)}
             >
               <PlayerHead name={player.name} className={cn('size-10 shrink-0 rounded-md', playerHeadGrow)} />

@@ -1,8 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useAccount } from '@/features/auth/queries'
-import { http, serverMoment } from '@/lib/api'
-import { postData } from '@/lib/resource'
+import { logPages, postData } from '@/lib/resource'
 
 /** One rune movement of the player, as GET /api/me/rune-log sends it (the backend's FindRuneLog). */
 export type RuneMovement = {
@@ -20,9 +19,6 @@ export type RuneMovement = {
   at: string
 }
 
-/** One page, plus the server's moment of it (its Date header): the Napló says "Ma" on the server's day. */
-type RuneLogPage = { data: RuneMovement[]; meta: { next_cursor: string | null }; answeredAt: number }
-
 /** Every account's rune log query starts with it: a rank purchase or a transfer marks them old. */
 export const runeLogKey = ['rune-log'] as const
 
@@ -32,12 +28,7 @@ export function useRuneLog() {
 
   return useInfiniteQuery({
     queryKey: [...runeLogKey, account?.uuid],
-    queryFn: async ({ pageParam }): Promise<RuneLogPage> => {
-      const response = await http.get<Omit<RuneLogPage, 'answeredAt'>>('/me/rune-log', { params: pageParam === null ? {} : { cursor: pageParam } })
-      return { ...response.data, answeredAt: serverMoment(response.headers?.date) }
-    },
-    initialPageParam: null as string | null,
-    getNextPageParam: (last) => last.meta.next_cursor ?? undefined,
+    ...logPages<RuneMovement>('/me/rune-log'),
     enabled: Boolean(account),
     retry: 1,
   })

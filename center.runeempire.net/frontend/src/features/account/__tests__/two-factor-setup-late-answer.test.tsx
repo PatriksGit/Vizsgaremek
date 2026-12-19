@@ -5,29 +5,18 @@
  * still-mounted dialog. Switching 2FA off and on again later opens straight on the
  * "Kétlépcsős azonosítás bekapcsolva" success screen, while 2FA is off.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
-import { AccountPage } from '@/features/account/AccountPage'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+
+import { ACCOUNT, openSetupAndTypeCode, renderSettings, SECRET, twoFactorCard } from './settingsPage'
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `data:image/png;base64,${btoa(url)}`) } }))
 
-const SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
 const OTPAUTH = `otpauth://totp/RuneEmpire:Steve_01?secret=${SECRET}&issuer=RuneEmpire`
-const ACCOUNT = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: false,
-  registered_at: '2026-01-01T00:00:00Z',
-}
 
 beforeAll(stubBrowserApis)
 afterEach(() => {
@@ -44,41 +33,19 @@ function renderPage() {
     'POST /auth/two-factor/enable': () => new Promise<Reply>((resolve) => (release = resolve)),
     'POST /auth/two-factor/disable': () => ({ status: 204 }),
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
-  client.setQueryData(['account'], ACCOUNT)
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <AccountPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderSettings()
   return { answerEnable: () => release({ status: 204 }) }
 }
 
-const card = () => within(screen.getByRole('region', { name: 'Kétlépcsős azonosítás' }))
-
-async function openSetupAndTypeCode() {
-  fireEvent.click(card().getByRole('button', { name: 'Bekapcsolás' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Kétlépcsős azonosítás bekapcsolása' })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Tovább' }))
-  await within(dialog).findByText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP')
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Tovább' }))
-  fireEvent.change(within(dialog).getByLabelText('Jelenlegi jelszó'), { target: { value: 'titkos-jelszo' } })
-  fireEvent.change(within(dialog).getByLabelText('Kód az alkalmazásból'), { target: { value: '123456' } })
-  await within(dialog).findByRole('button', { name: 'Bekapcsolás…' })
-  return dialog
-}
-
 async function switchOffThenOpenSetupAgain() {
-  await waitFor(() => expect(card().getByText('Bekapcsolva')).toBeTruthy())
-  fireEvent.click(card().getByRole('button', { name: 'Kikapcsolás' }))
+  await waitFor(() => expect(twoFactorCard().getByText('Bekapcsolva')).toBeTruthy())
+  fireEvent.click(twoFactorCard().getByRole('button', { name: 'Kikapcsolás' }))
   const off = await screen.findByRole('alertdialog', { name: 'Kétlépcsős azonosítás kikapcsolása' })
   fireEvent.change(within(off).getByLabelText('6 jegyű kód'), { target: { value: '654321' } })
-  await waitFor(() => expect(card().getByText('Kikapcsolva')).toBeTruthy())
+  await waitFor(() => expect(twoFactorCard().getByText('Kikapcsolva')).toBeTruthy())
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
 
-  fireEvent.click(card().getByRole('button', { name: 'Bekapcsolás' }))
+  fireEvent.click(twoFactorCard().getByRole('button', { name: 'Bekapcsolás' }))
   return screen.findByRole('dialog')
 }
 

@@ -4,12 +4,12 @@ import { flushSync } from 'react-dom'
 import { FormProvider, useForm } from 'react-hook-form'
 
 import { ApiError } from '@/lib/api'
+import { applyApiError } from '@/lib/applyApiError'
 import { cn } from '@/lib/utils'
 
-import type { PendingRegistration } from './api'
-import { applyApiError } from './errors'
+import type { CodeSent } from './api'
 import { useStartRegistration } from './queries'
-import { RegisterCodeStep } from './RegisterCodeStep'
+import { RegisterCodeStep, type PendingRegistration } from './RegisterCodeStep'
 import { RegisterDetailsStep } from './RegisterDetailsStep'
 import { registerFieldForKey, registerSchema, type RegisterValues } from './schemas'
 
@@ -32,23 +32,26 @@ export function RegisterForm() {
   })
   const startRegistration = useStartRegistration()
   const [pending, setPending] = useState<PendingRegistration>()
-  // The last code that went out: the details it was sent for, and until when it works.
-  const sent = useRef<{ details: string; pending: PendingRegistration; until: number } | null>(null)
+  // The last code that went out, and the details it was sent for.
+  const sent = useRef<{ details: string; code: CodeSent } | null>(null)
   // Coming back from the code step, focus goes to the field to fix instead of being lost.
   const [cameBack, setCameBack] = useState(false)
   const step = pending ? 1 : 0
 
+  /** Opens the code step, with the minutes the code has left now. */
+  function showCodeStep({ email, expiresAt }: CodeSent) {
+    setPending({ email, expiresInMinutes: Math.max(1, Math.round((expiresAt - Date.now()) / 60_000)) })
+  }
+
   async function requestCode(values: RegisterValues, fresh = false) {
     const details = JSON.stringify(values)
     // Back to look and sent unchanged: the code in the mailbox is still the one.
-    if (!fresh && sent.current?.details === details && Date.now() < sent.current.until) {
-      // The minutes left now, not the ones the code had when it was mailed.
-      const minutesLeft = Math.max(1, Math.round((sent.current.until - Date.now()) / 60_000))
-      setPending({ ...sent.current.pending, expiresInMinutes: minutesLeft })
+    if (!fresh && sent.current?.details === details && Date.now() < sent.current.code.expiresAt) {
+      showCodeStep(sent.current.code)
       return
     }
 
-    const next = await startRegistration.mutateAsync({
+    const code = await startRegistration.mutateAsync({
       displayName: values.name,
       email: values.email,
       password: values.password,
@@ -57,8 +60,8 @@ export function RegisterForm() {
       ageConfirmed: values.ageConfirmed,
       newsletter: values.newsletter,
     })
-    sent.current = { details, pending: next, until: Date.now() + (next.expiresInMinutes ?? 0) * 60_000 }
-    setPending(next)
+    sent.current = { details, code }
+    showCodeStep(code)
   }
 
   /**
@@ -111,12 +114,15 @@ export function RegisterForm() {
               setPending(undefined)
               setCameBack(true)
             }}
+            onDropped={() => {
+              sent.current = null
+            }}
           />
         ) : (
           <RegisterDetailsStep
             onSubmit={(values) => requestCode(values)}
             focusEmail={cameBack}
-            onEnterCode={(email) => setPending({ email: email.trim(), expiresInMinutes: null })}
+            onEnterCode={(email) => setPending({ email, expiresInMinutes: null })}
           />
         )}
       </FormProvider>

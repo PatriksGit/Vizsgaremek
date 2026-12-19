@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 
 import type { ManagementOverview } from './overviewApi'
 import { RegistrationsChart, RegistrationsChartSkeleton } from './RegistrationsChart'
-import { Card, Dot, StatTile } from './ui'
+import { Card, Dot } from './ui'
 
 /** The "+N az elmúlt 7 napban" line: green only above zero, muted at zero. */
 function NewPlayers({ count: joined }: { count: number }) {
@@ -29,16 +29,18 @@ function onlineShare(online: number, total: number) {
 }
 
 /**
- * One header number, the whole of it a link (Regisztrált to the players page, Most online to it filtered): a bare
- * StatTile (no card inside the card) whose text starts on the card title's 20 px line (8 px grid inset + 12 px), a
- * sunken hover and the chevron that nudges.
+ * One header number, the whole of it a link (Regisztrált to the players page, Most online to it filtered): the label,
+ * the value 36 px bold and a quiet line whose room is kept when empty, so the two line up. The text starts on the card
+ * title's 20 px line (8 px grid inset + 12 px); a sunken hover and the chevron that nudges.
  */
 function NumberLink({ to, label, value, hint }: { to: string; label: ReactNode; value: ReactNode; hint: ReactNode }) {
   return (
     <Link to={to} className={cn('group relative block min-w-0 rounded-[10px] outline-none', focusRing)}>
-      <StatTile bare size="lg" label={label} hint={hint} className="h-full rounded-[10px] px-3 transition-colors group-hover:bg-sunken">
-        {value}
-      </StatTile>
+      <div className="flex h-full flex-col rounded-[10px] px-3 py-5 transition-colors group-hover:bg-sunken">
+        <span className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">{label}</span>
+        <div className="mt-2 -ml-px text-4xl leading-[1.1] font-bold tracking-tight wrap-anywhere text-foreground">{value}</div>
+        <div className="mt-1.5 min-h-4.75 text-[13px] text-muted-foreground">{hint}</div>
+      </div>
       <FontAwesomeIcon
         icon={faChevronRight}
         aria-hidden="true"

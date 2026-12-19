@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -23,4 +23,13 @@ type PanelProps = HTMLAttributes<HTMLElement> & {
 
 export function Panel({ as: Element = 'div', className, ...props }: PanelProps) {
   return <Element className={cn(panelLook, className)} {...props} />
+}
+
+/** A card's heading; `id` names its section (aria-labelledby). */
+export function CardTitle({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <h2 id={id} className="font-heading text-lg font-bold text-foreground md:text-xl">
+      {children}
+    </h2>
+  )
 }

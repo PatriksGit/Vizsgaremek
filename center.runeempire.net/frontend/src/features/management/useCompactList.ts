@@ -1,4 +1,4 @@
-import { useIsMobile, useMediaQuery } from '@/hooks/use-mobile'
+import { useMediaQuery } from '@/hooks/use-mobile'
 
 /** Tailwind's max-lg, in rem like Tailwind's own breakpoints, so a larger browser text size moves it the same way. */
 const QUERY = '(width < 64rem)'
@@ -9,7 +9,5 @@ const QUERY = '(width < 64rem)'
  * only scrolled sideways there with their last columns out of sight (impeccable adapt, 2026-12-04).
  */
 export function useCompactList() {
-  const phone = useIsMobile()
-  const narrow = useMediaQuery(QUERY)
-  return phone || narrow
+  return useMediaQuery(QUERY)
 }

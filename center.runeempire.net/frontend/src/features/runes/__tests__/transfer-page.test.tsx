@@ -253,7 +253,7 @@ it('an unknown outcome is sent again as the same transfer, also after Mégse', a
   reply = ({ recipient, amount }) => ({ status: 201, data: { data: { recipient, amount } } })
   yes()
 
-  expect(await screen.findByText(/^Elküldtél 800 rúnát neki: Steve\.$/)).toBeTruthy()
+  expect(await screen.findByText(/^Elküldtél 800 rúnát neki: Steve\. Összesen egyszer küldtük el\.$/)).toBeTruthy()
   expect(screen.queryByText(/Lehet, hogy elment/)).toBeNull()
   expect(new Set(sent.map((body) => body.transfer_id)).size).toBe(1)
 })

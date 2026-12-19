@@ -12,11 +12,12 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { MANAGEMENT_PAGES, managementPlayerPage } from '@/features/app/nav'
 import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
-import type { ManagementAction, ManagementPlayerResponse } from '@/features/management/playersApi'
+import type { ManagementAction } from '@/features/management/logApi'
+import type { ManagementPlayerResponse } from '@/features/management/playersApi'
 import { http } from '@/lib/api'
 import { budapestDayAndTime, countFormat } from '@/lib/budapest'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
-import { matchOnly, TABLET } from '@/test/media'
+import { matchOnly, PHONE, TABLET } from '@/test/media'
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
@@ -121,24 +122,6 @@ function tile(label: string) {
 
 /** The header card: the section around the h1. */
 const header = () => screen.getByRole('heading', { level: 1 }).closest('section') as HTMLElement
-
-/** Pretends to be a phone (below md): jsdom's own stub answers "not matching". */
-function asPhone() {
-  const original = window.matchMedia
-  window.matchMedia = ((query: string) => ({
-    matches: query === '(max-width: 767px)',
-    media: query,
-    onchange: null,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia
-  return () => {
-    window.matchMedia = original
-  }
-}
 
 const action = (id: number, overrides: Partial<ManagementAction> = {}): ManagementAction => ({
   id,
@@ -608,7 +591,7 @@ describe('Büntetések', () => {
   })
 
   it('a phone gets stacked rows instead of the table', async () => {
-    const restore = asPhone()
+    const restore = matchOnly(PHONE)
     try {
       renderPage({ ...STEVE, punishments: PUNISHMENTS })
 

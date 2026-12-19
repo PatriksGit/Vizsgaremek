@@ -339,7 +339,7 @@ describe('after a reset', { timeout: 15_000 }, () => {
     await resetInApp(null, { failedLoginFirst: true })
 
     await waitFor(() => expect((activeNameField() as HTMLInputElement | undefined)?.value).toBe('Steve_01'))
-    expect(screen.queryByText('Hibás játékosnév vagy jelszó.')).toBeNull()
+    await waitFor(() => expect(screen.queryByText('Hibás játékosnév vagy jelszó.')).toBeNull())
   })
 
   it('a visitor logged in as another account stays logged in and goes home', async () => {

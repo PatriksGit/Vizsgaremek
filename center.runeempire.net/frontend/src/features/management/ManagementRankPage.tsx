@@ -1,8 +1,8 @@
 import { faEye, faTrashCan } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { Path, UseFormReturn } from 'react-hook-form'
+import type { UseFormReturn } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 
@@ -10,12 +10,12 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { MANAGEMENT_PAGES } from '@/features/app/nav'
-import { applyApiError } from '@/features/auth/errors'
+import { useHere } from '@/hooks/useHere'
+import { useLastError } from '@/hooks/useLastError'
 import { ApiError } from '@/lib/api'
+import { applyApiError } from '@/lib/applyApiError'
 import { countFormat } from '@/lib/budapest'
 import { blurAfterPointerClick } from '@/lib/focus'
-import { useHere } from '@/lib/here'
-import { useLastError } from '@/lib/lastError'
 import { toastError } from '@/lib/toastError'
 
 import { ConfirmDialog } from './dialogs'
@@ -23,7 +23,7 @@ import { dangerButtonClass, ghostButtonClass, goldButtonClass, hintClass, second
 import { PageHeader } from './PageHeader'
 import { barActionsClass, RankForm, StickyActions } from './RankForm'
 import { useDeleteRank, useManagementRank, useRankSaving, useUpdateRank, type ManagementRank } from './ranksApi'
-import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
+import { changedFields, RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
 import { StoredImageField } from './StoredImageField'
 import { Card, LoadError } from './ui'
 import { useLeaveWhenGone } from './useLeaveWhenGone'
@@ -134,6 +134,7 @@ function LoadFailed({ error, onRetry, retrying }: { error: unknown; onRetry: () 
  */
 function Editor({ rank }: { rank: ManagementRank }) {
   const update = useUpdateRank(rank.group)
+  const here = useHere()
   const leaveWhenGone = useLeaveWhenGone()
   const phone = useIsMobile()
 
@@ -142,24 +143,32 @@ function Editor({ rank }: { rank: ManagementRank }) {
     // on its way keeps its text (review A2-5). A deep copy compared by value: getValues() is shallow, so `prices` would
     // be the very array a row edit changes in place, and a price typed meanwhile would never look changed.
     const sent = structuredClone(form.getValues())
+    // The save replaces every field, so one the manager did not touch goes as it is stored now (`rank` follows the
+    // refetches): the form still holds what it was filled with, which may be another manager's edit behind.
+    const touched = changedFields(form.formState.defaultValues as RankFormValues, sent)
+    const mine = Object.fromEntries(touched.map((field) => [field, values[field]]))
     try {
-      const answer = await update.mutateAsync(rankText(values))
+      const answer = await update.mutateAsync(rankText({ ...rankFormValues(rank), ...mine }))
       toast.success('Rang elmentve.')
       // Read BEFORE the reset, which overwrites every field with the answer.
       const typed = structuredClone(form.getValues())
-      // The reset gives the price rows new ids, so React replaces their inputs: the one being typed in gets the focus back.
-      const focused = document.activeElement?.getAttribute('name')
+      const changed = changedFields(sent, typed)
+      // The reset gives the price rows new ids (React replaces their inputs) and the backend's order (by days): the field
+      // being typed in gets the focus back, in the row of the same days.
+      const [, focusedRow, part] = /^prices\.(\d)\.(\w+)$/.exec(document.activeElement?.getAttribute('name') ?? '') ?? []
       flushSync(() => {
         form.reset(rankFormValues(answer))
-        for (const field of Object.keys(sent) as Array<keyof RankFormValues>) {
-          if (JSON.stringify(typed[field]) !== JSON.stringify(sent[field])) {
-            form.setValue(field, typed[field], { shouldDirty: true })
-          }
-        }
+        for (const field of changed) form.setValue(field, typed[field], { shouldDirty: true })
       })
-      if (focused?.startsWith('prices.')) form.setFocus(focused as Path<RankFormValues>)
+      if (part) {
+        const days = Number(typed.prices[Number(focusedRow)].days)
+        const row = changed.includes('prices') ? focusedRow : answer.prices.findIndex((price) => price.days === days)
+        document.getElementsByName(`prices.${row}.${part}`)[0]?.focus()
+      }
     } catch (failure) {
       if (leaveWhenGone(failure)) return
+      // Once the page is left its fields can say nothing: a toast does.
+      if (here.current === null) return toastError(failure)
       applyApiError(failure, form.setError, RANK_FIELDS)
     }
   }
@@ -188,11 +197,11 @@ function Editor({ rank }: { rank: ManagementRank }) {
                   )}
                 </p>
                 <div className={barActionsClass}>
-                  {/* Back to the saved values (the last answer); nothing to take back while nothing changed. */}
+                  {/* Back to what is stored now; nothing to take back while nothing changed. */}
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() => form.reset()}
+                    onClick={() => form.reset(rankFormValues(rank))}
                     disabled={busy || !form.formState.isDirty}
                     className={ghostButtonClass}
                   >
@@ -237,13 +246,9 @@ function DeleteRank({ rank }: { rank: ManagementRank }) {
   const here = useHere()
   const leaveWhenGone = useLeaveWhenGone()
   const [confirming, setConfirming] = useState(false)
-  // isPending updates only after a render: a double click must not send two DELETEs.
-  const sending = useRef(false)
 
   // Awaited, not mutate()'s callbacks: those never run once the manager has gone Back, and a failure would stay unsaid.
   async function confirm() {
-    if (sending.current) return
-    sending.current = true
     try {
       await remove.mutateAsync()
       toast.success('Rang törölve.')
@@ -251,8 +256,6 @@ function DeleteRank({ rank }: { rank: ManagementRank }) {
     } catch (failure) {
       setConfirming(false)
       if (!leaveWhenGone(failure)) toastError(failure)
-    } finally {
-      sending.current = false
     }
   }
 
@@ -276,7 +279,7 @@ function DeleteRank({ rank }: { rank: ManagementRank }) {
         action="Törlés"
         danger
         pending={remove.isPending}
-        onConfirm={() => void confirm()}
+        onConfirm={confirm}
       />
     </>
   )

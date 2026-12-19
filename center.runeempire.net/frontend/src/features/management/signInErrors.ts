@@ -15,9 +15,9 @@ const ERROR_TEXTS: Record<string, string> = {
   too_many_requests: 'Túl sok próbálkozás, próbáld újra később.',
 }
 
-/** A lookup only: an unknown (or hostile) code gets the fallback, by default the generic text. */
-export function errorText(code: string | null | undefined, fallback = GENERIC_ERROR_TEXT): string {
-  return (code && Object.hasOwn(ERROR_TEXTS, code) && ERROR_TEXTS[code]) || fallback
+/** A lookup only: an unknown (or hostile) code gets the generic text. */
+export function errorText(code: string | null): string {
+  return code !== null && Object.hasOwn(ERROR_TEXTS, code) ? ERROR_TEXTS[code] : GENERIC_ERROR_TEXT
 }
 
 /**

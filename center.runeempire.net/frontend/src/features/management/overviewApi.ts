@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { http, serverMoment } from '@/lib/api'
+import { http, type Envelope } from '@/lib/api'
+import { answered } from '@/lib/resource'
 
-import type { ManagementAction } from './playersApi'
+import type { ManagementAction } from './logApi'
 
 /**
  * GET /api/management/overview as it comes (snake_case, no mapper): a null number is a stat whose source could
@@ -30,23 +31,11 @@ export type ManagementOverview = {
   }
 }
 
-/**
- * The answer and the server's moment of it (its Date header through lib/api serverMoment; the visitor's clock only
- * without the header), so the page says "Ma" on the server's day, like the overview's StatsAnswer.
- */
-export type ManagementOverviewAnswer = ManagementOverview & { answeredAt: number }
-
 /** The Áttekintés' one answer; asked once per arrival, no retry (a failure shows at once). */
 export function useManagementOverview() {
   return useQuery({
     queryKey: ['management', 'overview'],
-    queryFn: async (): Promise<ManagementOverviewAnswer> => {
-      const response = await http.get<{ data?: ManagementOverview }>('/management/overview')
-      const overview = response.data.data
-      // A body without the overview fails the query, never a bare `{answeredAt}`.
-      if (!overview) throw new Error('The overview answer has no overview.')
-      return { ...overview, answeredAt: serverMoment(response.headers?.date) }
-    },
+    queryFn: async () => answered(await http.get<Envelope<ManagementOverview>>('/management/overview')),
     retry: false,
   })
 }

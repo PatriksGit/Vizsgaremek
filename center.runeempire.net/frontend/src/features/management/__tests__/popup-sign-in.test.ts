@@ -174,8 +174,6 @@ it('the watch pauses queries until its own message', () => {
   expect(onlineManager.isOnline()).toBe(false)
 
   deliver(result('other'))
-  deliver({ path: 1 })
-  deliver(null)
   expect(onlineManager.isOnline()).toBe(false)
   expect(onMessage).not.toHaveBeenCalled()
 

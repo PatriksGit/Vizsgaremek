@@ -1,9 +1,10 @@
-import { useIsMutating, useMutation, useQuery, useQueryClient, type MutationKey } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient, type MutationKey, type QueryClient } from '@tanstack/react-query'
 
 import { toRank, type Rank, type RankPrice, type RankResponse } from '@/features/ranks/api'
-import { http } from '@/lib/api'
+import { ApiError, http } from '@/lib/api'
 import { deleteData, getData, postData, putData } from '@/lib/resource'
 
+import { actionsKey } from './logApi'
 
 /** A rank as the editor sees it: the shop's fields plus its LuckPerms weight and the last season day. */
 export type ManagementRank = Rank & {
@@ -55,7 +56,8 @@ function toManagementRank(rank: ManagementRankResponse): ManagementRank {
 }
 
 const listKey = ['management', 'ranks'] as const
-const rankKey = (group: string) => ['management', 'rank', group] as const
+const openRankKey = ['management', 'rank'] as const
+const rankKey = (group: string) => [...openRankKey, group] as const
 const uploadConfig = { timeout: UPLOAD_TIMEOUT_MS }
 const path = (group: string) => `/management/ranks/${encodeURIComponent(group)}`
 
@@ -83,10 +85,10 @@ export function useManagementRank(group: string) {
 }
 
 /** After any write the shop, the list and the Napló are asked again. */
-function refreshAfterWrite(client: ReturnType<typeof useQueryClient>) {
+function refreshAfterWrite(client: QueryClient) {
   void client.invalidateQueries({ queryKey: ['ranks'] })
   void client.invalidateQueries({ queryKey: listKey })
-  void client.invalidateQueries({ queryKey: ['management', 'actions'] })
+  void client.invalidateQueries({ queryKey: actionsKey })
 }
 
 /**
@@ -98,11 +100,22 @@ function useRankWrite<Input = void>(send: (input: Input) => Promise<ManagementRa
   return useMutation({
     mutationKey,
     mutationFn: async (input: Input) => toManagementRank(await send(input)),
-    onSuccess: async (rank) => {
+    onMutate: () => Date.now(),
+    onSuccess: async (rank, _input, sentAt) => {
       // A rank request that left before this write would put the old rank back over the answer.
       await client.cancelQueries({ queryKey: rankKey(rank.group) })
+      const answeredAt = client.getQueryState(rankKey(rank.group))?.dataUpdatedAt ?? 0
       client.setQueryData(rankKey(rank.group), rank)
       refreshAfterWrite(client)
+      // Another write (a GIF, a prefix, Mentés) answered since this one was sent: this answer may be the older one.
+      if (answeredAt > sentAt) void client.invalidateQueries({ queryKey: rankKey(rank.group) })
+    },
+    // A lost answer (a timeout, a 5xx) may have been a write: ask what is stored. Awaited, so the write counts as on its
+    // way until then (the page opened again meanwhile waits for it, Elvetés too).
+    onError: (error) => {
+      if (error instanceof ApiError && error.status >= 400 && error.status < 500) return
+      refreshAfterWrite(client)
+      return client.invalidateQueries({ queryKey: openRankKey })
     },
   })
 }

@@ -1,7 +1,7 @@
 import { Hourglass } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, ReferenceArea, XAxis, YAxis } from 'recharts'
 
-import { panelLook } from '@/components/app/Panel'
+import { CardTitle, panelLook } from '@/components/app/Panel'
 import { chartAxisTick, type ChartConfig, ChartContainer, chartLineCursor, ChartTooltip, ChartTooltipBox } from '@/components/ui/chart'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DAY_NAMES, DAY_SHORT, serverTodayIndex } from '@/lib/budapest'
@@ -46,9 +46,7 @@ export function PlaytimeCard({ week, asOf, emptyText, className }: PlaytimeCardP
       style={enterAfter(900)}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="playtime-title" className="font-heading text-lg font-bold text-foreground md:text-xl">
-          Játékidő ezen a héten
-        </h2>
+        <CardTitle id="playtime-title">Játékidő ezen a héten</CardTitle>
         {week ? (
           <span className="text-[13px] text-muted-foreground">
             Összesen: <strong className="text-foreground">{duration(total)}</strong>

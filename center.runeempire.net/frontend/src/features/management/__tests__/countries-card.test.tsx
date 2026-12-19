@@ -8,7 +8,7 @@ import { afterEach, beforeAll, expect, it } from 'vitest'
 import { countryName } from '@/features/management/countries'
 import { CountriesCard } from '@/features/management/CountriesCard'
 import type { ManagementOverview } from '@/features/management/overviewApi'
-import { matchOnly } from '@/test/media'
+import { matchOnly, PHONE } from '@/test/media'
 import { stubBrowserApis } from '@/test/fakeBackend'
 
 beforeAll(stubBrowserApis)
@@ -83,7 +83,7 @@ it('no known country shows the empty map beside the empty state, without a legen
 })
 
 it('no known country on a phone shows only the empty state', async () => {
-  const restore = matchOnly('(max-width: 767px)')
+  const restore = matchOnly(PHONE)
   try {
     render(<CountriesCard countries={{ known: [], unknown: 14, last_30_days: { registrations: 2, top: null } }} />)
     await flush()
@@ -132,7 +132,7 @@ it('shows skeletons while the overview loads', () => {
 })
 
 it('phones get no map', async () => {
-  const restore = matchOnly('(max-width: 767px)')
+  const restore = matchOnly(PHONE)
   try {
     render(<CountriesCard countries={WITH_MALTA} />)
     await flush()

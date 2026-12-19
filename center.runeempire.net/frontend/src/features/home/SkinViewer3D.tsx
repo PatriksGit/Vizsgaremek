@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
+import { prefersReducedMotion } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { IdleAnimation, SkinViewer } from 'skinview3d'
 
@@ -44,7 +45,7 @@ export default function SkinViewer3D({ url, width, height, onError }: SkinViewer
     viewer.controls.enableZoom = false
     viewer.controls.enablePan = false
     viewer.playerWrapper.rotation.y = -0.45
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!prefersReducedMotion()) {
       viewer.animation = new IdleAnimation()
       viewer.autoRotate = true
       viewer.autoRotateSpeed = 0.6
