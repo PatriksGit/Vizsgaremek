@@ -1,11 +1,11 @@
 import { LoadMore } from '@/components/app/LoadMore'
-import { useLastError } from '@/hooks/useLastError'
-import { formMessage } from '@/lib/api'
 
 import { ActionRow, ActionRowSkeletons } from './ActionRow'
 import { Card, CardRow, LoadError } from './cards'
 import { useManagementActions } from './logApi'
 import { smallButtonClass } from './look'
+
+const FAILED = 'Az előzményeket most nem sikerült betölteni.'
 
 /**
  * Előzmények (artboards Adatlap, AdatlapAktiv): the staff log entries about this player, newest first, 25 at a time
@@ -14,7 +14,6 @@ import { smallButtonClass } from './look'
  */
 export function PlayerHistoryCard({ name, now }: { name: string; now: Date }) {
   const log = useManagementActions({ player: name })
-  const error = useLastError(log)
   const actions = log.data?.pages.flatMap((page) => page.data)
 
   return (
@@ -27,7 +26,7 @@ export function PlayerHistoryCard({ name, now }: { name: string; now: Date }) {
       )}
       {!actions && log.isFetched && (
         <div className="border-t border-border">
-          <LoadError message={formMessage(error, 'Az előzményeket most nem sikerült betölteni.')} query={log} />
+          <LoadError message={FAILED} query={log} />
         </div>
       )}
       {actions?.length === 0 && <CardRow className="py-4 text-muted-foreground">Még nincs előzmény.</CardRow>}
@@ -42,7 +41,7 @@ export function PlayerHistoryCard({ name, now }: { name: string; now: Date }) {
       )}
       {log.hasNextPage && (
         <CardRow className="justify-center">
-          <LoadMore list={log} label="Több" failed="Az előzményeket most nem sikerült betölteni." buttonClassName={smallButtonClass} />
+          <LoadMore list={log} label="Több" failed={FAILED} buttonClassName={smallButtonClass} />
         </CardRow>
       )}
     </Card>
