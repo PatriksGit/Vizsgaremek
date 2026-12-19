@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useFieldArray, type UseFormReturn } from 'react-hook-form'
 
+import { NumberInput } from '@/components/app/NumberInput'
 import { FieldError } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
 
@@ -176,10 +177,9 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
             )}
           >
             <div className={rowGrid}>
-              <input
+              <NumberInput
                 id={ids.days}
                 aria-label={`${n}. időtartam napja`}
-                inputMode="numeric"
                 autoComplete="off"
                 aria-invalid={rowErrors?.days ? true : undefined}
                 aria-describedby={rowErrors?.days ? error('days') : undefined}
@@ -191,10 +191,9 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
                 data-invalid={rowErrors?.runes ? '' : undefined}
                 className={cn(fieldBoxClass, 'gap-1.5 px-2.5 sm:gap-2.5 sm:px-3', narrow.price)}
               >
-                <input
+                <NumberInput
                   id={ids.runes}
                   aria-label={`${n}. időtartam ára rúnában`}
-                  inputMode="numeric"
                   autoComplete="off"
                   aria-invalid={rowErrors?.runes ? true : undefined}
                   aria-describedby={rowErrors?.runes ? error('runes') : undefined}
@@ -217,11 +216,10 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
                   )}
                 >
                   <span className="hidden text-[13px] text-muted-foreground @max-3xs:inline">Kedvezmény</span>
-                  <input
+                  <NumberInput
                     // Not registered (never sent); named, so a save's answer can give it the focus back like the others.
                     name={`prices.${index}.percent`}
                     aria-label={`${n}. időtartam kedvezménye`}
-                    inputMode="numeric"
                     autoComplete="off"
                     maxLength={2}
                     aria-describedby={hintId}

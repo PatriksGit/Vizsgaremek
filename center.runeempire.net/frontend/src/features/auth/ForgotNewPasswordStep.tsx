@@ -108,7 +108,7 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
           <TextField
             label="Kód a hitelesítő alkalmazásból"
             icon={faShieldHalved}
-            inputMode="numeric"
+            digitsOnly
             autoComplete="one-time-code"
             maxLength={TOTP_LENGTH + 1}
             placeholder="000000"

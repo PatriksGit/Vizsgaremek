@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
 import { Notice } from '@/components/app/Notice'
+import { NumberInput } from '@/components/app/NumberInput'
 import { AlertDialogDescription } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
@@ -145,10 +146,9 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
               Összeg
             </label>
             <div className="relative">
-              <input
+              <NumberInput
                 id={`${id}-amount`}
-                type="text"
-                inputMode="numeric"
+                spaces
                 autoComplete="off"
                 value={amountText}
                 onChange={(event) => {

@@ -1,4 +1,5 @@
 import { textBoxLook } from '@/components/app/interactive'
+import { NumberInput } from '@/components/app/NumberInput'
 import { FieldError } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
 
@@ -21,10 +22,9 @@ export function AmountField({ id, value, onChange, error }: AmountFieldProps) {
         Mennyit?
       </label>
       <div className="relative">
-        <input
+        <NumberInput
           id={id}
-          type="text"
-          inputMode="numeric"
+          spaces
           // As many digits as parseRuneAmount reads: anything cut here is far above every balance.
           maxLength={15}
           autoComplete="off"

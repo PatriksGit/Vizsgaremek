@@ -4,6 +4,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 
 import { InputIcon } from '@/components/app/InputIcon'
+import { textBoxLook } from '@/components/app/interactive'
+import { NumberInput } from '@/components/app/NumberInput'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -18,6 +20,8 @@ type TextFieldProps = Omit<ComponentProps<'input'>, 'id'> & {
   error?: string
   /** Placed inside the input, at its right edge. */
   trailing?: ReactNode
+  /** A code from an app: only digits get in (and the space some apps show between them). */
+  digitsOnly?: boolean
 }
 
 /**
@@ -44,12 +48,14 @@ export function TextField({
   hintId: sharedHintId,
   error,
   trailing,
+  digitsOnly = false,
   className,
   ...inputProps
 }: TextFieldProps) {
   const id = useId()
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
+  const Box = digitsOnly ? NumberInput : Input
   const describedBy = [error && errorId, description && hintId, sharedHintId].filter(Boolean).join(' ') || undefined
 
   return (
@@ -57,11 +63,12 @@ export function TextField({
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="relative">
         {icon && <InputIcon icon={icon} className="left-3.5" />}
-        <Input
+        <Box
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={cn('h-11 bg-black/40 px-3.5 text-base', icon && 'pl-10', trailing && 'pr-12', className)}
+          className={cn(textBoxLook, 'h-11 bg-black/40 px-3.5 text-base', icon && 'pl-10', trailing && 'pr-12', className)}
+          {...(digitsOnly && { spaces: true })}
           {...inputProps}
         />
         {trailing && <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div>}

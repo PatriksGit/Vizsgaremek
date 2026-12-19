@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 
+import { NumberInput } from '@/components/app/NumberInput'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
 
@@ -50,10 +51,9 @@ export function RankPriceFields({ form, values }: { form: UseFormReturn<RankForm
             {(field) => (
               // A label, so a tap anywhere in the box (the unit too) lands in the field.
               <label data-invalid={error ? '' : undefined} className={fieldBoxClass}>
-                <input
+                <NumberInput
                   {...field}
                   aria-label="Az örök rang ára rúnában"
-                  inputMode="numeric"
                   autoComplete="off"
                   className={cn(boxedInputClass, 'font-semibold tabular-nums')}
                   {...form.register('permanentRunes')}
