@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useLayoutEffect, useRef, useState, type BaseSyntheticEvent } from 'react'
-import { useForm, type UseFormReturn } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 
 import { applyApiError } from './errors'
 import { totpSchema, type CodeValues } from './schemas'
@@ -17,9 +17,7 @@ type CodeFormOptions = {
   /** Sends the code. isCurrent() says whether the step that sent it is still the one on screen. */
   send: (code: string, isCurrent: () => boolean) => Promise<void>
   /** A refusal the caller answers its own way (e.g. auth.two_factor_expired); true when handled. The boxes are empty by then. */
-  onRefused?: (error: unknown, form: UseFormReturn<CodeValues>) => boolean
-  /** Gives the field the keyboard back after a refusal; by default the code field, once it is enabled again. */
-  focusCode?: () => void
+  onRefused?: (error: unknown) => boolean
 }
 
 /**
@@ -28,24 +26,28 @@ type CodeFormOptions = {
  * empties the boxes, says why on the field and takes the keyboard again, and an answer that
  * arrives after the player left the step (AUTH-2, AM-3, AM-N1) changes nothing on screen.
  */
-export function useCodeForm({ schema = totpSchema, active, send, onRefused, focusCode }: CodeFormOptions) {
+export function useCodeForm({ schema = totpSchema, active, send, onRefused }: CodeFormOptions) {
   const form = useForm<CodeValues>({ resolver: zodResolver(schema), defaultValues: { code: '' } })
   // Set before a request starts, so the auto-submit and a click in the same moment send one code.
   const sending = useRef(false)
   // Counts up whenever the step is left: an answer to a code from an earlier opening belongs to none.
   const opening = useRef(0)
 
-  // A layout effect: counted in the same commit that hides the step, before any later answer can run.
+  // A layout effect's cleanup: counted in the same commit that hides the step (or takes the whole page away), before
+  // any later answer can run.
   useLayoutEffect(() => {
-    if (active) return
-    opening.current += 1
-    sending.current = false
+    if (!active) return
+    return () => {
+      opening.current += 1
+      sending.current = false
+    }
   }, [active])
 
-  // A refused code takes the keyboard back only once the field is enabled again: every caller disables it while
-  // isSubmitting, which is still true inside onCode, and a browser refuses focus on a disabled input (final review
+  // The code field takes the keyboard only once it is enabled: every caller disables it while a code is checked or a
+  // new one is sent. isSubmitting is still true inside onCode, and a browser refuses focus on a disabled input (final review
   // 2026-11-23 Minor 6: the caret was gone and a phone's keyboard closed).
   const [refocus, setRefocus] = useState(0)
+  const focus = () => setRefocus((count) => count + 1)
   const refocused = useRef(0)
   const { isSubmitting } = form.formState
   useEffect(() => {
@@ -65,14 +67,15 @@ export function useCodeForm({ schema = totpSchema, active, send, onRefused, focu
     } catch (error) {
       if (!isCurrent()) return
       form.reset({ code: '' })
-      if (onRefused?.(error, form)) return
+      if (onRefused?.(error)) return
       applyApiError(error, form.setError, { code: 'code' })
-      if (focusCode) focusCode()
-      else setRefocus((count) => count + 1)
+      focus()
     } finally {
       if (isCurrent()) sending.current = false
     }
   }
 
-  return { form, submit: (event?: BaseSyntheticEvent) => form.handleSubmit(onCode)(event) }
+  return { form, focus, submit: (event?: BaseSyntheticEvent) => form.handleSubmit(onCode)(event) }
 }
+
+export type CodeForm = ReturnType<typeof useCodeForm>

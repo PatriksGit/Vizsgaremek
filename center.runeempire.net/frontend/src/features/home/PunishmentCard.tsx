@@ -108,9 +108,9 @@ export function PunishmentCard({ punishment, unavailable = false, label, classNa
                 {/* On the Budapest clock like its end day and the game (H4). */}
                 <dd className="text-foreground">{dateOrDash(punishment.issued_at, budapestDayAndTime)}</dd>
                 <dt className="text-faint">Kiosztotta</dt>
-                <dd className="text-foreground">{punishment.issued_by}</dd>
+                <dd className="wrap-anywhere text-foreground">{punishment.issued_by}</dd>
                 <dt className="text-faint">Indok</dt>
-                <dd className="text-foreground">{punishment.reason}</dd>
+                <dd className="wrap-anywhere text-foreground">{punishment.reason}</dd>
               </dl>
             </HoverCardContent>
           </HoverCard>

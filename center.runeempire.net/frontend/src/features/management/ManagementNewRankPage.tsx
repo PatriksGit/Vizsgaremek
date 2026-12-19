@@ -154,6 +154,8 @@ export function ManagementNewRankPage() {
                     part={part}
                     image={picked && <TileImage part={part} url={picked.url} name={name} />}
                     caption={picked?.file.name}
+                    // Locked while the rank is being made: a pick or a removal now would not be in it.
+                    busy={create.isPending ? (picked ? 'upload' : 'remove') : null}
                     error={error}
                     onPick={(file) => void pick(file)}
                     onRemove={clear}

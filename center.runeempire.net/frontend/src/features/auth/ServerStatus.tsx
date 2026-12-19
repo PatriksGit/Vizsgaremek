@@ -1,19 +1,13 @@
 import { useDiscordWidget } from '@/features/home/api'
 import { useCountUp } from '@/hooks/useCountUp'
-import { cn } from '@/lib/utils'
-
-type ServerStatusProps = {
-  className?: string
-  /** Milliseconds before the count starts spinning up, so it starts once the line is visible. */
-  countAfter?: number
-}
 
 /**
  * How many are online on the Discord right now: the one live number the site
  * has before the game server's own data is wired. Nothing shows while it
- * loads or when Discord cannot be reached.
+ * loads or when Discord cannot be reached. `countAfter`: milliseconds before
+ * the count starts spinning up, so it starts once the line is visible.
  */
-export function ServerStatus({ className, countAfter = 0 }: ServerStatusProps) {
+export function ServerStatus({ countAfter = 0 }: { countAfter?: number }) {
   const { data: widget } = useDiscordWidget()
   const count = widget?.presence_count ?? 0
   const shownCount = useCountUp(count, { delayMs: countAfter })
@@ -21,7 +15,7 @@ export function ServerStatus({ className, countAfter = 0 }: ServerStatusProps) {
   if (!widget) return null
 
   return (
-    <p className={cn('inline-flex items-center gap-2 text-sm text-muted-foreground', className)}>
+    <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
       <span className="size-2 rounded-full bg-xp" aria-hidden="true" />
       <span>
         Jelenleg{' '}

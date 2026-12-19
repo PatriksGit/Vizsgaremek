@@ -57,8 +57,6 @@ export function useSendRunes() {
 
   return useMutation({
     mutationFn: ({ recipient, amount, id }: RuneTransfer) => postData('/me/rune-transfers', { recipient, amount, transfer_id: id }),
-    // Offline it fails at once. By default it would wait, and send whenever the connection comes back.
-    networkMode: 'always',
     // Here, not on mutate(): the player may have left the page by the time it answers. A failure too: a lost answer may have been a transfer, and a refusal means this page showed an old balance.
     onSettled: () => {
       for (const queryKey of [['stats'], runeLogKey]) void client.invalidateQueries({ queryKey })

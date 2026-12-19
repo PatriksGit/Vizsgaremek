@@ -1,20 +1,16 @@
-import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useEffect, useRef, useState } from 'react'
-import { Link, Outlet, useNavigate, useSearchParams } from 'react-router'
+import { Outlet, useNavigate, useSearchParams } from 'react-router'
 
-import { focusRing } from '@/components/app/interactive'
+import { BackLink } from '@/components/app/BackLink'
 import { Notice } from '@/components/app/Notice'
 import { Panel } from '@/components/app/Panel'
 import { site } from '@/config/site'
 import { ApiError, formMessage } from '@/lib/api'
 import { enterAfter } from '@/lib/motion'
-import { cn } from '@/lib/utils'
 
 import { GOOGLE_REDIRECT_URL, useManagementMe } from './api'
 import { ManagementFrame } from './ManagementFrame'
-import { toastSignInError } from './signInToast'
-import { errorText } from './wording'
+import { errorText, toastSignInError } from './signInErrors'
 
 /**
  * /management (owner, 2026-11-23: no login card, and no full reload like the
@@ -41,7 +37,8 @@ export function ManagementPage() {
    * earlier visit (e.g. before "Management kilépés", or a grant that ran out) must not show the
    * dashboard for a moment before this visit's answer forwards to Google (owner, 2026-11-23).
    */
-  const answered = me.isFetchedAfterMount || freshOnArrival
+  // Fresh on arrival speaks for that account only: after an account switch (another tab) there is no data yet.
+  const answered = me.isFetchedAfterMount || (freshOnArrival && me.data !== undefined)
 
   if (answered && !me.isError && me.data?.signed_in === true) {
     return (
@@ -124,17 +121,9 @@ function FailedCard({ error }: { error: unknown }) {
         </Notice>
       </Panel>
       {/* No app menu here: the one way on, back to the website. */}
-      <Link
-        to="/"
-        style={enterAfter(100)}
-        className={cn(
-          'content-in inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground',
-          focusRing,
-        )}
-      >
-        <FontAwesomeIcon icon={faArrowLeft} className="size-3.5" aria-hidden="true" />
+      <BackLink to="/" className="min-h-11 self-center px-2 max-md:my-0">
         Vissza a Centerbe
-      </Link>
+      </BackLink>
     </div>
   )
 }

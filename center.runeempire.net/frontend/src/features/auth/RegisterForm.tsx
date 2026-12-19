@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { FormProvider, useForm } from 'react-hook-form'
 
 import { ApiError } from '@/lib/api'
@@ -74,7 +75,8 @@ export function RegisterForm() {
       return true
     } catch (error) {
       if (error instanceof ApiError && Object.keys(error.fieldErrors).length > 0) {
-        setPending(undefined)
+        // At once, so the field to fix is on the page when applyApiError focuses it.
+        flushSync(() => setPending(undefined))
         applyApiError(error, form.setError, registerFieldForKey)
         return false
       }

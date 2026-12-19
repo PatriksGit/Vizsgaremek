@@ -9,7 +9,8 @@ import { cn } from '@/lib/utils'
 import { joinedDay } from './registration'
 import { SkinFigure } from './SkinFigure'
 import type { Streak } from './api'
-import { StreakPanel, type StreakText } from './StreakPanel'
+import { StreakPanel } from './StreakPanel'
+import type { DashboardWording } from './wording'
 
 /**
  * The top of the overview, on a picture of the server's lit spawn: the greeting,
@@ -36,7 +37,7 @@ export function HeroCard({
   registeredAt?: string | null
   streak?: Streak | null
   /** The streak boxes' words to or about the player (wording.ts). */
-  streakText: StreakText
+  streakText: DashboardWording['streak']
   /** The server's moment of the stats (their answeredAt). */
   asOf: Date
 }) {

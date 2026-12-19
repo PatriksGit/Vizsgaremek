@@ -2,13 +2,13 @@ import { faCircleCheck, faEnvelope, faPaperPlane } from '@fortawesome/free-solid
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { flushSync } from 'react-dom'
 import { useForm, useWatch } from 'react-hook-form'
-import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { useIsMobile } from '@/hooks/use-mobile'
-import { toastError, toastMessage } from '@/lib/toastError'
+import { toastMessage } from '@/lib/toastError'
 
 import { resendAtFromError } from './api'
 import { CodeField } from './CodeField'
@@ -16,10 +16,11 @@ import { applyApiError } from './errors'
 import { CodeMayBeOutHint, HoneypotField, TextField } from './fields'
 import { ForgotNewPasswordStep } from './ForgotNewPasswordStep'
 import { useRequestPasswordReset, useVerifyResetCode } from './queries'
-import { CODE_RESENT_MESSAGE, codeSchema, forgotEmailSchema, type ForgotEmailValues } from './schemas'
+import { codeSchema, forgotEmailSchema, type ForgotEmailValues } from './schemas'
 import { linkButtonClass, submitButtonClass as submitClass } from './styles'
 import { useCodeForm } from './useCodeForm'
 import { useCountdown } from './useCountdown'
+import { useResendCode } from './useResendCode'
 
 /** The code that went out: to which address, until when it works (unknown after a reload), from when a new one may be asked. */
 type Sent = { email: string; expiresAt: number | null; resendAt: number }
@@ -44,12 +45,10 @@ export function ForgotPasswordForm() {
   const [codeMayBeOut, setCodeMayBeOut] = useState<{ email: string; resendAt: number } | null>(null)
   // The verified account has 2FA: the last step asks its authenticator code too (2026-11-22).
   const [twoFactorRequired, setTwoFactorRequired] = useState(false)
-  const [resending, setResending] = useState(false)
   const secondsLeft = useCountdown(sent?.resendAt ?? null)
 
   const emailForm = useForm<ForgotEmailValues>({ resolver: zodResolver(forgotEmailSchema), defaultValues: { email: '', newsletter: false } })
-  // The mailed code, one at a time (useCodeForm); a refused one gives the field focus once it is enabled again.
-  const { form: codeForm, submit: submitCode } = useCodeForm({
+  const mailedCode = useCodeForm({
     schema: codeSchema,
     active: step === 'code',
     send: async (code) => {
@@ -58,23 +57,25 @@ export function ForgotPasswordForm() {
       const verified = await verifyCode.mutateAsync({ email: sent.email, code })
       setTwoFactorRequired(verified.twoFactorRequired)
       setStep('password')
-      // The new password step takes the keyboard itself (ForgotNewPasswordStep).
-      setFocusRequest(null)
     },
-    focusCode: () => askFocus('code'),
   })
+  const { form: codeForm, submit: submitCode } = mailedCode
   // A code is being checked: its answer decides the next step, so nothing else may start meanwhile.
   const checking = codeForm.formState.isSubmitting
 
-  // Focus is asked for and given once the field can take it: a browser refuses
-  // focus on a disabled field (the code field while a code is checked or sent).
-  const [focusRequest, setFocusRequest] = useState<{ field: 'email' | 'code'; count: number } | null>(null)
-  const askFocus = (field: 'email' | 'code') => setFocusRequest((last) => ({ field, count: (last?.count ?? 0) + 1 }))
-  useEffect(() => {
-    if (!focusRequest || checking || resending) return
-    if (focusRequest.field === 'email') emailForm.setFocus('email')
-    if (focusRequest.field === 'code') codeForm.setFocus('code')
-  }, [focusRequest, checking, resending, emailForm, codeForm])
+  const { resending, resend } = useResendCode(mailedCode, async () => {
+    if (!sent) return false
+    try {
+      // The bot trap goes along like on the first send: a tripped trap must not mail on the resend.
+      setSent(await requestReset.mutateAsync({ email: sent.email, newsletter: emailForm.getValues('newsletter') }))
+      return true
+    } catch (error) {
+      // Refused by the cooldown (another tab asked a moment ago): count down again.
+      const resendAt = resendAtFromError(error)
+      if (resendAt !== null) setSent({ ...sent, resendAt })
+      throw error
+    }
+  })
 
   // On phones each section that appears scrolls into view.
   const codeSection = useRef<HTMLDivElement>(null)
@@ -94,7 +95,7 @@ export function ForgotPasswordForm() {
     emailForm.setValue('email', next.email)
     codeForm.reset({ code: '' })
     setStep('code')
-    askFocus('code')
+    mailedCode.focus()
   }
 
   /** Back to an empty first step: after a finished reset, or a permission that ran out. */
@@ -115,7 +116,7 @@ export function ForgotPasswordForm() {
     // The same address again while its code still works: no new mail (one per address every 10 minutes).
     if (sent && sent.email === email.toLowerCase() && sent.expiresAt !== null && sent.expiresAt > Date.now()) {
       setStep('code')
-      askFocus('code')
+      mailedCode.focus()
       return
     }
     try {
@@ -130,35 +131,15 @@ export function ForgotPasswordForm() {
   const editEmail = () => {
     setStep('email')
     codeForm.clearErrors()
-    askFocus('email')
-  }
-
-  const resend = async () => {
-    if (!sent || checking) return
-    setResending(true)
-    codeForm.clearErrors()
-    try {
-      // The bot trap goes along like on the first send: a tripped trap must not mail on the resend.
-      const next = await requestReset.mutateAsync({ email: sent.email, newsletter: emailForm.getValues('newsletter') })
-      setSent(next)
-      codeForm.reset({ code: '' })
-      askFocus('code')
-      toast.success(CODE_RESENT_MESSAGE)
-    } catch (error) {
-      // Refused by the cooldown (another tab asked a moment ago): count down again.
-      const resendAt = resendAtFromError(error)
-      if (resendAt !== null) setSent({ ...sent, resendAt })
-      toastError(error)
-    } finally {
-      setResending(false)
-    }
+    emailForm.setFocus('email')
   }
 
   /** The permission ran out (auth.reset_expired): start again from the address, saying why. */
   const onExpired = (message: string) => {
-    startOver()
+    // On the page first: the reset makes the form forget its fields until they are drawn again.
+    flushSync(startOver)
     toastMessage(message)
-    askFocus('email')
+    emailForm.setFocus('email')
   }
 
   const emailLocked = step !== 'email'
@@ -207,7 +188,7 @@ export function ForgotPasswordForm() {
           )}
           {codeMayBeOut && (
             <CodeMayBeOutHint
-              offeredFor={emailLocked ? null : codeMayBeOut.email}
+              offeredFor={codeMayBeOut.email}
               typed={typedEmail}
               onEnter={(email) => toCodeStep({ email, expiresAt: null, resendAt: codeMayBeOut.resendAt })}
             />

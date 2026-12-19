@@ -17,15 +17,13 @@ import { BackLink } from '@/components/app/BackLink'
 import { BalanceBar } from '@/components/app/BalanceBar'
 import { EmptyState } from '@/components/app/EmptyState'
 import { focusRing } from '@/components/app/interactive'
-import { LoadError, LoadMoreError } from '@/components/app/LoadError'
+import { LoadError, LoadMore } from '@/components/app/LoadError'
 import { PageTitle } from '@/components/app/PageTitle'
 import { Panel, quietTileLook } from '@/components/app/Panel'
 import { Pill } from '@/components/app/Pill'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { site } from '@/config/site'
+import { externalLink, site } from '@/config/site'
 import { useMyBalance } from '@/features/home/api'
-import { formMessage } from '@/lib/api'
 import { budapestClock, budapestDayHeading, countFormat, dateOrDash, groupByBudapestDay } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
 import { NO_DATA } from '@/lib/noData'
@@ -48,8 +46,6 @@ const KINDS: Record<RuneMovement['kind'], { title: string; icon: IconDefinition;
   other: { title: 'Rúnamozgás', icon: faCoins },
 }
 
-/** The page's buttons: a pill, like the other player pages' ones. */
-
 /**
  * The player's Napló (owner, 2026-12-18: the credits, the debits, the rank purchases "meg ilyenek"): their rune
  * movements in the game and on the website, newest first under their (Budapest) day, each with the balance before and after it.
@@ -63,7 +59,6 @@ export function RuneLogPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-220 flex-col gap-5 lg:mt-6">
-      <title>{`Napló | ${site.name}`}</title>
       <BackLink to="/runak" className="md:hidden">
         Vissza: Rúnák
       </BackLink>
@@ -96,24 +91,7 @@ export function RuneLogPage() {
                 </div>
               ))}
             </Panel>
-            {log.hasNextPage && (
-              <div className="flex flex-col items-center gap-2">
-                <Button
-                  variant="outline"
-                  disabled={log.isFetchingNextPage}
-                  // Disabled it would drop the focus while the older ones load, back to the top of the page.
-                  focusableWhenDisabled
-                  onClick={() => void log.fetchNextPage()}
-                  size="pill"
-                  className="data-disabled:opacity-50"
-                >
-                  {log.isFetchingNextPage ? 'Betöltés…' : 'Régebbiek betöltése'}
-                </Button>
-                {log.isFetchNextPageError && (
-                  <LoadMoreError message={formMessage(log.error)} />
-                )}
-              </div>
-            )}
+            {log.hasNextPage && <LoadMore list={log} />}
           </>
         )
       ) : log.isFetched ? (
@@ -175,9 +153,7 @@ function MovementRow({ movement: { kind, amount, balance_before: before, balance
             <span className="text-[13px] text-danger">
               A rangot nem kaptad meg. Írj nekünk{' '}
               <a
-                href={site.discordInviteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                {...externalLink(site.discordInviteUrl)}
                 className={cn('rounded-sm font-bold underline underline-offset-2 hover:text-foreground', focusRing)}
               >
                 Discordon

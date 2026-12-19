@@ -5,7 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { IconBadge } from '@/components/app/IconBadge'
 import { Panel } from '@/components/app/Panel'
 import { buttonVariants } from '@/components/ui/button'
-import { site } from '@/config/site'
+import { externalLink, site } from '@/config/site'
 import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
@@ -38,9 +38,7 @@ export function JoinCard() {
 
       <div className="flex shrink-0 flex-wrap gap-2">
         <a
-          href={site.discordInviteUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+          {...externalLink(site.discordInviteUrl)}
           // cn, not buttonVariants' className: only tailwind-merge lets the Discord hover beat the outline's hover:bg-muted (UX-1).
           className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 border-discord/40 px-4 hover:bg-discord/15')}
         >

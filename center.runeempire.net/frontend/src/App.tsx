@@ -8,7 +8,7 @@ import { SiteFooter } from '@/components/SiteFooter'
 import { Toaster } from '@/components/ui/sonner'
 import { AccountPage } from '@/features/account/AccountPage'
 import { AppLayout } from '@/features/app/AppLayout'
-import { MANAGEMENT_NAV, MANAGEMENT_PAGES, MANAGEMENT_RANKS_SEGMENT, NAV } from '@/features/app/nav'
+import { isNavGroup, MANAGEMENT_NAV, MANAGEMENT_PAGES, MANAGEMENT_RANKS_SEGMENT, NAV } from '@/features/app/nav'
 import { SectionPage } from '@/features/app/SectionPage'
 import { AuthPage } from '@/features/auth/AuthPage'
 import { GuestOnly, RequireAccount } from '@/features/auth/guards'
@@ -57,8 +57,8 @@ function RootLayout() {
 }
 
 /** The menu's groups: each one's page lists its pages (Rúnák on phones, where the tab bar has no groups). */
-const groupPages = NAV.filter((item) => item.children).map((item) => ({
-  path: item.to.slice(1),
+const groupPages = NAV.filter(isNavGroup).map((item) => ({
+  path: item.to,
   element: <SectionPage item={item} />,
 }))
 
@@ -87,7 +87,7 @@ const router = createBrowserRouter([
         ],
       },
       {
-        path: MANAGEMENT_NAV.to.slice(1),
+        path: MANAGEMENT_NAV.to,
         // Management has its own frame, not the app's menu (owner, 2026-12-01): ManagementPage is the one sign-in
         // flow and, once signed in, the frame around the Áttekintés or a tool's page (owner, 2026-11-26).
         element: (
@@ -99,12 +99,12 @@ const router = createBrowserRouter([
         ),
         children: [
           { index: true, element: <ManagementOverviewPage /> },
-          { path: MANAGEMENT_PAGES.players.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementPlayersPage /> },
-          { path: `${MANAGEMENT_PAGES.players.slice(MANAGEMENT_NAV.to.length + 1)}/:name`, element: <ManagementPlayerPage /> },
-          { path: MANAGEMENT_PAGES.log.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementLogPage /> },
-          { path: MANAGEMENT_PAGES.economy.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementRanksPage /> },
-          { path: MANAGEMENT_PAGES.newRank.slice(MANAGEMENT_NAV.to.length + 1), element: <ManagementNewRankPage /> },
-          { path: `${MANAGEMENT_PAGES.economy.slice(MANAGEMENT_NAV.to.length + 1)}/${MANAGEMENT_RANKS_SEGMENT}/:group`, element: <ManagementRankPage /> },
+          { path: MANAGEMENT_PAGES.players, element: <ManagementPlayersPage /> },
+          { path: `${MANAGEMENT_PAGES.players}/:name`, element: <ManagementPlayerPage /> },
+          { path: MANAGEMENT_PAGES.log, element: <ManagementLogPage /> },
+          { path: MANAGEMENT_PAGES.economy, element: <ManagementRanksPage /> },
+          { path: MANAGEMENT_PAGES.newRank, element: <ManagementNewRankPage /> },
+          { path: `${MANAGEMENT_PAGES.economy}/${MANAGEMENT_RANKS_SEGMENT}/:group`, element: <ManagementRankPage /> },
         ],
       },
       {

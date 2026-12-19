@@ -4,17 +4,11 @@
  * backend: the overview's stats request is still on its way when they log out
  * and log in as someone else; it then answers 401 for the ended session, and
  * the new, valid login is thrown back to the login page.
- *
- * Control, run by hand (REPRO_CONTROL=1): the same old request answers before the new login.
- * One case per run: the HomePage stand-in imports the real stats module, which
- * vi.resetModules() would not give a fresh axios client in a second case.
  */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-const CONTROL = import.meta.env.REPRO_CONTROL === '1'
 
 // The frame is not on this path; the overview keeps only its real stats query and a link to the settings.
 vi.mock('@/features/app/AppLayout', async () => {
@@ -80,7 +74,7 @@ describe('switching accounts while an old request is still on its way', { timeou
   beforeAll(stubBrowserApis)
   afterEach(cleanup)
 
-  it(CONTROL ? 'control: the old request answers before the new login' : 'the old request answers 401 after B logged in', async () => {
+  it('the old request answers 401 after B logged in', async () => {
     backend()
     window.history.pushState({}, '', '/')
     const { default: App } = await import('@/App')
@@ -89,9 +83,8 @@ describe('switching accounts while an old request is still on its way', { timeou
     expect(releaseFirstStats).toBeDefined()
 
     await logOutFromTheSettings()
-    if (CONTROL) await answerOldStatsWith401()
     await logInAsB()
-    if (!CONTROL) await answerOldStatsWith401()
+    await answerOldStatsWith401()
     await settle()
 
     expect(window.location.pathname).toBe('/')

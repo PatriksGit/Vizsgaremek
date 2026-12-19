@@ -7,7 +7,6 @@ import { PageTitle } from '@/components/app/PageTitle'
 import { panelLook } from '@/components/app/Panel'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { site } from '@/config/site'
 import { MANAGEMENT_NAV } from '@/features/app/nav'
 import type { Account } from '@/features/auth/api'
 import { useAccount, useLogout } from '@/features/auth/queries'
@@ -33,7 +32,6 @@ export function AccountPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-220 flex-col gap-6 lg:mt-6">
-      <title>{`Beállítások | ${site.name}`}</title>
       <PageTitle>Beállítások</PageTitle>
 
       <ProfileCard account={account} />

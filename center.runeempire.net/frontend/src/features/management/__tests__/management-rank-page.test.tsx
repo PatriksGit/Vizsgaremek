@@ -21,7 +21,7 @@ import {
   PREFIX_NOT_PNG,
   PREFIX_TOO_BIG,
   PREFIX_UNREADABLE,
-} from '@/features/management/ranksApi'
+} from '@/features/management/rankImages'
 import { http } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
 import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'

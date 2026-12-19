@@ -243,6 +243,7 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
     expect(await screen.findByText(EXPIRED)).toBeTruthy()
     expect((screen.getByLabelText('E-mail cím') as HTMLInputElement).readOnly).toBe(false)
     expect(screen.queryByLabelText('Kód az e-mailből')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByLabelText('E-mail cím'))
   })
 
   it('a double click, or Enter while saving, saves once', async () => {

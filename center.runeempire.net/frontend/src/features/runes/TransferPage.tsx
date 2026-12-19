@@ -14,7 +14,6 @@ import { Popup, PopupChoice, PopupFrame } from '@/components/app/Popup'
 import { AlertDialog } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
-import { site } from '@/config/site'
 import { useMyBalance } from '@/features/home/api'
 import type { ApiError } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
@@ -69,14 +68,13 @@ function errorsOf({ code, message, fieldErrors }: ApiError): Errors {
  */
 export function TransferPage() {
   const balance = useMyBalance()
-  const transfer = useSendRunes()
+  const { mutate, isPending: busy } = useSendRunes()
   const id = useId()
   const [recipient, setRecipient] = useState<string | null>(null)
   const [amountText, setAmountText] = useState('')
   const [errors, setErrors] = useState<Errors>({})
   const [asked, setAsked] = useState<Asked | null>(null)
   const [open, setOpen] = useState(false)
-  const [busy, setBusy] = useState(false)
   /** Sent, but how they ended is not known. Only a definite answer takes one out. */
   const [unresolved, setUnresolved] = useState<Asked[]>([])
   /** The transfer that has just gone, until the form is used again. */
@@ -122,9 +120,8 @@ export function TransferPage() {
   const send = () => {
     if (!asked || sending.current) return
     sending.current = true
-    setBusy(true)
     const resolved = () => setUnresolved((current) => current.filter((one) => one.id !== asked.id))
-    transfer.mutate(asked, {
+    mutate(asked, {
       onSuccess: () => {
         resolved()
         focusNext.current = part('done')
@@ -147,7 +144,6 @@ export function TransferPage() {
       },
       onSettled: () => {
         sending.current = false
-        setBusy(false)
       },
     })
   }
@@ -157,7 +153,6 @@ export function TransferPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-5 lg:mt-6">
-      <title>{`Átutalás | ${site.name}`}</title>
       <BackLink to="/runak" className="md:hidden">
         Vissza: Rúnák
       </BackLink>

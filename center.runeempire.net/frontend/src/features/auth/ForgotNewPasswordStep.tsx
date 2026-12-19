@@ -52,7 +52,7 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
     if (saving.current) return
     const twoFactorCode = values.twoFactorCode?.replace(/\s/g, '') ?? ''
     if (twoFactorRequired && !totpSchema.safeParse({ code: twoFactorCode }).success) {
-      form.setError('twoFactorCode', { message: `Írd be a hitelesítő alkalmazásban látható ${TOTP_LENGTH} jegyű kódot.` })
+      form.setError('twoFactorCode', { message: `Írd be a hitelesítő alkalmazásban látható ${TOTP_LENGTH} jegyű kódot.` }, { shouldFocus: true })
       return
     }
     saving.current = true
@@ -92,7 +92,7 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
           autoComplete="new-password"
           description={PASSWORD_HINT}
           error={errors.password?.message}
-          {...form.register('password')}
+          {...form.register('password', { deps: ['passwordConfirmation'] })}
         />
         <PasswordField
           label="Új jelszó újra"

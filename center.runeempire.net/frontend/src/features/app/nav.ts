@@ -123,14 +123,6 @@ export function isActive(item: NavItem, pathname: string) {
 }
 
 /**
- * Whether the page is the one the account menu leads to: Beállítások. Marks the rail's player head and the phone Fiók tab
- * (review 2026-11-23 app-shell K3). Management is not here any more: its pages have their own frame, without the app menu.
- */
-export function isAccountArea(pathname: string) {
-  return isPage(ACCOUNT_NAV.to, pathname)
-}
-
-/**
  * Whether a row of the Management frame's menu is the open page: Áttekintés only on its own page (every other page is
  * under it), the others on their page and every page under it (a player's, a rank's or the new rank page).
  */

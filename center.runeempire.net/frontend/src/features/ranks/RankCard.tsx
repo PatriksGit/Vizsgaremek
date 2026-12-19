@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 
 import type { Rank } from './api'
 import { isExtending, type Ownership, seasonOver } from './dates'
-import { BuyBox, OwnedStatus, RankBanner, SeasonInfo, SeasonPill } from './RankParts'
+import { BannerStrip, BuyBox, OwnedStatus, SeasonInfo } from './RankParts'
 import { RankPreview } from './RankPreview'
 import { accentVars } from './shop'
 
@@ -59,11 +59,7 @@ export function RankCard({
         style={{ ...enterAfter(enterDelay), ...accentVars(rank.color) }}
       >
         <span aria-hidden="true" className="h-0.75 flex-none bg-(--c)" />
-        {/* The GIF on a strip tinted with the rank colour. */}
-        <div className="relative border-b border-border bg-[color:color-mix(in_oklab,var(--c)_12%,var(--background))] p-2">
-          {rank.seasonEndsAt && <SeasonPill />}
-          <RankBanner rank={rank} className="min-h-0" />
-        </div>
+        <BannerStrip rank={rank} seasonal={rank.seasonEndsAt !== null} className="p-2" />
 
         <div className="flex flex-1 flex-col gap-3 p-4 sm:px-5">
           <div className="flex flex-col items-center gap-2 text-center">
@@ -73,7 +69,7 @@ export function RankCard({
             >
               {rank.name}
             </h2>
-            {(statusRow || hasStatus) && (
+            {statusRow && (
               // The status line: the season and until when it is the player's. Every card keeps it
               // when any card has one, so a row's cards stay alike (review 2026-11-17: the others
               // got an empty hole above their buttons next to the owned rank). In one column there is no row to keep alike.

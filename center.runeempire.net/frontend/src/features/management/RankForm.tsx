@@ -11,10 +11,10 @@ import { HEX_COLOR } from '@/features/ranks/shop'
 import { cn } from '@/lib/utils'
 
 import { boxedInputClass, fieldBoxClass, fieldLabelClass, hintClass, inputClass, readOnlyInputClass } from './look'
-import { RankPreviewDialog } from './RankPreviewDialog'
+import { RankLivePreview } from './RankLivePreview'
 import { RankPriceRows } from './RankPriceRows'
 import { PICKER_START, rankSchema, type RankFormValues } from './rankSchema'
-import { FormCard, Segmented } from './ui'
+import { FormCard, PopupDialog, Segmented } from './ui'
 
 type RankFormProps = {
   /** Read once, when the form mounts: a later value never touches typed text (only the caller's form.reset does). */
@@ -110,7 +110,8 @@ function LabeledField({
  * RangSzerkesztoSzezon, UjRang and their phone versions, 2026-12-03 restyle). From lg two columns: LEFT the cards
  * Alapadatok, Ár és elérhetőség and Képek (the page's tiles), RIGHT one tall card "Mit kap a játékos?"; on phones they
  * stack in that order. Then the form's error line and the page's bottom bar. "Előnézet" in the bar opens the popup
- * with the shop's card built from the typed values (RankPreviewDialog), rendered beside the <form>, never in it.
+ * with the shop's card built from the typed values (RankLivePreview), rendered beside the <form>, never in it: Enter on
+ * the card's duration switch must not submit the form.
  */
 export function RankForm({ defaults, group, luckpermsColor, previewImages, onSubmit, footer, children }: RankFormProps) {
   const form = useForm<RankFormValues>({ resolver: zodResolver(rankSchema), defaultValues: defaults })
@@ -413,15 +414,10 @@ export function RankForm({ defaults, group, luckpermsColor, previewImages, onSub
         {footer(form, busy, () => setPreviewOpen(true))}
       </form>
 
-      <RankPreviewDialog
-        open={previewOpen}
-        onOpenChange={setPreviewOpen}
-        values={values}
-        group={values.group}
-        luckpermsColor={luckpermsColor}
-        gifUrl={previewImages.gifUrl}
-        prefixUrl={previewImages.prefixUrl}
-      />
+      {/* grid-cols-1 (minmax(0, 1fr)): the card's one-line in-game row must not widen the popup on a narrow phone. */}
+      <PopupDialog title="Előnézet" open={previewOpen} onOpenChange={setPreviewOpen} className="grid-cols-1 sm:max-w-110">
+        <RankLivePreview values={values} luckpermsColor={luckpermsColor} {...previewImages} />
+      </PopupDialog>
     </>
   )
 }

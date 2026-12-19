@@ -1,8 +1,7 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AxiosResponse } from 'axios'
 
-import { forgetManagementPresence } from '@/features/management/api'
-import { ApiError, http, serverMoment } from '@/lib/api'
+import { http, serverMoment } from '@/lib/api'
 
 import { actionsKey } from './logApi'
 
@@ -125,28 +124,6 @@ export function searchableText(q: string) {
   return /^[\x21-\x7E]{2,255}$/.test(q.trim())
 }
 
-/**
- * The 30-minute management grant can run out while the page is open: a
- * management.sign_in_required answer marks the management check stale, so
- * ManagementPage asks again and forwards to Google. TanStack Query v5 has no
- * onError on useQuery, so every fetcher here goes through handingOff.
- */
-export function handOffOnSignInRequired(client: QueryClient, error: unknown) {
-  if (error instanceof ApiError && error.code === 'management.sign_in_required') {
-    void client.invalidateQueries({ queryKey: ['management', 'me'] })
-    forgetManagementPresence(client)
-  }
-}
-
-export async function handingOff<T>(client: QueryClient, request: () => Promise<T>): Promise<T> {
-  try {
-    return await request()
-  } catch (error) {
-    handOffOnSignInRequired(client, error)
-    throw error
-  }
-}
-
 const listKey = ['management', 'players', 'list'] as const
 const overviewKey = ['management', 'overview'] as const
 const playerKey = (name: string) => ['management', 'player', name.toLowerCase()] as const
@@ -173,15 +150,13 @@ function listParams({ q, rang, twoFactor, allapot, oldal }: PlayersFilters) {
  * nothing. The previous answer stays while the next loads (keepPreviousData), so the table does not blink.
  */
 export function useManagementPlayers(filters: PlayersFilters) {
-  const client = useQueryClient()
   return useQuery({
     queryKey: [...listKey, filters],
-    queryFn: () =>
-      handingOff(client, async () => {
-        const response = await http.get<PlayersPage>('/management/players', { params: listParams(filters) })
-        const { data, meta } = response.data
-        return { rows: data, page: meta.page, perPage: meta.per_page, total: meta.total, rankOptions: meta.ranks }
-      }),
+    queryFn: async () => {
+      const response = await http.get<PlayersPage>('/management/players', { params: listParams(filters) })
+      const { data, meta } = response.data
+      return { rows: data, page: meta.page, perPage: meta.per_page, total: meta.total, rankOptions: meta.ranks }
+    },
     enabled: filters.q === '' || searchableText(filters.q),
     placeholderData: keepPreviousData,
     // A refusal (429, a lapsed grant) shows at once; the next change asks again.
@@ -191,66 +166,37 @@ export function useManagementPlayers(filters: PlayersFilters) {
 
 /** The player page's account. */
 export function useManagementPlayer(name: string) {
-  const client = useQueryClient()
   return useQuery({
     queryKey: playerKey(name),
-    queryFn: () =>
-      handingOff(client, async () => {
-        return playerAnswer(await http.get<{ data: ManagementPlayerResponse }>(`/management/players/${name}`))
-      }),
+    queryFn: async () => {
+      return playerAnswer(await http.get<{ data: ManagementPlayerResponse }>(`/management/players/${name}`))
+    },
     retry: false,
   })
 }
 
-/**
- * After a staff action: the player's page shows the answer at once, and the players
- * table (its e-mail and 2FA columns), the Áttekintés (its 2FA warning, its
- * newest actions) and the Napló are asked again.
- */
-function useAfterAction(name: string) {
-  const client = useQueryClient()
-  return (player: ManagementPlayer) => {
-    client.setQueryData(playerKey(name), player)
-    void client.invalidateQueries({ queryKey: listKey })
-    void client.invalidateQueries({ queryKey: overviewKey })
-    void client.invalidateQueries({ queryKey: actionsKey })
-  }
-}
+/** The player's staff actions all answer with the fresh details. */
+type PlayerReply = Promise<AxiosResponse<{ data: ManagementPlayerResponse }>>
 
-/** PUT /api/management/players/{name}/email. */
-export function useChangePlayerEmail(name: string) {
+/**
+ * One staff action on a player (the e-mail, 2FA, the runes): `send` makes the request under the player's address.
+ * A success shows the answer on the player's page at once and asks the players table (its e-mail and 2FA columns), the
+ * Áttekintés (its 2FA warning, its newest actions) and the Napló again. A failure asks the player and the Napló again
+ * too: a refusal may come from something that changed since the page loaded, and after a lost answer (a timeout, a
+ * dropped connection) the change may have landed, so the page shows what happened before anyone sends it again.
+ */
+function usePlayerAction<Variables = void>(name: string, send: (path: string, variables: Variables) => PlayerReply) {
   const client = useQueryClient()
-  const onSuccess = useAfterAction(name)
   return useMutation({
-    mutationFn: (email: string) =>
-      handingOff(client, async () => {
-        return playerAnswer(await http.put<{ data: ManagementPlayerResponse }>(`/management/players/${name}/email`, { email }))
-      }),
-    onSuccess,
-  })
-}
-
-/**
- * A staff rune change: always relative (the RunePoints contract: never an absolute value), a whole number of runes
- * and the reason that goes into the Napló.
- */
-export type RuneChange = { change: 'credit' | 'debit'; amount: number; reason: string }
-
-/**
- * POST /api/management/players/{name}/runes: the answer's `runes` is the new balance. A failure asks the player and
- * the Napló again too: a refusal may come from a balance the game changed since the page loaded, and after a lost
- * answer (a timeout, a dropped connection) the change may have landed, so the tile and Előzmények show what happened
- * before anyone sends it again (a second send would be a second change).
- */
-export function useChangePlayerRunes(name: string) {
-  const client = useQueryClient()
-  const onSuccess = useAfterAction(name)
-  return useMutation({
-    mutationFn: (change: RuneChange) =>
-      handingOff(client, async () => {
-        return playerAnswer(await http.post<{ data: ManagementPlayerResponse }>(`/management/players/${name}/runes`, change))
-      }),
-    onSuccess,
+    mutationFn: async (variables: Variables) => playerAnswer(await send(`/management/players/${name}`, variables)),
+    onSuccess: async (player) => {
+      // A player request that left before the change would put the old details back over this answer.
+      await client.cancelQueries({ queryKey: playerKey(name) })
+      client.setQueryData(playerKey(name), player)
+      void client.invalidateQueries({ queryKey: listKey })
+      void client.invalidateQueries({ queryKey: overviewKey })
+      void client.invalidateQueries({ queryKey: actionsKey })
+    },
     onError: () => {
       void client.invalidateQueries({ queryKey: playerKey(name) })
       void client.invalidateQueries({ queryKey: actionsKey })
@@ -258,15 +204,19 @@ export function useChangePlayerRunes(name: string) {
   })
 }
 
+/** PUT /api/management/players/{name}/email. */
+export const useChangePlayerEmail = (name: string) =>
+  usePlayerAction(name, (path, email: string) => http.put(`${path}/email`, { email }))
+
+/**
+ * A staff rune change: always relative (the RunePoints contract: never an absolute value), a whole number of runes
+ * and the reason that goes into the Napló.
+ */
+export type RuneChange = { change: 'credit' | 'debit'; amount: number; reason: string }
+
+/** POST /api/management/players/{name}/runes: the answer's `runes` is the new balance; each send is a new change. */
+export const useChangePlayerRunes = (name: string) =>
+  usePlayerAction(name, (path, change: RuneChange) => http.post(`${path}/runes`, change))
+
 /** DELETE /api/management/players/{name}/two-factor. */
-export function useDisablePlayerTwoFactor(name: string) {
-  const client = useQueryClient()
-  const onSuccess = useAfterAction(name)
-  return useMutation({
-    mutationFn: () =>
-      handingOff(client, async () => {
-        return playerAnswer(await http.delete<{ data: ManagementPlayerResponse }>(`/management/players/${name}/two-factor`))
-      }),
-    onSuccess,
-  })
-}
+export const useDisablePlayerTwoFactor = (name: string) => usePlayerAction(name, (path) => http.delete(`${path}/two-factor`))

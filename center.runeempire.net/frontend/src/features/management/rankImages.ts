@@ -3,17 +3,17 @@
  * edit page and the create page's pickers). Each refusal is an Error carrying the backend's own text, so the field
  * shows it as is; the backend checks everything again.
  */
-import {
-  GIF_MAX_BYTES,
-  GIF_NOT_GIF,
-  GIF_TOO_BIG,
-  PREFIX_EMPTY,
-  PREFIX_MAX_BYTES,
-  PREFIX_NOT_PNG,
-  PREFIX_TOO_BIG,
-  PREFIX_UNREADABLE,
-} from './ranksApi'
 import { trimmedPng } from './trimTransparent'
+
+/** The limits and texts the backend answers with, repeated so the form can refuse before the upload. */
+export const GIF_MAX_BYTES = 5 * 1024 * 1024
+export const PREFIX_MAX_BYTES = 64 * 1024
+export const GIF_NOT_GIF = 'A banner csak GIF fájl lehet.'
+export const GIF_TOO_BIG = 'A GIF legfeljebb 5 MB lehet.'
+export const PREFIX_NOT_PNG = 'A prefix kép csak PNG fájl lehet.'
+export const PREFIX_TOO_BIG = 'A prefix kép legfeljebb 64 KB lehet.'
+export const PREFIX_EMPTY = 'A kép teljesen átlátszó, nincs mit feltölteni.'
+export const PREFIX_UNREADABLE = 'A képet nem sikerült beolvasni.'
 
 /** Every PNG file starts with these 8 bytes. */
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]

@@ -23,7 +23,7 @@ function Stand() {
     <div className="relative h-full w-full perspective-distant">
       {/* Tipped a little towards the viewer, so the top of the head shows too. */}
       <div className="absolute bottom-1 left-1/2 origin-bottom transform-[rotateX(-14deg)] transform-3d max-md:scale-[0.58]">
-        <CubePlayer scale={6} />
+        <CubePlayer />
       </div>
     </div>
   )

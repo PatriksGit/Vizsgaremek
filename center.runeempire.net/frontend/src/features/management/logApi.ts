@@ -1,8 +1,8 @@
-import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 
 import { http, serverMoment } from '@/lib/api'
 
-import { handingOff, type ManagementAction } from './playersApi'
+import type { ManagementAction } from './playersApi'
 
 /** The Napló's filters: free text, an action kind, one player's entries (the player page's Előzmények). */
 export type ActionsFilters = { q?: string; kind?: string; player?: string }
@@ -28,16 +28,14 @@ function actionsParams({ q, kind, player }: ActionsFilters, cursor: string | nul
 
 /** GET /api/management/actions: the staff log, newest first, 25 a page by cursor ("Több"). */
 export function useManagementActions(filters: ActionsFilters = {}) {
-  const client = useQueryClient()
   return useInfiniteQuery({
     queryKey: [...actionsKey, filters],
-    queryFn: ({ pageParam }) =>
-      handingOff(client, async (): Promise<ActionsPage> => {
-        const response = await http.get<Omit<ActionsPage, 'answeredAt'>>('/management/actions', {
-          params: actionsParams(filters, pageParam),
-        })
-        return { ...response.data, answeredAt: serverMoment(response.headers?.date) }
-      }),
+    queryFn: async ({ pageParam }): Promise<ActionsPage> => {
+      const response = await http.get<Omit<ActionsPage, 'answeredAt'>>('/management/actions', {
+        params: actionsParams(filters, pageParam),
+      })
+      return { ...response.data, answeredAt: serverMoment(response.headers?.date) }
+    },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.meta.next_cursor ?? undefined,
     // A new filter keeps the old rows (dimmed) until its answer comes, like the players list: no flash of skeletons.

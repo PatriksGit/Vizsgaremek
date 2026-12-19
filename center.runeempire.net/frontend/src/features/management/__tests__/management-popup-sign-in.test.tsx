@@ -15,7 +15,7 @@ import { accountQueryKey } from '@/features/auth/queries'
 import { POPUP_START_PATH, stopSignInWatch, type PopupResult } from '@/features/management/popupSignIn'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
-import { errorText } from '@/features/management/wording'
+import { errorText } from '@/features/management/signInErrors'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))

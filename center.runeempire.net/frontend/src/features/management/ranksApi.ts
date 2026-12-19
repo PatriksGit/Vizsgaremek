@@ -1,10 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient, type MutationKey } from '@tanstack/react-query'
 
 import { toRank, type Rank, type RankPrice, type RankResponse } from '@/features/ranks/api'
 import { http } from '@/lib/api'
 import { deleteData, getData, postData, putData } from '@/lib/resource'
 
-import { handingOff } from './playersApi'
 
 /** A rank as the editor sees it: the shop's fields plus its LuckPerms weight and the last season day. */
 export type ManagementRank = Rank & {
@@ -41,17 +40,8 @@ type ManagementRankResponse = RankResponse & {
   holders: number | null
 }
 
-/** The limits and texts the backend answers with, repeated so the form can refuse before the upload. */
-export const GIF_MAX_BYTES = 5 * 1024 * 1024
-export const PREFIX_MAX_BYTES = 64 * 1024
 /** Uploads may be slow on a bad connection: longer than the app's 15 s. */
 export const UPLOAD_TIMEOUT_MS = 120_000
-export const GIF_NOT_GIF = 'A banner csak GIF fájl lehet.'
-export const GIF_TOO_BIG = 'A GIF legfeljebb 5 MB lehet.'
-export const PREFIX_NOT_PNG = 'A prefix kép csak PNG fájl lehet.'
-export const PREFIX_TOO_BIG = 'A prefix kép legfeljebb 64 KB lehet.'
-export const PREFIX_EMPTY = 'A kép teljesen átlátszó, nincs mit feltölteni.'
-export const PREFIX_UNREADABLE = 'A képet nem sikerült beolvasni.'
 
 function toManagementRank(rank: ManagementRankResponse): ManagementRank {
   return {
@@ -71,27 +61,23 @@ const path = (group: string) => `/management/ranks/${encodeURIComponent(group)}`
 
 /** GET /api/management/ranks: every rank, in shop order. */
 export function useManagementRanks() {
-  const client = useQueryClient()
   return useQuery({
     queryKey: listKey,
-    queryFn: () =>
-      handingOff(client, async () => {
-        const ranks = await getData<ManagementRankResponse[]>('/management/ranks')
-        return ranks.map(toManagementRank)
-      }),
+    queryFn: async () => {
+      const ranks = await getData<ManagementRankResponse[]>('/management/ranks')
+      return ranks.map(toManagementRank)
+    },
     retry: false,
   })
 }
 
 /** GET /api/management/ranks/{rank}: one rank for its edit page. */
 export function useManagementRank(group: string) {
-  const client = useQueryClient()
   return useQuery({
     queryKey: rankKey(group),
-    queryFn: () =>
-      handingOff(client, async () => {
-        return toManagementRank(await getData<ManagementRankResponse>(path(group)))
-      }),
+    queryFn: async () => {
+      return toManagementRank(await getData<ManagementRankResponse>(path(group)))
+    },
     retry: false,
   })
 }
@@ -103,13 +89,22 @@ function refreshAfterWrite(client: ReturnType<typeof useQueryClient>) {
   void client.invalidateQueries({ queryKey: ['management', 'actions'] })
 }
 
-/** After a write that answers the rank: its own query gets the answer at once. */
-function useAfterSave() {
+/**
+ * One write that answers the rank (all but the delete): `send` makes the request. Its own query gets the answer at once,
+ * then the shop, the list and the Napló are asked again. `mutationKey`: so a page can see the write is still on its way.
+ */
+function useRankWrite<Input = void>(send: (input: Input) => Promise<ManagementRankResponse>, mutationKey?: MutationKey) {
   const client = useQueryClient()
-  return (rank: ManagementRank) => {
-    client.setQueryData(rankKey(rank.group), rank)
-    refreshAfterWrite(client)
-  }
+  return useMutation({
+    mutationKey,
+    mutationFn: async (input: Input) => toManagementRank(await send(input)),
+    onSuccess: async (rank) => {
+      // A rank request that left before this write would put the old rank back over the answer.
+      await client.cancelQueries({ queryKey: rankKey(rank.group) })
+      client.setQueryData(rankKey(rank.group), rank)
+      refreshAfterWrite(client)
+    },
+  })
 }
 
 function textBody(rank: RankText) {
@@ -124,81 +119,45 @@ function textBody(rank: RankText) {
 }
 
 /** POST /api/management/ranks (multipart). A null season or colour is sent empty, a null GIF or prefix is left out. */
-export function useCreateRank() {
-  const client = useQueryClient()
-  const onSuccess = useAfterSave()
-  return useMutation({
-    mutationFn: (rank: NewRank) =>
-      handingOff(client, async () => {
-        const form = new FormData()
-        form.append('group', rank.group)
-        form.append('name', rank.name)
-        form.append('details', rank.details)
-        // A list in multipart, as Laravel reads it: prices[0][days], prices[0][runes], ...
-        rank.prices.forEach((option, index) => {
-          form.append(`prices[${index}][days]`, String(option.days))
-          form.append(`prices[${index}][runes]`, String(option.runes))
-        })
-        form.append('season_ends_on', rank.seasonEndsOn ?? '')
-        form.append('color', rank.color ?? '')
-        if (rank.gif) form.append('gif', rank.gif)
-        if (rank.prefix) form.append('prefix', rank.prefix)
-        return toManagementRank(await postData<ManagementRankResponse>('/management/ranks', form, uploadConfig))
-      }),
-    onSuccess,
-    retry: false,
+export const useCreateRank = () =>
+  useRankWrite((rank: NewRank) => {
+    const form = new FormData()
+    form.append('group', rank.group)
+    form.append('name', rank.name)
+    form.append('details', rank.details)
+    // A list in multipart, as Laravel reads it: prices[0][days], prices[0][runes], ...
+    rank.prices.forEach((option, index) => {
+      form.append(`prices[${index}][days]`, String(option.days))
+      form.append(`prices[${index}][runes]`, String(option.runes))
+    })
+    form.append('season_ends_on', rank.seasonEndsOn ?? '')
+    form.append('color', rank.color ?? '')
+    if (rank.gif) form.append('gif', rank.gif)
+    if (rank.prefix) form.append('prefix', rank.prefix)
+    return postData<ManagementRankResponse>('/management/ranks', form, uploadConfig)
   })
-}
 
 /** PUT /api/management/ranks/{rank}: the text, the prices, the season and the colour (a full replace). */
-export function useUpdateRank(group: string) {
-  const client = useQueryClient()
-  const onSuccess = useAfterSave()
-  return useMutation({
-    mutationFn: (rank: RankText) =>
-      handingOff(client, async () => {
-        return toManagementRank(await putData<ManagementRankResponse>(path(group), textBody(rank)))
-      }),
-    onSuccess,
-    retry: false,
-  })
-}
+export const useUpdateRank = (group: string) =>
+  useRankWrite((rank: RankText) => putData<ManagementRankResponse>(path(group), textBody(rank)), rankKey(group))
+
+/** Whether a save of this rank's text is on its way, also one whose page was left. */
+export const useRankSaving = (group: string) => useIsMutating({ mutationKey: rankKey(group) }) > 0
 
 /** Which of a rank's two images: the banner GIF or the in-game prefix. */
 export type RankImagePart = 'gif' | 'prefix'
 
 /** POST /api/management/ranks/{rank}/gif or /prefix (multipart): a new image, answered with the rank. */
-export function useChangeRankImage(group: string, part: RankImagePart) {
-  const client = useQueryClient()
-  const onSuccess = useAfterSave()
-  return useMutation({
-    mutationFn: (file: File) =>
-      handingOff(client, async () => {
-        const form = new FormData()
-        form.append(part, file)
-        return toManagementRank(await postData<ManagementRankResponse>(`${path(group)}/${part}`, form, uploadConfig))
-      }),
-    onSuccess,
-    retry: false,
+export const useChangeRankImage = (group: string, part: RankImagePart) =>
+  useRankWrite((file: File) => {
+    const form = new FormData()
+    form.append(part, file)
+    return postData<ManagementRankResponse>(`${path(group)}/${part}`, form, uploadConfig)
   })
-}
 
-/**
- * DELETE /api/management/ranks/{rank}/gif or /prefix (a rank may have no GIF, owner 2026-12-03); the answer is the
- * rank without it, the same after-write steps as an upload.
- */
-export function useRemoveRankImage(group: string, part: RankImagePart) {
-  const client = useQueryClient()
-  const onSuccess = useAfterSave()
-  return useMutation({
-    mutationFn: () =>
-      handingOff(client, async () => {
-        return toManagementRank(await deleteData<ManagementRankResponse>(`${path(group)}/${part}`))
-      }),
-    onSuccess,
-    retry: false,
-  })
-}
+/** DELETE /api/management/ranks/{rank}/gif or /prefix (a rank may have no GIF, owner 2026-12-03): the rank without it. */
+export const useRemoveRankImage = (group: string, part: RankImagePart) =>
+  useRankWrite(() => deleteData<ManagementRankResponse>(`${path(group)}/${part}`))
 
 /**
  * DELETE /api/management/ranks/{rank}. The rank's own query is only marked stale, never removed -- why: the edit page
@@ -208,14 +167,12 @@ export function useRemoveRankImage(group: string, part: RankImagePart) {
 export function useDeleteRank(group: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: () =>
-      handingOff(client, async () => {
-        await http.delete(path(group))
-      }),
+    mutationFn: async () => {
+      await http.delete(path(group))
+    },
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: rankKey(group), refetchType: 'none' })
       refreshAfterWrite(client)
     },
-    retry: false,
   })
 }

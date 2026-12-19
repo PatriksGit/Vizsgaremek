@@ -8,17 +8,13 @@ import { focusRing, textBoxLook } from '@/components/app/interactive'
 import { popupLook } from '@/components/app/Panel'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { useAccount } from '@/features/auth/queries'
-import { resultsFor, searchable, SEARCH_MIN_LENGTH, usePlayerSearch } from '@/features/players/api'
+import { morePlayersText, resultsFor, searchable, SEARCH_MIN_LENGTH, usePlayerSearch } from '@/features/players/api'
 import { useDebounced } from '@/hooks/useDebounced'
 import { formMessage } from '@/lib/api'
-import { countFormat } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
 /** Cards shown at once: the list stays a short dropdown, and each one loads a skin. */
 const SHOWN = 6
-
-/** Above this the backend stops counting the matches (PlayerSearchController::MORE_CAP). */
-const MORE_SHOWN_UP_TO = 999
 
 /** The search knows the website's accounts only: a friend who never registered is not among them. */
 const NO_SUCH_PLAYER = 'Nincs ilyen regisztrált játékos.'
@@ -176,9 +172,7 @@ function RecipientSearch({
               )}
             </Combobox.List>
             {names.length > 0 && more > 0 && (
-              <p className="px-3 pt-2 pb-1.5 text-center text-[13px] text-muted-foreground">
-                Még {more > MORE_SHOWN_UP_TO ? `${MORE_SHOWN_UP_TO}+` : countFormat.format(more)} játékos – írj be többet a névből
-              </p>
+              <p className="px-3 pt-2 pb-1.5 text-center text-[13px] text-muted-foreground">{morePlayersText(more)}</p>
             )}
           </Combobox.Popup>
         </Combobox.Positioner>

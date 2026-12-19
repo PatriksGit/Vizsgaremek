@@ -54,11 +54,11 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
         return true
       }
       if (!(error instanceof ApiError && error.code === 'auth.two_factor_expired')) return false
-      // The 15 minutes ran out: a new secret, to be scanned again.
-      setup.mutate()
+      // The 15 minutes ran out: a new secret, to be scanned again. Said once it is here: a mutation's success takes
+      // the error toast away (src/queryClient.ts), so said sooner it would vanish as the new QR code appears.
+      setup.mutate(undefined, { onSuccess: () => toastMessage(`${error.message} Olvasd be az új QR-kódot.`) })
       setCopied(false)
       setStep(2)
-      toastMessage(`${error.message} Olvasd be az új QR-kódot.`)
       return true
     },
   })
@@ -150,12 +150,11 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
                 {step === 3 && (
                   <CodeStep
                     control={codeForm.control}
-                    disabled={!data || isSubmitting}
+                    disabled={isSubmitting}
                     onComplete={() => submitWithPassword()}
                     password={password}
                     passwordError={passwordError}
                     passwordRef={passwordRef}
-                    passwordDisabled={!data}
                     onPasswordChange={(value) => {
                       setPassword(value)
                       setPasswordError(undefined)
@@ -190,7 +189,7 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
                   <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
                 </Button>
               ) : (
-                <Button key="submit" type="submit" size="pill" disabled={!data || isSubmitting}>
+                <Button key="submit" type="submit" size="pill" disabled={isSubmitting}>
                   <FontAwesomeIcon icon={faShieldHalved} aria-hidden="true" />
                   {isSubmitting ? 'Bekapcsolás…' : 'Bekapcsolás'}
                 </Button>

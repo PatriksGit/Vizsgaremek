@@ -42,6 +42,8 @@ export function RankDetailsDialog({
   onClosed,
   onBuy,
 }: RankDetailsDialogProps) {
+  const ownership = rank && ownershipOf(rank, mine, now)
+
   return (
     <Dialog
       open={open}
@@ -53,7 +55,7 @@ export function RankDetailsDialog({
         // Not too low from sm for a short text. The corner X lies on the banner, so it gets a dark ground of its own.
         className="flex flex-col gap-0 overflow-hidden p-0 sm:min-h-[min(36rem,calc(100svh-2rem))] sm:max-w-160 *:data-[slot=dialog-close]:bg-background/80"
       >
-        {rank && (
+        {rank && ownership && (
           <>
             <div className="min-h-0 flex-1 overflow-y-auto">
               <RankBanner rank={rank} className="border-b border-border bg-background p-2" />
@@ -66,7 +68,7 @@ export function RankDetailsDialog({
                     {rank.name}
                   </DialogTitle>
                   {rank.seasonEndsAt && <SeasonInfo endsAt={rank.seasonEndsAt} now={now} />}
-                  <OwnedStatus ownership={ownershipOf(rank, mine, now)} />
+                  <OwnedStatus ownership={ownership} />
                 </div>
                 <Markdown>{rank.details}</Markdown>
               </div>
@@ -77,7 +79,7 @@ export function RankDetailsDialog({
                   Egyenleged: <strong className="text-foreground">{countFormat.format(balance)} rúna</strong>
                 </span>
               )}
-              <BuyBox key={rank.group} rank={rank} ownership={ownershipOf(rank, mine, now)} now={now} onBuy={onBuy} />
+              <BuyBox key={rank.group} rank={rank} ownership={ownership} now={now} onBuy={onBuy} />
             </div>
           </>
         )}

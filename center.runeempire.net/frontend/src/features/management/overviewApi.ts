@@ -1,8 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 
 import { http, serverMoment } from '@/lib/api'
 
-import { handingOff, type ManagementAction } from './playersApi'
+import type { ManagementAction } from './playersApi'
 
 /**
  * GET /api/management/overview as it comes (snake_case, no mapper): a null number is a stat whose source could
@@ -38,17 +38,15 @@ export type ManagementOverviewAnswer = ManagementOverview & { answeredAt: number
 
 /** The Áttekintés' one answer; asked once per arrival, no retry (a failure shows at once). */
 export function useManagementOverview() {
-  const client = useQueryClient()
   return useQuery({
     queryKey: ['management', 'overview'],
-    queryFn: () =>
-      handingOff(client, async (): Promise<ManagementOverviewAnswer> => {
-        const response = await http.get<{ data?: ManagementOverview }>('/management/overview')
-        const overview = response.data.data
-        // A body without the overview fails the query, never a bare `{answeredAt}`.
-        if (!overview) throw new Error('The overview answer has no overview.')
-        return { ...overview, answeredAt: serverMoment(response.headers?.date) }
-      }),
+    queryFn: async (): Promise<ManagementOverviewAnswer> => {
+      const response = await http.get<{ data?: ManagementOverview }>('/management/overview')
+      const overview = response.data.data
+      // A body without the overview fails the query, never a bare `{answeredAt}`.
+      if (!overview) throw new Error('The overview answer has no overview.')
+      return { ...overview, answeredAt: serverMoment(response.headers?.date) }
+    },
     retry: false,
   })
 }

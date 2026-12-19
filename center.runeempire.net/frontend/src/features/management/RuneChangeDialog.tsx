@@ -99,11 +99,18 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
   const [errors, setErrors] = useState<Errors>({})
   // What the confirm shows and sends: the values checked at "Tovább" (kept while the confirm closes).
   const [asked, setAsked] = useState<RuneChange | null>(null)
+  // The balance it was asked with: the page's own may already hold the change while the confirm is open.
+  const [askedBalance, setAskedBalance] = useState<number | null>(null)
   const [confirming, setConfirming] = useState(false)
   const sending = useRef(false)
   const reasonCount = characters(reasonText.trim())
   const debit = asked?.change === 'debit'
   const verb = debit ? 'Levonás' : 'Jóváírás'
+
+  /** An edit of a field: what was said about it is out of date (the amount's line also depends on the direction). */
+  function edited(field: 'amount' | 'reason') {
+    setErrors((current) => ({ ...current, [field]: undefined }))
+  }
 
   function ask(event: FormEvent) {
     event.preventDefault()
@@ -119,6 +126,7 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
     setErrors(found)
     if (amount === null || found.amount || found.reason) return
     setAsked({ change: direction, amount, reason })
+    setAskedBalance(balance)
     setConfirming(true)
   }
 
@@ -153,7 +161,16 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
       <form onSubmit={ask} noValidate>
         <div className="flex flex-col gap-7 p-6">
           <div className="flex flex-col gap-2">
-            <Segmented legend="Módosítás iránya" name={`${id}-change`} options={CHANGES} value={direction} onChange={setDirection} />
+            <Segmented
+              legend="Módosítás iránya"
+              name={`${id}-change`}
+              options={CHANGES}
+              value={direction}
+              onChange={(next) => {
+                setDirection(next)
+                edited('amount')
+              }}
+            />
             <FieldError id={errorId('change')}>{errors.change}</FieldError>
           </div>
 
@@ -168,7 +185,10 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
                 inputMode="numeric"
                 autoComplete="off"
                 value={amountText}
-                onChange={(event) => setAmountText(event.target.value)}
+                onChange={(event) => {
+                  setAmountText(event.target.value)
+                  edited('amount')
+                }}
                 aria-invalid={errors.amount !== undefined}
                 aria-describedby={cn(player.runes !== null && balanceId, errors.amount && errorId('amount')) || undefined}
                 className={cn(inputClass, 'pr-14 tabular-nums')}
@@ -198,7 +218,10 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
               type="text"
               autoComplete="off"
               value={reasonText}
-              onChange={(event) => setReasonText(event.target.value)}
+              onChange={(event) => {
+                setReasonText(event.target.value)
+                edited('reason')
+              }}
               aria-invalid={errors.reason !== undefined}
               aria-describedby={errors.reason ? `${counterId} ${errorId('reason')}` : counterId}
               className={inputClass}
@@ -240,9 +263,9 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
               {`${player.name}: ${debit ? '-' : '+'}${countFormat.format(asked.amount)} rúna`}
             </p>
             <p className="text-wrap wrap-anywhere text-soft">{`Indok: ${asked.reason}`}</p>
-            {player.runes !== null && (
+            {askedBalance !== null && (
               <p className="text-soft tabular-nums">
-                {`Egyenleg: ${countFormat.format(player.runes)} → ${countFormat.format(after(player.runes, asked))} rúna`}
+                {`Egyenleg: ${countFormat.format(askedBalance)} → ${countFormat.format(after(askedBalance, asked))} rúna`}
               </p>
             )}
           </AlertDialogDescription>

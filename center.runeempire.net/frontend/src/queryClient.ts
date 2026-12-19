@@ -1,6 +1,7 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 
 import { accountQueryKey } from '@/features/auth/queries'
+import { handOffOnSignInRequired } from '@/features/management/api'
 import { ApiError } from '@/lib/api'
 import { dismissError } from '@/lib/toastError'
 
@@ -12,9 +13,19 @@ function forgetAccountOnUnauthorized(error: unknown) {
 }
 
 export const queryClient = new QueryClient({
-  queryCache: new QueryCache({ onError: forgetAccountOnUnauthorized }),
+  queryCache: new QueryCache({
+    onError: (error) => {
+      forgetAccountOnUnauthorized(error)
+      handOffOnSignInRequired(queryClient, error)
+    },
+  }),
   mutationCache: new MutationCache({
-    onError: forgetAccountOnUnauthorized,
+    onError: (error, _variables, _result, mutation) => {
+      handOffOnSignInRequired(queryClient, error)
+      // Sent before the account changed: its 401 is about the session before this one (setAccount cannot cancel a mutation).
+      const accountSince = queryClient.getQueryState(accountQueryKey)?.dataUpdatedAt ?? 0
+      if (mutation.state.submittedAt >= accountSince) forgetAccountOnUnauthorized(error)
+    },
     // The second try worked: the first one's error toast does not stay beside it.
     onSuccess: dismissError,
   }),
@@ -22,6 +33,10 @@ export const queryClient = new QueryClient({
     queries: {
       // A 4xx answer will not change on its own; retry only network errors and 5xx.
       retry: (failureCount, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failureCount < 2,
+    },
+    mutations: {
+      // Offline a press fails at once. By default it would wait, and buy, send or save whenever the connection comes back.
+      networkMode: 'always',
     },
   },
 })

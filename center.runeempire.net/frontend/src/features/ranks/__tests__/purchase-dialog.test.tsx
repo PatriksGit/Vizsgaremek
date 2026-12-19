@@ -34,7 +34,7 @@ function renderDialog(props: Partial<Parameters<typeof PurchaseDialog>[0]> = {})
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <PurchaseDialog rank={dragon} days={30} purchaseId="p1" mine={[]} balance={10_000} now={NOW} onClose={onClose} open onClosed={() => {}} {...props} />
+        <PurchaseDialog rank={dragon} days={30} purchaseId="p1" mine={[]} balance={10_000} now={NOW} onClose={onClose} onAnswer={() => {}} open onSale onClosed={() => {}} {...props} />
       </MemoryRouter>
     </QueryClientProvider>,
   )

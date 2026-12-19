@@ -29,8 +29,10 @@ export function useAccount() {
       if (account && !context.signal.aborted) loggedOutOnPurpose = false
       return account
     },
-    // Rechecked when the player comes back to the tab, so an expired session shows.
     staleTime: 60_000,
+    // Always asked again when the player comes back to the tab: the session may have ended, or another account may have
+    // logged in in another tab, and what they do here would be done with that one.
+    refetchOnWindowFocus: 'always',
     // An unreachable backend shows the error page at once instead of after retries.
     retry: false,
     // A failed check is not repeated whenever another component using it mounts:

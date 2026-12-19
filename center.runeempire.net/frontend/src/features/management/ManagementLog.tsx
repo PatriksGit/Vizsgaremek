@@ -1,10 +1,9 @@
 import { faClockRotateLeft, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 
 import { EmptyState } from '@/components/app/EmptyState'
-import { LoadMoreError } from '@/components/app/LoadError'
+import { LoadMore } from '@/components/app/LoadError'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formMessage } from '@/lib/api'
 import { budapestClock, budapestLongDay, dateOrDash, groupByBudapestDay, isBudapestToday } from '@/lib/budapest'
 import { NO_DATA } from '@/lib/noData'
 import { cn } from '@/lib/utils'
@@ -98,14 +97,8 @@ export function ManagementLog({ filters, onClear }: { filters: ActionsFilters; o
       {mobile ? days : <ScrollX>{days}</ScrollX>}
       <CardFooter>
         {log.hasNextPage ? (
-          <div className="mx-auto flex flex-col items-center gap-2 py-2">
-            <button type="button" onClick={() => void log.fetchNextPage()} disabled={log.isFetchingNextPage || log.isPlaceholderData} className={cn(smallButtonClass, 'disabled:cursor-not-allowed disabled:text-faint')}>
-              Régebbiek betöltése
-            </button>
-            {/* The older rows did not come (a 429, a timeout): say why; the button asks again. */}
-            {log.isFetchNextPageError && (
-              <LoadMoreError message={formMessage(log.error, FAILED)} />
-            )}
+          <div className="mx-auto py-2">
+            <LoadMore list={log} failed={FAILED} buttonClassName={smallButtonClass} />
           </div>
         ) : (
           `${actions.length} bejegyzés`

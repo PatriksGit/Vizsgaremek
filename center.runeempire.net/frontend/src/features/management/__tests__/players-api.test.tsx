@@ -7,6 +7,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { accountQueryKey } from '@/features/auth/queries'
 import {
   searchableText,
   useChangePlayerEmail,
@@ -19,10 +20,13 @@ import {
 import { useManagementActions } from '@/features/management/logApi'
 import { useManagementOverview } from '@/features/management/overviewApi'
 import { http } from '@/lib/api'
+import { queryClient } from '@/queryClient'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 const originalAdapter = http.defaults.adapter
 afterEach(() => {
+  queryClient.clear()
+  vi.restoreAllMocks()
   http.defaults.adapter = originalAdapter
 })
 
@@ -33,8 +37,8 @@ const SIGN_IN_REQUIRED = {
 
 const NO_FILTERS: PlayersFilters = { q: '', rang: '', twoFactor: '', allapot: '', oldal: 1 }
 
-function setup() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+/** The hand-off lives in the app's own client (queryClient.ts): its tests pass that one. */
+function setup(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   const invalidate = vi.spyOn(client, 'invalidateQueries')
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
   return { invalidate, wrapper }
@@ -87,11 +91,28 @@ describe('useManagementPlayers', () => {
 describe('the hand-off to the Google sign-in', () => {
   it('a write refused with management.sign_in_required marks the management check stale', async () => {
     installFakeBackend({ 'PUT /management/players/Steve/email': () => SIGN_IN_REQUIRED })
-    const { invalidate, wrapper } = setup()
+    const { invalidate, wrapper } = setup(queryClient)
     const { result } = renderHook(() => useChangePlayerEmail('Steve'), { wrapper })
 
     await act(async () => {
       await result.current.mutateAsync('new@example.com').catch(() => {})
+    })
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'me'] })
+  })
+
+  it('a write refused after the account was checked again meanwhile (a return to the tab) does it too', async () => {
+    let answer!: () => void
+    installFakeBackend({ 'PUT /management/players/Steve/email': () => new Promise((resolve) => (answer = () => resolve(SIGN_IN_REQUIRED))) })
+    const { invalidate, wrapper } = setup(queryClient)
+    const { result } = renderHook(() => useChangePlayerEmail('Steve'), { wrapper })
+
+    await act(async () => {
+      const write = result.current.mutateAsync('new@example.com').catch(() => {})
+      await vi.waitFor(() => expect(answer).toBeDefined())
+      queryClient.setQueryData(accountQueryKey, null, { updatedAt: Date.now() + 1_000 })
+      answer()
+      await write
     })
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'me'] })
@@ -102,7 +123,7 @@ describe('the hand-off to the Google sign-in', () => {
       'GET /management/players/Steve': () => SIGN_IN_REQUIRED,
       'GET /management/players/Alex': () => ({ status: 404, data: { message: 'Nincs ilyen játékos.', code: 'players.not_found' } }),
     })
-    const { invalidate, wrapper } = setup()
+    const { invalidate, wrapper } = setup(queryClient)
 
     const steve = renderHook(() => useManagementPlayer('Steve'), { wrapper })
     await waitFor(() => expect(steve.result.current.isError).toBe(true))
@@ -115,7 +136,7 @@ describe('the hand-off to the Google sign-in', () => {
 
   it('the players table refused that way does it too', async () => {
     installFakeBackend({ 'GET /management/players': () => SIGN_IN_REQUIRED })
-    const { invalidate, wrapper } = setup()
+    const { invalidate, wrapper } = setup(queryClient)
 
     const { result } = renderHook(() => useManagementPlayers(NO_FILTERS), { wrapper })
 
@@ -140,7 +161,7 @@ it('after a staff action the players table, the Áttekintés and the Napló are 
     recent_actions: [],
   }
   installFakeBackend({ 'PUT /management/players/Steve/email': () => ({ status: 200, data: { data: player } }) })
-  const { invalidate, wrapper } = setup()
+  const { invalidate, wrapper } = setup(queryClient)
   const { result } = renderHook(() => useChangePlayerEmail('Steve'), { wrapper })
 
   await act(async () => {
@@ -184,7 +205,7 @@ describe('useChangePlayerRunes', () => {
 
   it('a change refused with management.sign_in_required marks the management check stale', async () => {
     installFakeBackend({ 'POST /management/players/Steve/runes': () => SIGN_IN_REQUIRED })
-    const { invalidate, wrapper } = setup()
+    const { invalidate, wrapper } = setup(queryClient)
     const { result } = renderHook(() => useChangePlayerRunes('Steve'), { wrapper })
 
     await act(async () => {

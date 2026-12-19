@@ -6,7 +6,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it } from 'vitest'
 
-import { NAV } from '@/features/app/nav'
+import { isNavGroup, NAV } from '@/features/app/nav'
 import { SectionPage } from '@/features/app/SectionPage'
 
 afterEach(cleanup)
@@ -14,7 +14,7 @@ afterEach(cleanup)
 it('lists each page of the group as a card that leads to it', () => {
   render(
     <MemoryRouter>
-      <SectionPage item={NAV.find((item) => item.label === 'Rúnák')!} />
+      <SectionPage item={NAV.find(isNavGroup)!} />
     </MemoryRouter>,
   )
   const cards = screen.getAllByRole('link')

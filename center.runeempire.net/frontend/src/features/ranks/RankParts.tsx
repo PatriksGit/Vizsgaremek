@@ -28,12 +28,17 @@ export function RankBanner({ rank, className }: { rank: Rank; className?: string
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** The "Szezonális" tag over the banner strip's top-left corner (the strip is the positioned parent). */
-export function SeasonPill() {
+/** The card's top: the GIF on a strip tinted with the rank colour, a seasonal rank's tag over its top-left corner. */
+export function BannerStrip({ rank, seasonal, className }: { rank: Rank; seasonal: boolean; className: string }) {
   return (
-    <Pill tone="gold" className="absolute top-2 left-2 z-1 h-5.5 border border-primary/35 bg-background/85 font-extrabold">
-      Szezonális
-    </Pill>
+    <div className={cn('relative border-b border-border bg-[color:color-mix(in_oklab,var(--c)_12%,var(--background))]', className)}>
+      {seasonal && (
+        <Pill tone="gold" className="absolute top-2 left-2 z-1 h-5.5 border border-primary/35 bg-background/85 font-extrabold">
+          Szezonális
+        </Pill>
+      )}
+      <RankBanner rank={rank} className="min-h-0" />
+    </div>
   )
 }
 
@@ -116,22 +121,21 @@ function highlightPlace(index: number, count: number): CSSProperties {
  * ("Meghosszabbítom" when it adds to a rank they have) in the rank colour (--c / --on-c from
  * accentVars on an ancestor). The shortest duration is chosen first; nothing
  * is pushed. Once a seasonal rank's time is over (against `now`), "Már nem
- * vásárolható" in its place; "Örökre a tiéd" for a permanent one. `preview` (the rank editor's live preview, no
- * season): the switch works, "Megveszem" is disabled and never calls onBuy.
+ * vásárolható" in its place; "Örökre a tiéd" for a permanent one. Without `onBuy` (the rank editor's live preview, no
+ * season) the switch works and "Megveszem" is disabled.
  */
 export function BuyBox({
   rank,
   ownership,
   now,
   onBuy,
-  preview = false,
 }: {
   rank: Rank
   /** What the player has of it; left out in the preview. */
   ownership?: Ownership
   now?: Date
-  onBuy: (days: number) => void
-  preview?: boolean
+  /** Opens the purchase; left out in the preview. */
+  onBuy?: (days: number) => void
 }) {
   const options = rank.prices // shortest first (api.ts)
   const [days, setDays] = useState(options[0]?.days ?? 0)
@@ -199,10 +203,8 @@ export function BuyBox({
 
       <button
         type="button"
-        disabled={preview}
-        onClick={() => {
-          if (!preview) onBuy(chosen.days)
-        }}
+        disabled={!onBuy}
+        onClick={() => onBuy?.(chosen.days)}
         // Which rank and how long, for a screen reader: ten "Megveszem" buttons must not sound alike.
         // It starts with the visible text, so a voice command "Megveszem" still finds it.
         aria-label={`${verb}: ${rank.name}, ${chosen.days} nap`}

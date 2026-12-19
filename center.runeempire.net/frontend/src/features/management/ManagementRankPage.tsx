@@ -1,7 +1,8 @@
 import { faEye, faTrashCan } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useRef, useState } from 'react'
-import type { UseFormReturn } from 'react-hook-form'
+import { flushSync } from 'react-dom'
+import type { Path, UseFormReturn } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 
@@ -13,6 +14,7 @@ import { applyApiError } from '@/features/auth/errors'
 import { ApiError } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
 import { blurAfterPointerClick } from '@/lib/focus'
+import { useHere } from '@/lib/here'
 import { useLastError } from '@/lib/lastError'
 import { toastError } from '@/lib/toastError'
 
@@ -20,7 +22,7 @@ import { dangerButtonClass, ghostButtonClass, goldButtonClass, hintClass, second
 import { barActionsClass, RankForm, StickyActions } from './RankForm'
 import { StoredImageField } from './RankImageFields'
 import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
-import { useDeleteRank, useManagementRank, useUpdateRank, type ManagementRank } from './ranksApi'
+import { useDeleteRank, useManagementRank, useRankSaving, useUpdateRank, type ManagementRank } from './ranksApi'
 import { Card, ConfirmDialog, LoadError, PageHeader } from './ui'
 import { useLeaveWhenGone } from './useLeaveWhenGone'
 
@@ -37,6 +39,10 @@ function RankPage({ group }: { group: string }) {
   // When this page arrived, decided once. Only data answered since then fills the form.
   const [arrivedAt] = useState(Date.now)
   const fresh = rank.data !== undefined && rank.dataUpdatedAt >= arrivedAt
+  // Opened again while its own save is on the way: the rank just asked may be from before that save, so wait for it.
+  const saving = useRankSaving(group)
+  const [waiting, setWaiting] = useState(saving)
+  if (waiting && !saving) setWaiting(false)
 
   return (
     <>
@@ -49,7 +55,9 @@ function RankPage({ group }: { group: string }) {
           visit may be another manager's edit behind, and saving it would write the old values back (review A2-2).
           Not isFetchedAfterMount alone: it also counts a failed fetch, which would open the cached copy. A later
           failed refetch keeps the data and its time, so an open editor (and its typed text) stays. */}
-      {fresh && rank.data ? (
+      {waiting ? (
+        <Loading />
+      ) : fresh && rank.data ? (
         <Editor rank={rank.data} />
       ) : rank.isFetchedAfterMount ? (
         <LoadFailed error={error} onRetry={() => void rank.refetch()} retrying={rank.isFetching} />
@@ -137,12 +145,17 @@ function Editor({ rank }: { rank: ManagementRank }) {
       toast.success('Rang elmentve.')
       // Read BEFORE the reset, which overwrites every field with the answer.
       const typed = structuredClone(form.getValues())
-      form.reset(rankFormValues(answer))
-      for (const field of Object.keys(sent) as Array<keyof RankFormValues>) {
-        if (JSON.stringify(typed[field]) !== JSON.stringify(sent[field])) {
-          form.setValue(field, typed[field], { shouldDirty: true })
+      // The reset gives the price rows new ids, so React replaces their inputs: the one being typed in gets the focus back.
+      const focused = document.activeElement?.getAttribute('name')
+      flushSync(() => {
+        form.reset(rankFormValues(answer))
+        for (const field of Object.keys(sent) as Array<keyof RankFormValues>) {
+          if (JSON.stringify(typed[field]) !== JSON.stringify(sent[field])) {
+            form.setValue(field, typed[field], { shouldDirty: true })
+          }
         }
-      }
+      })
+      if (focused?.startsWith('prices.')) form.setFocus(focused as Path<RankFormValues>)
     } catch (failure) {
       if (leaveWhenGone(failure)) return
       applyApiError(failure, form.setError, RANK_FIELDS)
@@ -219,27 +232,26 @@ function Editor({ rank }: { rank: ManagementRank }) {
 function DeleteRank({ rank }: { rank: ManagementRank }) {
   const remove = useDeleteRank(rank.group)
   const navigate = useNavigate()
+  const here = useHere()
   const leaveWhenGone = useLeaveWhenGone()
   const [confirming, setConfirming] = useState(false)
   // isPending updates only after a render: a double click must not send two DELETEs.
   const sending = useRef(false)
 
-  function confirm() {
+  // Awaited, not mutate()'s callbacks: those never run once the manager has gone Back, and a failure would stay unsaid.
+  async function confirm() {
     if (sending.current) return
     sending.current = true
-    remove.mutate(undefined, {
-      onSettled: () => {
-        sending.current = false
-      },
-      onSuccess: () => {
-        toast.success('Rang törölve.')
-        navigate(MANAGEMENT_PAGES.economy, { replace: true })
-      },
-      onError: (failure) => {
-        setConfirming(false)
-        if (!leaveWhenGone(failure)) toastError(failure)
-      },
-    })
+    try {
+      await remove.mutateAsync()
+      toast.success('Rang törölve.')
+      if (here.current !== null) navigate(MANAGEMENT_PAGES.economy, { replace: true })
+    } catch (failure) {
+      setConfirming(false)
+      if (!leaveWhenGone(failure)) toastError(failure)
+    } finally {
+      sending.current = false
+    }
   }
 
   return (
@@ -262,7 +274,7 @@ function DeleteRank({ rank }: { rank: ManagementRank }) {
         action="Törlés"
         danger
         pending={remove.isPending}
-        onConfirm={confirm}
+        onConfirm={() => void confirm()}
       />
     </>
   )

@@ -1,5 +1,4 @@
-import { LoadMoreError } from '@/components/app/LoadError'
-import { Button } from '@/components/ui/button'
+import { LoadMore } from '@/components/app/LoadError'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formMessage } from '@/lib/api'
 import { useLastError } from '@/lib/lastError'
@@ -48,20 +47,8 @@ export function PlayerHistoryCard({ name, now }: { name: string; now: Date }) {
         </ul>
       )}
       {log.hasNextPage && (
-        <CardRow className="flex-col justify-center">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void log.fetchNextPage()}
-            disabled={log.isFetchingNextPage}
-            aria-busy={log.isFetchingNextPage}
-            className={smallButtonClass}
-          >
-            Több
-          </Button>
-          {log.isFetchNextPageError && (
-            <LoadMoreError message={formMessage(log.error, 'Az előzményeket most nem sikerült betölteni.')} />
-          )}
+        <CardRow className="justify-center">
+          <LoadMore list={log} label="Több" failed="Az előzményeket most nem sikerült betölteni." buttonClassName={smallButtonClass} />
         </CardRow>
       )}
     </Card>

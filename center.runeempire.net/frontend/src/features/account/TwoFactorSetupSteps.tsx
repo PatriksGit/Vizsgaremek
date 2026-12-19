@@ -10,6 +10,7 @@ import { Notice } from '@/components/app/Notice'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
+import { externalLink } from '@/config/site'
 import { CodeField } from '@/features/auth/CodeField'
 import { PasswordField } from '@/features/auth/fields'
 import { TOTP_LENGTH, type CodeValues } from '@/features/auth/schemas'
@@ -113,9 +114,7 @@ function StepHeading({ children, description }: { children: ReactNode; descripti
 function StoreLink({ href, icon, label, appName }: { href: string; icon: IconDefinition; label: string; appName: string }) {
   return (
     <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
+      {...externalLink(href)}
       aria-label={`${appName} letöltése: ${label}`}
       className="flex h-9 items-center justify-center gap-1.5 rounded-full border border-line text-xs font-bold text-soft transition-colors hover:border-primary/50 hover:text-foreground max-md:h-11"
     >
@@ -228,7 +227,6 @@ export function CodeStep({
   password,
   passwordError,
   passwordRef,
-  passwordDisabled,
   onPasswordChange,
 }: {
   control: Control<CodeValues>
@@ -237,8 +235,6 @@ export function CodeStep({
   password: string
   passwordError: string | undefined
   passwordRef: Ref<HTMLInputElement>
-  /** Not while a code is checked: a wrong password takes the keyboard there, and a browser refuses focus on a disabled input. */
-  passwordDisabled: boolean
   onPasswordChange: (password: string) => void
 }) {
   return (
@@ -255,7 +251,8 @@ export function CodeStep({
           autoComplete="current-password"
           value={password}
           onChange={(event) => onPasswordChange(event.target.value)}
-          disabled={passwordDisabled}
+          // Never disabled, not even while a code is checked: a wrong password takes the keyboard here, and a browser
+          // refuses focus on a disabled input.
           error={passwordError}
         />
         <CodeField

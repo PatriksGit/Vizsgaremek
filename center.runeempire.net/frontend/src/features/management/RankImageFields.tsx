@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { focusRing } from '@/components/app/interactive'
 import { FieldError } from '@/components/ui/field'
 import { ApiError, formMessage } from '@/lib/api'
+import { useHere } from '@/lib/here'
 import { cn } from '@/lib/utils'
 
 import { fieldLabelClass, hintClass } from './look'
@@ -57,6 +58,7 @@ class Refusal extends Error {}
  */
 function useImageWrites(part: Part) {
   const leaveWhenGone = useLeaveWhenGone()
+  const here = useHere()
   const sending = useRef(false)
   // The undo toast on this tile, if one is up: any later write on the tile, or leaving the page, withdraws the offer.
   const undoToast = useRef<string | null>(null)
@@ -75,13 +77,13 @@ function useImageWrites(part: Part) {
   async function run(kind: Exclude<Busy, null>, write: () => Promise<Done>) {
     if (sending.current) return
     sending.current = true
-    withdrawUndo()
     setBusy(kind)
     setError(null)
     try {
       const done = await write()
       if (typeof done === 'string') toast.success(done)
-      else if (done.undo) {
+      // Once the page is left nothing can withdraw the offer any more, so none is made.
+      else if (done.undo && here.current !== null) {
         undoToast.current = toastId
         toast.success(done.text, { id: toastId, duration: UNDO_MS, action: { label: 'Visszavonás', onClick: done.undo } })
       } else toast.success(done.text)
@@ -105,6 +107,8 @@ function useImageWrites(part: Part) {
         // The checks refuse only with the backend's own texts (rankImages.ts).
         throw new Refusal(refusal instanceof Error ? refusal.message : formMessage(refusal))
       }
+      // Only now: a refused file changed nothing, so the removed image can still be put back.
+      withdrawUndo()
       await send(ready)
       return done
     })
@@ -112,7 +116,10 @@ function useImageWrites(part: Part) {
 
   /** The image's own removal, at once (the X): `write` ends with the toast, and may offer an undo. */
   function remove(write: () => Promise<Done>) {
-    void run('remove', write)
+    void run('remove', () => {
+      withdrawUndo()
+      return write()
+    })
   }
 
   return { busy, error, upload, remove }

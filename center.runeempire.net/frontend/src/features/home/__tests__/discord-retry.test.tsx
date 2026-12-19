@@ -6,7 +6,7 @@
  * and "Próbálkozás…" never shows.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { DiscordCard } from '@/features/home/DiscordCard'
@@ -49,8 +49,8 @@ async function clickRetry() {
 it('"Újrapróbálás" stays on screen, busy and focused, while it retries', async () => {
   await clickRetry()
   // While the second try runs, the player still sees the button they pressed, busy, with the focus on it.
-  const busy = await screen.findByRole('button', { name: 'Próbálkozás…' })
-  expect(busy).toHaveProperty('disabled', true)
+  const busy = screen.getByRole('button', { name: 'Újrapróbálás' })
+  await waitFor(() => expect(busy.getAttribute('aria-disabled')).toBe('true'))
   expect(document.activeElement).toBe(busy)
 })
 
@@ -59,5 +59,5 @@ it('a retry that succeeds replaces the error with the members', async () => {
   await release({ data: { data: widget } })
   // The second try succeeds: the members replace the error, the button is gone.
   expect(await screen.findByText('Anna')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: /Újrapróbálás|Próbálkozás/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Újrapróbálás' })).toBeNull()
 })

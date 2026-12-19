@@ -300,11 +300,6 @@ function iconButtonLook(size: keyof typeof ICON_BUTTON_SIZES) {
 }
 
 /**
- * A square icon-only button, named by `label` (aria-label) and shown as its tooltip (title). `size` sm / md / lg is
- * 32 / 40 / 44 px from md (md by default); below md always 44 px. The caller may change its surface (the frame's
- * logout is transparent).
- */
-/**
  * A box that scrolls a wide table sideways inside a Card and fades its content out at an edge with more past it
  * (index.css .scroll-fade, from the data-more-left / data-more-right this sets on scroll and resize). From lg the
  * tables fit and nothing fades; a large browser text size or very long values can still make one scroll.
@@ -338,6 +333,10 @@ export function ScrollX({ className, children }: { className?: string; children:
   )
 }
 
+/**
+ * A square icon-only button, named by `label` (aria-label) and shown as its tooltip (title). `size` sm / md / lg is
+ * 32 / 40 / 44 px from md (md by default); below md always 44 px.
+ */
 export function IconButton({
   icon,
   label,
@@ -377,33 +376,33 @@ export function IconLink({
 }
 
 /**
- * A rank's in-game prefix image (the shop's, through useRankLooks) at a fixed 23 px height, its width following the
- * image, pixelated, named by the rank's name (so a link around it is named by the rank). Without one -- the shop sells
- * no rank for the group, the rank has no prefix image, it did not load, or the shop's list is still loading -- the
- * group's name as plain bold text (the restyle plan's interface).
+ * A group's in-game prefix image (the shop's, through useRankLooks), pixelated, its width following its height. `fallback`
+ * without one: the shop sells no rank for the group, the rank has no prefix image, it did not load, or the list is loading.
  */
-export function RankImage({ group, className }: { group: string; className?: string }) {
+function PrefixImage({ group, name, className, fallback }: { group: string; name?: string; className: string; fallback: ReactNode }) {
   const look = useRankLooks()(group)
   // The address that failed to load: a corrected address is tried again.
   const [broken, setBroken] = useState<string | null>(null)
   const url = look?.prefixUrl
-  if (look && url && url !== broken) {
-    return (
-      <img
-        src={url}
-        alt={look.name}
-        onError={() => setBroken(url)}
-        className={cn('h-5.75 w-auto max-w-full shrink-0 object-contain [image-rendering:pixelated]', className)}
-      />
-    )
-  }
-  return <span className={cn('font-bold', className)}>{group}</span>
+  if (!url || url === broken) return fallback
+  return (
+    <img
+      src={url}
+      alt={name ?? look.name}
+      onError={() => setBroken(url)}
+      className={cn('w-auto max-w-full shrink-0 object-contain [image-rendering:pixelated]', className)}
+    />
+  )
+}
+
+/** A rank known only by its group: its prefix image, 23 px high, named by the shop's name; else the group as plain bold text. */
+export function RankImage({ group }: { group: string }) {
+  return <PrefixImage group={group} className="h-5.75" fallback={<span className="font-bold">{group}</span>} />
 }
 
 /**
- * A rank in the Management lists and the player header: its prefix image (the shop's, through useRankLooks; named by the
- * rank's name, pixelated, 18 px high unless the caller sizes it) when the shop has one for the group and it loads,
- * otherwise the coloured text tag in the game's colour (also while the shop's list is loading).
+ * A rank in the Management lists and the player header: its prefix image, 18 px high unless the caller sizes it, named by
+ * the rank's name; else the coloured text tag in the game's colour.
  */
 export function RankMark({
   rank,
@@ -415,20 +414,14 @@ export function RankMark({
   /** For the text tag only (`className` sizes the image). */
   tagClassName?: string
 }) {
-  const url = useRankLooks()(rank.group)?.prefixUrl
-  // The address that failed to load: a corrected address is tried again.
-  const [broken, setBroken] = useState<string | null>(null)
-  if (url && url !== broken) {
-    return (
-      <img
-        src={url}
-        alt={rank.name}
-        onError={() => setBroken(url)}
-        className={cn('h-4.5 w-auto max-w-full shrink-0 object-contain [image-rendering:pixelated]', className)}
-      />
-    )
-  }
-  return <RankTag rank={rank} className={tagClassName} />
+  return (
+    <PrefixImage
+      group={rank.group}
+      name={rank.name}
+      className={cn('h-4.5', className)}
+      fallback={<RankTag rank={rank} className={tagClassName} />}
+    />
+  )
 }
 
 /** The search field of the players page and the Napló: the magnifier inside, 44 px, 16 px text on phones. */

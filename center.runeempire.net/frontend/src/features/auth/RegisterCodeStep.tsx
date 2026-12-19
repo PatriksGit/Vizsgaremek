@@ -1,17 +1,16 @@
 import { faUserPlus } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useEffect, useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { useEffect, useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { toastError } from '@/lib/toastError'
 
 import type { PendingRegistration } from './api'
 import { CodeField } from './CodeField'
 import { useVerifyRegistration } from './queries'
-import { CODE_LENGTH, CODE_RESENT_MESSAGE, codeSchema } from './schemas'
+import { CODE_LENGTH, codeSchema } from './schemas'
 import { linkButtonClass, submitButtonClass } from './styles'
 import { useCodeForm } from './useCodeForm'
+import { useResendCode } from './useResendCode'
 
 type RegisterCodeStepProps = {
   pending: PendingRegistration
@@ -23,7 +22,7 @@ type RegisterCodeStepProps = {
 export function RegisterCodeStep({ pending, onResend, onBack }: RegisterCodeStepProps) {
   const verify = useVerifyRegistration()
   // Sent on the last digit like every other code field (review 2026-11-23 auth K1); a wrong code empties the boxes.
-  const { form, submit } = useCodeForm({
+  const codeForm = useCodeForm({
     schema: codeSchema,
     // Leaving this step unmounts it, and "Javítsd ki" waits for the answer.
     active: true,
@@ -32,7 +31,9 @@ export function RegisterCodeStep({ pending, onResend, onBack }: RegisterCodeStep
       await verify.mutateAsync({ email: pending.email, code })
     },
   })
-  const [resending, setResending] = useState(false)
+  const { form, submit } = codeForm
+  // Refused details took the player back to the details step: no code went out.
+  const { resending, resend } = useResendCode(codeForm, onResend)
   const { isSubmitting } = form.formState
   // One action at a time: a resend invalidates the code being verified, and
   // going back mid-request would land its answer on the wrong step.
@@ -42,21 +43,6 @@ export function RegisterCodeStep({ pending, onResend, onBack }: RegisterCodeStep
   // so keyboard and screen reader users land on "Nézd meg az e-mailed".
   const headingRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => headingRef.current?.focus(), [])
-
-  async function resend() {
-    form.clearErrors()
-    setResending(true)
-    try {
-      // Refused details took the player back to the details step: no code went out.
-      if (!(await onResend())) return
-      form.reset({ code: '' })
-      toast.success(CODE_RESENT_MESSAGE)
-    } catch (error) {
-      toastError(error)
-    } finally {
-      setResending(false)
-    }
-  }
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-6">
@@ -92,7 +78,7 @@ export function RegisterCodeStep({ pending, onResend, onBack }: RegisterCodeStep
         </Button>
         <p className="text-center text-sm text-muted-foreground">
           Nem jött meg?{' '}
-          <button type="button" onClick={resend} disabled={busy} className={linkButtonClass}>
+          <button type="button" onClick={() => void resend()} disabled={busy} className={linkButtonClass}>
             {resending ? 'Küldés…' : 'Új kódot kérek'}
           </button>
         </p>

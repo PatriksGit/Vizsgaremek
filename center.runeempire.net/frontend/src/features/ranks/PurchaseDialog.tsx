@@ -14,7 +14,7 @@ type PurchaseDialogProps = {
   rank: Rank | null
   /** The duration whose button was pressed. */
   days: number
-  /** This opening's purchase id: every press of Igen sends the same one, so it is charged once (useBuyRank). */
+  /** This purchase's id: every press of Igen sends the same one, so it is charged once (useBuyRank). */
   purchaseId: string
   /** The player's ranks; undefined when they are not read. */
   mine: MyRank[] | undefined
@@ -22,11 +22,15 @@ type PurchaseDialogProps = {
   balance: number | null | undefined
   now: Date
   onClose: () => void
+  /** The server answered Igen (true), or nobody told how it ended (false). */
+  onAnswer: (known: boolean) => void
   /**
    * Open or closing. The rank stays while it closes, so the exit animation shows its content, not an
    * empty frame (review 2026-11-17, UI-N2).
    */
   open: boolean
+  /** Still sold for these days. If not, the popup closes by itself, but never once Igen was pressed: its answer must be read. */
+  onSale: boolean
   /** The exit animation has finished: the rank can go. */
   onClosed: () => void
   /** Where focus goes when it closes (true: back to what opened it). */
@@ -36,7 +40,7 @@ type PurchaseDialogProps = {
 /** No answer, or a server error: the runes may have been taken. Pressing Igen again is safe (the purchase id). */
 const UNKNOWN_OUTCOME = 'Nem biztos, hogy a vásárlás sikerült. Nyomd meg újra az Igent: kétszer biztosan nem vonjuk le az árát.'
 
-/** What happened to this opening's purchase since Igen was pressed. */
+/** What happened to a purchase since Igen was pressed. */
 type Attempt = {
   purchaseId: string
   /** `unknown`: it was sent, and nobody told how it ended. `refused`: the server said no, nothing was taken. */
@@ -44,7 +48,8 @@ type Attempt = {
   message?: string
   /** An earlier press may have taken the price already, so what is left cannot be told. */
   unsure: boolean
-  /** What the popup knew when Igen was pressed. */
+  /** What the popup knew when Igen was pressed. Sent again, it is the purchase the player said yes to: the same price. */
+  price: number
   balance: number | null | undefined
   ownership: Ownership
 }
@@ -62,7 +67,7 @@ type Attempt = {
  * Igen buys it (useBuyRank): while it runs the popup cannot be closed; a
  * success closes it; a refusal shows the server's reason; an unknown outcome
  * says so and lets the player press Igen again. While it runs and after an
- * unknown outcome the popup keeps the balance and the rank it asked with --
+ * unknown outcome the popup keeps the price, the balance and the rank it asked with --
  * why: the purchase may be made, and the new balance would then say "Nincs
  * elég rúnád" about a rank just bought.
  *
@@ -77,19 +82,23 @@ export function PurchaseDialog({
   balance: balanceNow,
   now,
   onClose,
+  onAnswer,
   open,
+  onSale,
   onClosed,
   finalFocus,
 }: PurchaseDialogProps) {
   const buy = useBuyRank()
   // isPending updates only after a render: a double click must not send two requests.
   const sending = useRef(false)
-  const [last, setAttempt] = useState<Attempt | null>(null)
-  const attempt = last?.purchaseId === purchaseId ? last : null
+  // By purchase id: one that ended unknown is still unknown when its popup is opened again.
+  const [attempts, setAttempts] = useState<Record<string, Attempt | undefined>>({})
+  const setAttempt = (next: Attempt) => setAttempts((current) => ({ ...current, [next.purchaseId]: next }))
+  const attempt = attempts[purchaseId] ?? null
   const asked = attempt !== null && attempt.state !== 'refused' ? attempt : null
   const busy = attempt?.state === 'sending'
 
-  const price = rank?.prices.find((option) => option.days === days)?.runes ?? 0
+  const price = asked?.price ?? rank?.prices.find((option) => option.days === days)?.runes ?? 0
   const balance = asked ? asked.balance : balanceNow
   const ownership = asked?.ownership ?? (rank && ownershipOf(rank, mine, now))
   const extending = ownership !== null && isExtending(ownership)
@@ -99,21 +108,25 @@ export function PurchaseDialog({
     if (!rank || !ownership || sending.current) return
     sending.current = true
     const afterUnknown = attempt?.state === 'unknown'
-    const sent = { purchaseId, balance, ownership, unsure: afterUnknown }
+    const sent = { purchaseId, price, balance, ownership, unsure: afterUnknown }
     setAttempt({ ...sent, state: 'sending' })
     buy.mutate(
       { rank, days, price, purchaseId },
       {
         onSuccess: () => {
           setAttempt({ ...sent, state: 'done' })
+          onAnswer(true)
           onClose()
         },
-        onError: (error) =>
+        onError: (error) => {
+          const refused = isRefusal(error, afterUnknown, 'ranks.purchase_busy')
           setAttempt(
-            isRefusal(error, afterUnknown, 'ranks.purchase_busy')
+            refused
               ? { ...sent, unsure: false, state: 'refused', message: error.fieldErrors.purchase_id || error.message }
               : { ...sent, unsure: true, state: 'unknown', message: UNKNOWN_OUTCOME },
-          ),
+          )
+          onAnswer(refused)
+        },
         onSettled: () => {
           sending.current = false
         },
@@ -123,7 +136,7 @@ export function PurchaseDialog({
 
   return (
     <AlertDialog
-      open={open || busy}
+      open={open && (onSale || attempt !== null)}
       onOpenChange={(next) => !next && !busy && onClose()}
       onOpenChangeComplete={(next) => !next && onClosed()}
     >

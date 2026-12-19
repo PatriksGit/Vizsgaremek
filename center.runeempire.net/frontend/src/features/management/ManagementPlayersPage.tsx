@@ -1,7 +1,7 @@
 import { faChevronRight, faMagnifyingGlass, faUsers } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useCallback, useEffect } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useEffect } from 'react'
+import { Link } from 'react-router'
 
 import { EmptyState } from '@/components/app/EmptyState'
 import { NoData } from '@/components/app/NoData'
@@ -11,7 +11,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { managementPlayerPage } from '@/features/app/nav'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { budapestDayAndTime, budapestShortDay, countFormat, dateOrDash } from '@/lib/budapest'
-import { useAddressText } from '@/lib/addressText'
 import { cn } from '@/lib/utils'
 
 import { ghostButtonClass, rowLinkClass, secondaryButtonClass, smallButtonClass, tableClass, tdClass, thClass } from './look'
@@ -19,6 +18,7 @@ import { None } from './None'
 import { searchableText, useManagementPlayers, type PlayerRow, type PlayersFilters } from './playersApi'
 import { Card, CardFooter, Dot, LoadError, PageHeader, RankMark, ScrollX, SearchBox, Tag } from './ui'
 import { useCompactList } from './useCompactList'
+import { useListAddress } from './useListAddress'
 
 const FAILED = 'Nem sikerült betölteni a játékosokat.'
 const REFUSED = 'Csak ékezet nélküli betűk, számok és jelek kereshetők.'
@@ -26,7 +26,6 @@ const REFUSED_ID = 'management-players-refused'
 
 /** The address's parameters, in the order they are written (so an address reads the same whichever was set first). */
 const ADDRESS_KEYS = ['q', 'rang', '2fa', 'allapot', 'oldal'] as const
-type AddressKey = (typeof ADDRESS_KEYS)[number]
 
 const TWO_FACTOR_OPTIONS = [
   { value: '', label: 'mind' },
@@ -59,38 +58,15 @@ function pageFrom(value: string | null) {
 }
 
 /**
- * The next address: the current one with the changes, written in ADDRESS_KEYS' order, empty values and the first
- * page left out. Any change but the page's own drops the page: a new search or filter starts on the first page.
- */
-function nextAddress(current: URLSearchParams, changes: Partial<Record<AddressKey, string>>) {
-  const pageOnly = Object.keys(changes).every((key) => key === 'oldal')
-  const next = new URLSearchParams()
-  for (const key of ADDRESS_KEYS) {
-    if (key === 'oldal' && !pageOnly) continue
-    const value = key in changes ? changes[key] : current.get(key)
-    if (value && !(key === 'oldal' && value === '1')) next.set(key, value)
-  }
-  return next
-}
-
-/**
  * /management/jatekosok (artboards Jatekosok, MobilJatekosok): one search box (name, e-mail or IP start), the Rang / 2FA
  * / Állapot filters and the players, 25 a page: a table from lg, a card list below it (one tree, chosen by useCompactList). Everything lives in the address (?q=&rang=&2fa=&allapot=&oldal=), so
  * Back from a player's page, a bookmark or a shared link shows the same table; the table asks for what the address
  * holds.
  */
 export function ManagementPlayersPage() {
-  const [params, setParams] = useSearchParams()
-  const asked = params.get('q') ?? ''
-  // The text is written to the address once typing pauses. setParams is rebuilt for every address, so a filter picked
-  // meanwhile restarts the wait and is kept: the write starts from the latest address.
-  const writeText = useCallback((q: string) => setParams((current) => nextAddress(current, { q }), { replace: true }), [setParams])
-  const { text, setText, query } = useAddressText(asked, writeText)
-
-  // A text of one character asks without it (it would match too much to mean anything); the backend trims as well.
-  const askedText = asked.trim()
+  const { params, q, text, setText, query, change, clear } = useListAddress(ADDRESS_KEYS)
   const filters: PlayersFilters = {
-    q: askedText.length < 2 ? '' : askedText,
+    q,
     rang: params.get('rang') ?? '',
     twoFactor: oneOf(params.get('2fa'), TWO_FACTOR_OPTIONS),
     allapot: oneOf(params.get('allapot'), STATE_OPTIONS),
@@ -107,12 +83,11 @@ export function ManagementPlayersPage() {
   const lastPage = pastTheEnd ? Math.ceil(data.total / data.perPage) : null
   useEffect(() => {
     if (lastPage === null || lastPage === filters.oldal) return
-    setParams((current) => nextAddress(current, { oldal: String(lastPage) }), { replace: true })
-  }, [lastPage, filters.oldal, setParams])
+    change('oldal', String(lastPage), { replace: true })
+  }, [lastPage, filters.oldal, change])
 
   // Shown at once while typing: the text the backend would refuse (an accent, a space inside) is never asked.
   const refused = query.length >= 2 && !searchableText(query)
-  const change = (key: AddressKey) => (value: string) => setParams((current) => nextAddress(current, { [key]: value }))
 
   // The address's rank is always an option, before the answer too and when nobody holds it any more: the select
   // never says "mind" over a filtered list.
@@ -127,11 +102,6 @@ export function ManagementPlayersPage() {
 
   // A search or filter is set: an empty answer is "nothing fits", not "nobody yet".
   const filtered = Boolean(filters.q || filters.rang || filters.twoFactor || filters.allapot)
-  // The box too, not only the address: text typed a moment ago would write itself back.
-  const clear = () => {
-    setText('')
-    setParams(() => new URLSearchParams())
-  }
 
   return (
     <>
@@ -155,9 +125,9 @@ export function ManagementPlayersPage() {
             )}
           </div>
           <div className="flex flex-wrap gap-2 md:contents">
-            <FilterSelect label="Rang" short={phone} value={filters.rang} options={rankOptions} onChange={change('rang')} />
-            <FilterSelect label="2FA" short={phone} value={filters.twoFactor} options={TWO_FACTOR_OPTIONS} onChange={change('2fa')} />
-            <FilterSelect label="Állapot" short={phone} value={filters.allapot} options={STATE_OPTIONS} onChange={change('allapot')} />
+            <FilterSelect label="Rang" short={phone} value={filters.rang} options={rankOptions} onChange={(value) => change('rang', value)} />
+            <FilterSelect label="2FA" short={phone} value={filters.twoFactor} options={TWO_FACTOR_OPTIONS} onChange={(value) => change('2fa', value)} />
+            <FilterSelect label="Állapot" short={phone} value={filters.allapot} options={STATE_OPTIONS} onChange={(value) => change('allapot', value)} />
             {/* Not over an empty list, whose own message has the button; phones clear there or in the filters. */}
             {filtered && !phone && data && data.total > 0 && (
               <button type="button" onClick={clear} className={ghostButtonClass}>
@@ -177,7 +147,7 @@ export function ManagementPlayersPage() {
               data={data}
               stale={players.isPlaceholderData}
               page={filters.oldal}
-              onPage={(page) => change('oldal')(String(page))}
+              onPage={(page) => change('oldal', String(page))}
               cards={cards}
               filtered={filtered}
               onClear={clear}
@@ -242,8 +212,9 @@ function PlayersList({ data, stale, page, onPage, cards, filtered, onClear }: Li
   const first = data ? (data.page - 1) * data.perPage + 1 : 0
   const range = data && `${countFormat.format(first)}–${countFormat.format(first + data.rows.length - 1)}`
   const rows = data?.rows ?? []
-  const loading = !data || (data.rows.length === 0 && data.total > 0)
-  const empty = data !== undefined && data.rows.length === 0 && data.total === 0
+  // The previous filter's empty answer says nothing about this one.
+  const loading = !data || (data.rows.length === 0 && (stale || data.total > 0))
+  const empty = !loading && rows.length === 0
 
   return (
     <Card aria-busy={!data || stale}>

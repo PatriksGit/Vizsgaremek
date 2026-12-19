@@ -19,10 +19,13 @@ import {
   useUpdateRank,
 } from '@/features/management/ranksApi'
 import { http } from '@/lib/api'
+import { queryClient } from '@/queryClient'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 const originalAdapter = http.defaults.adapter
 afterEach(() => {
+  queryClient.clear()
+  vi.restoreAllMocks()
   http.defaults.adapter = originalAdapter
 })
 
@@ -47,8 +50,8 @@ const WIRE = {
 
 const ENCODED = 'vip%2B.x'
 
-function setup() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+/** The hand-off lives in the app's own client (queryClient.ts): its tests pass that one. */
+function setup(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   const invalidate = vi.spyOn(client, 'invalidateQueries')
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
   return { client, invalidate, wrapper }
@@ -315,7 +318,7 @@ describe('the rank editor API', () => {
         data: { message: 'Jelentkezz be újra a managementbe.', code: 'management.sign_in_required' },
       }),
     })
-    const { invalidate, wrapper } = setup()
+    const { invalidate, wrapper } = setup(queryClient)
     const { result } = renderHook(() => useChangeRankImage('vip+.x', 'gif'), { wrapper })
     await act(async () => {
       await result.current.mutateAsync(gif).catch(() => {})

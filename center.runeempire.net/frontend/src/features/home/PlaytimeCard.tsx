@@ -19,11 +19,6 @@ function duration(minutes: number) {
   return rest ? `${hours} ó ${rest} p` : `${hours} ó`
 }
 
-/** The days of this week up to today; the rest of the week stays empty. */
-function playedSoFar(week: number[], todayIndex: number) {
-  return week.slice(0, todayIndex + 1)
-}
-
 type PlaytimeCardProps = {
   /** Minutes played on each day of this week, Monday first; left out while the stats load (a skeleton), null when they could not be loaded (a dash). */
   week?: number[] | null
@@ -40,7 +35,9 @@ type PlaytimeCardProps = {
  */
 export function PlaytimeCard({ week, asOf, emptyText, className }: PlaytimeCardProps) {
   const todayIndex = serverTodayIndex(asOf)
-  const total = week ? playedSoFar(week, todayIndex).reduce((sum, minutes) => sum + minutes, 0) : 0
+  // The days of this week up to today; the rest of the week stays empty.
+  const played = week?.slice(0, todayIndex + 1)
+  const total = played?.reduce((sum, minutes) => sum + minutes, 0) ?? 0
 
   return (
     <section
@@ -63,8 +60,8 @@ export function PlaytimeCard({ week, asOf, emptyText, className }: PlaytimeCardP
         )}
       </div>
 
-      {week ? (
-        <WeekChart week={week} total={total} todayIndex={todayIndex} emptyText={emptyText} />
+      {played ? (
+        <WeekChart played={played} total={total} todayIndex={todayIndex} emptyText={emptyText} />
       ) : week === null ? (
         <div className="grid min-h-47 flex-1 place-items-center rounded-xl border border-dashed border-line text-3xl font-extrabold text-muted-foreground md:min-h-62">
           {NO_DATA}
@@ -80,15 +77,11 @@ export function PlaytimeCard({ week, asOf, emptyText, className }: PlaytimeCardP
   )
 }
 
-function WeekChart({ week, total, todayIndex, emptyText }: { week: number[]; total: number; todayIndex: number; emptyText: string }) {
-  const shown = playedSoFar(week, todayIndex)
-
+/** `played`: the minutes of each day from Monday to today. */
+function WeekChart({ played, total, todayIndex, emptyText }: { played: number[]; total: number; todayIndex: number; emptyText: string }) {
   // Three equal steps of whole hours, high enough for the best day.
-  const step = Math.max(1, Math.ceil(Math.max(...shown, 0) / 60 / 3)) * 60
-  const rows = DAY_SHORT.map((_, index) => ({
-    day: index,
-    minutes: index <= todayIndex ? (shown[index] ?? 0) : null,
-  }))
+  const step = Math.max(1, Math.ceil(Math.max(...played, 0) / 60 / 3)) * 60
+  const rows = DAY_SHORT.map((_, index) => ({ day: index, minutes: played[index] ?? null }))
 
   return (
     // The chart is laid over its place, not in it: it follows the card's height (the Discord card beside it), up and down.
@@ -183,7 +176,7 @@ function WeekChart({ week, total, todayIndex, emptyText }: { week: number[]; tot
       {/* The days the tooltip shows, for a screen reader (the chart is one image) and without a mouse; like the chart,
           only the days up to today (review 2026-11-24 HO-K5). */}
       <ul className="sr-only" aria-label="Napi játékidő">
-        {shown.map((minutes, index) => (
+        {played.map((minutes, index) => (
           <li key={index}>{`${DAY_NAMES[index]}: ${duration(minutes)}`}</li>
         ))}
       </ul>

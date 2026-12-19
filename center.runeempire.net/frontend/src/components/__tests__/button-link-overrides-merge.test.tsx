@@ -11,8 +11,8 @@ import { ErrorPage } from '@/components/ErrorPage'
 import { JoinCard } from '@/features/home/JoinCard'
 
 vi.mock('@/config/site', async (importOriginal) => {
-  const { site } = await importOriginal<typeof import('@/config/site')>()
-  return { site: { ...site, contactEmail: 'hello@example.com' } }
+  const original = await importOriginal<typeof import('@/config/site')>()
+  return { ...original, site: { ...original.site, contactEmail: 'hello@example.com' } }
 })
 
 afterEach(cleanup)

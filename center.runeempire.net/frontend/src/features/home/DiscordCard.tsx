@@ -1,10 +1,9 @@
 import { faDiscord } from '@fortawesome/free-brands-svg-icons'
-import { faRotateRight } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
+import { LoadError } from '@/components/app/LoadError'
 import { panelLook } from '@/components/app/Panel'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { site } from '@/config/site'
 import { countFormat } from '@/lib/budapest'
@@ -77,13 +76,7 @@ export function DiscordCard({ className }: { className?: string }) {
       ) : firstLoad ? (
         <MembersSkeleton />
       ) : (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-sm text-muted-foreground">Most nem sikerült betölteni a Discordot.</p>
-          <Button variant="outline" size="pill" onClick={() => refetch()} disabled={isFetching}>
-            <FontAwesomeIcon icon={faRotateRight} className={cn(isFetching && 'motion-safe:animate-spin')} aria-hidden="true" />
-            {isFetching ? 'Próbálkozás…' : 'Újrapróbálás'}
-          </Button>
-        </div>
+        <LoadError message="Most nem sikerült betölteni a Discordot." onRetry={() => void refetch()} retrying={isFetching} />
       )}
 
       <a
@@ -117,7 +110,7 @@ function Members({ widget }: { widget: DiscordWidget }) {
         return (
           <li key={index} className="flex min-h-10 items-center gap-3">
             <span className="relative shrink-0">
-              <MemberAvatar member={member} className="size-8" />
+              <MemberAvatar member={member} />
               <span aria-hidden="true" className={cn('absolute -right-0.75 -bottom-0.75 size-3 rounded-full border-2 border-card', status.dot)} />
             </span>
             <span className="min-w-0 flex-1 truncate font-semibold text-foreground">{member.username}</span>
@@ -131,9 +124,9 @@ function Members({ widget }: { widget: DiscordWidget }) {
 }
 
 /** A member's Discord picture; without one, or if it does not load, Discord's own default picture. Their name is written beside it. */
-function MemberAvatar({ member, className }: { member: DiscordMember; className?: string }) {
+function MemberAvatar({ member }: { member: DiscordMember }) {
   return (
-    <Avatar className={cn('bg-secondary', className)}>
+    <Avatar className="bg-secondary">
       {member.avatar_url && <AvatarImage src={member.avatar_url} alt="" referrerPolicy="no-referrer" />}
       <AvatarFallback className="bg-transparent">
         <img src={DEFAULT_AVATAR} alt="" referrerPolicy="no-referrer" className="size-full rounded-full" />

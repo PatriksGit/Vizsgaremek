@@ -7,7 +7,7 @@ import { useAccount } from '@/features/auth/queries'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
-import { ACCOUNT_NAV, isAccountArea, isActive, TAB_NAV } from './nav'
+import { ACCOUNT_NAV, isActive, TAB_NAV } from './nav'
 
 const tabBase = 'flex h-full min-h-11 flex-col items-center justify-center gap-1 text-[11px] leading-none'
 
@@ -23,8 +23,7 @@ export function MobileTabBar() {
   const { pathname } = useLocation()
   const { data: account } = useAccount()
 
-  // The Fiók tab is marked on Beállítások (Management has its own frame without this bar).
-  const currentIndex = TAB_NAV.findIndex((item) => (item.to === ACCOUNT_NAV.to ? isAccountArea(pathname) : isActive(item, pathname)))
+  const currentIndex = TAB_NAV.findIndex((item) => isActive(item, pathname))
 
   return (
     <nav
@@ -32,15 +31,15 @@ export function MobileTabBar() {
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-sidebar px-2 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden"
     >
       {/* The border, pt-2, h-13 and the bottom padding: AppLayout's spacer under the footer is the same height. */}
-      <ul className="relative grid h-13 grid-cols-5">
+      <ul className="relative grid h-13 auto-cols-fr grid-flow-col">
         {/* One pill that glides to the open page, like the rail's gold bar; laid out as a tab, so it stays under the icons. */}
         <li
           aria-hidden="true"
           role="presentation"
-          style={{ translate: `${Math.max(currentIndex, 0) * 100}%` }}
+          style={{ width: `${100 / TAB_NAV.length}%`, translate: `${Math.max(currentIndex, 0) * 100}%` }}
           className={cn(
             tabBase,
-            'pointer-events-none absolute inset-y-0 left-0 w-1/5 transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
+            'pointer-events-none absolute inset-y-0 left-0 transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
             currentIndex < 0 && 'opacity-0',
           )}
         >

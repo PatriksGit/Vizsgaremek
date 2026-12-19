@@ -68,21 +68,16 @@ export type DiscordMember = {
   status: string
 }
 
-async function fetchMyStats(): Promise<StatsAnswer> {
-  const response = await http.get<Envelope<MyStats>>('/me/stats')
-  return { ...response.data.data, answeredAt: serverMoment(response.headers?.date) }
-}
-
 /**
- * The overview's numbers, asked again every minute while the page is open.
+ * The logged-in player's own data under `key`, asked again every minute while the page is open.
  * Keyed by the account, so a new login never shows the previous player's.
  */
-export function useMyStats() {
+export function useMyQuery<T>(key: string, queryFn: () => Promise<T>) {
   const { data: account } = useAccount()
 
   return useQuery({
-    queryKey: ['stats', account?.uuid],
-    queryFn: fetchMyStats,
+    queryKey: [key, account?.uuid],
+    queryFn,
     enabled: Boolean(account),
     // One more try, then the cards show a dash instead of loading for long.
     retry: 1,
@@ -90,6 +85,14 @@ export function useMyStats() {
     refetchInterval: 60_000,
   })
 }
+
+async function fetchMyStats(): Promise<StatsAnswer> {
+  const response = await http.get<Envelope<MyStats>>('/me/stats')
+  return { ...response.data.data, answeredAt: serverMoment(response.headers?.date) }
+}
+
+/** The overview's numbers. */
+export const useMyStats = () => useMyQuery('stats', fetchMyStats)
 
 /** The player's runes from the stats: undefined while they load, null when they cannot be read. */
 export function useMyBalance(): number | null | undefined {
@@ -99,23 +102,8 @@ export function useMyBalance(): number | null | undefined {
   return stats.unavailable.includes('runes') ? null : stats.runes
 }
 
-function fetchMyFriends(): Promise<Friend[]> {
-  return getData<Friend[]>('/me/friends')
-}
-
-/** The player's friends (GET /api/me/friends), online ones first; refreshed every minute like the stats. */
-export function useMyFriends() {
-  const { data: account } = useAccount()
-
-  return useQuery({
-    queryKey: ['friends', account?.uuid],
-    queryFn: fetchMyFriends,
-    enabled: Boolean(account),
-    retry: 1,
-    staleTime: 60_000,
-    refetchInterval: 60_000,
-  })
-}
+/** The player's friends (GET /api/me/friends), online ones first. */
+export const useMyFriends = () => useMyQuery('friends', () => getData<Friend[]>('/me/friends'))
 
 function fetchDiscordWidget(): Promise<DiscordWidget> {
   return getData<DiscordWidget>('/discord-widget')

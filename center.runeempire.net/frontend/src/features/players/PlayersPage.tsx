@@ -10,7 +10,6 @@ import { PageTitle } from '@/components/app/PageTitle'
 import { panelLook } from '@/components/app/Panel'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Skeleton } from '@/components/ui/skeleton'
-import { site } from '@/config/site'
 import { formMessage } from '@/lib/api'
 import { useAddressText } from '@/lib/addressText'
 import { countFormat } from '@/lib/budapest'
@@ -18,11 +17,8 @@ import { useLastError } from '@/lib/lastError'
 import { enterAfter, staggerDelay } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
-import { resultsFor, searchable, SEARCH_MIN_LENGTH, usePlayerSearch } from './api'
+import { MORE_SHOWN_UP_TO, morePlayersText, resultsFor, searchable, SEARCH_MIN_LENGTH, usePlayerSearch } from './api'
 import { profilePath } from './links'
-
-/** Above this, the "more" card says "999+": the backend stops counting at 1000. */
-const MORE_SHOWN_UP_TO = 999
 
 const cardClass = cn(panelLook, 'flex min-h-16 items-center gap-3 px-4 py-3')
 
@@ -60,7 +56,6 @@ export function PlayersPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 md:gap-6 lg:mt-6">
-      <title>{`Játékosok | ${site.name}`}</title>
       <PageTitle>Játékosok</PageTitle>
 
       <div className="content-in relative mx-auto w-full max-w-xl" style={enterAfter(SEARCH_DELAY)}>
@@ -179,8 +174,7 @@ function Results({ query, search }: ResultsProps) {
             className={cn(cardClass, 'content-in justify-center border-dashed text-center text-sm text-muted-foreground')}
             style={enterAfter(staggerDelay(shown.players.length, CARD_STEP))}
           >
-            Még {shown.more > MORE_SHOWN_UP_TO ? `${MORE_SHOWN_UP_TO}+` : countFormat.format(shown.more)} játékos – írj be többet a
-            névből
+            {morePlayersText(shown.more)}
           </li>
         )}
       </ul>

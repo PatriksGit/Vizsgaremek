@@ -5,25 +5,23 @@ import { Link } from 'react-router'
 import { IconBadge } from '@/components/app/IconBadge'
 import { PageTitle } from '@/components/app/PageTitle'
 import { panelLook } from '@/components/app/Panel'
-import { site } from '@/config/site'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { enterAfter, staggerDelay } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
-import type { NavItem } from './nav'
+import type { NavGroupItem } from './nav'
 
 /**
  * The landing page of a menu group (Rúnák): its pages as cards. Only the
  * phone tab bar leads here, since it has no groups; the rail opens a panel.
  */
-export function SectionPage({ item }: { item: NavItem }) {
+export function SectionPage({ item }: { item: NavGroupItem }) {
   return (
     <section className="mx-auto flex w-full max-w-220 flex-col gap-5 md:gap-6 lg:mt-6">
-      <title>{`${item.label} | ${site.name}`}</title>
       <PageTitle>{item.label}</PageTitle>
 
       <ul className="grid gap-4 sm:grid-cols-2">
-        {item.children?.map((child, index) => (
+        {item.children.map((child, index) => (
           <li key={child.label} className="content-in" style={enterAfter(200 + staggerDelay(index, 70))}>
             <Link
               to={child.to}

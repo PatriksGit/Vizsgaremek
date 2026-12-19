@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { Friend, MyStats, StatsAnswer } from '@/features/home/api'
 import { NAME_PATTERN } from '@/features/auth/schemas'
 import { ApiError, http, serverMoment, type Envelope } from '@/lib/api'
+import { countFormat } from '@/lib/budapest'
 import { getData } from '@/lib/resource'
 
 /** What the search may start with: the characters a name can have, at most a whole name. */
@@ -39,6 +40,14 @@ export function resultsFor(result: PlayerSearch | undefined, query: string) {
     more: exact ? result.more : 0,
     exact,
   }
+}
+
+/** Above this the backend stops counting the matches (PlayerSearchController::MORE_CAP). */
+export const MORE_SHOWN_UP_TO = 999
+
+/** The line under a search's cards: how many more players match. */
+export function morePlayersText(more: number) {
+  return `Még ${more > MORE_SHOWN_UP_TO ? `${MORE_SHOWN_UP_TO}+` : countFormat.format(more)} játékos – írj be többet a névből`
 }
 
 /** Whether the search box holds something the backend can be asked about. */

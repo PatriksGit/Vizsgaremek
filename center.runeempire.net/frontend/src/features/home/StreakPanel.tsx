@@ -6,8 +6,9 @@ import { DAY_NAMES, DAY_SHORT, serverTodayIndex, serverWeek } from '@/lib/budape
 import { cn } from '@/lib/utils'
 
 import type { Streak, StreakDayStatus } from './api'
+import type { DashboardWording } from './wording'
 
-/** Each day's look and its screen-reader text; done and pending come from wording.ts (StreakText). */
+/** Each day's look and its screen-reader text; done and pending come from wording.ts (DashboardWording). */
 const LOOK: Record<StreakDayStatus, { box: string; date: string; text?: string }> = {
   done: { box: 'border border-ok/35 bg-ok/12', date: 'text-ok-soft' },
   missed: { box: 'border border-danger/35 bg-danger/10', date: 'text-danger-soft', text: 'kimaradt' },
@@ -29,13 +30,10 @@ function monthDay(date: Date) {
   return `${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`
 }
 
-/** The words that speak to the player on the overview and about them on a profile (wording.ts). */
-export type StreakText = { done: string; pending: string }
-
 type StreakPanelProps = {
   /** Left out while the stats load (skeletons); null when it could not be loaded (a dash, plain boxes). */
   streak?: Streak | null
-  text: StreakText
+  text: DashboardWording['streak']
   /** The server's moment the streak is from (the stats' answeredAt). */
   asOf: Date
   className?: string

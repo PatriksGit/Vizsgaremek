@@ -10,7 +10,7 @@ import { useManagementLogout, useManagementPresence, useOpenManagement } from '@
 import { ManagementLogoutItem } from '@/features/management/ManagementLogoutItem'
 import { cn } from '@/lib/utils'
 
-import { ACCOUNT_NAV, isAccountArea, isPage, MANAGEMENT_NAV } from './nav'
+import { ACCOUNT_NAV, isActive, MANAGEMENT_NAV } from './nav'
 
 /**
  * The player's head at the bottom of the rail: it opens the account menu (Management, Management kilépés, Beállítások,
@@ -18,7 +18,7 @@ import { ACCOUNT_NAV, isAccountArea, isPage, MANAGEMENT_NAV } from './nav'
  */
 export function AccountMenu() {
   const { data: account } = useAccount()
-  const { pathname } = useLocation()
+  const onSettings = isActive(ACCOUNT_NAV, useLocation().pathname)
   const logout = useLogout()
   const openManagement = useOpenManagement()
   // A live grant (a peek that never slides it): the way out shows under the way in (owner, 2026-12-01).
@@ -30,7 +30,7 @@ export function AccountMenu() {
     // aria-current stays on the Beállítások row: a menu trigger is not a page link.
     <RailMenu
       label="Fiók menü"
-      current={isAccountArea(pathname)}
+      current={onSettings}
       // 44 px with 6 px corners, like the rail's other heads.
       trigger={<PlayerHead name={account?.display_name} className="size-11 rounded-[6px]" />}
     >
@@ -56,7 +56,7 @@ export function AccountMenu() {
         {managementSignedIn && <ManagementLogoutItem logout={managementLogout} />}
         <MenuPrimitive.LinkItem
           closeOnClick
-          render={<Link to={ACCOUNT_NAV.to} aria-current={isPage(ACCOUNT_NAV.to, pathname) ? 'page' : undefined} />}
+          render={<Link to={ACCOUNT_NAV.to} aria-current={onSettings ? 'page' : undefined} />}
           className={cn(railMenuRow, 'text-foreground data-highlighted:bg-sunken')}
         >
           <FontAwesomeIcon icon={ACCOUNT_NAV.icon} className="size-3.75 text-muted-foreground" aria-hidden="true" />

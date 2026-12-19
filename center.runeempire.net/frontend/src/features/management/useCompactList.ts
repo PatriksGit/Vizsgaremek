@@ -1,15 +1,7 @@
-import { useSyncExternalStore } from 'react'
-
-import { useIsMobile } from '@/hooks/use-mobile'
+import { useIsMobile, useMediaQuery } from '@/hooks/use-mobile'
 
 /** Tailwind's max-lg, in rem like Tailwind's own breakpoints, so a larger browser text size moves it the same way. */
 const QUERY = '(width < 64rem)'
-
-function subscribe(onChange: () => void) {
-  const mql = window.matchMedia(QUERY)
-  mql.addEventListener('change', onChange)
-  return () => mql.removeEventListener('change', onChange)
-}
 
 /**
  * Whether the Management lists show their card tree instead of their table: on phones, and below lg -- why: beside
@@ -18,6 +10,6 @@ function subscribe(onChange: () => void) {
  */
 export function useCompactList() {
   const phone = useIsMobile()
-  const narrow = useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches)
+  const narrow = useMediaQuery(QUERY)
   return phone || narrow
 }

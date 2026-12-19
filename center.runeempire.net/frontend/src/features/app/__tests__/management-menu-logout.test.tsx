@@ -68,7 +68,8 @@ function renderAt(path: string, me: unknown = undefined, peek: () => Reply | Pro
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(['account'], ACCOUNT)
-  if (me !== undefined) client.setQueryData(['management', 'me', ACCOUNT.uuid], me)
+  // What the sign-in's /me answer leaves in the presence (managementMeQuery).
+  if (me !== undefined) client.setQueryData(['management', 'presence', ACCOUNT.uuid], me)
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
@@ -190,12 +191,12 @@ it("the account menu's Management kilépés logs out and goes home, not to Googl
 })
 
 it('every /management/me observer carries retry false, so no re-check ever retries (final review, Minor 2)', async () => {
-  const { client } = renderAt('/', GRANT)
+  const { client } = renderAt('/management')
+  await frameShown()
   // The app's default (src/queryClient.ts) retries 5xx and network errors; this test client's own default would hide it.
   client.setDefaultOptions({ queries: { retry: 2 } })
-  // Re-render the menu alone (a new account object), as a mutation's state change would.
-  client.setQueryData(['account'], { ...ACCOUNT, email: 'boss2@example.com' })
-  await openMenu()
+  // Re-render the page alone (a new account object), as a mutation's state change would.
+  await act(async () => client.setQueryData(['account'], { ...ACCOUNT, email: 'boss2@example.com' }))
 
   const query = client.getQueryCache().find({ queryKey: ['management', 'me', ACCOUNT.uuid] })
   expect(query?.options.retry).toBe(false)
@@ -246,13 +247,10 @@ it('asks again (by peek) once the grant runs out, and hides the row when it did'
 
 it('a lapse hides the row even after the frame answered (the newest answer wins; final review, Important 1)', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
-  let peek = () => signedIn(1)
-  const { calls } = renderAt('/', { ...GRANT, expires_at: new Date(Date.now() + 60_000).toISOString() }, () => peek())
-  await waitFor(() => expect(peeks(calls)).toBe(1))
+  const { calls } = renderAt('/', { ...GRANT, expires_at: new Date(Date.now() + 60_000).toISOString() }, () => SIGNED_OUT)
   await openMenu()
   expect(logoutRow()).not.toBeNull()
 
-  peek = () => SIGNED_OUT
   await act(async () => {
     await vi.advanceTimersByTimeAsync(62_000)
   })

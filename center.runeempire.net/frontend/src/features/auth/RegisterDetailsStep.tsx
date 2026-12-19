@@ -80,7 +80,7 @@ export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode 
             autoComplete="new-password"
             hintId={passwordHintId}
             error={errors.password?.message}
-            {...form.register('password')}
+            {...form.register('password', { deps: ['passwordConfirmation'] })}
           />
           {/* Under both fields where they stand side by side: in the narrow first column it took four lines. */}
           <FieldDescription id={passwordHintId} className="-mt-1 sm:order-last sm:col-span-2">

@@ -6,8 +6,6 @@
  * (form.getValues()). A name typed with a trailing space -- a phone keyboard
  * adds one after a suggestion -- then no longer matches after a resend: the
  * unchanged details go out again and the 10-minute cooldown refuses them.
- *
- * Control, run by hand (REPRO_CONTROL=1): the same steps with the name typed without the space.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -17,7 +15,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { RegisterForm } from '@/features/auth/RegisterForm'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 
-const CONTROL = import.meta.env.REPRO_CONTROL === '1'
 const COOLDOWN = 'Erre az e-mail címre nemrég küldtünk kódot, próbáld újra kicsit később.'
 
 /** StartRegistration: one code per address per 600 s (TrimStrings trims the body first), the code works 15 minutes. */
@@ -44,7 +41,7 @@ describe('back from the code step after a resend, sent unchanged', () => {
     vi.useRealTimers()
   })
 
-  it(CONTROL ? 'control: name typed without a trailing space' : 'name typed with a trailing space', async () => {
+  it('name typed with a trailing space', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() })
     const requests = registrationBackend()
     render(
@@ -54,7 +51,7 @@ describe('back from the code step after a resend, sent unchanged', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     )
-    fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: CONTROL ? 'Steve_01' : 'Steve_01 ' } })
+    fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01 ' } })
     fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
     fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
     fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })

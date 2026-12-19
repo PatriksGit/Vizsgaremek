@@ -9,7 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { site } from '@/config/site'
-import { isAccountArea, isManagementNavActive, MANAGEMENT_FRAME_NAV } from '@/features/app/nav'
+import { ACCOUNT_NAV, isActive, isManagementNavActive, MANAGEMENT_FRAME_NAV } from '@/features/app/nav'
 import type { Account } from '@/features/auth/api'
 import type { Handler, Reply } from '@/test/fakeBackend'
 import { stubBrowserApis } from '@/test/fakeBackend'
@@ -330,9 +330,9 @@ describe('the Management frame', { timeout: 15_000 }, () => {
 
 // The pages are the frame's, not the app's account area (the rail's head, the Fiók tab); the frame's own menu marks them.
 it("the tool pages are the frame's, not the account area", () => {
-  expect(isAccountArea('/management')).toBe(false)
-  expect(isAccountArea('/management/naplo')).toBe(false)
-  expect(isAccountArea('/beallitasok')).toBe(true)
+  expect(isActive(ACCOUNT_NAV, '/management')).toBe(false)
+  expect(isActive(ACCOUNT_NAV, '/management/naplo')).toBe(false)
+  expect(isActive(ACCOUNT_NAV, '/beallitasok')).toBe(true)
 
   const marked = (pathname: string) =>
     MANAGEMENT_FRAME_NAV.filter((item) => isManagementNavActive(item, pathname)).map((item) => item.label)

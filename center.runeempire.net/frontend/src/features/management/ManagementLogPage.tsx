@@ -1,49 +1,26 @@
-import { useCallback } from 'react'
-import { useSearchParams } from 'react-router'
-
 import { NativeSelect } from '@/components/ui/native-select'
-import { useAddressText } from '@/lib/addressText'
 
 import { ManagementLog } from './ManagementLog'
 import { LOG_KINDS } from './logKinds'
 import type { ActionsFilters } from './logApi'
 import { PageHeader, SearchBox } from './ui'
+import { useListAddress } from './useListAddress'
 
-/** The shortest text the backend searches for; a one-letter text asks without it. */
-const MIN_SEARCH = 2
 /** The longest text the backend accepts (q is max:64); the box stops there. */
 const MAX_SEARCH = 64
 
-/** The address's parameters (?q=&muvelet=): the text and the action kind. */
-function nextAddress(current: URLSearchParams, changes: { q?: string; muvelet?: string }) {
-  const next = new URLSearchParams()
-  const q = changes.q ?? current.get('q')
-  const muvelet = changes.muvelet ?? current.get('muvelet')
-  if (q) next.set('q', q)
-  if (muvelet) next.set('muvelet', muvelet)
-  return next
-}
+/** The address's parameters: the text and the action kind. */
+const ADDRESS_KEYS = ['q', 'muvelet'] as const
 
 /**
  * /management/naplo (artboard Log): a search box (player, staff or value) and an action filter, both held in the address
  * (?q=&muvelet=), then (ManagementLog) every staff action in one card, grouped by Budapest day, newest first, 25 at a time.
  */
 export function ManagementLogPage() {
-  const [params, setParams] = useSearchParams()
-  const asked = params.get('q') ?? ''
-  const writeText = useCallback((q: string) => setParams((current) => nextAddress(current, { q }), { replace: true }), [setParams])
-  const { text, setText } = useAddressText(asked, writeText)
-
-  const askedText = asked.trim()
+  const { params, q, text, setText, change, clear } = useListAddress(ADDRESS_KEYS)
   const muvelet = params.get('muvelet')
   const kind = LOG_KINDS.find((entry) => entry.action === muvelet)?.action ?? ''
-  const filters: ActionsFilters = { q: askedText.length < MIN_SEARCH ? '' : askedText, kind }
-
-  // The box too, not only the address: text typed a moment ago would write itself back.
-  const clear = () => {
-    setText('')
-    setParams(new URLSearchParams())
-  }
+  const filters: ActionsFilters = { q, kind }
 
   return (
     <>
@@ -56,7 +33,7 @@ export function ManagementLogPage() {
           <NativeSelect
             aria-label="Művelet"
             value={kind}
-            onChange={(event) => setParams((current) => nextAddress(current, { muvelet: event.target.value }))}
+            onChange={(event) => change('muvelet', event.target.value)}
             className="min-w-0 md:min-w-37.5 md:flex-[0_1_11.875rem]"
           >
             <option value="">Művelet: mind</option>

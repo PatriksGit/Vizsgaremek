@@ -1,18 +1,18 @@
 import { isCancelledError, queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { useRef, useSyncExternalStore, type MouseEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useRef, type MouseEvent } from 'react'
+import { matchPath, useLocation, useNavigate } from 'react-router'
 
 import { MANAGEMENT_NAV } from '@/features/app/nav'
 import type { Account } from '@/features/auth/api'
 import { accountQueryKey, useAccount } from '@/features/auth/queries'
 import { useIsMobile } from '@/hooks/use-mobile'
-import { http } from '@/lib/api'
+import { ApiError, http } from '@/lib/api'
 import { getData } from '@/lib/resource'
 import { useHere } from '@/lib/here'
 import { toastError } from '@/lib/toastError'
 
 import { openSignInPopup, watchSignInPopup, type PopupResult } from './popupSignIn'
-import { toastSignInError } from './signInToast'
+import { toastSignInError } from './signInErrors'
 
 /** GET /api/management/me: whether this browser holds the Google-confirmed management grant. */
 type ManagementMe = { signed_in: false } | { signed_in: true; email: string; expires_at: string }
@@ -23,22 +23,29 @@ type ManagementMe = { signed_in: false } | { signed_in: true; email: string; exp
  */
 export const GOOGLE_REDIRECT_URL = '/api/management/google/redirect'
 
-function fetchManagementMe(): Promise<ManagementMe> {
-  return getData<ManagementMe>('/management/me')
-}
+/** The presence's own query: the peek's answers, and every sliding /me answer written over them (managementMeQuery). */
+export const managementPresenceKey = (uuid: string | undefined) => ['management', 'presence', uuid] as const
 
 /**
  * One key and fetcher for the page's query and the menu's check, so the check's answer lands in the page's cache.
- * No retry and no focus/reconnect refetch HERE, on every observer (final review 2026-11-26) -- why: the observer that
- * rendered last sets the query's options, so the menu's cache reader without them made a re-check retry twice.
+ * No retry and no focus/reconnect refetch HERE, for every caller (final review 2026-11-26).
+ * Its answer is the presence's newest word too, so the menu's Kilépés shows at once after the Google sign-in, and the
+ * presence asks again when THIS grant runs out.
  */
 function managementMeQuery(uuid: string | undefined) {
   return queryOptions({
     queryKey: ['management', 'me', uuid],
-    queryFn: fetchManagementMe,
+    queryFn: async (context) => {
+      const me = await getData<ManagementMe>('/management/me')
+      // Read only after the answer, like useAccount's: an ask that a login or a logout cancelled has no say any more.
+      if (!context.signal.aborted) context.client.setQueryData(managementPresenceKey(uuid), me)
+      return me
+    },
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    // Offline the ask fails at once and the menu's click says why, instead of waiting in silence.
+    networkMode: 'always',
   })
 }
 
@@ -61,9 +68,6 @@ export function useManagementMe({ enabled = true }: { enabled?: boolean } = {}) 
   })
 }
 
-/** The presence's own query: the peek answers, never the frame's sliding ones. */
-export const managementPresenceKey = (uuid: string | undefined) => ['management', 'presence', uuid] as const
-
 function peekManagementMe(): Promise<ManagementMe> {
   // The flag in the path, not in params: one address per kind of ask (the sliding /me vs the peek).
   return getData<ManagementMe>('/management/me?peek=1')
@@ -74,14 +78,11 @@ function peekManagementMe(): Promise<ManagementMe> {
  * "Management kilépés". Asked once per page load with /management/me?peek=1, which never slides the 30-minute
  * grant (a sliding ask would keep it alive while the manager only browses the site), and again by peek when the
  * grant runs out -- still alive (the tools slid it) keeps the row, lapsed hides it.
- * The frame's own /me answer counts too, read from the cache (enabled: false, never a fetch): the row shows
- * right after leaving the frame. An INVALIDATED frame answer counts as no: the logout and a lapsed grant's
- * hand-off only invalidate it (a signed-out entry there would make a mounted frame forward to Google); they also
- * set the presence to signed out.
+ * The last word wins: the frame's and the menu's own /me answers are written here as they arrive (managementMeQuery), the
+ * logout and a lapsed grant's hand-off write "signed out" (forgetManagementPresence), a failed peek counts as no.
  */
 export function useManagementPresence() {
   const account = useAccount().data
-  const client = useQueryClient()
   const canManage = Boolean(account?.can_manage)
   const presence = useQuery({
     queryKey: managementPresenceKey(account?.uuid),
@@ -101,26 +102,24 @@ export function useManagementPresence() {
       return left > 0 ? left + 1_000 : 30_000
     },
   })
-  const { queryKey } = managementMeQuery(account?.uuid)
-  const me = useQuery({ ...managementMeQuery(account?.uuid), enabled: false })
-  const invalidated = useSyncExternalStore(
-    (onChange) => client.getQueryCache().subscribe(onChange),
-    () => client.getQueryState(queryKey)?.isInvalidated ?? false,
-  )
-  // The NEWEST answer wins (final review 2026-11-26): the frame's "yes" from the Google sign-in stays cached, so
-  // it must not outvote a later peek's "no" once the grant lapsed. A failed peek counts as no (its data is old).
-  const peekAnswer = presence.isError ? undefined : presence.data
-  const frameAnswer = invalidated ? undefined : me.data
-  const latest =
-    peekAnswer && frameAnswer ? (me.dataUpdatedAt > presence.dataUpdatedAt ? frameAnswer : peekAnswer) : (peekAnswer ?? frameAnswer)
-  // A peek that failed after the frame answered is the newest word too: no (a revoked permission answers 403).
-  if (presence.isError && presence.errorUpdatedAt > me.dataUpdatedAt) return false
-  return canManage && latest?.signed_in === true
+  // A failed peek keeps the old data: no (a revoked permission answers 403).
+  return canManage && !presence.isError && presence.data?.signed_in === true
 }
 
 /** The grant is gone (the logout, a lapsed grant's answer): the menu's Kilépés goes too. */
 export function forgetManagementPresence(client: QueryClient) {
   client.setQueriesData({ queryKey: ['management', 'presence'] }, { signed_in: false })
+}
+
+/**
+ * The 30-minute management grant can run out while a page is open: a management.sign_in_required answer marks the
+ * management check stale, so ManagementPage asks again and forwards to Google. queryClient.ts calls it for every failure.
+ */
+export function handOffOnSignInRequired(client: QueryClient, error: unknown) {
+  if (error instanceof ApiError && error.code === 'management.sign_in_required') {
+    void client.invalidateQueries({ queryKey: ['management', 'me'] })
+    forgetManagementPresence(client)
+  }
 }
 
 /** The way out's name, wherever it is offered (the rail menus' row, the Management phone panel's button). */
@@ -141,11 +140,18 @@ async function logoutManagement(): Promise<void> {
 export function useManagementLogout() {
   const navigate = useNavigate()
   const client = useQueryClient()
+  const here = useHere()
+  const inManagement = matchPath({ path: MANAGEMENT_NAV.to, end: false }, useLocation().pathname) !== null
 
   return useMutation({
     mutationFn: logoutManagement,
-    onSuccess: async () => {
-      await navigate('/', { replace: true })
+    onMutate: () => here.current,
+    onSuccess: async (_answer, _variables, from) => {
+      // An ask still on its way answers for the ended grant: dropped, or it would bring the grant back into the cache.
+      await client.cancelQueries({ queryKey: ['management'] })
+      // Every Management page must be left; a website page only when the player is still where they clicked.
+      const stayed = inManagement ? here.current !== null : here.current === from
+      if (stayed) await navigate('/', { replace: true })
       // Stale, not refetched: the ended grant's answer must not open the dashboard again (Back within 5 s).
       void client.invalidateQueries({ queryKey: ['management', 'me'], refetchType: 'none' })
       forgetManagementPresence(client)
@@ -224,7 +230,8 @@ export function useOpenManagement() {
         // The backend found no website login (a 401 landing): the session ended, so ask for the account again.
         void client.invalidateQueries({ queryKey: accountQueryKey })
       } else {
-        void check()
+        // An older check (the tab's focus) may have left before Google finished: ask anew instead of sharing its answer.
+        void client.cancelQueries({ queryKey: managementMeQuery(uuid).queryKey }).then(check)
       }
     }
   }

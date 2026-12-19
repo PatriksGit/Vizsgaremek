@@ -15,10 +15,13 @@ export function useSetTwoFactorEnabled() {
   const queryClient = useQueryClient()
   const owner = useAccount().data?.uuid
 
-  return (enabled: boolean) =>
+  return (enabled: boolean) => {
     queryClient.setQueryData<Account | null>(accountQueryKey, (account) =>
       account && account.uuid === owner ? { ...account, two_factor_enabled: enabled } : account,
     )
+    // A session check still on its way was answered before the switch: it would turn the card back.
+    void queryClient.cancelQueries({ queryKey: accountQueryKey })
+  }
 }
 
 /**

@@ -126,7 +126,7 @@ export function PasswordRow({ username }: { username: string }) {
                 autoComplete="new-password"
                 hintId={rulesId}
                 error={errors.password?.message}
-                {...form.register('password')}
+                {...form.register('password', { deps: ['passwordConfirmation'] })}
               />
               {/* Under both fields where they stand side by side, like at the registration: between the field and its
                   error the list put them 90 px apart. */}

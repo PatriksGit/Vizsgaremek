@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { useAccount } from '@/features/auth/queries'
+import { useMyQuery } from '@/features/home/api'
 import { runeLogKey } from '@/features/runes/api'
 import { getData, postData } from '@/lib/resource'
 
@@ -76,18 +76,7 @@ export type MyRank = {
  * The player's own shop ranks, every one of them (the stats name only the heaviest). Asked again every minute, so a
  * bought rank that has arrived in game shows without a page refresh.
  */
-export function useMyRanks() {
-  const { data: account } = useAccount()
-
-  return useQuery({
-    queryKey: ['my-ranks', account?.uuid],
-    queryFn: () => getData<MyRank[]>('/me/ranks'),
-    enabled: Boolean(account),
-    retry: 1,
-    staleTime: 60_000,
-    refetchInterval: 60_000,
-  })
-}
+export const useMyRanks = () => useMyQuery('my-ranks', () => getData<MyRank[]>('/me/ranks'))
 
 export type RankPurchase = {
   rank: Pick<Rank, 'group' | 'name'>
@@ -105,8 +94,6 @@ export function useBuyRank() {
   return useMutation({
     mutationFn: ({ rank, days, price, purchaseId }: RankPurchase) =>
       postData(`/ranks/${encodeURIComponent(rank.group)}/purchase`, { days, price, purchase_id: purchaseId }),
-    // Offline it fails at once. By default it would wait, and buy whenever the connection comes back.
-    networkMode: 'always',
     // Here, not on mutate(): the player may have left the page by the time it answers. It does not say the rank is
     // theirs already: the game gives it when it next takes the order.
     onSuccess: (_, { rank, days }) => toast.success(`Megvetted: ${rank.name}, ${days} nap. Hamarosan megkapod a szerveren.`),

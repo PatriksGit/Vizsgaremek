@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 import { Logo } from '@/components/Logo'
 import { buttonVariants } from '@/components/ui/button'
-import { site } from '@/config/site'
+import { externalLink, site } from '@/config/site'
 import { SERVER_DOWN_STATUSES } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -62,9 +62,7 @@ export function ErrorPage({ status }: ErrorPageProps) {
 
         <div className="flex flex-wrap justify-center gap-3">
           <a
-            href={site.discordInviteUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            {...externalLink(site.discordInviteUrl)}
             // cn, not buttonVariants' className: only tailwind-merge lets bg-discord beat the default bg-primary.
             className={cn(buttonVariants({ size: 'lg' }), 'h-11 bg-discord px-5 text-white hover:bg-discord/85')}
           >

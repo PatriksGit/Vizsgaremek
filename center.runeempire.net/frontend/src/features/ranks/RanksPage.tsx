@@ -7,10 +7,9 @@ import { LoadError } from '@/components/app/LoadError'
 import { PageTitle } from '@/components/app/PageTitle'
 import { Panel, panelLook } from '@/components/app/Panel'
 import { Skeleton } from '@/components/ui/skeleton'
-import { site } from '@/config/site'
 import { staggerDelay } from '@/lib/motion'
 import { cn } from '@/lib/utils'
-import { useMyBalance } from '@/features/home/api'
+import { useMyBalance, useMyStats } from '@/features/home/api'
 
 import { type Rank, useMyRanks, useRanks } from './api'
 import { isExtending, ownershipOf } from './dates'
@@ -58,7 +57,9 @@ function useRankDialog(ranks: Rank[] | undefined) {
   return {
     rank: shown ? (live ?? last) : null,
     days: shown?.days ?? 0,
-    open: shown?.open === true && live !== null,
+    open: shown?.open === true,
+    /** Still sold (for these days): a dialog about something off sale closes. */
+    onSale: live !== null,
     show: (group: string, days?: number) => setShown({ group, days, open: true }),
     close: () => setShown((current) => current && { ...current, open: false }),
     /** The exit animation has finished: the rank can go. */
@@ -96,7 +97,9 @@ export function RanksPage() {
   // Failed = answered without data. Not isError: TanStack v5 makes a refetch of a failed query without data
   // pending again, which swapped "Újrapróbálás" for skeletons mid-retry (review 2026-11-17).
   const ranksFailed = !ranks && ranksFetched
-  const now = useNow()
+  // The server decides what sells, so the season and the expiry follow its clock, not a device clock that may be days off.
+  const { data: stats, dataUpdatedAt } = useMyStats()
+  const now = new Date(useNow().getTime() + (stats ? stats.answeredAt - dataUpdatedAt : 0))
   const details = useRankDialog(ranks)
   const purchase = useRankDialog(ranks)
   // The bar keeps the old balance until the purchase popup is gone, so the runes are seen leaving, not behind the popup.
@@ -104,6 +107,11 @@ export function RanksPage() {
   if (purchase.rank === null && barBalance !== balance) setBarBalance(balance)
   /** A new one for every opened purchase popup, and the same for each press of Igen in it (useBuyRank). */
   const [purchaseId, setPurchaseId] = useState('')
+  /**
+   * The ids of the purchases nobody told the end of, by rank and days. Asked for again, also after Mégse, it is the same
+   * purchase, so it is never charged twice (like Átutalás).
+   */
+  const unresolved = useRef(new Map<string, string>())
   // The "Mit kapsz?" button that opened the details, and where the purchase's
   // focus goes back to: a purchase started in the details returns to that
   // button, since the one that opened it is gone by then (review 2026-11-17,
@@ -117,13 +125,12 @@ export function RanksPage() {
   const buy = (rank: Rank, days: number, fromDetails = false) => {
     purchaseReturn.current = fromDetails ? detailsTrigger.current : null
     details.close()
-    setPurchaseId(crypto.randomUUID())
+    setPurchaseId(unresolved.current.get(`${rank.group} ${days}`) ?? crypto.randomUUID())
     purchase.show(rank.group, days)
   }
 
   return (
     <div className="flex flex-col gap-5">
-      <title>{`Rangok | ${site.name}`}</title>
       <PageTitle>Rangok</PageTitle>
 
       <BalanceBar balance={barBalance} sticky />
@@ -174,7 +181,7 @@ export function RanksPage() {
         mine={mine}
         balance={balance}
         now={now}
-        open={details.open}
+        open={details.open && details.onSale}
         onClose={details.close}
         onClosed={details.closed}
         onBuy={(days) => details.rank && buy(details.rank, days, true)}
@@ -187,7 +194,13 @@ export function RanksPage() {
         balance={balance}
         now={now}
         open={purchase.open}
+        onSale={purchase.onSale}
         onClose={purchase.close}
+        onAnswer={(known) => {
+          const asked = `${purchase.rank?.group} ${purchase.days}`
+          if (known) unresolved.current.delete(asked)
+          else unresolved.current.set(asked, purchaseId)
+        }}
         onClosed={purchase.closed}
         finalFocus={() => purchaseReturn.current ?? true}
       />
