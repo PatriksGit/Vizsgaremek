@@ -14,13 +14,15 @@ import { useLastError } from '@/lib/lastError'
 import { cn } from '@/lib/utils'
 
 import { secondaryButtonClass, statTilesClass } from './look'
+import { BackLink, DocTitle, PageHeader } from './PageHeader'
 import { PlayerAccountCard } from './PlayerAccountCard'
 import { PlayerHistoryCard } from './PlayerHistoryCard'
 import { RunesTile, ShopRankTile } from './PlayerRankCard'
-import { PunishmentsCard, PunishmentsTile } from './PlayerSideCards'
 import { useManagementPlayer, type ManagementPlayer } from './playersApi'
+import { PunishmentsCard, PunishmentsTile } from './PlayerSideCards'
+import { RankMark } from './RankMark'
 import { SameIpTile } from './SameIpDialog'
-import { BackLink, Card, DocTitle, Dot, LoadError, PageHeader, RankMark, Tag } from './ui'
+import { Card, Dot, LoadError, Tag } from './ui'
 
 const FAILED = 'Nem sikerült betölteni a játékost.'
 

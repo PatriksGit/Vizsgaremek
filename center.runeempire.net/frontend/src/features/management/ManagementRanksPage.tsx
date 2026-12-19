@@ -14,8 +14,10 @@ import { cn } from '@/lib/utils'
 
 import { goldButtonClass, tableClass, tdClass, thClass } from './look'
 import { None } from './None'
+import { PageHeader } from './PageHeader'
 import { useManagementRanks, type ManagementRank } from './ranksApi'
-import { Card, CardFooter, IconLink, LoadError, PageHeader, ScrollX, Tag } from './ui'
+import { ScrollX } from './ScrollX'
+import { Card, CardFooter, IconLink, LoadError, Tag } from './ui'
 import { useCompactList } from './useCompactList'
 
 const FAILED = 'Nem sikerült betölteni a rangokat.'

@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils'
 
 import { tableClass, tdClass, thClass } from './look'
 import type { PlayerPunishment } from './playersApi'
-import { Card, IconLink, ScrollX, StatTile, Tag } from './ui'
+import { ScrollX } from './ScrollX'
+import { Card, IconLink, StatTile, Tag } from './ui'
 import { useCompactList } from './useCompactList'
 
 const KIND_LABEL = { ban: 'Kitiltás', mute: 'Némítás' } as const

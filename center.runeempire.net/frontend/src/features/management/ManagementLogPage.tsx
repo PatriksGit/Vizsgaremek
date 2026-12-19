@@ -1,9 +1,10 @@
 import { NativeSelect } from '@/components/ui/native-select'
 
-import { ManagementLog } from './ManagementLog'
-import { LOG_KINDS } from './logKinds'
 import type { ActionsFilters } from './logApi'
-import { PageHeader, SearchBox } from './ui'
+import { LOG_KINDS } from './logKinds'
+import { ManagementLog } from './ManagementLog'
+import { PageHeader } from './PageHeader'
+import { SearchBox } from './ui'
 import { useListAddress } from './useListAddress'
 
 /** The longest text the backend accepts (q is max:64); the box stops there. */

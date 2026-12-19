@@ -18,8 +18,9 @@ import {
   inputClass,
   secondaryButtonClass,
 } from './look'
+import { ConfirmDialog, PopupDialog } from './dialogs'
 import { useChangePlayerRunes, type ManagementPlayer, type RuneChange } from './playersApi'
-import { ConfirmDialog, PopupDialog, Segmented } from './ui'
+import { Segmented } from './ui'
 
 /** The backend's limits for a rune change, repeated for the browser (the backend checks them again). */
 const MAX_AMOUNT = 1_000_000

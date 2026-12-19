@@ -10,11 +10,12 @@ import { Markdown } from '@/features/ranks/Markdown'
 import { HEX_COLOR } from '@/features/ranks/shop'
 import { cn } from '@/lib/utils'
 
+import { PopupDialog } from './dialogs'
 import { boxedInputClass, fieldBoxClass, fieldLabelClass, hintClass, inputClass, readOnlyInputClass } from './look'
 import { RankLivePreview } from './RankLivePreview'
 import { RankPriceRows } from './RankPriceRows'
 import { PICKER_START, rankSchema, type RankFormValues } from './rankSchema'
-import { FormCard, PopupDialog, Segmented } from './ui'
+import { FormCard, Segmented } from './ui'
 
 type RankFormProps = {
   /** Read once, when the form mounts: a later value never touches typed text (only the caller's form.reset does). */

@@ -13,12 +13,12 @@ import { blurAfterPointerClick } from '@/lib/focus'
 import { useHere } from '@/lib/here'
 
 import { ghostButtonClass, goldButtonClass, secondaryButtonClass } from './look'
+import { PageHeader } from './PageHeader'
 import { barActionsClass, RankForm, StickyActions } from './RankForm'
-import { ImageTile, TileImage } from './RankImageFields'
 import { checkedGif, checkedPrefix } from './rankImages'
-import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
+import { ImageTile, TileImage } from './RankImageTile'
 import { useCreateRank } from './ranksApi'
-import { PageHeader } from './ui'
+import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
 
 type Picked = { file: File; url: string }
 

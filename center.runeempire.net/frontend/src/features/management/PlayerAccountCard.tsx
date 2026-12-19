@@ -18,9 +18,10 @@ import {
   secondaryButtonClass,
   smallButtonClass,
 } from './look'
+import { ConfirmDialog } from './dialogs'
 import { None } from './None'
 import { useChangePlayerEmail, useDisablePlayerTwoFactor, type ManagementPlayer } from './playersApi'
-import { Card, ConfirmDialog, IconButton } from './ui'
+import { Card, IconButton } from './ui'
 
 /** The row's small action for taking something away (switching 2FA off): red text on a red edge, 40 px. */
 const smallDangerButtonClass = cn(dangerButtonClass, 'h-10 px-3 text-[13px] hover:border-danger/50')

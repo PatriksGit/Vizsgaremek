@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils'
 
 import { kindOf, newValueText } from './logKinds'
 import type { ManagementAction } from './playersApi'
-import { RankImage, Tag } from './ui'
+import { RankImage } from './RankMark'
+import { Tag } from './ui'
 
 /**
  * How an ActionRow is shown: without its target (a player's own Előzmények), or with the clock only under a day band

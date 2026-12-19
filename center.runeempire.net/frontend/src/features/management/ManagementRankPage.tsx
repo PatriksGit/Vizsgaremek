@@ -18,12 +18,14 @@ import { useHere } from '@/lib/here'
 import { useLastError } from '@/lib/lastError'
 import { toastError } from '@/lib/toastError'
 
+import { ConfirmDialog } from './dialogs'
 import { dangerButtonClass, ghostButtonClass, goldButtonClass, hintClass, secondaryButtonClass } from './look'
+import { PageHeader } from './PageHeader'
 import { barActionsClass, RankForm, StickyActions } from './RankForm'
-import { StoredImageField } from './RankImageFields'
-import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
 import { useDeleteRank, useManagementRank, useRankSaving, useUpdateRank, type ManagementRank } from './ranksApi'
-import { Card, ConfirmDialog, LoadError, PageHeader } from './ui'
+import { RANK_FIELDS, rankFormValues, rankText, type RankFormValues } from './rankSchema'
+import { StoredImageField } from './StoredImageField'
+import { Card, LoadError } from './ui'
 import { useLeaveWhenGone } from './useLeaveWhenGone'
 
 /** /management/gazdasag/rangok/:group: one rank's edit page. Keyed by the group, so another rank's page starts afresh. */

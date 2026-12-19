@@ -11,9 +11,10 @@ import { cn } from '@/lib/utils'
 import { ActionRow } from './ActionRow'
 import { CountriesCard } from './CountriesCard'
 import { useManagementOverview, type ManagementOverview } from './overviewApi'
+import { PageHeader } from './PageHeader'
 import { PlayersCard } from './PlayersCard'
 import { ServerStats } from './ServerStats'
-import { Card, CardHeader, LoadError, PageHeader } from './ui'
+import { Card, CardHeader, LoadError } from './ui'
 
 const FAILED = 'Nem sikerült betölteni az áttekintést.'
 

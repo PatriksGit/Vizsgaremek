@@ -16,20 +16,9 @@ import { fieldBoxClass, inputClass } from '@/features/management/look'
 import { kindOf, LOG_KINDS } from '@/features/management/logKinds'
 import type { ManagementAction } from '@/features/management/playersApi'
 import { ActionRow } from '@/features/management/ActionRow'
-import {
-  FormCard,
-  IconButton,
-  IconLink,
-  RankImage,
-  RankMark,
-  RankTag,
-  SearchBox,
-  Segmented,
-  StatTile,
-  Tag,
-  ConfirmDialog,
-  PopupDialog,
-} from '@/features/management/ui'
+import { ConfirmDialog, PopupDialog } from '@/features/management/dialogs'
+import { RankImage, RankMark, RankTag } from '@/features/management/RankMark'
+import { FormCard, IconButton, IconLink, SearchBox, Segmented, StatTile, Tag } from '@/features/management/ui'
 import { http } from '@/lib/api'
 import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
 

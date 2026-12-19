@@ -7,8 +7,9 @@ import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 import type { Rank } from './api'
+import { BuyBox } from './BuyBox'
 import { isExtending, type Ownership, seasonOver } from './dates'
-import { BannerStrip, BuyBox, OwnedStatus, SeasonInfo } from './RankParts'
+import { BannerStrip, OwnedStatus, SeasonInfo } from './RankParts'
 import { RankPreview } from './RankPreview'
 import { accentVars } from './shop'
 

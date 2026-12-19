@@ -15,8 +15,11 @@ import { cn } from '@/lib/utils'
 
 import { ghostButtonClass, rowLinkClass, secondaryButtonClass, smallButtonClass, tableClass, tdClass, thClass } from './look'
 import { None } from './None'
+import { PageHeader } from './PageHeader'
 import { searchableText, useManagementPlayers, type PlayerRow, type PlayersFilters } from './playersApi'
-import { Card, CardFooter, Dot, LoadError, PageHeader, RankMark, ScrollX, SearchBox, Tag } from './ui'
+import { RankMark } from './RankMark'
+import { ScrollX } from './ScrollX'
+import { Card, CardFooter, Dot, LoadError, SearchBox, Tag } from './ui'
 import { useCompactList } from './useCompactList'
 import { useListAddress } from './useListAddress'
 

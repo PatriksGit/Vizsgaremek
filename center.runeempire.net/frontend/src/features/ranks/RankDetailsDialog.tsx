@@ -3,9 +3,10 @@ import { rankColor } from '@/components/app/rankColor'
 import { countFormat } from '@/lib/budapest'
 
 import type { MyRank, Rank } from './api'
+import { BuyBox } from './BuyBox'
 import { ownershipOf } from './dates'
 import { Markdown } from './Markdown'
-import { BuyBox, OwnedStatus, RankBanner, SeasonInfo } from './RankParts'
+import { OwnedStatus, RankBanner, SeasonInfo } from './RankParts'
 import { accentVars } from './shop'
 
 type RankDetailsDialogProps = {

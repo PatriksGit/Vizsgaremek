@@ -1,28 +1,20 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import { faArrowLeft, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useEffect, useRef, useState, type ComponentProps, type MouseEventHandler, type ReactNode } from 'react'
+import type { ComponentProps, MouseEventHandler, ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
 import { LoadError as SharedLoadError } from '@/components/app/LoadError'
 import { Pill } from '@/components/app/Pill'
-import { PopupHeader } from '@/components/app/PopupHeader'
-import { rankColor } from '@/components/app/rankColor'
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { site } from '@/config/site'
-import { MANAGEMENT_NAV } from '@/features/app/nav'
-import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
-import { dangerButtonClass, goldButtonClass, secondaryButtonClass, tagToneClass, type TagTone } from './look'
-import { useRankLooks } from './rankLooks'
+import { secondaryButtonClass, tagToneClass, type TagTone } from './look'
 
 /**
- * The Management canvas's shared parts (owner, 2026-12-01; restyled from the 2026-12-03 canvas), in the site's tokens.
- * Components only: the class constants live in look.ts, the hook in rankLooks.ts (the react-refresh lint rule).
+ * The Management canvas's shared parts (owner, 2026-12-01; restyled from the 2026-12-03 canvas), in the site's tokens:
+ * cards, labels and controls. The page's header is PageHeader.tsx, a rank's look RankMark.tsx, the popups dialogs.tsx,
+ * the wide tables' box ScrollX.tsx. Components only: the class constants live in look.ts (the react-refresh lint rule).
  * The canvas's corners (5, 7, 8, 10, 12, 14 px) are not on the site's radius scale (--radius 4 px), so they are written out.
  */
 
@@ -160,79 +152,11 @@ export function Tag({ tone, className, ...props }: ComponentProps<'span'> & { to
   )
 }
 
-/**
- * A rank as a label ("Manager", "Admin+", "Caster"): its own colour on a 14% tint of it, with a 1 px edge in a stronger
- * (30%) tint of it; without a colour the neutral tag. The players table and the player page's header.
- */
-export function RankTag({ rank, className }: { rank: { name: string; color: string | null }; className?: string }) {
-  const tint = rank.color
-    ? {
-        ...rankColor(rank.color),
-        backgroundColor: `color-mix(in srgb, ${rank.color} 14%, transparent)`,
-        borderColor: `color-mix(in srgb, ${rank.color} 30%, transparent)`,
-      }
-    : undefined
-  return (
-    <Tag tone={tint ? undefined : 'neutral'} style={tint} className={className}>
-      {rank.name}
-    </Tag>
-  )
-}
-
 const DOT_TONES = { ok: 'bg-ok', off: 'bg-faint' } as const
 
 /** A status dot: online / on, or off. Decoration: the text beside it says the same. */
 export function Dot({ tone }: { tone: keyof typeof DOT_TONES }) {
   return <span aria-hidden="true" className={cn('inline-block size-2 shrink-0 rounded-full', DOT_TONES[tone])} />
-}
-
-/** The page's <title> ("<page> | Management | RuneEmpire") alone: for a page whose visible h1 is its own (the player's name). */
-export function DocTitle({ title }: { title: string }) {
-  return <title>{`${title} | ${MANAGEMENT_NAV.label} | ${site.name}`}</title>
-}
-
-/** The header's way back: a quiet arrow link, 44 px tall to tap. */
-export function BackLink({ to, label }: { to: string; label: string }) {
-  return (
-    <Link
-      to={to}
-      onClick={blurAfterPointerClick}
-      className={cn(
-        'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-sm text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground [&:hover_svg]:-translate-x-0.5',
-        focusRing,
-      )}
-    >
-      <FontAwesomeIcon icon={faArrowLeft} className="size-3.5 transition-transform duration-150" aria-hidden="true" />
-      {label}
-    </Link>
-  )
-}
-
-/**
- * The page's visible header (owner, 2026-12-04, the "vékony fejléc": the icon rail no longer names the page): the
- * <title>, an optional way back ("← Gazdaság /") and the h1 in the heading serif. `heading` replaces the h1's visible
- * content when it shows more than the title (a rank's prefix image before its name); the h1 is then named by `title`.
- */
-export function PageHeader({ title, heading, back }: { title: string; heading?: ReactNode; back?: { to: string; label: string } }) {
-  return (
-    <header className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-      <DocTitle title={title} />
-      {back && (
-        <>
-          <BackLink to={back.to} label={back.label} />
-          <span aria-hidden="true" className="text-faint">
-            /
-          </span>
-        </>
-      )}
-      <h1
-        aria-label={heading ? title : undefined}
-        className="flex min-w-0 items-center gap-3 font-heading text-2xl leading-tight wrap-anywhere text-foreground md:text-[28px]"
-      >
-        {heading ?? title}
-      </h1>
-    </header>
-  )
 }
 
 /** The site's LoadError with Management's button. */
@@ -300,40 +224,6 @@ function iconButtonLook(size: keyof typeof ICON_BUTTON_SIZES) {
 }
 
 /**
- * A box that scrolls a wide table sideways inside a Card and fades its content out at an edge with more past it
- * (index.css .scroll-fade, from the data-more-left / data-more-right this sets on scroll and resize). From lg the
- * tables fit and nothing fades; a large browser text size or very long values can still make one scroll.
- */
-export function ScrollX({ className, children }: { className?: string; children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const element = box.current
-    if (!element) return
-    // Attributes, not state: a scroll re-renders nothing.
-    const mark = () => {
-      const past = element.scrollWidth - element.clientWidth
-      element.toggleAttribute('data-more-left', element.scrollLeft > 1)
-      element.toggleAttribute('data-more-right', element.scrollLeft < past - 1)
-    }
-    mark()
-    element.addEventListener('scroll', mark, { passive: true })
-    // The box (the window) and its table (rows arriving) both change what is past the edges.
-    const observer = new ResizeObserver(mark)
-    observer.observe(element)
-    if (element.firstElementChild) observer.observe(element.firstElementChild)
-    return () => {
-      element.removeEventListener('scroll', mark)
-      observer.disconnect()
-    }
-  }, [])
-  return (
-    <div ref={box} className={cn('scroll-fade overflow-x-auto', className)}>
-      {children}
-    </div>
-  )
-}
-
-/**
  * A square icon-only button, named by `label` (aria-label) and shown as its tooltip (title). `size` sm / md / lg is
  * 32 / 40 / 44 px from md (md by default); below md always 44 px.
  */
@@ -375,55 +265,6 @@ export function IconLink({
   )
 }
 
-/**
- * A group's in-game prefix image (the shop's, through useRankLooks), pixelated, its width following its height. `fallback`
- * without one: the shop sells no rank for the group, the rank has no prefix image, it did not load, or the list is loading.
- */
-function PrefixImage({ group, name, className, fallback }: { group: string; name?: string; className: string; fallback: ReactNode }) {
-  const look = useRankLooks()(group)
-  // The address that failed to load: a corrected address is tried again.
-  const [broken, setBroken] = useState<string | null>(null)
-  const url = look?.prefixUrl
-  if (!url || url === broken) return fallback
-  return (
-    <img
-      src={url}
-      alt={name ?? look.name}
-      onError={() => setBroken(url)}
-      className={cn('w-auto max-w-full shrink-0 object-contain [image-rendering:pixelated]', className)}
-    />
-  )
-}
-
-/** A rank known only by its group: its prefix image, 23 px high, named by the shop's name; else the group as plain bold text. */
-export function RankImage({ group }: { group: string }) {
-  return <PrefixImage group={group} className="h-5.75" fallback={<span className="font-bold">{group}</span>} />
-}
-
-/**
- * A rank in the Management lists and the player header: its prefix image, 18 px high unless the caller sizes it, named by
- * the rank's name; else the coloured text tag in the game's colour.
- */
-export function RankMark({
-  rank,
-  className,
-  tagClassName,
-}: {
-  rank: { group: string; name: string; color: string | null }
-  className?: string
-  /** For the text tag only (`className` sizes the image). */
-  tagClassName?: string
-}) {
-  return (
-    <PrefixImage
-      group={rank.group}
-      name={rank.name}
-      className={cn('h-4.5', className)}
-      fallback={<RankTag rank={rank} className={tagClassName} />}
-    />
-  )
-}
-
 /** The search field of the players page and the Napló: the magnifier inside, 44 px, 16 px text on phones. */
 export function SearchBox({
   label,
@@ -456,81 +297,5 @@ export function SearchBox({
         className="h-10.5 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm"
       />
     </label>
-  )
-}
-
-/**
- * A Management popup (`ui/dialog`; artboards AzonosIp, RangElonezet): no padding or gap of its own; the site's
- * PopupHeader (`description` under the title, or `beside` it, such as a count), then the body. `className` sets the width. No overflow class: the body's own
- * overflow-y-auto keeps a tall popup scrolling on a short phone (and clips the corners).
- */
-export function PopupDialog({
-  title,
-  description,
-  beside,
-  open,
-  onOpenChange,
-  className,
-  children,
-}: {
-  title: string
-  description?: string
-  beside?: ReactNode
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  className?: string
-  children: ReactNode
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className={cn('gap-0 p-0 shadow-2xl', className)}>
-        <PopupHeader title={title} description={description} beside={beside} />
-        {children}
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-/**
- * A "Biztosan?" confirm (`ui/alert-dialog`): the title, `description` (or `children`, a description of its own),
- * Mégse and the action's button ("<action>…" while pending). It cannot be closed while pending.
- */
-export function ConfirmDialog({
-  open,
-  onClose,
-  title,
-  description,
-  children,
-  action,
-  danger = false,
-  pending,
-  onConfirm,
-}: {
-  open: boolean
-  onClose: () => void
-  title: string
-  description?: string
-  children?: ReactNode
-  action: string
-  danger?: boolean
-  pending: boolean
-  onConfirm: () => void
-}) {
-  return (
-    <AlertDialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
-      <AlertDialogContent className="gap-4 p-6 text-left sm:max-w-115">
-        <AlertDialogTitle className="wrap-anywhere">{title}</AlertDialogTitle>
-        {description && <AlertDialogDescription className="text-soft wrap-anywhere">{description}</AlertDialogDescription>}
-        {children}
-        <div className="flex justify-end gap-2.5">
-          <AlertDialogCancel variant="outline" disabled={pending} className={secondaryButtonClass}>
-            Mégse
-          </AlertDialogCancel>
-          <Button type="button" onClick={onConfirm} disabled={pending} className={danger ? dangerButtonClass : goldButtonClass}>
-            {pending ? `${action}…` : action}
-          </Button>
-        </div>
-      </AlertDialogContent>
-    </AlertDialog>
   )
 }

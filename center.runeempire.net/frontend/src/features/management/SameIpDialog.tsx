@@ -7,7 +7,8 @@ import { PlayerHead } from '@/components/app/PlayerHead'
 import { managementPlayerPage } from '@/features/app/nav'
 import { cn } from '@/lib/utils'
 
-import { IconButton, PopupDialog, StatTile, Tag } from './ui'
+import { PopupDialog } from './dialogs'
+import { IconButton, StatTile, Tag } from './ui'
 
 /** The backend lists at most this many same-IP accounts: a full list reads "20+". */
 const SAME_IP_CAP = 20
