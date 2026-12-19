@@ -4,12 +4,10 @@ namespace App\Http\Controllers\Management;
 
 use App\Actions\ChangeAccountEmail;
 use App\Actions\FindManagementPlayerDetails;
-use App\Exceptions\Management\SignInRequired;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChangePlayerEmailRequest;
 use App\Http\Resources\ManagementPlayerResource;
 use App\Models\Account;
-use App\Support\ManagementSession;
 use Dedoc\Scramble\Attributes\PathParameter;
 
 class ChangePlayerEmailController extends Controller
@@ -23,9 +21,8 @@ class ChangePlayerEmailController extends Controller
     {
         /** @var Account $manager */
         $manager = $request->user();
-        $grant = ManagementSession::current($request->session(), $manager) ?? throw new SignInRequired;
 
-        $changeAccountEmail->handle($manager, $grant['email'], $player, $request->validated('email'));
+        $changeAccountEmail->handle($manager, $request->attributes->get('manager_email'), $player, $request->validated('email'));
 
         return new ManagementPlayerResource($player, $findManagementPlayerDetails->handle($player));
     }

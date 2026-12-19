@@ -17,6 +17,8 @@
     <php>
         <!-- force: the tests always use these, never a value from .env (the real databases, the mailer). -->
         <env name="APP_ENV" value="testing" force="true"/>
+        <!-- Off as in production: otherwise an APP_DEBUG=true in .env registers one more route (RouteAccessTest). -->
+        <env name="SCRAMBLE_DEV_TOOLS" value="false" force="true"/>
         <env name="APP_KEY" value="base64:V7ByWubBKyHn3x1cKFkJ5SwTfHzHpwM1CJt+wN13fmc=" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null" force="true"/>

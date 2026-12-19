@@ -4,12 +4,10 @@ namespace App\Http\Controllers\Management;
 
 use App\Actions\CreateRank;
 use App\Actions\FindShopRanks;
-use App\Exceptions\Management\SignInRequired;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreRankRequest;
 use App\Http\Resources\ManagementRankResource;
 use App\Models\Account;
-use App\Support\ManagementSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
 
@@ -24,7 +22,6 @@ class CreateRankController extends Controller
     {
         /** @var Account $manager */
         $manager = $request->user();
-        $grant = ManagementSession::current($request->session(), $manager) ?? throw new SignInRequired;
 
         /** @var UploadedFile|null $gif */
         $gif = $request->validated('gif');
@@ -33,7 +30,7 @@ class CreateRankController extends Controller
         /** @var array{group: string, name: string, details: string, prices: list<array{days: int|string|null, runes: int|string}>, season_ends_on?: string|null, color?: string|null} $data */
         $data = $request->safe()->except(['gif', 'prefix']);
 
-        $rank = $createRank->handle($manager, $grant['email'], $data, $gif, $prefix);
+        $rank = $createRank->handle($manager, $request->attributes->get('manager_email'), $data, $gif, $prefix);
 
         // A resource answers 201 by itself only for a model just created; the re-read rank is not.
         return (new ManagementRankResource($findShopRanks->find($rank)))->response()->setStatusCode(201);

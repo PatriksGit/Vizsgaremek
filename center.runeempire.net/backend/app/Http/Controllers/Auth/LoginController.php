@@ -37,7 +37,7 @@ class LoginController extends Controller
 
         $username = Account::usernameFor($request->validated('username'));
         // Before the password is looked at: a name out of failed logins is not checked at all.
-        LoginFailures::ensureLeft($username);
+        LoginFailures::take($username);
 
         $credentials = [
             'username' => $username,
@@ -59,8 +59,6 @@ class LoginController extends Controller
         // Only a wrong password (or an unknown name) is a failed login; a locked
         // account or a 2FA account gave the right one.
         if (! $loggedIn && $refusal === null && $needsCode === null) {
-            LoginFailures::count($username);
-
             throw new InvalidCredentials;
         }
 

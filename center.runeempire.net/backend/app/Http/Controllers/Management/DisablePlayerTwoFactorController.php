@@ -4,11 +4,9 @@ namespace App\Http\Controllers\Management;
 
 use App\Actions\DisableAccountTwoFactor;
 use App\Actions\FindManagementPlayerDetails;
-use App\Exceptions\Management\SignInRequired;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ManagementPlayerResource;
 use App\Models\Account;
-use App\Support\ManagementSession;
 use Dedoc\Scramble\Attributes\PathParameter;
 use Illuminate\Http\Request;
 
@@ -23,9 +21,8 @@ class DisablePlayerTwoFactorController extends Controller
     {
         /** @var Account $manager */
         $manager = $request->user();
-        $grant = ManagementSession::current($request->session(), $manager) ?? throw new SignInRequired;
 
-        $disableAccountTwoFactor->handle($manager, $grant['email'], $player);
+        $disableAccountTwoFactor->handle($manager, $request->attributes->get('manager_email'), $player);
 
         return new ManagementPlayerResource($player, $findManagementPlayerDetails->handle($player));
     }

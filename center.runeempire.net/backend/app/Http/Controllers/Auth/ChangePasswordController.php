@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChangePasswordRequest;
+use App\Models\PasswordResetCode;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 
@@ -21,6 +22,8 @@ class ChangePasswordController extends Controller
      */
     public function __invoke(ChangePasswordRequest $request): Response
     {
+        // A code mailed before the change must not undo it.
+        PasswordResetCode::query()->where('account_id', $request->user()->id)->delete();
         $request->user()->update(['password_hash' => Hash::make($request->validated('password'))]);
         $request->session()->regenerate(destroy: true);
 

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Exceptions\Auth\TwoFactorGuessesSpent;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
@@ -13,23 +14,23 @@ use Illuminate\Support\Facades\RateLimiter;
  */
 class TwoFactorGuesses
 {
-    private const DECAY_SECONDS = 3600;
-
     /**
-     * Refuse when the account has used up its wrong codes.
+     * Take one guess before the code is looked at, or refuse when none is
+     * left. Counted first, so codes sent at once cannot all pass the check.
      *
      * @throws TwoFactorGuessesSpent
      */
-    public static function ensureLeft(int $accountId): void
+    public static function take(int $accountId): void
     {
-        if (RateLimiter::tooManyAttempts(self::key($accountId), config('rate_limits.two_factor_guesses.per_hour'))) {
+        if (! HourlyBudget::take(self::key($accountId), config('rate_limits.two_factor_guesses.per_hour'))) {
             throw new TwoFactorGuessesSpent(RateLimiter::availableIn(self::key($accountId)));
         }
     }
 
-    public static function count(int $accountId): void
+    /** The guess was no wrong code after all. */
+    public static function giveBack(int $accountId): void
     {
-        RateLimiter::hit(self::key($accountId), self::DECAY_SECONDS);
+        Cache::decrement(self::key($accountId));
     }
 
     public static function clear(int $accountId): void

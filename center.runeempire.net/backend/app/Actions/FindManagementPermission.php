@@ -35,7 +35,8 @@ class FindManagementPermission
 
         while (true) {
             foreach ($rows as $row) {
-                if ($row->permission === self::NODE) {
+                // LuckPerms keeps a node as typed but compares it without its case.
+                if (strtolower((string) $row->permission) === self::NODE) {
                     if ((int) $row->value === 0 && $this->unexpired($row, $now)) {
                         return false;
                     }
@@ -79,7 +80,10 @@ class FindManagementPermission
             return [];
         }
 
-        return PluginDatabase::table('luckperms', 'luckperms_groups')->whereIn('name', $groups)->pluck('name')->map(fn (mixed $name): string => (string) $name)->all();
+        $found = PluginDatabase::table('luckperms', 'luckperms_groups')->whereIn('name', $groups)->pluck('name')->all();
+
+        // The column folds accents (vezető = vezeto), LuckPerms does not: only the very name counts.
+        return array_values(array_intersect($groups, $found));
     }
 
     private function unexpired(stdClass $row, int $now): bool

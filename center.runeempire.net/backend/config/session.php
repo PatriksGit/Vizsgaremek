@@ -21,11 +21,24 @@ return [
     'lifetime' => max(1, (int) env('SESSION_LIFETIME', 120) ?: 120),
 
     /*
+     * One request of a session at a time (a lock in the cache store): without
+     * it a request still running at the logout saved the session it had loaded
+     * back, and the old cookie stayed logged in.
+     */
+    'block' => true,
+
+    /*
      * The session cookie's name (owner, 2026-11-30: a simple one). Laravel's
      * default comes from APP_NAME, which Str::snake turned into
      * rune_empire_center_session; the privacy notice's cookie list names this one.
      * An empty value would set a nameless cookie: fall back.
      */
     'cookie' => env('SESSION_COOKIE') ?: 'runecenter',
+
+    /*
+     * Empty is automatic, like a missing line (Secure whenever the request
+     * came over HTTPS): '' would otherwise read as false.
+     */
+    'secure' => env('SESSION_SECURE_COOKIE') ?: null,
 
 ];

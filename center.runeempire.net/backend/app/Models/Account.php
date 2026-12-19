@@ -60,9 +60,11 @@ class Account extends Model implements AuthenticatableContract
      * an email. ASCII keeps lowercasing an exact match under MySQL's accent-
      * insensitive collations (otherwise "pátrik@…" would find "patrik@…" and
      * count as a different address in rate limits), and rules out addresses
-     * that would only bounce (localhost, IP literals, spaces).
+     * that would only bounce (localhost, IP literals, spaces). No quoted local
+     * part or comment: "v\ictim"@… reaches victim@…'s inbox (RFC 5321 4.1.2),
+     * so one inbox would have many spellings, each with its own mail cap.
      */
-    public const EMAIL_PATTERN = '/\A[\x21-\x3F\x41-\x7E]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+\z/';
+    public const EMAIL_PATTERN = '/\A[A-Za-z0-9.!#$%&\'*+\/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+\z/';
 
     /**
      * The rules of every request field that takes an email (with App\Http\Requests\NormalizesEmail);

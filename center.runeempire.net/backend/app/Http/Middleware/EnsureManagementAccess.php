@@ -24,9 +24,10 @@ class EnsureManagementAccess
         /** @var Account $account */
         $account = $request->user();
 
-        if ($this->managementAccess->liveGrant($account, $request->session()) === null) {
-            throw new SignInRequired;
-        }
+        $grant = $this->managementAccess->liveGrant($account, $request->session()) ?? throw new SignInRequired;
+
+        // Whose Google address the staff log names: the controllers behind the guard read it here.
+        $request->attributes->set('manager_email', $grant['email']);
 
         return $next($request);
     }

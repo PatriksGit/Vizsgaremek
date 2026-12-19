@@ -11,9 +11,9 @@ use App\Models\Account;
 use App\Support\GameRedis;
 use App\Support\PluginDatabase;
 use App\Support\RunePointsWriter;
-use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
+use PDOException;
 
 /**
  * Sending runes to another player (Átutalás), under RunePoints' README
@@ -47,7 +47,8 @@ class SendRunes
             if (! $this->alreadySent($sender, $recipient, $amount, $transferId)) {
                 $this->send($sender, $recipient, $amount, $transferId);
             }
-        } catch (QueryException $exception) {
+        } catch (PDOException $exception) {
+            // Not only a QueryException (its subclass): a connection lost at COMMIT or ROLLBACK throws the bare PDOException.
             report($exception);
 
             throw new TransferUnavailable($exception);

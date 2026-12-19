@@ -58,11 +58,16 @@ use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 // Account::NAME_PATTERN for every route, so anything else is a 404 before the database is asked.
 
 // Public, like Discord's own widget; cached, so Discord is asked at most once a minute.
-Route::get('/discord-widget', DiscordWidgetController::class)->name('discord-widget');
+// No session: it may wait for Discord, and a session's requests run one at a time (config/session.php).
+Route::get('/discord-widget', DiscordWidgetController::class)
+    ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)
+    ->name('discord-widget');
 
 // Public, like skins in game: a player's skin as a PNG, for heads and the 3D figure.
 // The name follows Account::NAME_PATTERN; anything else is a 404 before the controller.
+// No session either: a page asks for many at once.
 Route::get('/players/{player}/skin', PlayerSkinController::class)
+    ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)
     ->middleware('throttle:skins')
     ->name('players.skin');
 

@@ -4,12 +4,10 @@ namespace App\Http\Controllers\Management;
 
 use App\Actions\ChangeAccountRunes;
 use App\Actions\FindManagementPlayerDetails;
-use App\Exceptions\Management\SignInRequired;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChangePlayerRunesRequest;
 use App\Http\Resources\ManagementPlayerResource;
 use App\Models\Account;
-use App\Support\ManagementSession;
 use Dedoc\Scramble\Attributes\PathParameter;
 
 class ChangePlayerRunesController extends Controller
@@ -24,9 +22,8 @@ class ChangePlayerRunesController extends Controller
     {
         /** @var Account $manager */
         $manager = $request->user();
-        $grant = ManagementSession::current($request->session(), $manager) ?? throw new SignInRequired;
 
-        $changeAccountRunes->handle($manager, $grant['email'], $player, $request->string('change')->value(), $request->integer('amount'), $request->string('reason')->value());
+        $changeAccountRunes->handle($manager, $request->attributes->get('manager_email'), $player, $request->string('change')->value(), $request->integer('amount'), $request->string('reason')->value());
 
         return new ManagementPlayerResource($player, $findManagementPlayerDetails->handle($player));
     }

@@ -84,7 +84,6 @@ class MyRuneLogControllerTest extends TestCase
             'sent' => ['PAY_SENDER', 'Steve', 'sent', -200, 1200, null],
             'received' => ['PAY_RECEIVER', 'Boss', 'received', 200, 800, null],
             'set' => ['SET', 'Boss', 'set', null, null, 'Boss'],
-            'moved over from PlayerPoints' => ['IMPORT', 'RunePoints', 'set', null, null, null],
             'a kind of a later version' => ['VALAMI', 'Boss', 'other', null, null, null],
         ];
     }

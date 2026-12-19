@@ -31,8 +31,8 @@ class LoginTwoFactorController extends Controller
 
         $accountId = TwoFactorLogin::accountId($request->session());
         $account = $accountId === null ? null : Account::find($accountId);
-        // Staff may have switched 2FA off since the password step: the step then just expires.
-        if ($account === null || ! $account->twofa_enabled) {
+        // Staff may have switched 2FA off, or the password changed, since the password step: the step then just expires.
+        if ($account === null || ! $account->twofa_enabled || ! TwoFactorLogin::matches($request->session(), $account)) {
             TwoFactorLogin::forget($request->session());
             throw TwoFactorExpired::login();
         }

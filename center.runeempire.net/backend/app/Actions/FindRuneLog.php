@@ -22,16 +22,20 @@ class FindRuneLog
     private const array KINDS = [
         'GIVE' => 'credit',
         RunePointsWriter::KIND_CREDIT => 'credit',
-        'WEB_CREDIT' => 'credit',
         'TAKE' => 'debit',
         RunePointsWriter::KIND_DEBIT => 'debit',
-        'WEB_DEBIT' => 'debit',
         RunePointsWriter::KIND_RANK => 'rank',
         RunePointsWriter::KIND_SENT => 'sent',
         RunePointsWriter::KIND_RECEIVED => 'received',
         'SET' => 'set',
-        'IMPORT' => 'set',
     ];
+
+    /**
+     * Actors RunePoints writes that are no players (its README "Database": the console, RCON, a plugin or an unknown
+     * one), lower case. Each is a valid player name too, so an account of that name must not appear in their place.
+     * A new plugin that takes or gives runes goes here.
+     */
+    private const array NOT_PLAYERS = ['console', 'rcon', 'api', 'axauctions'];
 
     /** `amount` is always written without a sign: the kind says which way it went. */
     private const array SIGNS = ['credit' => 1, 'received' => 1, 'debit' => -1, 'purchase' => -1, 'rank' => -1, 'sent' => -1];
@@ -66,7 +70,9 @@ class FindRuneLog
 
         $data = [];
         foreach ($rows as $row) {
-            $by = $names[Account::usernameFor($row->actor)] ?? null;
+            $actor = Account::usernameFor($row->actor);
+            // The website always writes a real account's name.
+            $by = $row->source !== RunePointsWriter::SOURCE && in_array($actor, self::NOT_PLAYERS, true) ? null : ($names[$actor] ?? null);
             $kind = $this->kindOf($row->kind, $by);
             $sign = self::SIGNS[$kind] ?? null;
             $after = (int) $row->balance_after;

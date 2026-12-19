@@ -4,13 +4,11 @@ namespace App\Http\Controllers\Management;
 
 use App\Actions\ChangeRankImage;
 use App\Actions\FindShopRanks;
-use App\Exceptions\Management\SignInRequired;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RankGifRequest;
 use App\Http\Resources\ManagementRankResource;
 use App\Models\Account;
 use App\Models\Rank;
-use App\Support\ManagementSession;
 use Dedoc\Scramble\Attributes\PathParameter;
 use Illuminate\Http\UploadedFile;
 
@@ -25,12 +23,11 @@ class ChangeRankGifController extends Controller
     {
         /** @var Account $manager */
         $manager = $request->user();
-        $grant = ManagementSession::current($request->session(), $manager) ?? throw new SignInRequired;
 
         /** @var UploadedFile $gif */
         $gif = $request->validated('gif');
 
-        $changeRankImage->handle($manager, $grant['email'], $rank, 'gif_url', $gif);
+        $changeRankImage->handle($manager, $request->attributes->get('manager_email'), $rank, 'gif_url', $gif);
 
         return new ManagementRankResource($findShopRanks->find($rank));
     }

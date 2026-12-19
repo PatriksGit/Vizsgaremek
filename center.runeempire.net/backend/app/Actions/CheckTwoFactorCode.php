@@ -37,14 +37,12 @@ class CheckTwoFactorCode
      */
     public function handle(Account $account, string $code, string $field = 'code'): void
     {
-        TwoFactorGuesses::ensureLeft($account->id);
-
         $secret = TwoFactorSecret::open($account->twofa_secret, $account->uuid) ?? throw new TwoFactorUnavailable;
+        TwoFactorGuesses::take($account->id);
+
         $step = Totp::match($secret, $code, now()->getTimestamp());
 
         if ($step === null) {
-            TwoFactorGuesses::count($account->id);
-
             throw ValidationException::withMessages([$field => self::WRONG_CODE]);
         }
 
@@ -53,6 +51,8 @@ class CheckTwoFactorCode
         // its own message, because right after a password reset (which used
         // it) the app still shows the same code at the login.
         if (! self::markUsed($account->id, $step)) {
+            TwoFactorGuesses::giveBack($account->id);
+
             throw ValidationException::withMessages([$field => self::USED_CODE]);
         }
 

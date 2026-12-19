@@ -30,6 +30,8 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => [PDO::ATTR_TIMEOUT => 5],
+            // A failed query's message goes to the log and to Sentry: without its values (password hashes, e-mails).
+            'mask_bindings_in_exception_messages' => true,
         ],
 
         /*
@@ -54,6 +56,8 @@ return [
             // An unreachable database fails within seconds; PHP's own default
             // would hold every login and /api/auth/me request for up to a minute.
             'options' => [PDO::ATTR_TIMEOUT => 5],
+            // A failed query's message goes to the log and to Sentry: without its values (password hashes, e-mails).
+            'mask_bindings_in_exception_messages' => true,
             // The time zone of the MySQL server's own clock (CURRENT_TIMESTAMP
             // defaults such as accounts.created_at). Not Laravel's 'timezone'
             // key, which would change that clock for the website's inserts.

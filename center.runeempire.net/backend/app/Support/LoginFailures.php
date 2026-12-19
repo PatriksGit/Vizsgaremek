@@ -22,23 +22,18 @@ use Illuminate\Support\Facades\RateLimiter;
  */
 class LoginFailures
 {
-    private const DECAY_SECONDS = 3600;
-
     /**
-     * Refuse when the name has used up its failed logins.
+     * Take one try before the password is looked at, or refuse when none is
+     * left. Counted first, so logins sent at once cannot all pass the check;
+     * a right password gives every try back (clear).
      *
      * @throws LoginFailuresSpent
      */
-    public static function ensureLeft(string $username): void
+    public static function take(string $username): void
     {
-        if (RateLimiter::tooManyAttempts(self::key($username), config('rate_limits.login_failures.per_hour'))) {
+        if (! HourlyBudget::take(self::key($username), config('rate_limits.login_failures.per_hour'))) {
             throw new LoginFailuresSpent(RateLimiter::availableIn(self::key($username)));
         }
-    }
-
-    public static function count(string $username): void
-    {
-        RateLimiter::hit(self::key($username), self::DECAY_SECONDS);
     }
 
     public static function clear(string $username): void

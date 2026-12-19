@@ -6,6 +6,7 @@ use App\Exceptions\Management\ProtectedAccount;
 use App\Models\Account;
 use App\Models\ManagementAction;
 use Closure;
+use Illuminate\Database\DetectsLostConnections;
 use Throwable;
 
 /**
@@ -14,6 +15,8 @@ use Throwable;
  */
 class RunManagementAction
 {
+    use DetectsLostConnections;
+
     public function __construct(private readonly FindManagementPermission $findManagementPermission) {}
 
     /**
@@ -64,7 +67,10 @@ class RunManagementAction
         try {
             $change();
         } catch (Throwable $exception) {
-            $row->delete();
+            // A lost connection does not tell whether the change landed: the row stays, rather one too many than one missing.
+            if (! $this->causedByLostConnection($exception)) {
+                $row->delete();
+            }
 
             throw $exception;
         }

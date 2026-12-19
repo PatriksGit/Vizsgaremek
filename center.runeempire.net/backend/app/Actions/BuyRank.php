@@ -17,9 +17,9 @@ use App\Support\GameRedis;
 use App\Support\PluginDatabase;
 use App\Support\RunePointsWriter;
 use Illuminate\Database\Connection;
-use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
+use PDOException;
 
 /**
  * Buying a rank with runes, under the RuneWeb plugin's README "Website
@@ -65,7 +65,8 @@ class BuyRank
             if (! $this->alreadyBought($account, $rank, $days, $purchaseId)) {
                 $this->buyOnce($account, $rank, $days, $agreedPrice, $purchaseId);
             }
-        } catch (QueryException $exception) {
+        } catch (PDOException $exception) {
+            // Not only a QueryException (its subclass): a connection lost at COMMIT or ROLLBACK throws the bare PDOException.
             report($exception);
 
             throw new PurchaseUnavailable($exception);

@@ -20,6 +20,7 @@ class TwoFactorLogin
     {
         $session->put(self::KEY, [
             'account_id' => $account->id,
+            'password' => hash('sha256', $account->password_hash),
             'expires_at' => now()->addMinutes(self::MINUTES)->getTimestamp(),
         ]);
     }
@@ -33,6 +34,15 @@ class TwoFactorLogin
         $pending = $session->get(self::KEY);
 
         return $pending !== null && $pending['expires_at'] >= now()->getTimestamp() ? $pending['account_id'] : null;
+    }
+
+    /**
+     * Whether the password this step was won with is still the account's:
+     * a password change or reset ends a login halfway through too.
+     */
+    public static function matches(Session $session, Account $account): bool
+    {
+        return hash_equals((string) ($session->get(self::KEY)['password'] ?? ''), hash('sha256', $account->password_hash));
     }
 
     public static function forget(Session $session): void

@@ -17,13 +17,14 @@ class PasswordResetPermission
     private const KEY = 'password_reset';
 
     /**
-     * The address the code went to is kept too, see matches().
+     * The address the code went to and the password it was asked for are kept too, see matches().
      */
     public static function grant(Session $session, Account $account): void
     {
         $session->put(self::KEY, [
             'account_id' => $account->id,
             'email' => Account::normalizeEmail((string) $account->email),
+            'password' => hash('sha256', $account->password_hash),
             'expires_at' => now()->addMinutes(self::MINUTES)->getTimestamp(),
         ]);
     }
@@ -31,7 +32,9 @@ class PasswordResetPermission
     /**
      * Whether the account still has the address the verified code went to:
      * after a staff e-mail change (often because the old address is someone
-     * else's) a permission won through the old address must not finish.
+     * else's) a permission won through the old address must not finish. The
+     * same once the password changed: the player who sets a new one because
+     * someone got hold of a code must be safe from that code.
      */
     public static function matches(Session $session, Account $account): bool
     {
@@ -39,7 +42,9 @@ class PasswordResetPermission
 
         return is_array($permission)
             && isset($permission['email'])
-            && $permission['email'] === Account::normalizeEmail((string) $account->email);
+            && $permission['email'] === Account::normalizeEmail((string) $account->email)
+            && isset($permission['password'])
+            && hash_equals($permission['password'], hash('sha256', $account->password_hash));
     }
 
     /**

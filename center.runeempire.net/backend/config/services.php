@@ -15,6 +15,8 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID') ?: null,
         'client_secret' => env('GOOGLE_CLIENT_SECRET') ?: null,
         'redirect' => env('GOOGLE_REDIRECT_URI') ?: null,
+        // Guzzle waits forever by default; seconds for each of the sign-in's two calls.
+        'guzzle' => ['connect_timeout' => 5, 'timeout' => 5],
     ],
 
 ];

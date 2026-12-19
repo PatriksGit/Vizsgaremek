@@ -10,6 +10,7 @@ use App\Models\PendingRegistration;
 use App\Notifications\RegistrationCodeNotification;
 use App\Support\RegistrationCode;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -71,32 +72,23 @@ class StartRegistration
         $addressKey = 'registration-mail-address:'.sha1(self::mailbox($email));
         $cooldownSeconds = config('rate_limits.registration_mail.cooldown_seconds');
 
-        // This client's own code first: only code_recently_sent tells the player
-        // the code may be in the mailbox. Checked without counting, so a refused
-        // request holds no slot.
-        if (RateLimiter::tooManyAttempts($cooldownKey, 1)) {
-            throw new CodeRecentlySent(RateLimiter::availableIn($cooldownKey));
-        }
-
         $perAddress = config('rate_limits.registration_mail.per_address_per_hour');
 
-        if (RateLimiter::tooManyAttempts($addressKey, $perAddress)) {
-            throw new AddressMailLimit(RateLimiter::availableIn($addressKey));
-        }
-
-        // The checks above only answer the common case; the slots are claimed
-        // here, each in one atomic step, so parallel requests cannot both pass.
-        // A refused request gives back what it claimed, so a later failed send
-        // returns the counts to where they were. The cooldown slot is claimed
-        // up front: a parallel request of the same client must already be
-        // refused while this one waits on SMTP.
+        // Each slot is claimed in one atomic step, so parallel requests cannot
+        // both pass, and before the mail: a parallel request must already be
+        // refused while this one waits on SMTP. This client's own code first:
+        // only code_recently_sent tells the player the code may be in the
+        // mailbox. A refused request gives back what it claimed.
         if (RateLimiter::hit($cooldownKey, $cooldownSeconds) > 1) {
             RateLimiter::decrement($cooldownKey, $cooldownSeconds);
 
             throw new CodeRecentlySent(RateLimiter::availableIn($cooldownKey));
         }
 
-        if (RateLimiter::hit($addressKey, self::ADDRESS_WINDOW_SECONDS) > $perAddress) {
+        // One at a time: when requests meet on a new counter, Laravel's limiter can write 1 over what the others counted.
+        $addressHits = Cache::lock($addressKey.':lock', 10)->block(5, fn (): int => RateLimiter::hit($addressKey, self::ADDRESS_WINDOW_SECONDS));
+
+        if ($addressHits > $perAddress) {
             RateLimiter::decrement($addressKey, self::ADDRESS_WINDOW_SECONDS);
             RateLimiter::decrement($cooldownKey, $cooldownSeconds);
 

@@ -3,11 +3,9 @@
 namespace App\Http\Controllers\Management;
 
 use App\Actions\DeleteRank;
-use App\Exceptions\Management\SignInRequired;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\Rank;
-use App\Support\ManagementSession;
 use Dedoc\Scramble\Attributes\PathParameter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -23,9 +21,8 @@ class DeleteRankController extends Controller
     {
         /** @var Account $manager */
         $manager = $request->user();
-        $grant = ManagementSession::current($request->session(), $manager) ?? throw new SignInRequired;
 
-        $deleteRank->handle($manager, $grant['email'], $rank);
+        $deleteRank->handle($manager, $request->attributes->get('manager_email'), $rank);
 
         return response()->noContent();
     }

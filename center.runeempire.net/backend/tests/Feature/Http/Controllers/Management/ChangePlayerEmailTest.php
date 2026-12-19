@@ -150,6 +150,8 @@ class ChangePlayerEmailTest extends TestCase
     public function test_a_failed_lock_release_after_the_save_keeps_the_log_row(): void
     {
         Exceptions::fake();
+        // The cache mock below has no stores, and the session's own lock would ask it for one.
+        config(['session.block' => false]);
         $this->signInAsManager($this->manager);
         $lock = new class('password-reset-address:'.$this->player->id, 10) extends Lock
         {

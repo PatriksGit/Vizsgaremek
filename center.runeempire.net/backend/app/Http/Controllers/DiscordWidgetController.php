@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\Discord\WidgetUnavailable;
-use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -68,7 +68,7 @@ class DiscordWidgetController extends Controller
 
         try {
             $response = Http::acceptJson()->timeout(5)->get("https://discord.com/api/guilds/{$guildId}/widget.json");
-        } catch (ConnectionException) {
+        } catch (HttpClientException) { // no answer, or one that broke off
             return null;
         }
 

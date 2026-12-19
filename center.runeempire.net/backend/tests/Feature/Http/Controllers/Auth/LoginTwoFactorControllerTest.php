@@ -76,6 +76,17 @@ class LoginTwoFactorControllerTest extends TestCase
         $this->assertAuthenticatedAs($account, 'web');
     }
 
+    public function test_right_codes_never_use_up_the_hourly_guesses(): void
+    {
+        $this->twoFactorAccount();
+
+        foreach (range(1, config('rate_limits.two_factor_guesses.per_hour') + 1) as $ignored) {
+            $this->login()->assertAccepted();
+            $this->code($this->totp())->assertOk();
+            $this->travel(1)->minutes();
+        }
+    }
+
     public function test_the_code_step_records_the_country(): void
     {
         $account = $this->twoFactorAccount();

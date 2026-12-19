@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -62,8 +62,8 @@ class SkinTextures
     {
         try {
             $response = Http::timeout(5)->get("https://textures.minecraft.net/texture/{$hash}");
-        } catch (ConnectionException) {
-            // Remembered for every texture, not only this one.
+        } catch (HttpClientException) {
+            // No answer, or one that broke off: remembered for every texture, not only this one.
             Cache::put(self::OUTAGE_KEY, true, self::FAILURE_CACHE_SECONDS);
 
             return null;

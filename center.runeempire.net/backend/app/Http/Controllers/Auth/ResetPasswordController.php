@@ -8,6 +8,7 @@ use App\Exceptions\Auth\WebsiteOnly;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ResetPasswordRequest;
 use App\Models\Account;
+use App\Models\PasswordResetCode;
 use App\Support\LoginFailures;
 use App\Support\PasswordResetPermission;
 use Illuminate\Http\JsonResponse;
@@ -49,6 +50,8 @@ class ResetPasswordController extends Controller
             $checkTwoFactorCode->handle($account, $code, 'two_factor_code');
         }
 
+        // A code mailed since this one was verified must not undo the reset.
+        PasswordResetCode::query()->where('account_id', $account->id)->delete();
         $account->update(['password_hash' => Hash::make($request->validated('password'))]);
         PasswordResetPermission::forget($request->session());
         // The way back in when someone used up the name's failed logins: the new password works at once.

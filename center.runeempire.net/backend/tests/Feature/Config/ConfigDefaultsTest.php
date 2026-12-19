@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Config;
 
+use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -67,6 +69,45 @@ class ConfigDefaultsTest extends TestCase
         $this->assertSame('runecenter', $this->configWith('session.php', ['SESSION_COOKIE' => null])['cookie']);
         $this->assertSame('runecenter', $this->configWith('session.php', ['SESSION_COOKIE' => ''])['cookie']);
         $this->assertSame('mas_nev', $this->configWith('session.php', ['SESSION_COOKIE' => 'mas_nev'])['cookie']);
+    }
+
+    /** Without the lock a request still running at the logout saved the session back: the old cookie stayed logged in. */
+    public function test_one_request_of_a_session_runs_at_a_time(): void
+    {
+        $this->assertTrue($this->configWith('session.php', [])['block']);
+
+        foreach (['discord-widget', 'players.skin'] as $name) {
+            $route = Route::getRoutes()->getByName($name);
+            $this->assertNotContains(EnsureFrontendRequestsAreStateful::class, Route::gatherRouteMiddleware($route), "{$name} may be slow and needs no session, so it must not hold one.");
+        }
+    }
+
+    public function test_an_empty_secure_cookie_line_is_automatic_not_off(): void
+    {
+        $this->assertNull($this->configWith('session.php', ['SESSION_SECURE_COOKIE' => ''])['secure']);
+        $this->assertNull($this->configWith('session.php', ['SESSION_SECURE_COOKIE' => null])['secure']);
+        $this->assertTrue($this->configWith('session.php', ['SESSION_SECURE_COOKIE' => 'true'])['secure']);
+    }
+
+    /** @return array<string, array{string|null, bool}> */
+    public static function debugLines(): array
+    {
+        return [
+            'missing' => [null, false], 'empty' => ['', false], 'false' => ['false', false], 'no' => ['no', false],
+            'off' => ['off', false], 'a typo' => ['flase', false], 'a comma after it' => ['false,', false],
+            'true' => ['true', true], '1' => ['1', true],
+        ];
+    }
+
+    #[DataProvider('debugLines')]
+    public function test_only_a_clear_yes_turns_debug_on(?string $line, bool $debug): void
+    {
+        $this->assertSame($debug, $this->configWith('app.php', ['APP_DEBUG' => $line])['debug']);
+    }
+
+    public function test_google_gets_a_few_seconds_to_answer(): void
+    {
+        $this->assertSame(['connect_timeout' => 5, 'timeout' => 5], $this->configWith('services.php', [])['google']['guzzle']);
     }
 
     public function test_sessions_get_their_own_redis_index_by_default(): void
