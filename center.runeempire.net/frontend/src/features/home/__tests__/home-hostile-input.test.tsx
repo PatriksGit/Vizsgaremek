@@ -124,7 +124,7 @@ for (const [zone, instant, today] of [
 it('a punishment ending after the year 9999 (Carbon writes "10000-...") shows a dash, not NaN', async () => {
   serve({ '/me/stats': { ...stats, punishment: { kind: 'ban', until: '10000-01-01T00:00:00+00:00', issued_at: '2026-11-14T10:00:00+00:00', issued_by: 'Admin', reason: 'x' } } })
   renderWithClient(<HomePage />)
-  const card = (await screen.findByText('Büntetéseid')).closest('li') as HTMLElement
+  const card = (await screen.findByText('Büntetésed')).closest('li') as HTMLElement
   await waitFor(() => expect(within(card).getByRole('button').textContent).toContain('—'))
   expect(within(card).getByRole('button').textContent).not.toContain('NaN')
 }, 15_000)

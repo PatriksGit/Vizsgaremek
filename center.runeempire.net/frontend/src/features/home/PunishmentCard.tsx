@@ -7,13 +7,14 @@ import { popupLook } from '@/components/app/Panel'
 import { Pill } from '@/components/app/Pill'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { budapestDayAndTime, dateOrDash, shortDate } from '@/lib/budapest'
+import { NO_DATA } from '@/lib/noData'
 import { cn } from '@/lib/utils'
 
 import type { MyStats } from './api'
 import { StatCard } from './StatCard'
 
-/** The player's strongest active punishment, as the stats send it; `lock` (Zárolva) is kept for a later profile page. */
-export type Punishment = Omit<NonNullable<MyStats['punishment']>, 'kind'> & { kind: 'mute' | 'ban' | 'lock' }
+/** The player's strongest active punishment, as the stats send it. */
+export type Punishment = NonNullable<MyStats['punishment']>
 
 const KIND = {
   mute: { text: 'text-warn', pill: 'bg-warn/12 text-warn', title: 'Némítás', sr: 'Némítva eddig' },
@@ -26,7 +27,7 @@ type PunishmentCardProps = {
   punishment?: Punishment | null
   /** The punishments could not be loaded: a dash. */
   unavailable?: boolean
-  /** "Büntetéseid" on the overview, "Büntetései" on another player's profile (wording.ts). */
+  /** "Büntetésed" on the overview, "Büntetése" on another player's profile (wording.ts). */
   label: string
   className?: string
   style?: CSSProperties
@@ -110,7 +111,7 @@ export function PunishmentCard({ punishment, unavailable = false, label, classNa
                 <dt className="text-faint">Kiosztotta</dt>
                 <dd className="wrap-anywhere text-foreground">{punishment.issued_by}</dd>
                 <dt className="text-faint">Indok</dt>
-                <dd className="wrap-anywhere text-foreground">{punishment.reason}</dd>
+                <dd className="wrap-anywhere text-foreground">{punishment.reason || NO_DATA}</dd>
               </dl>
             </HoverCardContent>
           </HoverCard>

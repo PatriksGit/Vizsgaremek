@@ -84,6 +84,34 @@ class PlayerStatsControllerTest extends TestCase
         $this->stats('patrikt')->assertOk()->assertJsonPath('data.name', 'PatrikT');
     }
 
+    /** A lock is RuneAuth's, not LiteBans': it comes before a ban, with the same details. */
+    public function test_a_locked_account_says_so_before_its_ban(): void
+    {
+        $now = now()->getTimestampMs();
+        PluginDatabase::table('litebans', 'litebans_bans')->insert([
+            'uuid' => $this->player->uuid, 'reason' => 'Csalás', 'banned_by_uuid' => 'CONSOLE', 'banned_by_name' => 'Admin', 'time' => $now, 'until' => -1,
+            'silent' => 0, 'ipban' => 0, 'ipban_wildcard' => 0, 'active' => 1,
+        ]);
+        DB::connection('global')->table('account_locks')->insert([
+            'uuid' => $this->player->uuid, 'reason' => 'Gyanús belépés', 'locked_by' => 'Boss', 'locked_at' => '2026-11-12 09:30:00',
+        ]);
+
+        $this->stats('PatrikT')->assertOk()->assertJsonPath('data.punishment', [
+            'kind' => 'lock', 'until' => null, 'issued_at' => '2026-11-12T09:30:00+00:00', 'issued_by' => 'Boss', 'reason' => 'Gyanús belépés',
+        ])->assertJsonPath('data.unavailable', []);
+    }
+
+    public function test_a_lock_without_a_reason_shows_even_when_litebans_cannot_be_read(): void
+    {
+        $this->blockAccount($this->player, ['locked' => true]);
+        config(['database.plugins.litebans' => 'center_missing_test']);
+
+        $this->stats('PatrikT')->assertOk()
+            ->assertJsonPath('data.punishment.kind', 'lock')
+            ->assertJsonPath('data.punishment.reason', '')
+            ->assertJsonPath('data.unavailable', []);
+    }
+
     public function test_a_plugin_that_cannot_be_read_leaves_only_its_own_numbers_out(): void
     {
         config(['database.plugins.luckperms' => 'center_missing_test']);

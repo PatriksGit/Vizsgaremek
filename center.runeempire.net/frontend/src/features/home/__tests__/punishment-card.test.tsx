@@ -7,7 +7,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { PunishmentCard } from '@/features/home/PunishmentCard'
+import { type Punishment, PunishmentCard } from '@/features/home/PunishmentCard'
 import { OWN_WORDING } from '@/features/home/wording'
 import { stubBrowserApis } from '@/test/fakeBackend'
 
@@ -19,13 +19,13 @@ const mute = {
   reason: 'Spam a chaten',
 }
 
-function renderCard() {
+function renderCard(punishment: Punishment = mute, name = /Némítva eddig/) {
   render(
     <ul>
-      <PunishmentCard label={OWN_WORDING.punishment} punishment={mute} />
+      <PunishmentCard label={OWN_WORDING.punishment} punishment={punishment} />
     </ul>,
   )
-  return screen.getByRole('button', { name: /Némítva eddig/ })
+  return screen.getByRole('button', { name })
 }
 
 /**
@@ -78,5 +78,25 @@ describe('the punishment details', () => {
 
     fireEvent.click(button)
     expect(reasonShown()).toBe(true)
+  })
+})
+
+describe('a locked account', () => {
+  const lock: Punishment = { kind: 'lock', until: null, issued_at: '2026-11-15T10:00:00Z', issued_by: 'Boss', reason: 'Gyanús belépés' }
+
+  it('says "Zárolva", and its details say when, by whom and why, like a ban', async () => {
+    const button = renderCard(lock, /^Zárolva/)
+
+    press(button, 'touch')
+    expect(await screen.findByText('Gyanús belépés')).toBeTruthy()
+    expect(screen.getByText('Zárolás')).toBeTruthy()
+    expect(screen.getByText('Boss')).toBeTruthy()
+    expect(screen.getByText('2026. nov. 15. 11:00')).toBeTruthy()
+  })
+
+  it('a lock given without a reason shows a dash, not an empty line', async () => {
+    press(renderCard({ ...lock, reason: '' }, /^Zárolva/), 'touch')
+
+    expect((await screen.findByText('Indok')).nextElementSibling?.textContent).toBe('—')
   })
 })

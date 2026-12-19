@@ -71,7 +71,7 @@ async function daysShown(zone: string) {
     </QueryClientProvider>,
   )
   const expiry = await screen.findByText(/^Lejár:/)
-  const punishment = screen.getByText('Büntetéseid').closest('li') as HTMLElement
+  const punishment = screen.getByText('Büntetésed').closest('li') as HTMLElement
   const banEnd = await waitFor(() => within(punishment).getByText(/^\d{4}\.\d{2}\.\d{2}\.$/))
   const joined = screen.getAllByText(/Csatlakozott:/)[0].querySelector('strong')
   return { expiry: expiry.textContent, banEnd: banEnd.textContent, joined: joined?.textContent }

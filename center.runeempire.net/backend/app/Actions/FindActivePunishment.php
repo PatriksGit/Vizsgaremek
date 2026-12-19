@@ -10,15 +10,27 @@ use Illuminate\Database\Query\Builder;
 class FindActivePunishment
 {
     /**
-     * The player's punishment in force from LiteBans: a ban before a mute,
-     * the newest of its kind. In force means not lifted (active) and not run
-     * out; LiteBans keeps times in milliseconds and marks a permanent one
-     * with an end of 0 or less.
+     * The player's strongest punishment in force: a staff lock on the account
+     * (RuneAuth), then a ban, then a mute (LiteBans), the newest of its kind.
+     * A lock has no end: it holds until staff lift it. A ban or a mute is in
+     * force when it is not lifted (active) and not run out; LiteBans keeps
+     * times in milliseconds and marks a permanent one with an end of 0 or less.
      *
      * @return array{kind: string, until: string|null, issued_at: string, issued_by: string, reason: string}|null
      */
     public function handle(Account $account): ?array
     {
+        if ($account->lock !== null) {
+            return [
+                'kind' => 'lock',
+                'until' => null,
+                'issued_at' => $account->lock->locked_at->toIso8601String(),
+                // RuneAuth writes `Console` for a lock given from the console.
+                'issued_by' => $account->lock->locked_by === 'Console' ? 'Konzol' : $account->lock->locked_by,
+                'reason' => (string) $account->lock->reason,
+            ];
+        }
+
         foreach (['ban' => 'litebans_bans', 'mute' => 'litebans_mutes'] as $kind => $table) {
             $punishment = PluginDatabase::table('litebans', $table)
                 ->where('uuid', $account->uuid)

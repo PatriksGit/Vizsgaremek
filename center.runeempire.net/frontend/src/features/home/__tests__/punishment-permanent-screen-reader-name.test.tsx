@@ -55,7 +55,7 @@ async function punishmentName() {
       <HomePage />
     </QueryClientProvider>,
   )
-  const card = (await screen.findByText('Büntetéseid')).closest('li')!
+  const card = (await screen.findByText('Büntetésed')).closest('li')!
   const button = await vi.waitFor(() => {
     const found = card.querySelector('button')
     if (!found) throw new Error('no value yet')

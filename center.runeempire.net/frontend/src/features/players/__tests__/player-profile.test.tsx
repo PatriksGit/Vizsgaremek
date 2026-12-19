@@ -68,7 +68,7 @@ it('shows the player’s numbers and friends with labels about the player', asyn
   // hu-HU groups digits only from five on.
   expect(await screen.findByText('1250')).toBeTruthy()
   expect(screen.getByRole('heading', { level: 1, name: 'PatrikT' })).toBeTruthy()
-  for (const label of ['Rúnái', 'Játékideje', 'Rangja', 'Büntetései', 'Barátai']) expect(screen.getByText(label)).toBeTruthy()
+  for (const label of ['Rúnái', 'Játékideje', 'Rangja', 'Büntetése', 'Barátai']) expect(screen.getByText(label)).toBeTruthy()
   expect(screen.queryByText('Rúnáid')).toBeNull()
   expect(await screen.findByText('Barat')).toBeTruthy()
 })

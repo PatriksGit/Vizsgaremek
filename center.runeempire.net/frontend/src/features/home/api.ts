@@ -33,7 +33,8 @@ export type MyStats = {
   streak: Streak | null
   rank: { group: string; name: string; expires_at: string | null; color: string | null } | null
   punishment: {
-    kind: 'ban' | 'mute'
+    /** `lock`: staff locked the account; it has no end and comes before a ban. */
+    kind: 'ban' | 'mute' | 'lock'
     until: string | null
     issued_at: string
     issued_by: string

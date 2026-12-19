@@ -17,7 +17,8 @@ class FindPlayerStats
      * A player's numbers on the overview and on their profile, read from the
      * game plugins' databases: runes (RunePoints), playtime and the login
      * streak (RuneActivity), rank (LuckPerms) and the punishment in force
-     * (LiteBans). Times are UTC ISO 8601; playtime is in seconds.
+     * (a RuneAuth lock, else LiteBans). Times are UTC ISO 8601; playtime is in
+     * seconds.
      *
      * A plugin that cannot be read (its database down, or the website's user
      * not granted it yet) leaves only its own parts out: they are null and
