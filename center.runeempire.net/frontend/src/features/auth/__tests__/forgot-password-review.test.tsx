@@ -165,7 +165,7 @@ describe('the forgotten password panel after review', { timeout: 15_000 }, () =>
     })
     renderPanel()
     await sendEmail()
-    fireEvent.click(await screen.findByRole('button', { name: 'Kód újraküldése' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Új kódot kérek' }))
     await waitFor(() => expect(count(calls, 'POST /auth/password/forgot')).toBe(2))
 
     typeCode('654321')
@@ -185,9 +185,9 @@ describe('the forgotten password panel after review', { timeout: 15_000 }, () =>
     })
     renderPanel()
     await sendEmail()
-    fireEvent.click(await screen.findByRole('button', { name: 'Kód újraküldése' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Új kódot kérek' }))
 
-    expect(await screen.findByRole('button', { name: /Újraküldés (300|299) mp múlva/ })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /Új kód (300|299) mp múlva/ })).toBeTruthy()
   })
 
   it('a failing account check after the reset does not keep the old account, nor hang the button', async () => {

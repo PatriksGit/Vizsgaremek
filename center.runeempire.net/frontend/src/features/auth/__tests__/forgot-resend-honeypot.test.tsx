@@ -1,6 +1,6 @@
 /**
  * Regression test (review 2026-11-17, A2). The bug it guards against: a bot that ticks the forgotten password form's
- * hidden trap gets the usual 202 and nothing is mailed. Its "Kód újraküldése"
+ * hidden trap gets the usual 202 and nothing is mailed. Its "Új kódot kérek"
  * then sends the address WITHOUT the trap, so the backend mails a real code.
  * The registration's resend keeps the trap (RegisterForm sends the form values).
  */
@@ -45,7 +45,7 @@ async function sendThenResend(tickTrap: boolean, bodies: Record<string, unknown>
   if (tickTrap) fireEvent.click(container.querySelector<HTMLInputElement>('input[name="newsletter"]')!)
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
   await screen.findByLabelText('Kód az e-mailből')
-  fireEvent.click(await screen.findByRole('button', { name: 'Kód újraküldése' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Új kódot kérek' }))
   await waitFor(() => expect(bodies.length).toBe(2))
 }
 

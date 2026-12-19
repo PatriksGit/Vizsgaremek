@@ -41,7 +41,7 @@ export function ForgotCodeStep({ code, verified, resendAt, resending, onResend }
               Kód ellenőrzése
             </SubmitButton>
             <Button type="button" variant="ghost" onClick={onResend} disabled={secondsLeft > 0 || busy} className="w-full">
-              {secondsLeft > 0 ? `Újraküldés ${secondsLeft} mp múlva` : resending ? 'Küldés…' : 'Kód újraküldése'}
+              {secondsLeft > 0 ? `Új kód ${secondsLeft} mp múlva` : resending ? 'Küldés…' : 'Új kódot kérek'}
             </Button>
           </div>
         )}

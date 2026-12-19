@@ -92,7 +92,7 @@ function localTime(serverIso: string, dateHeader: unknown): number {
 }
 
 type ResetCodeSent = CodeSent & {
-  /** From when "Kód újraküldése" may be used. */
+  /** From when "Új kódot kérek" may be used. */
   resendAt: number
 }
 

@@ -99,7 +99,7 @@ export function RailGroup({ item, current }: { item: NavGroupItem; current: bool
         className={cn('w-auto min-w-52 rounded-[18px] p-2.5 ring-0', popupLook)}
       >
         <MenuPrimitive.Group>
-          <MenuPrimitive.GroupLabel className="px-3 pt-1.5 pb-2 text-[11px] font-bold tracking-widest text-faint uppercase select-none">
+          <MenuPrimitive.GroupLabel className="px-3 pt-1.5 pb-2 text-xs font-bold text-faint select-none">
             {item.label}
           </MenuPrimitive.GroupLabel>
           {/* The tree line runs down from under the title to the middle of the last row; each row has a short tick. */}

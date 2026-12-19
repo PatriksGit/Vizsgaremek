@@ -172,7 +172,7 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
     fireEvent.click(screen.getByRole('button', { name: 'Írd be' }))
 
     expect(await screen.findByLabelText('Kód az e-mailből')).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Újraküldés 4(80|79) mp múlva/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Új kód 4(80|79) mp múlva/ })).toBeTruthy()
   })
 
   it.each([
@@ -194,11 +194,11 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
     await sendEmail()
 
     // The Date header has whole seconds, so the count may start one higher.
-    expect(screen.getByRole('button', { name: /Újraküldés [23] mp múlva/ })).toBeTruthy()
-    expect(await screen.findByRole('button', { name: 'Kód újraküldése' }, { timeout: 4_000 })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Új kód [23] mp múlva/ })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Új kódot kérek' }, { timeout: 4_000 })).toBeTruthy()
   })
 
-  it('"Kód újraküldése" mails one new code, clears the field and says the old one is gone', async () => {
+  it('"Új kódot kérek" mails one new code, clears the field and says the old one is gone', async () => {
     const calls = backend({ 'POST /auth/password/forgot': (config) => codeSent((JSON.parse(config.data as string) as { email: string }).email, -2) })
     renderPanel()
     await sendEmail()
@@ -206,14 +206,14 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
     await screen.findByText('A kód érvénytelen vagy lejárt.')
     await typeCode('12')
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Kód újraküldése' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Új kódot kérek' }))
 
     expect(await screen.findByText('Új kódot küldtünk. A korábbi kód már nem érvényes.')).toBeTruthy()
     expect((screen.getByLabelText('Kód az e-mailből') as HTMLInputElement).value).toBe('')
     expect(count(calls, 'POST /auth/password/forgot')).toBe(2)
   })
 
-  it('"Kód újraküldése" waits while a code is being checked', async () => {
+  it('"Új kódot kérek" waits while a code is being checked', async () => {
     let release: () => void = () => {}
     const calls = backend({
       'POST /auth/password/forgot': (config) => codeSent((JSON.parse(config.data as string) as { email: string }).email, -2),
@@ -224,7 +224,7 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
     await typeCode('654321')
     await waitFor(() => expect(count(calls, 'POST /auth/password/forgot/verify')).toBe(1))
 
-    expect((screen.getByRole('button', { name: 'Kód újraküldése' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Új kódot kérek' }) as HTMLButtonElement).disabled).toBe(true)
     release()
     await screen.findByText('A kód érvénytelen vagy lejárt.')
   })

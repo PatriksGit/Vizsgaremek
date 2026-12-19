@@ -57,7 +57,7 @@ export function StreakPanel({ streak, text, asOf, className }: StreakPanelProps)
             <Flame className="size-5 text-primary md:size-5.5" />
           </span>
           <span className="flex flex-col leading-tight">
-            <span className="text-[11px] font-bold tracking-[0.12em] whitespace-nowrap text-faint uppercase max-[359px]:tracking-normal">Napi sorozat</span>
+            <span className="text-xs font-bold whitespace-nowrap text-faint">Napi sorozat</span>
             {streak ? (
               <span className="text-xl font-extrabold whitespace-nowrap text-foreground md:text-2xl">{dayCount(streak.current)}</span>
             ) : streak === null ? (

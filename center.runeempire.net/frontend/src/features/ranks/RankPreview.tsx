@@ -29,7 +29,7 @@ export function RankPreview({ rank }: { rank: Rank }) {
       className="flex min-h-16.5 flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 pt-2 pb-2.5"
     >
       {/* Says what the line is (owner, 2026-11-17): the player's own name as the game shows it. */}
-      <figcaption id={captionId} className="text-[11px] font-bold tracking-wide text-faint uppercase">
+      <figcaption id={captionId} className="text-xs font-bold text-faint">
         Játékbeli kinézet
       </figcaption>
       <FitLine className="justify-center" lineClassName="flex items-center gap-2">

@@ -34,7 +34,7 @@ class ForgotPasswordController extends Controller
         return response()->json(['data' => [
             'email' => $email,
             'expires_at' => $expiresAt->toIso8601ZuluString(),
-            // When "Kód újraküldése" may be used; the page counts down to it.
+            // When "Új kódot kérek" may be used; the page counts down to it.
             'resend_at' => $resendAt->toIso8601ZuluString(),
         ]], 202);
     }

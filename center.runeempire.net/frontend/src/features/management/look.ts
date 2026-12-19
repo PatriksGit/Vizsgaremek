@@ -22,9 +22,9 @@ export const statTilesClass =
  */
 export const tableClass = 'w-full border-collapse text-sm text-soft'
 
-/** A column head: 44 px, the small uppercase label; 12 px between columns, 20 px at the card's edges. */
+/** A column head: 44 px, the small label; 12 px between columns, 20 px at the card's edges. */
 export const thClass =
-  'h-11 px-1.5 text-left align-middle text-[11px] font-bold tracking-widest whitespace-nowrap text-muted-foreground uppercase first:pl-5 last:pr-5'
+  'h-11 px-1.5 text-left align-middle text-xs font-bold whitespace-nowrap text-muted-foreground first:pl-5 last:pr-5'
 
 /** A body cell: a 52 px row with the hairline above it; a cell of several lines keeps 8 px off it. */
 export const tdClass = 'h-13 border-t border-border px-1.5 py-2 align-middle first:pl-5 last:pr-5'
