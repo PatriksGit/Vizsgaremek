@@ -67,6 +67,8 @@ class CheckSellableGroupTest extends TestCase
             'the highest weight' => [['weight.50'], []],
             'an inherited group of weight 0' => [['weight.14', 'group.default'], [['default', ['weight.0']]]],
             'a star with value 0' => [['weight.10', ['permission' => '*', 'value' => 0]], []],
+            'a LiteBans node with value 0' => [['weight.10', ['permission' => 'litebans.mute', 'value' => 0]], []],
+            'the switched off luckperms node every player has' => [['weight.14', 'group.default'], [['default', [['permission' => 'luckperms', 'value' => 0]]]]],
             'a cycle of harmless groups' => [['weight.10', 'group.b'], [['b', ['group.caster']]]],
         ];
     }
@@ -138,6 +140,12 @@ class CheckSellableGroupTest extends TestCase
             'a star bound by contexts' => [[['permission' => '*', 'contexts' => '{"server":["lobby"]}']], []],
             'an expired star' => [[['permission' => '*', 'expiry' => 1]], []],
             'the management node' => [['runecenter.management'], []],
+            'a LuckPerms node' => [['luckperms.user.parent.add'], []],
+            'every LuckPerms node' => [['luckperms.*'], []],
+            'a LiteBans node' => [['litebans.mute'], []],
+            'every LiteBans node' => [['litebans.*'], []],
+            'a node typed in capitals' => [['LiteBans.Ban'], []],
+            'an inherited group with a LiteBans node' => [['group.helper'], [['helper', ['weight.20', 'litebans.kick']]]],
             'an inherited group with a star' => [['group.helper'], [['helper', ['*']]]],
             'that link bound to a server' => [[['permission' => 'group.helper', 'server' => 'survival']], [['helper', ['*']]]],
             'that link expired' => [[['permission' => 'group.helper', 'expiry' => 1]], [['helper', ['*']]]],

@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\RateLimiter;
  * itself, rather than the source IP address"; NIST SP 800-63B-4 caps it at 100).
  * The per-IP limits alone let a botnet try one player's password from every address.
  *
- * Only a wrong password counts. The cost (the review's proposal, for the owner to
- * confirm, like the 30 an hour): anyone can keep a known name out of the website
+ * Only a wrong password counts. The cost (accepted by the owner, 2026-12-19, like
+ * the 30 an hour): anyone can keep a known name out of the website
  * login for up to an hour (not out of the game: RuneAuth's /login is its own). The
  * password reset is the way back in (OWASP: "allow the use of the forgotten
  * password functionality"): a reset refills the budget, and so does a right

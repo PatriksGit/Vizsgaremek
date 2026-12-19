@@ -14,9 +14,10 @@ class CheckSellableGroup
      * Refuse a LuckPerms group that a new rank may not sell: one that does
      * not exist, has no weight of its own between 1 and the maximum
      * (config management.ranks.max_weight), or gives staff power itself or
-     * through any group it inherits (`*`, `runecenter.management`, or an
-     * inherited group heavier than the maximum). The group is already
-     * lowercased; whether it is already sold is the caller's check.
+     * through any group it inherits (`*`, `runecenter.management`, any
+     * LuckPerms or LiteBans permission, or an inherited group heavier than the
+     * maximum). The group is already lowercased; whether it is already sold is
+     * the caller's check.
      *
      * Unlike FindManagementPermission the walk ignores server, world,
      * contexts and expiry, and follows every group.<x> node even with value 0:
@@ -76,6 +77,9 @@ class CheckSellableGroup
                 ->whereIn('name', $pending)
                 ->where(fn (Builder $query) => $query
                     ->whereIn('permission', ['*', 'runecenter.management'])
+                    // Giving permissions and punishing players (owner, 2026-12-19).
+                    ->orWhere('permission', 'like', 'luckperms.%')
+                    ->orWhere('permission', 'like', 'litebans.%')
                     ->orWhere('permission', 'like', 'weight.%')
                     ->orWhere('permission', 'like', 'group.%'))
                 ->get(['name', 'permission', 'value']);
