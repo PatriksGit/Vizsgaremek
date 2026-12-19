@@ -105,7 +105,7 @@ class MyRuneLogControllerTest extends TestCase
     public function test_a_bought_rank_is_named_from_its_order(): void
     {
         Rank::factory()->create(['group' => 'dragon', 'name' => 'Sárkány']);
-        foreach ([['dragon', 'pending'], ['dragon', 'delivered'], ['regi', 'failed']] as $minute => [$group, $status]) {
+        foreach ([['dragon', 'pending'], ['dragon', 'delivered'], ['regi', 'failed'], ['dragon', 'uncertain']] as $minute => [$group, $status]) {
             PluginDatabase::table('runeweb', 'orders')->insert([
                 'purchase_ref' => $this->row('WEB_RANK', 500, 1000, 'Steve', "2026-12-10 10:0{$minute}:00"), 'server' => 'global', 'type' => 'rank', 'item' => $group,
                 'duration_seconds' => 2592000, 'player_uuid' => $this->player->uuid, 'player_name' => 'Steve', 'price' => 500, 'currency' => 'rune', 'status' => $status,
@@ -115,6 +115,8 @@ class MyRuneLogControllerTest extends TestCase
         $response = $this->log()->assertOk()->assertJsonPath('data.0.kind', 'rank')->assertJsonPath('data.0.amount', -500)->assertJsonPath('data.0.by', null);
 
         $this->assertSame([
+            // `uncertain`: staff are checking it, so it is still on its way.
+            ['group' => 'dragon', 'name' => 'Sárkány', 'days' => 30, 'status' => 'pending'],
             ['group' => 'regi', 'name' => 'Regi', 'days' => 30, 'status' => 'failed'],
             ['group' => 'dragon', 'name' => 'Sárkány', 'days' => 30, 'status' => 'delivered'],
             ['group' => 'dragon', 'name' => 'Sárkány', 'days' => 30, 'status' => 'pending'],

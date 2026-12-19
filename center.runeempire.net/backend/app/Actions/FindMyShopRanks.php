@@ -18,8 +18,9 @@ class FindMyShopRanks
      *
      * `expires_at` is when the rank it has now runs out (UTC ISO 8601);
      * `permanent`: it never does. `pending`: RuneWeb has not given a bought
-     * one yet, so `expires_at` does not hold its days. An unreadable RuneWeb
-     * is reported and means no pending ones.
+     * one yet, or stopped in the middle of it and staff are checking it
+     * (`uncertain`), so `expires_at` may not hold its days. An unreadable
+     * RuneWeb is reported and means no pending ones.
      *
      * @return list<array{group: string, expires_at: string|null, permanent: bool, pending: bool}>
      */
@@ -28,7 +29,7 @@ class FindMyShopRanks
         $held = $this->findRank->groupsFor([$account->uuid])[$account->uuid];
         $pending = rescue(fn (): array => PluginDatabase::table('runeweb', 'orders')
             ->where('player_uuid', $account->uuid)
-            ->whereIn('status', ['pending', 'claimed'])
+            ->whereIn('status', ['pending', 'claimed', 'uncertain'])
             ->where('type', 'rank')
             ->pluck('item')
             ->all(), [], report: true);

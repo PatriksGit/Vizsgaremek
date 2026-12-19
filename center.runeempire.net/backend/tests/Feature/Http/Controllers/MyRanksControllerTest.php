@@ -67,6 +67,16 @@ class MyRanksControllerTest extends TestCase
         ]]);
     }
 
+    /** The game server stopped in the middle of the delivery: staff decide, and until then the player must not buy it again. */
+    public function test_an_uncertain_order_is_still_awaited(): void
+    {
+        $this->order('dragon', 'uncertain');
+
+        $this->actingAs($this->player)->getJson('/api/me/ranks')->assertOk()->assertExactJson(['data' => [
+            ['group' => 'dragon', 'expires_at' => null, 'permanent' => false, 'pending' => true],
+        ]]);
+    }
+
     public function test_an_unreadable_runeweb_still_lists_the_held_ones(): void
     {
         Exceptions::fake();
