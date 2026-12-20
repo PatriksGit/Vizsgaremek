@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The guest pages worth finding: /forgot-password is left out on purpose, every other page sends a guest to /login. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://center.runeempire.net/login</loc>
+  </url>
+  <url>
+    <loc>https://center.runeempire.net/register</loc>
+  </url>
+</urlset>

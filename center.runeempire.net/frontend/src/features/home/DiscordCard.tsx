@@ -28,9 +28,9 @@ const STATUS: Record<string, { dot: string; label: string }> = {
 
 /**
  * Who is on the RuneEmpire Discord right now, drawn in the site's own style
- * from the backend's copy of the widget: the online count, the first few
- * members with their status, and the invite. When the fetch fails, the
- * player can try again.
+ * from the backend's copy of the widget: the online count and the first few
+ * members with their status. When the fetch fails, the player can try again.
+ * The button leads to the site's own Discord address, not the widget's invite.
  */
 export function DiscordCard({ className }: { className?: string }) {
   const discord = useDiscordWidget()
@@ -38,8 +38,6 @@ export function DiscordCard({ className }: { className?: string }) {
   // Only the first load shows skeletons: TanStack v5 makes a refetch of a failed query without data
   // pending again, which swapped the clicked "Újrapróbálás" for skeletons (review 2026-11-17).
   const firstLoad = !discord.isFetched
-  // The widget's own invite when it has one; the fixed one keeps the button while Discord is down.
-  const invite = widget?.instant_invite ?? site.discordInviteUrl
 
   return (
     <section
@@ -80,7 +78,7 @@ export function DiscordCard({ className }: { className?: string }) {
       )}
 
       <ExternalLink
-        href={invite}
+        href={site.discordInviteUrl}
         className="mt-auto flex h-11 items-center justify-center gap-2 rounded-xl bg-discord font-extrabold text-white transition-colors outline-none hover:bg-discord-hover focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
       >
         <FontAwesomeIcon icon={faDiscord} className="size-4.5" aria-hidden="true" />

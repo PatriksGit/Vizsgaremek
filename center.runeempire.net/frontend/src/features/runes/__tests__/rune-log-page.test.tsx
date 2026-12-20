@@ -75,7 +75,7 @@ it('says each movement in words, with its sign and the balance around it', async
   expect(delivered).toContain('Dragon rang · 30 napMegkaptad')
   expect(failed).toContain('Dragon rang · 30 napSikertelen')
   expect(failed).toContain('A rangot nem kaptad meg. Írj nekünk Discordon (új lapon nyílik).')
-  expect(screen.getByRole('link', { name: 'Discordon (új lapon nyílik)' }).getAttribute('href')).toMatch(/^https:\/\/discord\.com\//)
+  expect(screen.getByRole('link', { name: 'Discordon (új lapon nyílik)' }).getAttribute('href')).toBe('https://dc.runeempire.net')
   expect(unnamed).toContain('Rangvásárlás')
   expect(sent).toContain('Rúnát küldtél20:36 · Neki: Steve')
   expect(received).toContain('Rúnát kaptál20:36 · Tőle: Alex')

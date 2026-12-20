@@ -1,4 +1,4 @@
-# RuneEmpire Center — frontend
+# RuneCenter — frontend
 
 The website of the RuneEmpire Minecraft network: players register and log in
 here with the same name and password they use in the game, and see their

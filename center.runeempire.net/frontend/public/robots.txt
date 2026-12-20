@@ -1,0 +1,5 @@
+# /api stays open: the pages ask it while they load, so a search engine shut out of it would index the error page.
+User-agent: *
+Allow: /
+
+Sitemap: https://center.runeempire.net/sitemap.xml

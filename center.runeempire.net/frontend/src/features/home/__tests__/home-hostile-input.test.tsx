@@ -62,12 +62,12 @@ afterEach(() => {
   vi.stubEnv('TZ', 'Europe/Budapest')
 })
 
-it('javascript: invite from the Discord widget is not a live link', async () => {
+it('the Discord button leads to our own address, never to an invite the widget names', async () => {
   serve({ '/discord-widget': { presence_count: 0, instant_invite: 'javascript:alert(document.cookie)', channels: [], members: [] } })
   renderWithClient(<DiscordCard />)
   await screen.findByText('Most senki sincs fent.')
   const link = screen.getByRole('link', { name: /Csatlakozás a Discordhoz/ })
-  expect(link.getAttribute('href')).toBe("javascript:throw new Error('React has blocked a javascript: URL as a security precaution.')")
+  expect(link.getAttribute('href')).toBe('https://dc.runeempire.net')
 })
 
 it('hostile friend names and rank colours stay text and drop out of style', () => {

@@ -26,8 +26,8 @@ class LongEmailLimiterKeyTest extends TestCase
     {
         parent::setUp();
 
-        // Production: CACHE_STORE unset = database, prefix from APP_NAME "RuneEmpire Center".
-        config(['cache.limiter' => 'database', 'cache.prefix' => 'runeempire-center-cache-']);
+        // Production: CACHE_STORE unset = database, prefix from APP_NAME "RuneCenter".
+        config(['cache.limiter' => 'database', 'cache.prefix' => 'runecenter-cache-']);
         $this->app->forgetInstance(CacheRateLimiter::class);
         RateLimiter::clearResolvedInstances();
         // The named limiters again, on the new (database) limiter.

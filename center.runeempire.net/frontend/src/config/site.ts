@@ -21,7 +21,7 @@ const legalLinks = [
   { label: 'Impresszum', href: '#', icon: faCircleInfo },
 ]
 
-const discordInviteUrl = 'https://discord.com/invite/dJg46dtc'
+const discordInviteUrl = 'https://dc.runeempire.net'
 
 /**
  * Site-wide content: server info, footer links and the auth background.
@@ -31,7 +31,7 @@ const discordInviteUrl = 'https://discord.com/invite/dJg46dtc'
 export const site = {
   name: 'RuneEmpire',
   tagline: 'Magyar survival szerver, ahol a birodalmadat te építed fel.',
-  /** A lasting invite to the Discord server, for when the widget (and its own invite) cannot be fetched. */
+  /** The Discord server's own address: it leads to the current invite, so a new invite needs no change here. */
   discordInviteUrl,
 
   /** Where players can write to the team; null hides the e-mail button on the error page. */
