@@ -1,5 +1,5 @@
-import { ExternalLink } from '@/components/app/ExternalLink'
 import { focusRing } from '@/components/app/interactive'
+import { SiteLink } from '@/components/app/SiteLink'
 import { site } from '@/config/site'
 import { cn } from '@/lib/utils'
 
@@ -20,7 +20,7 @@ export function AppFooter() {
           <ul className="grid grid-flow-col grid-rows-3 justify-start gap-x-10 md:flex md:flex-wrap md:items-center md:gap-x-5 md:gap-y-2">
             {links.map((link) => (
               <li key={link.label}>
-                <ExternalLink
+                <SiteLink
                   href={link.href}
                   className={cn(
                     'rounded-sm text-muted-foreground transition-colors hover:text-foreground',
@@ -30,7 +30,7 @@ export function AppFooter() {
                   )}
                 >
                   {link.label}
-                </ExternalLink>
+                </SiteLink>
               </li>
             ))}
           </ul>

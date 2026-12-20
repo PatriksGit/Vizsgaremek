@@ -2,7 +2,7 @@ import { useId } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 
 import { FieldError } from '@/components/ui/field'
-import { Markdown } from '@/features/ranks/Markdown'
+import { Markdown } from '@/components/app/Markdown'
 import { cn } from '@/lib/utils'
 
 import { FormCard } from './cards'

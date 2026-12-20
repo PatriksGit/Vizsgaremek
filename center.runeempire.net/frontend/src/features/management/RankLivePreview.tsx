@@ -1,6 +1,6 @@
 import { rankColor } from '@/components/app/rankColor'
 import type { Rank } from '@/features/ranks/api'
-import { Markdown } from '@/features/ranks/Markdown'
+import { Markdown } from '@/components/app/Markdown'
 import { BuyBox } from '@/features/ranks/BuyBox'
 import { BannerStrip, SeasonDate } from '@/features/ranks/RankParts'
 import { RankPreview } from '@/features/ranks/RankPreview'

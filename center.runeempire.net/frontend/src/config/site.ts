@@ -11,14 +11,17 @@ import {
   faUsers,
 } from '@fortawesome/free-solid-svg-icons'
 
+/** The page of the legal texts (features/legal); each text is a section of it. */
+export const LEGAL_PATH = '/jogi'
+
 /**
  * The legal pages: their own list, not looked up by the footer column's visible title,
  * so renaming "Jogi" cannot drop them from the logged-in footer (review 2026-11-23 app-shell K7).
  */
 const legalLinks = [
-  { label: 'ÁSZF', href: '#', icon: faFileContract },
-  { label: 'Adatkezelési tájékoztató', href: '#', icon: faUserLock },
-  { label: 'Impresszum', href: '#', icon: faCircleInfo },
+  { label: 'ÁSZF', href: `${LEGAL_PATH}#aszf`, icon: faFileContract },
+  { label: 'Adatkezelési tájékoztató', href: `${LEGAL_PATH}#adatkezeles`, icon: faUserLock },
+  { label: 'Impresszum', href: `${LEGAL_PATH}#impresszum`, icon: faCircleInfo },
 ]
 
 const discordInviteUrl = 'https://dc.runeempire.net'
@@ -37,6 +40,20 @@ export const site = {
   /** Where players can write to the team; null hides the e-mail button on the error page. */
   contactEmail: null as string | null,
 
+  /**
+   * Who runs the site: named in the imprint and the privacy notice. Null is not known yet and shows as [kitöltendő].
+   * `registration` and `taxNumber` belong to a business: a private person has none, and their lines are then left out.
+   */
+  operator: {
+    name: null as string | null,
+    address: null as string | null,
+    /** The authority that registered the business, and the number it gave. */
+    registration: null as string | null,
+    taxNumber: null as string | null,
+    /** The hosting company: name, address and e-mail in one line. */
+    host: null as string | null,
+  },
+
   /** The game server's address, for a later "copy the server IP" button; null until it is decided (nothing reads it yet). */
   serverAddress: null as string | null,
 
@@ -46,7 +63,7 @@ export const site = {
    * The Hungarian of Mojang's required "Not an official Minecraft product. Not approved by or associated with Mojang or
    * Microsoft.": under both footers. Keep its meaning when rewording.
    */
-  minecraftNotice: 'Nem hivatalos Minecraft termék. Nem a Mojang vagy a Microsoft hagyta jóvá, és nem áll kapcsolatban velük.',
+  minecraftNotice: 'Nem hivatalos Minecraft-termék. Nem a Mojang vagy a Microsoft hagyta jóvá, és nem áll kapcsolatban velük.',
 
   /** Shader screenshot from the server, behind the glass cards. */
   backgroundUrl: '/backgrounds/bg.webp',

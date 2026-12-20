@@ -4,7 +4,7 @@ import { countFormat } from '@/lib/budapest'
 
 import type { MyRank, Rank } from './api'
 import { BuyBox } from './BuyBox'
-import { Markdown } from './Markdown'
+import { Markdown } from '@/components/app/Markdown'
 import { ownershipOf } from './ownership'
 import { RankBanner, RankStatus } from './RankParts'
 import { accentVars } from './shop'

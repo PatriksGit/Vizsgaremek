@@ -5,6 +5,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { ErrorPage } from '@/components/ErrorPage'
 import { SiteFooter } from '@/components/SiteFooter'
 import { Toaster } from '@/components/ui/sonner'
+import { LEGAL_PATH } from '@/config/site'
 import { AccountPage } from '@/features/account/AccountPage'
 import { AppLayout } from '@/features/app/AppLayout'
 import { isNavGroup, MANAGEMENT_NAV, MANAGEMENT_PAGES, MANAGEMENT_RANKS_SEGMENT, NAV, PAGES } from '@/features/app/nav'
@@ -12,6 +13,7 @@ import { RootLayout } from '@/features/app/RootLayout'
 import { SectionPage } from '@/features/app/SectionPage'
 import { AuthPage } from '@/features/auth/AuthPage'
 import { GuestOnly, RequireAccount } from '@/features/auth/guards'
+import { LegalPage } from '@/features/legal/LegalPage'
 import { ManagementLogPage } from '@/features/management/ManagementLogPage'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
@@ -86,7 +88,7 @@ const router = createBrowserRouter([
         element: (
           <GuestOnly>
             <AuthPage />
-            <SiteFooter />
+            <SiteFooter keepsPage />
           </GuestOnly>
         ),
         children: [
@@ -96,6 +98,8 @@ const router = createBrowserRouter([
           { path: 'forgot-password', element: null },
         ],
       },
+      // Open to everyone: a guest reads it before registering, a player at any time.
+      { path: LEGAL_PATH, element: <LegalPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

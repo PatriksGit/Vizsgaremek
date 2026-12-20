@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
+
+import { cn } from '@/lib/utils'
 
 type MarkdownBlock =
   | { kind: 'heading'; level: number; text: string }
   | { kind: 'list'; items: string[] }
   | { kind: 'paragraph'; text: string }
 
-/** The few Markdown blocks the rank texts use: headings, lists and paragraphs (lines joined). */
+/** The few Markdown blocks our texts use: headings, lists and paragraphs (lines joined). */
 function parseMarkdown(source: string): MarkdownBlock[] {
   const blocks: MarkdownBlock[] = []
   let paragraph: string[] = []
@@ -37,33 +39,47 @@ function parseMarkdown(source: string): MarkdownBlock[] {
   return blocks
 }
 
-/** **bold** spans; everything else, HTML included, stays plain text (React escapes it). */
-function inline(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*)/).map((part, index) =>
-    part.length > 4 && part.startsWith('**') && part.endsWith('**') ? (
-      <strong key={index} className="font-bold text-foreground">
-        {part.slice(2, -2)}
-      </strong>
+/** "e-mail" and its forms never break at a hyphen ("e-" / "mail"). */
+function words(text: string): ReactNode[] {
+  return text.split(/(e-mail[\p{L}-]*)/iu).map((part, index) =>
+    // split() with one group: every second part is a match.
+    index % 2 === 1 ? (
+      <span key={index} className="whitespace-nowrap">
+        {part}
+      </span>
     ) : (
       part
     ),
   )
 }
 
+/** **bold** spans; everything else, HTML included, stays plain text (React escapes it). */
+function inline(text: string): ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*)/).map((part, index) =>
+    part.length > 4 && part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={index} className="font-bold text-foreground">
+        {words(part.slice(2, -2))}
+      </strong>
+    ) : (
+      <Fragment key={index}>{words(part)}</Fragment>
+    ),
+  )
+}
+
 /**
- * A rank's "Mit kapsz?" text: Markdown from the database (the management
- * section will edit it). Only headings (#, ##, ###), lists (- or *),
+ * A longer text: a rank's "Mit kapsz?" (from the database, edited in
+ * Management) and the legal texts. Only headings (#, ##, ###), lists (- or *),
  * paragraphs and **bold**; never renders HTML. Headings start at h3, under
- * the dialog's own title.
+ * the title of the dialog or the section.
  */
-export function Markdown({ children }: { children: string }) {
+export function Markdown({ children, className }: { children: string; className?: string }) {
   return (
-    <div className="flex flex-col gap-3 text-sm leading-relaxed text-soft">
+    <div className={cn('flex flex-col gap-3 text-sm leading-relaxed text-soft', className)}>
       {parseMarkdown(children).map((block, index) => {
         if (block.kind === 'heading') {
           const Heading = block.level === 3 ? 'h4' : 'h3'
           return (
-            <Heading key={index} className="mt-2 font-heading text-lg font-bold text-foreground first:mt-0">
+            <Heading key={index} className="mt-2 font-heading text-lg font-bold wrap-anywhere text-foreground first:mt-0">
               {inline(block.text)}
             </Heading>
           )

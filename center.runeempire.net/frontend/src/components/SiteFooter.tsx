@@ -1,10 +1,12 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 import { ExternalLink } from '@/components/app/ExternalLink'
+import { SiteLink } from '@/components/app/SiteLink'
 import { Logo } from '@/components/Logo'
 import { site } from '@/config/site'
 
-export function SiteFooter() {
+/** The guest pages' footer. `keepsPage`: its links to our own pages open in a new tab (under a form being filled in). */
+export function SiteFooter({ keepsPage = false }: { keepsPage?: boolean }) {
   return (
     <footer className="border-t border-border bg-bedrock text-sm text-muted-foreground">
       <div className="mx-auto grid max-w-300 grid-cols-2 gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.6fr_1fr_1fr]">
@@ -32,8 +34,9 @@ export function SiteFooter() {
             <ul className="flex flex-col gap-1 max-md:gap-0">
               {column.links.map((link) => (
                 <li key={link.label}>
-                  <a
+                  <SiteLink
                     href={link.href}
+                    newTab={keepsPage}
                     className="group inline-flex items-center gap-2.5 rounded-sm py-2 outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-11"
                   >
                     <FontAwesomeIcon
@@ -42,7 +45,7 @@ export function SiteFooter() {
                       aria-hidden="true"
                     />
                     {link.label}
-                  </a>
+                  </SiteLink>
                 </li>
               ))}
             </ul>

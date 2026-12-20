@@ -82,13 +82,13 @@ export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode 
           <ConsentField name="termsAccepted">
             {(label) => (
               <>
-                {label('Elfogadom')} az <LegalDialog title="Általános Szerződési Feltételek">ÁSZF-et</LegalDialog> és az{' '}
-                <LegalDialog title="Adatkezelési tájékoztató">Adatkezelési tájékoztatót</LegalDialog>.
+                {label('Elfogadom')} az <LegalDialog id="aszf">ÁSZF-et</LegalDialog>, és elolvastam az{' '}
+                <LegalDialog id="adatkezeles">Adatkezelési tájékoztatót</LegalDialog>.
               </>
             )}
           </ConsentField>
           <ConsentField name="ageConfirmed">
-            {(label) => label('Elmúltam 16 éves, vagy a szülőm hozzájárult a regisztrációhoz.')}
+            {(label) => label('Elmúltam 16 éves, vagy a szülőm vagy a gyámom hozzájárult a regisztrációhoz.')}
           </ConsentField>
         </div>
 

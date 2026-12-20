@@ -49,7 +49,7 @@ it('repro: the store links of the 2FA popup say they open a new tab', () => {
 })
 
 it("control: the footer's Discord link says it", () => {
-  render(<AppFooter />)
+  render(<AppFooter />, { wrapper: MemoryRouter })
   expect(screen.getAllByRole('link').some((link) => link.getAttribute('target') === '_blank')).toBe(true)
   expect(silent()).toHaveLength(0)
 })

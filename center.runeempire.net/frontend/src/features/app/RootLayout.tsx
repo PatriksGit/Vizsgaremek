@@ -11,10 +11,11 @@ export function RootLayout() {
   // A new page starts at its top, even when the tab bar was tapped from the bottom of a long one.
   // Not <ScrollRestoration />: every fresh page load shares its "default" key, so
   // opening another address in the same tab jumped to the last page's position.
-  const { pathname } = useLocation()
+  // A fragment (/jogi#aszf) names its own place: that page goes there itself.
+  const { pathname, hash } = useLocation()
   useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+    if (!hash) window.scrollTo(0, 0)
+  }, [pathname, hash])
 
   // Nothing until the session check first answers, so no page flashes before its guard decides.
   // Not isPending: a refetch after a failed check is pending again, and hiding the

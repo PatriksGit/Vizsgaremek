@@ -13,10 +13,10 @@ beforeAll(stubBrowserApis)
 afterEach(cleanup)
 
 it('the open legal dialog has exactly one "Bezárás" button, and it closes the dialog', async () => {
-  render(<LegalDialog title="ÁSZF">ÁSZF-et</LegalDialog>)
+  render(<LegalDialog id="aszf">ÁSZF-et</LegalDialog>)
 
   fireEvent.click(screen.getByRole('button', { name: 'ÁSZF-et' }))
-  const dialog = await screen.findByRole('dialog', { name: 'ÁSZF' })
+  const dialog = await screen.findByRole('dialog', { name: 'Általános Szerződési Feltételek' })
 
   const close = screen.getAllByRole('button', { name: 'Bezárás' })
   expect(close).toHaveLength(1)
