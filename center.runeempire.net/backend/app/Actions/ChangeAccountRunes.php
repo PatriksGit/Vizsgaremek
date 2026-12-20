@@ -16,14 +16,14 @@ use InvalidArgumentException;
  * RunePoints balance with a reason, logged in the Napló, then the game
  * servers are told over Redis, so an online player's balance updates at once.
  *
- * Accepted limit: if the RunePoints commit lands but its answer is lost (MySQL
- * drops mid-commit), RunManagementAction takes back the Napló row although
- * the runes changed. RunePoints' own `transactions` row (source `website`,
- * actor the manager) still records it: rare, and visible in that table. The
- * same holds the other way: when the browser loses the answer (a timeout, a
- * dropped connection), the manager cannot tell whether the change landed, and
- * sending it again would apply it twice (each request is a new transaction
- * id), so the page asks the balance and the Napló again and says so.
+ * Accepted limit: if the RunePoints commit's answer is lost (MySQL drops
+ * mid-commit), RunManagementAction keeps the Napló row although the runes may
+ * not have changed. RunePoints' own `transactions` row (source `website`,
+ * actor the manager) tells whether they did. The browser can lose the answer
+ * too (a timeout, a dropped connection): the manager cannot tell whether the
+ * change landed, and sending it again would apply it twice (each request is a
+ * new transaction id), so the page asks the balance and the Napló again and
+ * says so.
  */
 class ChangeAccountRunes
 {

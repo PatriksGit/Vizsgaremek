@@ -28,6 +28,14 @@ return [
     'block' => true,
 
     /*
+     * That lock sits next to the sessions, in Redis: in the cache store (the
+     * Center database) a Center outage would also stop every request that
+     * needs only the session, /api/auth/me first. Without Redis sessions
+     * (SESSION_DRIVER=file) it stays in the cache store.
+     */
+    'block_store' => env('SESSION_DRIVER', 'redis') === 'redis' ? 'redis' : null,
+
+    /*
      * The session cookie's name (owner, 2026-11-30: a simple one). Laravel's
      * default comes from APP_NAME, which Str::snake turned into
      * rune_empire_center_session; the privacy notice's cookie list names this one.

@@ -202,7 +202,19 @@ class RunePointsWriter
     {
         self::checkAmount($amount);
 
-        return $this->orBusy(fn (Connection $db, string $database): int => $this->transaction($db, $database, $uuid, $kind, $amount, $actor, $change, $id, $alongside));
+        return $this->orBusy(fn (Connection $db, string $database): int => $db->transaction(function () use ($db, $database, $uuid, $kind, $amount, $actor, $change, $id, $alongside): int {
+            self::limitLockWait($db);
+
+            $change($db, "`{$database}`.`balances`");
+
+            $balanceAfter = self::log($db, $database, $id ?? $this->transactionId(), $uuid, $kind, $amount, $actor);
+
+            if ($alongside !== null) {
+                $alongside($db);
+            }
+
+            return $balanceAfter;
+        }));
     }
 
     private static function checkAmount(int $amount): void
@@ -247,27 +259,6 @@ class RunePointsWriter
         }
 
         return false;
-    }
-
-    /**
-     * @param  Closure(Connection, string): void  $change
-     * @param  (Closure(Connection): void)|null  $alongside
-     */
-    private function transaction(Connection $db, string $database, string $uuid, string $kind, int $amount, string $actor, Closure $change, ?string $id = null, ?Closure $alongside = null): int
-    {
-        return $db->transaction(function () use ($db, $database, $uuid, $kind, $amount, $actor, $change, $id, $alongside): int {
-            self::limitLockWait($db);
-
-            $change($db, "`{$database}`.`balances`");
-
-            $balanceAfter = self::log($db, $database, $id ?? $this->transactionId(), $uuid, $kind, $amount, $actor);
-
-            if ($alongside !== null) {
-                $alongside($db);
-            }
-
-            return $balanceAfter;
-        });
     }
 
     /**

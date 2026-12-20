@@ -11,6 +11,7 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Resources\AccountResource;
 use App\Models\Account;
 use App\Support\LoginFailures;
+use App\Support\PasswordResetPermission;
 use App\Support\TwoFactorLogin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -74,6 +75,8 @@ class LoginController extends Controller
             throw $refusal;
         }
 
+        // Whoever remembered the password after all: the reset's permission ends here.
+        PasswordResetPermission::forget($request->session());
         $request->session()->regenerate();
 
         $account = Auth::guard('web')->user();

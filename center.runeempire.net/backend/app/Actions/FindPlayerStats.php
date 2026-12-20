@@ -34,8 +34,6 @@ class FindPlayerStats
         $read = function (array $parts, callable $find) use ($account, &$unavailable): mixed {
             return rescue(fn () => $find($account), function () use ($parts, &$unavailable) {
                 array_push($unavailable, ...$parts);
-
-                return false;
             });
         };
 
@@ -45,11 +43,11 @@ class FindPlayerStats
         $punishment = $read(['punishment'], $this->punishment->handle(...));
 
         return [
-            'runes' => $runes === false ? null : $runes,
-            'playtime' => $played === false ? null : $played['playtime'],
-            'streak' => $played === false ? null : $played['streak'],
-            'rank' => $rank === false ? null : $rank,
-            'punishment' => $punishment === false ? null : $punishment,
+            'runes' => $runes,
+            'playtime' => $played['playtime'] ?? null,
+            'streak' => $played['streak'] ?? null,
+            'rank' => $rank,
+            'punishment' => $punishment,
             'unavailable' => $unavailable,
         ];
     }

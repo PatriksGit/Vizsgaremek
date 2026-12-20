@@ -14,7 +14,7 @@ import { watchErrorToast } from '@/test/errorToast'
 import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
 
 // VerifyRegistration::takenMeanwhile() and RegisterRequest's unique name.
-const TAKEN_MEANWHILE = 'Ez a név vagy e-mail cím időközben foglalt lett, regisztrálj újra.'
+const TAKEN_MEANWHILE = 'Ez a név vagy e-mail cím időközben foglalt lett. Ha most regisztráltál, próbálj belépni, különben regisztrálj újra.'
 const NAME_TAKEN = 'Ez a név már foglalt.'
 
 beforeAll(stubBrowserApis)

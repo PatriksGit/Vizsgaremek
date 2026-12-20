@@ -31,14 +31,15 @@ class CheckTwoFactorCode
      * counts against the account's hourly budget.
      *
      * @param  string  $field  the request field the code came in, for the error
+     * @param  bool  $forReset  the password reset's code: it has its own budget
      *
      * @throws TwoFactorUnavailable when the secret cannot be read (fail closed)
      * @throws ValidationException for a wrong or already used code
      */
-    public function handle(Account $account, string $code, string $field = 'code'): void
+    public function handle(Account $account, string $code, string $field = 'code', bool $forReset = false): void
     {
         $secret = TwoFactorSecret::open($account->twofa_secret, $account->uuid) ?? throw new TwoFactorUnavailable;
-        TwoFactorGuesses::take($account->id);
+        TwoFactorGuesses::take($account->id, $forReset);
 
         $step = Totp::match($secret, $code, now()->getTimestamp());
 
@@ -51,7 +52,7 @@ class CheckTwoFactorCode
         // its own message, because right after a password reset (which used
         // it) the app still shows the same code at the login.
         if (! self::markUsed($account->id, $step)) {
-            TwoFactorGuesses::giveBack($account->id);
+            TwoFactorGuesses::giveBack($account->id, $forReset);
 
             throw ValidationException::withMessages([$field => self::USED_CODE]);
         }

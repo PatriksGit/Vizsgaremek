@@ -180,14 +180,15 @@ class ChangePasswordControllerTest extends TestCase
         $this->asBrowserWithSession($session)->getJson('/api/auth/me', self::FROM_WEBSITE)->assertJsonMissingPath('data.uuid');
     }
 
-    public function test_returns_429_after_the_per_account_limit_from_config(): void
+    public function test_returns_429_after_the_per_session_limit_from_config(): void
     {
         config(['rate_limits.password_change.per_minute' => 2]);
         $account = $this->account();
-        $this->actingAs($account, 'web')->changePassword(['current_password' => 'rossz-jelszo'])->assertUnprocessable();
-        $this->actingAs($account, 'web')->changePassword(['current_password' => 'rossz-jelszo'])->assertUnprocessable();
+        $session = $this->loginAndGetSessionId();
+        $this->asBrowserWithSession($session)->changePassword(['current_password' => 'rossz-jelszo'])->assertUnprocessable();
+        $this->asBrowserWithSession($session)->changePassword(['current_password' => 'rossz-jelszo'])->assertUnprocessable();
 
-        $this->actingAs($account, 'web')->changePassword(['current_password' => 'rossz-jelszo'])
+        $this->asBrowserWithSession($session)->changePassword(['current_password' => 'rossz-jelszo'])
             ->assertTooManyRequests()
             ->assertJsonPath('message', fn (string $message): bool => str_starts_with($message, 'Túl sok próbálkozás.'));
 

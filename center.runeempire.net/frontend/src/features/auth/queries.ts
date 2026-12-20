@@ -108,16 +108,19 @@ export function useRequestPasswordReset() {
   return useMutation({ mutationFn: requestPasswordReset })
 }
 
+/** The right code also ends a login in this browser (backend: VerifyPasswordResetCodeController), as any account. */
 export function useVerifyResetCode() {
-  return useMutation({ mutationFn: verifyResetCode })
+  const queryClient = useQueryClient()
+
+  return useMutation({ mutationFn: verifyResetCode, onSuccess: () => setAccount(queryClient, null) })
 }
 
 /**
- * Sets the new password, then asks the backend who is logged in now: a reset
- * of the logged-in account ended this session too, a reset of another one did
- * not. Resolves with the name and that account (null = logged out). The
- * password has changed by then, so a failing check does not fail the reset:
- * the visitor counts as logged out and the account is checked again later.
+ * Sets the new password, then asks the backend who is logged in now: nobody,
+ * unless the player left the panel and logged in meanwhile. Resolves with the
+ * name. The password has changed by then, so a failing check does not fail
+ * the reset: the visitor counts as logged out and the account is checked
+ * again later.
  */
 export function useResetPassword() {
   const queryClient = useQueryClient()
@@ -133,10 +136,10 @@ export function useResetPassword() {
         await setAccount(queryClient, null)
         // Not awaited: a backend gone quiet must not hold the finished reset.
         void queryClient.invalidateQueries({ queryKey: accountQueryKey })
-        return { username, account: null }
+        return { username }
       }
       await setAccount(queryClient, account)
-      return { username, account }
+      return { username }
     },
   })
 }

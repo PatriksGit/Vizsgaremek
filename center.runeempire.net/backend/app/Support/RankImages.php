@@ -7,6 +7,7 @@ use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Throwable;
 
 /**
  * The uploaded rank images (banner GIFs and prefix PNGs): stored under a
@@ -36,11 +37,20 @@ final class RankImages
     {
         $name = bin2hex(random_bytes(16)).'.'.$extension;
 
-        if (self::disk()->putFileAs('', $file, $name) === false) {
-            throw new RuntimeException('The rank image could not be written.');
+        $url = self::URL_PREFIX.$name;
+
+        try {
+            if (self::disk()->putFileAs('', $file, $name) === false) {
+                throw new RuntimeException('The rank image could not be written.');
+            }
+        } catch (Throwable $exception) {
+            // A full disk keeps the part that still fitted: without this nobody would ever delete it.
+            self::forget($url);
+
+            throw $exception;
         }
 
-        return self::URL_PREFIX.$name;
+        return $url;
     }
 
     /**

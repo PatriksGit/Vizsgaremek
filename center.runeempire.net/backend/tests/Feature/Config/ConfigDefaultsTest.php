@@ -117,6 +117,21 @@ class ConfigDefaultsTest extends TestCase
         $this->assertSame('3', (string) $config['redis']['default']['database'], 'Index 0 and 1 are the likeliest to be used by Pterodactyl on the shared Redis.');
     }
 
+    /** phpredis reads an empty or mistyped index as 0, without a word: Pterodactyl's. */
+    public function test_a_broken_redis_index_is_the_default_one(): void
+    {
+        foreach (['' => '3', 'e3' => '3', 'true' => '3', '0' => '0', '5' => '5'] as $line => $index) {
+            $this->assertSame($index, $this->configWith('database.php', ['REDIS_DB' => (string) $line])['redis']['default']['database'], "line '{$line}'");
+        }
+    }
+
+    /** In the cache store (the Center database) the lock would take /api/auth/me down with Center. */
+    public function test_the_session_lock_is_kept_in_redis_next_to_the_sessions(): void
+    {
+        $this->assertSame('redis', $this->configWith('session.php', ['SESSION_DRIVER' => null])['block_store']);
+        $this->assertNull($this->configWith('session.php', ['SESSION_DRIVER' => 'file'])['block_store']);
+    }
+
     public function test_unreachable_redis_fails_fast(): void
     {
         $default = $this->configWith('database.php', [])['redis']['default'];

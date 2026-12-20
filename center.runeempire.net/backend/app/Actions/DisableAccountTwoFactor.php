@@ -21,7 +21,7 @@ class DisableAccountTwoFactor
      * @throws ProtectedAccount
      * @throws TwoFactorNotEnabled
      */
-    public function handle(Account $manager, string $managerEmail, Account $target): Account
+    public function handle(Account $manager, string $managerEmail, Account $target): void
     {
         // Protection first, so a manager's account answers the same whatever its 2FA state.
         if ($this->runManagementAction->isProtected($target)) {
@@ -35,7 +35,5 @@ class DisableAccountTwoFactor
         $this->runManagementAction->handle($manager, $managerEmail, $target, ManagementAction::TWO_FACTOR_DISABLED, null, null, function () use ($target): void {
             $target->forceFill(['twofa_enabled' => false, 'twofa_secret' => null])->save();
         });
-
-        return $target;
     }
 }

@@ -34,9 +34,9 @@ class VerifyRegistration
      * address gets the same number of guesses on a counter of their own, so
      * they cannot use up the attempts and cancel someone else's
      * registration; their code is compared with every live row of the
-     * address, so the right code works from another device. A session whose
-     * own row was cancelled by too many wrong codes is such an outsider again
-     * (accepted: the same as typing the code on another device).
+     * address, so the right code works from another device. A session that
+     * started a registration is never such an outsider, also when its own row
+     * is gone (expired and swept, or cancelled by too many wrong codes).
      *
      * The pending row (website database) and the account (shared auth
      * database) live on two MySQL servers, so they cannot share a
@@ -64,7 +64,8 @@ class VerifyRegistration
             // (several rows started outside the website may share the address).
             $own = $rows->first(fn (PendingRegistration $pending): bool => $pending->isOwnedBy($ownerHash));
 
-            if ($live->isEmpty() || $own?->expires_at->isPast()) {
+            // Its own row may be gone (expired and swept by another registration): still not an outsider.
+            if ($live->isEmpty() || $own?->expires_at->isPast() || ($own === null && $ownerHash !== null)) {
                 return self::invalidCode();
             }
 
@@ -138,7 +139,7 @@ class VerifyRegistration
     private static function takenMeanwhile(): ValidationException
     {
         return ValidationException::withMessages([
-            'email' => 'Ez a név vagy e-mail cím időközben foglalt lett, regisztrálj újra.',
+            'email' => 'Ez a név vagy e-mail cím időközben foglalt lett. Ha most regisztráltál, próbálj belépni, különben regisztrálj újra.',
         ]);
     }
 

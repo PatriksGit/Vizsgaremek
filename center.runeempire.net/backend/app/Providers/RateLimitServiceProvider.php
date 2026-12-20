@@ -42,7 +42,13 @@ class RateLimitServiceProvider extends ServiceProvider
             ];
         });
 
-        RateLimiter::for('password-change', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.password_change.per_minute'))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts()));
+        // Per login session, not per account: a copied session must not use up the tries of the owner, who throws
+        // it out with this very change. A new session id needs a login, so it gives no new guesses. The hour's
+        // limit is the login's: a copied session is no way around that one.
+        RateLimiter::for('password-change', fn (Request $request): array => [
+            Limit::perMinute(config('rate_limits.password_change.per_minute'))->by('minute:'.$request->session()->getId())->response(self::tooManyAttempts()),
+            Limit::perHour(config('rate_limits.login_failures.per_hour'))->by('hour:'.$request->session()->getId())->response(self::tooManyAttempts()),
+        ]);
 
         RateLimiter::for('password-forgot', fn (Request $request): array => [
             Limit::perMinute(config('rate_limits.password_forgot.per_minute'))->by('minute:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),

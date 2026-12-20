@@ -14,6 +14,7 @@ class RedisOutageTest extends TestCase
     {
         Exceptions::fake();
         config([
+            'app.debug' => false,
             'session.driver' => 'redis',
             'database.redis.default.host' => '127.0.0.1',
             'database.redis.default.port' => 1,

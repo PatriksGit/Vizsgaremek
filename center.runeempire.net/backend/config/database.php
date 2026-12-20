@@ -53,8 +53,9 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            // An unreachable database fails within seconds; PHP's own default
-            // would hold every login and /api/auth/me request for up to a minute.
+            // A database that refuses the connection fails within seconds; PHP's own default would hold every
+            // login and /api/auth/me request for up to a minute. One that accepts it and then goes silent is
+            // cut off only by the server's php.ini (mysqlnd.net_read_timeout), at every try of every query.
             'options' => [PDO::ATTR_TIMEOUT => 5],
             // A failed query's message goes to the log and to Sentry: without its values (password hashes, e-mails).
             'mask_bindings_in_exception_messages' => true,
@@ -123,7 +124,8 @@ return [
             'username' => env('REDIS_USERNAME'),
             'password' => env('REDIS_PASSWORD'),
             'port' => env('REDIS_PORT', '6379'),
-            'database' => env('REDIS_DB', '3'),
+            // An empty or mistyped index would be read as 0, which Pterodactyl uses (and empties).
+            'database' => is_numeric(env('REDIS_DB')) ? env('REDIS_DB') : '3',
             'timeout' => 1,
             'read_timeout' => 1,
             'max_retries' => 1,

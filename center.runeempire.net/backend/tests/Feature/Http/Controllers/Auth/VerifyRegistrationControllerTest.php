@@ -24,7 +24,7 @@ class VerifyRegistrationControllerTest extends TestCase
 
     private const INVALID_CODE = 'A kód érvénytelen vagy lejárt.';
 
-    private const TAKEN_MEANWHILE = 'Ez a név vagy e-mail cím időközben foglalt lett, regisztrálj újra.';
+    private const TAKEN_MEANWHILE = 'Ez a név vagy e-mail cím időközben foglalt lett. Ha most regisztráltál, próbálj belépni, különben regisztrálj újra.';
 
     /**
      * @param  array<string, string>  $headers

@@ -53,9 +53,19 @@ class FindShopRanks
 
         $details = Cache::get($key);
         if (! is_array($details)) {
-            $details = rescue(fn (): array => $this->findRank->shopDetails($groups), null, report: true);
-            Cache::put($key, $details ?? [], $details === null ? self::LUCKPERMS_FAILURE_CACHE_SECONDS : self::LUCKPERMS_CACHE_SECONDS);
-            $details ??= [];
+            $details = Cache::get($key.':last', []);
+
+            // add() lets one visitor through, like the Discord widget: whoever comes while LuckPerms has not answered
+            // it yet (up to 5 s) gets the last good answer instead of waiting for LuckPerms too.
+            if (Cache::add($key, $details, self::LUCKPERMS_FAILURE_CACHE_SECONDS)) {
+                $details = rescue(fn (): array => $this->findRank->shopDetails($groups), null, report: true);
+                Cache::put($key, $details ?? [], $details === null ? self::LUCKPERMS_FAILURE_CACHE_SECONDS : self::LUCKPERMS_CACHE_SECONDS);
+
+                if ($details !== null) {
+                    Cache::put($key.':last', $details, now()->addDay());
+                }
+                $details ??= [];
+            }
         }
         $weights = $details['weights'] ?? [];
         $colors = $details['colors'] ?? [];

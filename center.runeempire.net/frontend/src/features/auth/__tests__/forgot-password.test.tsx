@@ -294,14 +294,19 @@ describe('after a reset', { timeout: 15_000 }, () => {
   async function resetInApp(me: unknown, { failedLoginFirst = false } = {}) {
     vi.resetModules()
     const { installFakeBackend: install } = await import('@/test/fakeBackend')
+    let loggedIn = me
     install({
-      'GET /auth/me': () => ({ status: 200, data: { data: me } }),
+      'GET /auth/me': () => ({ status: 200, data: { data: loggedIn } }),
       'POST /auth/login': () => ({
         status: 422,
         data: { message: 'Hibás játékosnév vagy jelszó.', code: 'auth.invalid_credentials', errors: { username: ['Hibás játékosnév vagy jelszó.'] } },
       }),
       'POST /auth/password/forgot': (config) => codeSent((JSON.parse(config.data as string) as { email: string }).email),
-      'POST /auth/password/forgot/verify': verify,
+      'POST /auth/password/forgot/verify': (config) => {
+        // The right code ends a login in this browser.
+        loggedIn = null
+        return verify(config)
+      },
       'POST /auth/password/reset': () => ({ status: 200, data: { data: { username: 'Steve_01' } } }),
     })
     window.history.pushState({}, '', failedLoginFirst ? '/login' : '/forgot-password')
@@ -342,9 +347,10 @@ describe('after a reset', { timeout: 15_000 }, () => {
     await waitFor(() => expect(screen.queryByText('Hibás játékosnév vagy jelszó.')).toBeNull())
   })
 
-  it('a visitor logged in as another account stays logged in and goes home', async () => {
+  it('a visitor logged in as another account is logged out by the code and lands on the login too', async () => {
     await resetInApp({ uuid: 'u-2', username: 'alex', display_name: 'Alex', registered_at: '2026-01-01T00:00:00Z' })
 
-    expect(await screen.findByText('FŐOLDAL')).toBeTruthy()
+    await waitFor(() => expect((activeNameField() as HTMLInputElement | undefined)?.value).toBe('Steve_01'))
+    expect(window.location.pathname).toBe('/login')
   })
 })

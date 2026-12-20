@@ -9,7 +9,6 @@ use App\Models\Rank;
 use App\Support\RankImages;
 use Closure;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -79,10 +78,10 @@ class RunRankAction
     }
 
     /**
-     * A log value cut to its 255-character column.
+     * A log value cut to its 255-character column (by characters, as MySQL counts them).
      */
     private static function fit(?string $value): ?string
     {
-        return $value === null ? null : Str::limit($value, 255, '');
+        return $value === null ? null : mb_substr($value, 0, 255);
     }
 }

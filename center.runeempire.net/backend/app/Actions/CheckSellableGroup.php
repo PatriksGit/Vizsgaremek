@@ -80,6 +80,10 @@ class CheckSellableGroup
                     // Giving permissions and punishing players (owner, 2026-12-19).
                     ->orWhere('permission', 'like', 'luckperms.%')
                     ->orWhere('permission', 'like', 'litebans.%')
+                    // LuckPerms' other spellings that can stand for any of these: the star in quotes, a regex (r=...), and
+                    // shorthand ({a,b} or (a|b)) before the first dot. They are not resolved here, so they are refused.
+                    ->orWhere('permission', "'*'")
+                    ->orWhere('permission', 'regexp', '^([rR]=|[^.]*[{(])')
                     ->orWhere('permission', 'like', 'weight.%')
                     ->orWhere('permission', 'like', 'group.%'))
                 ->get(['name', 'permission', 'value']);

@@ -26,7 +26,7 @@ class ChangeAccountEmail
      * @throws ProtectedAccount
      * @throws ValidationException when the address got an account meanwhile
      */
-    public function handle(Account $manager, string $managerEmail, Account $target, string $email): Account
+    public function handle(Account $manager, string $managerEmail, Account $target, string $email): void
     {
         $this->runManagementAction->handle($manager, $managerEmail, $target, ManagementAction::EMAIL_CHANGED, $target->email, $email, function () use ($target, $email): void {
             // Under the lock StartPasswordReset stores its codes with: a code mailed to the old address
@@ -52,7 +52,5 @@ class ChangeAccountEmail
                 rescue(fn () => $lock->release());
             }
         });
-
-        return $target;
     }
 }

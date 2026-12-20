@@ -132,6 +132,7 @@ class TwoFactorSettingsTest extends TestCase
         config(['rate_limits.password_change.per_minute' => 2]);
         $this->actingAs($this->player(), 'web');
         $this->startSetup();
+        $this->withCredentials()->withCookie(config('session.cookie'), $this->lastSessionId());
 
         $this->enable('123456', 'rossz-jelszo')->assertUnprocessable();
         $this->enable('123456', 'rossz-jelszo')->assertUnprocessable();

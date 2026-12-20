@@ -22,7 +22,7 @@ class BuyRankRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'days' => ['present', 'nullable', 'integer', 'min:1'],
+            'days' => ['present', 'nullable', 'integer', 'min:1', 'max:365'],
             'price' => ['required', 'integer', 'min:1'],
             'purchase_id' => ['required', 'string', 'uuid'],
         ];

@@ -38,7 +38,6 @@ class StartRegistrationController extends Controller
 
             if (! is_string($ownerToken)) {
                 $ownerToken = Str::random(40);
-                $request->session()->put('registration_owner', $ownerToken);
             }
         }
 
@@ -49,6 +48,11 @@ class StartRegistrationController extends Controller
             $ownerToken,
             RateLimitClient::of($request),
         );
+
+        // Only now: a refused start leaves this browser free to type the code another device asked for.
+        if ($ownerToken !== null) {
+            $request->session()->put('registration_owner', $ownerToken);
+        }
 
         return (new PendingRegistrationResource($pending))->response()->setStatusCode(202);
     }

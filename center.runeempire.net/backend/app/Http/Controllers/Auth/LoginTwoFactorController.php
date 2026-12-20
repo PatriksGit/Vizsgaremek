@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\TwoFactorCodeRequest;
 use App\Http\Resources\AccountResource;
 use App\Models\Account;
+use App\Support\PasswordResetPermission;
 use App\Support\TwoFactorLogin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -47,6 +48,7 @@ class LoginTwoFactorController extends Controller
         $checkTwoFactorCode->handle($account, $request->validated('code'));
 
         TwoFactorLogin::forget($request->session());
+        PasswordResetPermission::forget($request->session());
         Auth::guard('web')->login($account);
         $request->session()->regenerate();
 

@@ -51,8 +51,8 @@ return [
     ],
 
     /*
-     * PUT /api/auth/password, per account: stops guessing the current password
-     * through a hijacked session.
+     * PUT /api/auth/password, per session: stops guessing the current password
+     * through a hijacked session (and at most login_failures.per_hour an hour).
      */
     'password_change' => [
         'per_minute' => max(1, (int) env('RATE_LIMITS_PASSWORD_CHANGE_PER_MINUTE', 5)),

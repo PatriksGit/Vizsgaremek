@@ -115,11 +115,13 @@ class StartPasswordReset
     /**
      * The lock that keeps an account's address and its reset code in step:
      * storing a code (here) and a staff e-mail change (ChangeAccountEmail)
-     * never run at the same time for one account.
+     * never run at the same time for one account. It lives longer than the
+     * staff change's two writes can wait for held rows (MySQL: 50 s each), so
+     * it cannot run out under them.
      */
     public static function addressLock(int $accountId): Lock
     {
-        return Cache::lock('password-reset-address:'.$accountId, 10);
+        return Cache::lock('password-reset-address:'.$accountId, 120);
     }
 
     /**

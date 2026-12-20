@@ -242,15 +242,13 @@ class ResetPasswordControllerTest extends TestCase
         $this->asBrowserWithSession($otherSession)->getJson('/api/auth/me', self::FROM_WEBSITE)->assertJsonMissingPath('data.uuid');
     }
 
-    public function test_a_visitor_logged_in_as_another_account_stays_logged_in(): void
+    public function test_a_visitor_logged_in_as_another_account_is_logged_out_by_the_code(): void
     {
         $this->account('Masvalaki', 'masik@example.com');
-        $victim = $this->account();
-        $session = $this->verifiedBrowser($victim, $this->loginAndGetSessionId('Masvalaki'));
+        $session = $this->verifiedBrowser($this->account(), $this->loginAndGetSessionId('Masvalaki'));
+        $this->asBrowserWithSession($session)->getJson('/api/auth/me', self::FROM_WEBSITE)->assertJsonMissingPath('data.uuid');
 
         $this->asBrowserWithSession($session)->reset()->assertOk();
-
-        $this->asBrowserWithSession($this->lastSessionId())->getJson('/api/auth/me', self::FROM_WEBSITE)->assertJsonPath('data.username', 'masvalaki');
     }
 
     public function test_a_locked_account_can_reset_but_still_cannot_log_in(): void

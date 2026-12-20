@@ -153,7 +153,7 @@ class ChangePlayerEmailTest extends TestCase
         // The cache mock below has no stores, and the session's own lock would ask it for one.
         config(['session.block' => false]);
         $this->signInAsManager($this->manager);
-        $lock = new class('password-reset-address:'.$this->player->id, 10) extends Lock
+        $lock = new class('password-reset-address:'.$this->player->id, 120) extends Lock
         {
             public function acquire(): bool
             {
@@ -172,7 +172,7 @@ class ChangePlayerEmailTest extends TestCase
                 return $this->owner;
             }
         };
-        Cache::partialMock()->shouldReceive('lock')->with('password-reset-address:'.$this->player->id, 10)->andReturn($lock);
+        Cache::partialMock()->shouldReceive('lock')->with('password-reset-address:'.$this->player->id, 120)->andReturn($lock);
 
         $this->change('new@example.com')->assertOk();
 

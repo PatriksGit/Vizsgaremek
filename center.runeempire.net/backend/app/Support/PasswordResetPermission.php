@@ -35,15 +35,13 @@ class PasswordResetPermission
      * else's) a permission won through the old address must not finish. The
      * same once the password changed: the player who sets a new one because
      * someone got hold of a code must be safe from that code.
+     * Only for a session that accountId() found a permission in.
      */
     public static function matches(Session $session, Account $account): bool
     {
         $permission = $session->get(self::KEY);
 
-        return is_array($permission)
-            && isset($permission['email'])
-            && $permission['email'] === Account::normalizeEmail((string) $account->email)
-            && isset($permission['password'])
+        return $permission['email'] === Account::normalizeEmail((string) $account->email)
             && hash_equals($permission['password'], hash('sha256', $account->password_hash));
     }
 

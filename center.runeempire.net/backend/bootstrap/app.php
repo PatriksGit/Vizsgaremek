@@ -6,6 +6,7 @@ use App\Http\Middleware\LogOutBlockedAccounts;
 use App\Http\Middleware\ManagementPageErrors;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -55,14 +56,14 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api', 'api/*') || $request->expectsJson(),
         );
 
-        // Sessions live in Redis; when it is down, players get a plain message
-        // (the exception is still reported to the log).
-        $exceptions->render(fn (RedisException $exception) => ApiErrorResponse::make('server_error', 'Váratlan hiba történt.', 500));
-
         // The framework's own 419 message is a fixed English string.
         $exceptions->render(fn (HttpException $exception, Request $request) => $exception->getStatusCode() === 419 && $request->is('api', 'api/*')
             ? ApiErrorResponse::make('session_expired', 'A munkamenet lejárt. Frissítsd az oldalt, és próbáld újra.', 419)
             : null);
+
+        // A wait for a lock ran out: mostly the session's (config/session.php `block`), held by another request
+        // of the same browser. Still reported: a lock held this long has a cause.
+        $exceptions->render(fn (LockTimeoutException $exception) => ApiErrorResponse::make('service_unavailable', 'Egy másik kérés még folyamatban van, próbáld újra pár másodperc múlva.', 503));
 
         // Every other API error gets its status's generic code (our own
         // exceptions in app/Exceptions bring their own).

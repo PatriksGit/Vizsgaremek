@@ -37,8 +37,18 @@ class DiscordWidgetController extends Controller
         $widget = Cache::get($key);
 
         if ($widget === null) {
-            $widget = $this->fetch($guildId) ?? false;
-            Cache::put($key, $widget, $widget === false ? self::FAILURE_CACHE_SECONDS : self::CACHE_SECONDS);
+            $widget = Cache::get($key.':last', false);
+
+            // add() lets one visitor through. Whoever comes while Discord has not answered it yet (up to 5 s)
+            // gets the last good answer instead of waiting for Discord too.
+            if (Cache::add($key, $widget, self::FAILURE_CACHE_SECONDS)) {
+                $widget = $this->fetch($guildId) ?? false;
+                Cache::put($key, $widget, $widget === false ? self::FAILURE_CACHE_SECONDS : self::CACHE_SECONDS);
+
+                if ($widget !== false) {
+                    Cache::put($key.':last', $widget, now()->addDay());
+                }
+            }
         }
 
         if ($widget === false) {

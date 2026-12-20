@@ -9,6 +9,7 @@ use App\Models\Account;
 use App\Models\PendingRegistration;
 use App\Notifications\RegistrationCodeNotification;
 use App\Support\RegistrationCode;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -86,7 +87,14 @@ class StartRegistration
         }
 
         // One at a time: when requests meet on a new counter, Laravel's limiter can write 1 over what the others counted.
-        $addressHits = Cache::lock($addressKey.':lock', 10)->block(5, fn (): int => RateLimiter::hit($addressKey, self::ADDRESS_WINDOW_SECONDS));
+        try {
+            $addressHits = Cache::lock($addressKey.':lock', 10)->block(5, fn (): int => RateLimiter::hit($addressKey, self::ADDRESS_WINDOW_SECONDS));
+        } catch (LockTimeoutException $exception) {
+            // A lock left by a killed worker: no mail goes out, so the next try must not be told that one did.
+            RateLimiter::decrement($cooldownKey, $cooldownSeconds);
+
+            throw $exception;
+        }
 
         if ($addressHits > $perAddress) {
             RateLimiter::decrement($addressKey, self::ADDRESS_WINDOW_SECONDS);

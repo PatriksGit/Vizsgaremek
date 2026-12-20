@@ -61,7 +61,7 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
     saving.current = true
     const from = here.current
     try {
-      const { username, account } = await resetPassword.mutateAsync({
+      const { username } = await resetPassword.mutateAsync({
         password: values.password,
         passwordConfirmation: values.passwordConfirmation,
         ...(twoFactorRequired ? { twoFactorCode } : {}),
@@ -72,9 +72,9 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
       onDone()
       toast.success('Megváltozott a jelszavad, most már beléphetsz.')
       if (!stayed) return
-      // Logged out (the reset ended this account's session, or nobody was logged in): log in with the new one.
+      // Nobody is logged in here (the code ended any login): log in with the new password.
       // A guest keeps the page they asked for before the login (auth K2).
-      navigate(account ? '/' : '/login', { state: account ? null : { ...fromState, username } })
+      navigate('/login', { state: { ...fromState, username } })
     } catch (error) {
       if (error instanceof ApiError && error.code === 'auth.reset_expired') {
         // The permission ran out: start again from the address.
