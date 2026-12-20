@@ -26,4 +26,14 @@ class ChangePlayerRunesRequest extends FormRequest
             'reason' => ['required', 'string', 'max:200'],
         ];
     }
+
+    /**
+     * The staff's own limit, so not in lang/: a transfer's `amount` has another one.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['amount' => '1 és 1 000 000 közötti egész szám kell.'];
+    }
 }

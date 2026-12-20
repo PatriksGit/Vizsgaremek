@@ -27,13 +27,15 @@ class FindMyShopRanks
      */
     public function handle(Account $account): array
     {
-        $held = $this->findRank->groupsFor([$account->uuid])[$account->uuid];
         $pending = rescue(fn (): array => PluginDatabase::table('runeweb', 'orders')
             ->where('player_uuid', $account->uuid)
             ->whereIn('status', BuyRank::UNDELIVERED)
             ->where('type', 'rank')
             ->get(['item', 'duration_seconds'])
             ->all(), [], report: true);
+        // After the orders: the game writes LuckPerms first and then closes the order, so a rank given between the two
+        // reads is still found here.
+        $held = $this->findRank->groupsFor([$account->uuid])[$account->uuid];
         $waiting = array_column($pending, 'item');
         $waitingForGood = array_column(array_filter($pending, fn (object $order): bool => $order->duration_seconds === null), 'item');
 

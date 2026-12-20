@@ -7,6 +7,7 @@ use App\Actions\VerifyRegistration;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\VerifyRegistrationRequest;
 use App\Http\Resources\AccountResource;
+use App\Support\PasswordResetPermission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 
@@ -34,6 +35,8 @@ class VerifyRegistrationController extends Controller
         $account->refresh();
 
         if ($request->hasSession()) {
+            // Like the logins: a reset permission open in this browser ends here.
+            PasswordResetPermission::forget($request->session());
             Auth::guard('web')->login($account);
             $request->session()->regenerate();
 

@@ -25,8 +25,7 @@ class FindActivePunishment
                 'kind' => 'lock',
                 'until' => null,
                 'issued_at' => $account->lock->locked_at->toIso8601String(),
-                // RuneAuth writes `Console` for a lock given from the console.
-                'issued_by' => $account->lock->locked_by === 'Console' ? 'Konzol' : $account->lock->locked_by,
+                'issued_by' => self::issuer($account->lock->locked_by),
                 'reason' => (string) $account->lock->reason,
             ];
         }
@@ -45,13 +44,22 @@ class FindActivePunishment
                     'kind' => $kind,
                     'until' => $punishment->until > 0 ? self::iso((int) $punishment->until) : null,
                     'issued_at' => self::iso((int) $punishment->time),
-                    'issued_by' => (string) ($punishment->banned_by_name ?? 'Konzol'),
+                    'issued_by' => self::issuer($punishment->banned_by_name),
                     'reason' => (string) ($punishment->reason ?? ''),
                 ];
             }
         }
 
         return null;
+    }
+
+    /**
+     * Who gave a lock, a ban or a mute. From the server console RuneAuth writes
+     * `Console`, and so does LiteBans (config.yml, console_sender_name).
+     */
+    public static function issuer(?string $name): string
+    {
+        return $name === null || $name === 'Console' ? 'Konzol' : $name;
     }
 
     private static function iso(int $milliseconds): string

@@ -167,7 +167,7 @@ class ChangePlayerRunesTest extends TestCase
             'action' => 'runes_changed', 'target_account_id' => $this->player->id, 'old_value' => null, 'new_value' => '-500 · Event nyeremény',
         ]);
         $this->assertTrue(PluginDatabase::table('runepoints', 'transactions')
-            ->where(['uuid' => $this->player->uuid, 'kind' => 'WEB_TAKE', 'amount' => 500, 'balance_after' => 500])
+            ->where(['uuid' => $this->player->uuid, 'kind' => 'WEB_TAKE', 'amount' => 500, 'balance_after' => 500, 'actor' => 'Boss', 'source' => 'website'])
             ->exists());
     }
 

@@ -70,6 +70,8 @@ class VerifyPasswordReset
 
             $resetCode->delete();
             PasswordResetGuesses::clear($account->id);
+            // The code is used up: after a reload or a lost answer the player must get a new one at once.
+            StartPasswordReset::clearCooldown($account->id);
 
             return null;
         }, attempts: 3);

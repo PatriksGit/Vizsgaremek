@@ -81,7 +81,9 @@ class MyFriendsControllerTest extends TestCase
     {
         $zed = Account::factory()->create(['display_name' => 'zed']);
         $anna = Account::factory()->create(['display_name' => 'Anna']);
-        $bela = Account::factory()->create(['display_name' => 'Bela']);
+        $bela = Account::factory()->create(['display_name' => 'bela']);
+        $cili = Account::factory()->create(['display_name' => 'Cili']);
+        $this->befriend($this->account->uuid, $cili->uuid);
         $this->befriend($this->account->uuid, $zed->uuid);
         $this->befriend($anna->uuid, $this->account->uuid);
         $this->befriend($this->account->uuid, $bela->uuid);
@@ -90,7 +92,8 @@ class MyFriendsControllerTest extends TestCase
         $this->friends()->assertOk()->assertExactJson(['data' => [
             ['name' => 'zed', 'online' => true, 'has_profile' => true, 'rank' => self::PLAYER],
             ['name' => 'Anna', 'online' => false, 'has_profile' => true, 'rank' => self::PLAYER],
-            ['name' => 'Bela', 'online' => false, 'has_profile' => true, 'rank' => self::PLAYER],
+            ['name' => 'bela', 'online' => false, 'has_profile' => true, 'rank' => self::PLAYER],
+            ['name' => 'Cili', 'online' => false, 'has_profile' => true, 'rank' => self::PLAYER],
         ]]);
     }
 

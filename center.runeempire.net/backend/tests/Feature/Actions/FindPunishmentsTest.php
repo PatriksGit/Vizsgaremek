@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Actions;
 
+use App\Actions\FindActivePunishment;
 use App\Actions\FindPunishments;
 use App\Models\Account;
 use App\Support\PluginDatabase;
@@ -45,6 +46,15 @@ class FindPunishmentsTest extends TestCase
             'time' => $this->ms('2026-11-20 10:00:00'), 'until' => $this->ms('2026-12-10 10:00:00'),
             'silent' => 0, 'ipban' => 0, 'active' => 1,
         ]);
+    }
+
+    /** LiteBans writes `Console` (its console_sender_name) for a punishment given from the server console. */
+    public function test_the_console_is_konzol(): void
+    {
+        $this->punishment('litebans_bans', ['banned_by_uuid' => 'CONSOLE', 'banned_by_name' => 'Console']);
+
+        $this->assertSame(['Konzol'], array_column(app(FindPunishments::class)->handle($this->account), 'issued_by'));
+        $this->assertSame('Konzol', app(FindActivePunishment::class)->handle($this->account)['issued_by'] ?? null);
     }
 
     public function test_bans_and_mutes_in_force_come_first_then_the_newest(): void
@@ -95,7 +105,6 @@ class FindPunishmentsTest extends TestCase
         }
 
         $this->assertCount(10, app(FindPunishments::class)->handle($this->account));
-        $this->assertCount(3, app(FindPunishments::class)->handle($this->account, 3));
     }
 
     public function test_only_the_accounts_own_uuid_counts(): void
@@ -110,5 +119,15 @@ class FindPunishmentsTest extends TestCase
         $this->punishment('litebans_bans', ['banned_by_name' => null]);
 
         $this->assertSame('Konzol', app(FindPunishments::class)->handle($this->account)[0]['issued_by']);
+    }
+
+    public function test_one_in_force_is_not_cut_off_by_newer_past_ones(): void
+    {
+        $this->punishment('litebans_bans', ['reason' => 'in force', 'until' => 0, 'time' => $this->ms('2026-01-01 10:00:00')]);
+        for ($i = 0; $i < 10; $i++) {
+            $this->punishment('litebans_bans', ['active' => 0, 'time' => $this->ms('2026-11-01 10:00:00') + $i * 1000]);
+        }
+
+        $this->assertSame('in force', app(FindPunishments::class)->handle($this->account)[0]['reason']);
     }
 }

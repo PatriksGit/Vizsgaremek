@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Who holds a LuckPerms group, counted in the database (set-based, one query
- * per call), for the management pages: the dashboard, the ranks table, the
- * players filter and the rank give all use this one rule.
+ * per call), for the management pages: the ranks table and the players
+ * filter both use this one rule.
  *
  * Holding group X means a luckperms_user_permissions row `group.X` with value
  * 1, server and world `global`, no contexts, expiry 0 or later than now, and

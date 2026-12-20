@@ -26,7 +26,8 @@ class DiscordWidgetController extends Controller
      * to what the overview shows.
      *
      * The browser never talks to Discord itself, and Discord is asked at most
-     * once a minute however many players have the page open.
+     * once a minute (while it fails: every 15 seconds) however many players
+     * have the page open.
      */
     public function __invoke(): JsonResponse
     {

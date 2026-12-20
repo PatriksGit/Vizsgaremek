@@ -12,8 +12,8 @@ use Illuminate\Database\Seeder;
  * sort_order follows the same order as the fallback for when LuckPerms cannot
  * be read. Their prefix images are in the frontend's public/rank_icons/ and
  * their GIFs in public/ranks/ until the management section uploads them.
- * Prices and texts are placeholders until the owner decides them (later in the
- * management section). It fills an EMPTY shop only (2026-11-30): once the
+ * Prices and texts are placeholders until staff change them in the management
+ * section. It fills an EMPTY shop only (2026-11-30): once the
  * management section edits the ranks, running it again must never overwrite or
  * bring back a rank.
  */

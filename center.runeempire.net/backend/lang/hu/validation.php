@@ -13,6 +13,7 @@ return [
     'date_format' => ':Attribute formátuma érvénytelen.',
     'email' => ':Attribute érvénytelen.',
     'file' => ':Attribute fájl legyen.',
+    'in' => ':Attribute értéke érvénytelen.',
     'integer' => ':Attribute egész szám legyen.',
     'list' => ':Attribute formátuma érvénytelen.',
     'max' => [
@@ -91,12 +92,6 @@ return [
             'required' => 'Válaszd ki, hogy jóváírás vagy levonás.',
             'in' => 'Válaszd ki, hogy jóváírás vagy levonás.',
         ],
-        'amount' => [
-            'required' => '1 és 1 000 000 közötti egész szám kell.',
-            'integer' => '1 és 1 000 000 közötti egész szám kell.',
-            'min' => '1 és 1 000 000 közötti egész szám kell.',
-            'max' => '1 és 1 000 000 közötti egész szám kell.',
-        ],
         'reason' => [
             'required' => 'Írd be az indokot.',
             'max' => 'Az indok legfeljebb 200 karakter lehet.',
@@ -104,7 +99,9 @@ return [
     ],
 
     'attributes' => [
+        '2fa' => '2FA',
         'age_confirmed' => 'életkor',
+        'allapot' => 'állapot',
         'amount' => 'összeg',
         'change' => 'művelet',
         'code' => 'kód',
@@ -116,8 +113,10 @@ return [
         'email' => 'e-mail cím',
         'gif' => 'GIF',
         'group' => 'csoport',
+        'kind' => 'művelet',
         'name' => 'név',
         'password' => 'jelszó',
+        'player' => 'játékosnév',
         'prefix' => 'prefix kép',
         'price' => 'ár',
         'prices' => 'időtartamok',
@@ -125,10 +124,14 @@ return [
         'prices.*.days' => 'nap',
         'prices.*.runes' => 'ár',
         'purchase_id' => 'vásárlás azonosítója',
+        'q' => 'keresett szöveg',
         'reason' => 'indok',
+        'recipient' => 'címzett',
         'season_ends_on' => 'szezon vége',
         'terms' => 'ÁSZF',
+        'transfer_id' => 'átutalás azonosítója',
         'username' => 'játékosnév',
+        'two_factor_code' => 'hitelesítő kód',
     ],
 
 ];

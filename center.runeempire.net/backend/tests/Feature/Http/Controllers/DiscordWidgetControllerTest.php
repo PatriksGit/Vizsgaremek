@@ -60,6 +60,19 @@ class DiscordWidgetControllerTest extends TestCase
         ];
     }
 
+    public function test_discord_gets_five_seconds_to_answer(): void
+    {
+        $timeout = null;
+        Http::fake(function (mixed $request, array $options) use (&$timeout) {
+            $timeout = $options['timeout'] ?? null;
+
+            return Http::response(self::discordWidget());
+        });
+
+        $this->getJson('/api/discord-widget')->assertOk();
+        $this->assertSame(5, $timeout);
+    }
+
     public function test_returns_only_what_the_overview_shows(): void
     {
         Http::fake([self::WIDGET_URL => Http::response(self::discordWidget())]);

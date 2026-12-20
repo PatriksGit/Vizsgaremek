@@ -145,6 +145,17 @@ class PlayerSkinControllerTest extends TestCase
         $this->get('/api/players/Vegito/skin')->assertOk()->assertContent(self::png(marker: 'player'));
     }
 
+    public function test_a_chosen_skin_whose_texture_is_gone_is_steve_not_the_names_premium_skin(): void
+    {
+        $account = Account::factory()->create(['display_name' => 'Vegito']);
+        $this->skins('players')->insert(['uuid' => $account->uuid, 'skin_identifier' => 'deleted', 'skin_variant' => null, 'skin_type' => 'CUSTOM']);
+        $this->skins('cache')->insert(['name' => 'Vegito', 'uuid' => '2fbefee2-a8ba-493a-9759-2a20386412e1', 'timestamp' => 1794215577]);
+        $this->premiumSkin('2fbefee2-a8ba-493a-9759-2a20386412e1', self::PLAYER_HASH);
+        $this->fakeTextures();
+
+        $this->get('/api/players/Vegito/skin')->assertOk()->assertContent(self::png(marker: 'steve'));
+    }
+
     public function test_a_name_without_a_premium_player_gets_steve(): void
     {
         Account::factory()->create(['display_name' => 'Freddy15tz']);
@@ -218,6 +229,28 @@ class PlayerSkinControllerTest extends TestCase
         Http::fake(['*' => Http::response('<html>not found</html>', 200, ['Content-Type' => 'text/html'])]);
 
         $this->getJson('/api/players/TervMinta/skin')->assertStatus(503);
+    }
+
+    public function test_an_image_over_64_kib_is_refused(): void
+    {
+        Account::factory()->create(['display_name' => 'PatrikT']);
+        Http::fake(['*' => Http::response(self::png(marker: str_repeat('x', 64 * 1024)))]);
+
+        $this->getJson('/api/players/PatrikT/skin')->assertServiceUnavailable()->assertJsonPath('code', 'players.skin_unavailable');
+    }
+
+    public function test_mojang_gets_five_seconds_to_answer(): void
+    {
+        Account::factory()->create(['display_name' => 'PatrikT']);
+        $timeout = null;
+        Http::fake(function (ClientRequest $request, array $options) use (&$timeout) {
+            $timeout = $options['timeout'] ?? null;
+
+            return Http::response(self::png());
+        });
+
+        $this->get('/api/players/PatrikT/skin')->assertOk();
+        $this->assertSame(5, $timeout);
     }
 
     public function test_an_image_of_the_wrong_size_is_refused(): void

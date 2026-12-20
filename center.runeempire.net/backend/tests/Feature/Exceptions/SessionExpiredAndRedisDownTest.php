@@ -10,9 +10,7 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Tests\TestCase;
 
 /**
- * Pinned behaviour (review 2026-11-17, P-5): the bodies the 419 and RedisException renderers of
- * bootstrap/app.php give, pinned, so removing the renderers shows whether
- * ApiErrorResponse::finalize alone gives the same. ValidateCsrfToken skips
+ * The bodies of two errors: an expired session and an unreachable Redis. ValidateCsrfToken skips
  * its check under phpunit, so the 419 is thrown the way it throws it.
  */
 class SessionExpiredAndRedisDownTest extends TestCase

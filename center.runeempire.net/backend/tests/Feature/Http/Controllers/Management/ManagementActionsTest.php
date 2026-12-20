@@ -107,12 +107,13 @@ class ManagementActionsTest extends TestCase
         $byPlayer = ManagementAction::factory()->create(['target_name' => 'Zoltan9', 'manager_name' => 'Boss', 'old_value' => null, 'new_value' => null])->id;
         $byManager = ManagementAction::factory()->create(['target_name' => 'Steve', 'manager_name' => 'Zolika', 'old_value' => null, 'new_value' => null])->id;
         $byValue = ManagementAction::factory()->create(['target_name' => 'Steve', 'manager_name' => 'Boss', 'old_value' => null, 'new_value' => 'x@zol.example'])->id;
+        $byOldValue = ManagementAction::factory()->create(['target_name' => 'Steve', 'manager_name' => 'Boss', 'old_value' => 'y@zol.example', 'new_value' => null])->id;
         ManagementAction::factory()->create(['target_name' => 'Steve', 'manager_name' => 'Boss', 'old_value' => 'a@b.example', 'new_value' => 'c@d.example']);
         $this->signInAsManager($this->manager);
 
         $ids = $this->getJson('/api/management/actions?q=zol', self::FROM_WEBSITE)->assertOk()->json('data.*.id');
 
-        $this->assertEqualsCanonicalizing([$byPlayer, $byManager, $byValue], $ids);
+        $this->assertEqualsCanonicalizing([$byPlayer, $byManager, $byValue, $byOldValue], $ids);
     }
 
     public function test_percent_and_underscore_are_literal_in_the_search(): void
@@ -172,6 +173,8 @@ class ManagementActionsTest extends TestCase
     public function test_an_unknown_player_is_an_empty_page(): void
     {
         $this->rows(2);
+        // A rank row has no target account: it must not stand for the unknown one.
+        ManagementAction::factory()->forRank()->create();
         $this->signInAsManager($this->manager);
 
         $this->getJson('/api/management/actions?player=Nobody123', self::FROM_WEBSITE)->assertOk()->assertJsonCount(0, 'data');

@@ -227,7 +227,9 @@ class ManagementPlayersTest extends TestCase
         $this->account('Steve');
         $this->signInAsManager($this->manager);
 
-        $this->assertSame(['Boss', 'Steve'], $this->names(['q' => '', 'rang' => '', '2fa' => '', 'allapot' => '', 'oldal' => '']));
+        $empty = ['q' => '', 'rang' => '', '2fa' => '', 'allapot' => '', 'oldal' => ''];
+        $this->assertSame(['Boss', 'Steve'], $this->names($empty));
+        $this->players($empty)->assertJsonPath('meta.page', 1);
     }
 
     /** @return array<string, array{array<string, string>, list<string>}> */

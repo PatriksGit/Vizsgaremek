@@ -20,6 +20,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
 use PDOException;
+use RuntimeException;
 
 /**
  * Buying a rank with runes, under the RuneWeb plugin's README "Website
@@ -111,7 +112,8 @@ class BuyRank
         } catch (LuckPermsUnavailable $exception) {
             throw new PurchaseUnavailable($exception);
         } catch (ValidationException $exception) {
-            report($exception);
+            // Wrapped: Laravel never reports a ValidationException itself, and staff have to learn that the rank cannot be bought.
+            report(new RuntimeException("The rank [{$rank->group}] is on sale, but its LuckPerms group may not be sold: {$exception->getMessage()}", previous: $exception));
 
             throw new NotForSale;
         }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Exceptions;
 
+use App\Exceptions\ApiErrorResponse;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Route;
 use RuntimeException;
@@ -61,6 +62,8 @@ class GenericErrorCodesTest extends TestCase
         $this->postJson('/api/auth/register', ['display_name' => 'a b', 'email' => 'nem-email'], self::FROM_WEBSITE)
             ->assertUnprocessable()
             ->assertJsonPath('code', 'validation_failed')
+            // Laravel's own message, which names the first field's problem, not the generic one.
+            ->assertJsonPath('message', fn (string $message): bool => $message !== ApiErrorResponse::GENERIC['validation_failed']['message'])
             ->assertJsonValidationErrors(['display_name', 'email']);
     }
 

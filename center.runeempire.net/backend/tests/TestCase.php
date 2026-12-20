@@ -395,13 +395,6 @@ abstract class TestCase extends BaseTestCase
         return $app;
     }
 
-    /**
-     * Block an account the way it happens on the server: 'locked' adds a row
-     * to RuneAuth's account_locks (staff lock it in game), 'twofa_enabled'
-     * sets the accounts column.
-     *
-     * @param  array{locked?: bool, twofa_enabled?: bool}  $flags
-     */
     /** The RFC 4226 test secret as Base32, the 2FA secret of the test accounts. */
     protected const TOTP_SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 
@@ -423,6 +416,13 @@ abstract class TestCase extends BaseTestCase
         return Totp::code($secret, intdiv(now()->getTimestamp(), 30) + $stepsAway);
     }
 
+    /**
+     * Block an account the way it happens on the server: 'locked' adds a row
+     * to RuneAuth's account_locks (staff lock it in game), 'twofa_enabled'
+     * sets the accounts column.
+     *
+     * @param  array{locked?: bool, twofa_enabled?: bool}  $flags
+     */
     protected function blockAccount(Account $account, array $flags): void
     {
         if ($flags['locked'] ?? false) {

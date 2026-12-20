@@ -53,13 +53,13 @@ class RunRankAction
                         'action' => $log['action'],
                         'target_account_id' => null,
                         'target_name' => $log['group'],
-                        'old_value' => self::fit($log['old'] ?? null),
-                        'new_value' => self::fit($log['new'] ?? null),
+                        'old_value' => $log['old'] ?? null,
+                        'new_value' => $log['new'] ?? null,
                     ]);
                 }
 
                 return $log;
-            });
+            }, attempts: 3); // two managers saving neighbouring ranks' prices at once can deadlock on their rows' gaps
         } catch (Throwable $exception) {
             // Outside the transaction: inside it, forget() would still see the
             // uncommitted row pointing at the file and keep it.
@@ -75,13 +75,5 @@ class RunRankAction
         foreach ($log['replaced'] ?? [] as $url) {
             RankImages::forget($url);
         }
-    }
-
-    /**
-     * A log value cut to its 255-character column (by characters, as MySQL counts them).
-     */
-    private static function fit(?string $value): ?string
-    {
-        return $value === null ? null : mb_substr($value, 0, 255);
     }
 }

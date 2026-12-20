@@ -79,10 +79,9 @@ class StartRegistration
         // both pass, and before the mail: a parallel request must already be
         // refused while this one waits on SMTP. This client's own code first:
         // only code_recently_sent tells the player the code may be in the
-        // mailbox. A refused request gives back what it claimed.
+        // mailbox. When no mail goes out, the cooldown is cleared, not counted back: a
+        // counter at 0 keeps its old timer, and a later refusal would tell too short a wait.
         if (RateLimiter::hit($cooldownKey, $cooldownSeconds) > 1) {
-            RateLimiter::decrement($cooldownKey, $cooldownSeconds);
-
             throw new CodeRecentlySent(RateLimiter::availableIn($cooldownKey));
         }
 
@@ -91,14 +90,14 @@ class StartRegistration
             $addressHits = Cache::lock($addressKey.':lock', 10)->block(5, fn (): int => RateLimiter::hit($addressKey, self::ADDRESS_WINDOW_SECONDS));
         } catch (LockTimeoutException $exception) {
             // A lock left by a killed worker: no mail goes out, so the next try must not be told that one did.
-            RateLimiter::decrement($cooldownKey, $cooldownSeconds);
+            RateLimiter::clear($cooldownKey);
 
             throw $exception;
         }
 
         if ($addressHits > $perAddress) {
             RateLimiter::decrement($addressKey, self::ADDRESS_WINDOW_SECONDS);
-            RateLimiter::decrement($cooldownKey, $cooldownSeconds);
+            RateLimiter::clear($cooldownKey);
 
             throw new AddressMailLimit(RateLimiter::availableIn($addressKey));
         }
@@ -111,14 +110,23 @@ class StartRegistration
             Notification::route('mail', $email)->notify(new RegistrationCodeNotification($code, $expiresInMinutes, $displayName));
         } catch (Throwable $exception) {
             // Nothing went out: give back this request's slots, not other clients' counts.
-            RateLimiter::decrement($cooldownKey, $cooldownSeconds);
+            RateLimiter::clear($cooldownKey);
             RateLimiter::decrement($addressKey, self::ADDRESS_WINDOW_SECONDS);
             report($exception);
 
             throw SendFailed::registrationCode($exception);
         }
 
-        return $this->replaceOwnRegistrations($username, $displayName, $email, $passwordHash, $code, $expiresInMinutes, $ownerHash);
+        try {
+            return $this->replaceOwnRegistrations($username, $displayName, $email, $passwordHash, $code, $expiresInMinutes, $ownerHash);
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            // The mailed code was not stored, so the next try must bring one that works.
+            RateLimiter::clear($cooldownKey);
+
+            throw $exception;
+        }
     }
 
     /**
@@ -154,10 +162,9 @@ class StartRegistration
      * Replace this session's pending registrations of the name or the email
      * with the new one, sweeping expired ones. Other sessions' rows of the
      * address stay (nobody cancels another player's registration); a live
-     * one of another session holding the name is refused. A registration
-     * that takes the name at the same moment hits the unique index and gets
-     * the same answer. Retried on deadlock: two registrations at the same
-     * moment can deadlock on InnoDB gap locks.
+     * one of another session holding the name is refused by the unique index.
+     * Retried on deadlock: two registrations at the same moment can deadlock
+     * on InnoDB gap locks.
      *
      * @throws ValidationException when another session's pending registration holds the name
      */
@@ -174,15 +181,10 @@ class StartRegistration
             return DB::transaction(function () use ($username, $displayName, $email, $passwordHash, $code, $expiresInMinutes, $ownerHash): PendingRegistration {
                 PendingRegistration::query()->where('expires_at', '<=', now())->delete();
 
-                $held = PendingRegistration::query()
+                $own = PendingRegistration::query()
                     ->where(fn ($query) => $query->where('username', $username)->orWhere('email', $email))
-                    ->get();
-
-                if ($held->contains(fn (PendingRegistration $pending): bool => $pending->username === $username && ! $pending->isOwnedBy($ownerHash))) {
-                    throw self::nameHeld();
-                }
-
-                $own = $held->filter(fn (PendingRegistration $pending): bool => $pending->isOwnedBy($ownerHash));
+                    ->get()
+                    ->filter(fn (PendingRegistration $pending): bool => $pending->isOwnedBy($ownerHash));
                 PendingRegistration::query()->whereKey($own->modelKeys())->delete();
 
                 return PendingRegistration::create([

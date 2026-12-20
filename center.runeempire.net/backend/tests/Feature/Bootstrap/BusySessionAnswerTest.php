@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 /**
  * One request of a session runs at a time (config/session.php `block`). A second one that waited in vain is
- * told so, and it is no fault of the site: not an "unexpected error", not a report per waiting request.
+ * told so with a 503 of its own instead of an "unexpected error" (the wait itself is still reported).
  * Only the wait is shortened, to 1 s.
  */
 class BusySessionAnswerTest extends TestCase

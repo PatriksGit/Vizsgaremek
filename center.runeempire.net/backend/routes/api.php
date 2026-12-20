@@ -57,7 +57,7 @@ use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 // {player} in a path is a player name (RouteBindingServiceProvider), pinned there to
 // Account::NAME_PATTERN for every route, so anything else is a 404 before the database is asked.
 
-// Public, like Discord's own widget; cached, so Discord is asked at most once a minute.
+// Public, like Discord's own widget; cached, so Discord is asked at most once a minute (every 15 s while it fails).
 // No session: it may wait for Discord, and a session's requests run one at a time (config/session.php).
 Route::get('/discord-widget', DiscordWidgetController::class)
     ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)
@@ -78,7 +78,7 @@ Route::get('/rank-images/{rankImage}', RankImageController::class)
     ->middleware('throttle:rank-images')
     ->name('rank-images');
 
-// Public: the ranks the shop sells (the management section will edit them later).
+// Public: the ranks the shop sells (edited on the Management's Rangok page).
 Route::get('/ranks', RanksController::class)->name('ranks');
 
 // Buying a rank with runes: RuneWeb gives it in game.

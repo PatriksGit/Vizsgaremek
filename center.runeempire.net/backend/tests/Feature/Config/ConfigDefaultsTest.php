@@ -4,6 +4,7 @@ namespace Tests\Feature\Config;
 
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
+use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -110,6 +111,17 @@ class ConfigDefaultsTest extends TestCase
         $this->assertSame(['connect_timeout' => 5, 'timeout' => 5], $this->configWith('services.php', [])['google']['guzzle']);
     }
 
+    /** Both MySQL servers: a refused connection fails in seconds, and a failed query is reported without its values. */
+    public function test_both_databases_fail_fast_and_keep_query_values_out_of_the_log(): void
+    {
+        $connections = $this->configWith('database.php', [])['connections'];
+
+        foreach (['mysql', 'global'] as $name) {
+            $this->assertSame(5, $connections[$name]['options'][PDO::ATTR_TIMEOUT] ?? null, $name);
+            $this->assertTrue($connections[$name]['mask_bindings_in_exception_messages'] ?? false, $name);
+        }
+    }
+
     public function test_sessions_get_their_own_redis_index_by_default(): void
     {
         $config = $this->configWith('database.php', ['REDIS_DB' => null]);
@@ -117,10 +129,10 @@ class ConfigDefaultsTest extends TestCase
         $this->assertSame('3', (string) $config['redis']['default']['database'], 'Index 0 and 1 are the likeliest to be used by Pterodactyl on the shared Redis.');
     }
 
-    /** phpredis reads an empty or mistyped index as 0, without a word: Pterodactyl's. */
+    /** phpredis reads an empty or mistyped index, or one Redis does not have (0-15), as 0, without a word: Pterodactyl's. */
     public function test_a_broken_redis_index_is_the_default_one(): void
     {
-        foreach (['' => '3', 'e3' => '3', 'true' => '3', '0' => '0', '5' => '5'] as $line => $index) {
+        foreach (['' => '3', 'e3' => '3', 'true' => '3', '33' => '3', '-1' => '3', '16' => '3', '0' => '0', '5' => '5', '15' => '15'] as $line => $index) {
             $this->assertSame($index, $this->configWith('database.php', ['REDIS_DB' => (string) $line])['redis']['default']['database'], "line '{$line}'");
         }
     }
@@ -182,10 +194,6 @@ class ConfigDefaultsTest extends TestCase
         ];
     }
 
-    /**
-     * A limit of 0 would lock the endpoint for everyone, so a zero, an empty
-     * value or a typo in .env becomes the strictest working limit, 1.
-     */
     public function test_the_plugins_are_read_from_their_production_databases_by_default(): void
     {
         $config = $this->configWith('database.php', [
@@ -248,6 +256,10 @@ class ConfigDefaultsTest extends TestCase
         $this->assertSame('UTC', $this->configWith('runeactivity.php', ['RUNEACTIVITY_TIMEZONE' => 'UTC'])['timezone']);
     }
 
+    /**
+     * A limit of 0 would lock the endpoint for everyone, so a zero, an empty
+     * value or a typo in .env becomes the strictest working limit, 1.
+     */
     #[DataProvider('brokenRateLimits')]
     public function test_a_broken_rate_limit_is_at_least_one(string $variable, string $value, string $limiter, string $key): void
     {

@@ -192,6 +192,15 @@ class FindManagementPermissionTest extends TestCase
         $this->assertFalse($this->mayManage());
     }
 
+    public function test_a_false_group_node_does_not_grant(): void
+    {
+        $this->existingGroups('staff');
+        $this->userNode('group.staff', ['value' => 0]);
+        $this->groupNode('staff', FindManagementPermission::NODE);
+
+        $this->assertFalse($this->mayManage());
+    }
+
     public function test_a_deleted_group_does_not_grant(): void
     {
         // /lp deletegroup keeps the players' group.ghost node; the game skips it.

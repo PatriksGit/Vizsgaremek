@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers;
 
 use App\Models\Account;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -82,6 +83,16 @@ class PlayerSearchControllerTest extends TestCase
             array_map(fn (int $i): string => sprintf('Qx%02d', $i), range(1, 30)),
             array_column($response->json('data'), 'name'),
         );
+    }
+
+    public function test_the_rest_is_counted_up_to_a_thousand(): void
+    {
+        $names = array_map(fn (int $i): string => sprintf('Sok%04d', $i), range(1, 1035));
+        DB::connection('global')->table('accounts')->insert(array_map(fn (string $name): array => [
+            'uuid' => Account::offlineUuid($name), 'username' => Account::usernameFor($name), 'display_name' => $name, 'password_hash' => 'x',
+        ], $names));
+
+        $this->search('sok')->assertJsonCount(30, 'data')->assertJsonPath('meta.more', 1000);
     }
 
     /**

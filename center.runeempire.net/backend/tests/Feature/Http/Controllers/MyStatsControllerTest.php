@@ -216,6 +216,17 @@ class MyStatsControllerTest extends TestCase
             ->assertJsonPath('data.streak.week', ['done', 'missed', 'done', 'missed', 'pending', 'future', 'future']);
     }
 
+    /** A login too short to leave a second, and days the Monday reset emptied, still count as logged in. */
+    public function test_a_login_without_played_time_is_a_day_logged_in(): void
+    {
+        $this->activity(['monday' => 0, 'wednesday' => 0, 'thursday' => 0, 'friday' => 0]);
+        $this->stats()->assertJsonPath('data.streak.week', ['missed', 'missed', 'done', 'done', 'done', 'future', 'future']);
+
+        // The streak is over, its last day was still a login.
+        $this->plugin('runeactivity', 'players')->update(['current_streak' => 1, 'last_login_day' => '2026-11-10']);
+        $this->stats()->assertJsonPath('data.streak.week', ['missed', 'done', 'missed', 'missed', 'pending', 'future', 'future']);
+    }
+
     public function test_days_before_the_registration_are_marked_so(): void
     {
         $this->registeredOn('2026-11-11 23:30:00');
@@ -267,6 +278,40 @@ class MyStatsControllerTest extends TestCase
         $this->userGroup('archmage', CarbonImmutable::parse('2026-11-20 18:00:00', 'Europe/Budapest')->getTimestamp());
 
         $this->stats()->assertJsonPath('data.rank', ['group' => 'archmage', 'name' => 'Archmage', 'expires_at' => '2026-11-20T17:00:00+00:00', 'color' => null]);
+    }
+
+    /** @return array<string, array{array<string, int|string>}> */
+    public static function nodesThatGiveNoRank(): array
+    {
+        return [
+            'taken away (value 0)' => [['value' => 0]],
+            'one server only' => [['server' => 'survival']],
+            'one world only' => [['world' => 'world_nether']],
+            'run out' => [['expiry' => 1]],
+        ];
+    }
+
+    /** @param  array<string, int|string>  $node */
+    #[DataProvider('nodesThatGiveNoRank')]
+    public function test_a_group_node_that_does_not_hold_everywhere_gives_no_rank(array $node): void
+    {
+        $this->groupWeight('archmage', 11);
+        $this->userGroup('archmage');
+        $this->plugin('luckperms', 'luckperms_user_permissions')->update($node);
+
+        $this->stats()->assertJsonPath('data.rank.group', 'default');
+    }
+
+    public function test_a_rank_held_twice_ends_with_the_later_one_and_never_when_one_is_for_good(): void
+    {
+        $this->groupWeight('archmage', 11);
+        $this->userGroup('archmage', CarbonImmutable::parse('2026-11-20 18:00:00', 'UTC')->getTimestamp());
+        $this->userGroup('archmage', CarbonImmutable::parse('2026-12-20 18:00:00', 'UTC')->getTimestamp());
+        $this->stats()->assertJsonPath('data.rank.expires_at', '2026-12-20T18:00:00+00:00');
+
+        $this->userGroup('archmage');
+        $this->userGroup('archmage', CarbonImmutable::parse('2026-11-25 18:00:00', 'UTC')->getTimestamp());
+        $this->stats()->assertJsonPath('data.rank.group', 'archmage')->assertJsonPath('data.rank.expires_at', null);
     }
 
     public function test_the_rank_has_the_colour_set_on_its_group_with_lp_meta_set_color(): void
@@ -328,6 +373,17 @@ class MyStatsControllerTest extends TestCase
         ]);
 
         $this->stats()->assertJsonPath('data.rank.color', null);
+    }
+
+    /** @param  array<string, int|string>  $node */
+    #[DataProvider('nodesThatGiveNoRank')]
+    public function test_a_colour_node_that_does_not_hold_everywhere_is_not_the_websites(array $node): void
+    {
+        $this->userGroup('manager');
+        $this->groupColor('manager', '#E5675A');
+        $this->plugin('luckperms', 'luckperms_group_permissions')->update($node);
+
+        $this->stats()->assertJsonPath('data.rank.group', 'manager')->assertJsonPath('data.rank.color', null);
     }
 
     /**
@@ -418,6 +474,24 @@ class MyStatsControllerTest extends TestCase
         $this->punishment('litebans_mutes', ['until' => -1]);
 
         $this->stats()->assertJsonPath('data.punishment.kind', 'mute')->assertJsonPath('data.punishment.until', null);
+
+        $this->plugin('litebans', 'litebans_mutes')->update(['until' => 0]);
+        $this->stats()->assertJsonPath('data.punishment.kind', 'mute')->assertJsonPath('data.punishment.until', null);
+    }
+
+    public function test_the_newest_of_two_bans_is_shown(): void
+    {
+        foreach (['2026-11-11' => 'regebbi', '2026-11-13' => 'legújabb', '2026-11-12' => 'köztes'] as $day => $reason) {
+            $this->punishment('litebans_bans', ['reason' => $reason, 'time' => CarbonImmutable::parse("{$day} 08:00:00", 'UTC')->getTimestampMs()]);
+        }
+
+        $this->stats()->assertJsonPath('data.punishment.reason', 'legújabb');
+    }
+
+    public function test_a_punishment_from_the_console_is_by_konzol(): void
+    {
+        $this->punishment('litebans_bans', ['banned_by_name' => null]);
+        $this->stats()->assertJsonPath('data.punishment.issued_by', 'Konzol');
     }
 
     public function test_lifted_and_expired_punishments_do_not_count(): void

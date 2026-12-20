@@ -13,13 +13,14 @@ class DeleteManagerTest extends TestCase
     public function test_removes_after_confirming(): void
     {
         Manager::create(['email' => 'boss@example.com']);
+        Manager::create(['email' => 'other@example.com']);
 
         $this->artisan('delete:manager', ['email' => ' Boss@Example.com '])
             ->expectsConfirmation('Remove boss@example.com from the managers?', 'yes')
             ->expectsOutputToContain('boss@example.com removed from the managers.')
             ->assertSuccessful();
 
-        $this->assertDatabaseCount('managers', 0);
+        $this->assertSame(['other@example.com'], Manager::query()->pluck('email')->all());
     }
 
     public function test_keeps_when_not_confirmed(): void

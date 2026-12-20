@@ -52,6 +52,9 @@ class StartPasswordReset
             throw PasswordResetGuesses::exception($account->id);
         }
 
+        // A lock left by a killed worker: refused before the mail, or every try would mail a code that is never stored.
+        self::addressLock($account->id)->block(5, fn (): bool => true);
+
         $cooldownKey = self::cooldownKey($account->id);
 
         // Claim the cooldown slot up front: a parallel request for the same

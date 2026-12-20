@@ -21,7 +21,7 @@ return [
     'lifetime' => max(1, (int) env('SESSION_LIFETIME', 120) ?: 120),
 
     /*
-     * One request of a session at a time (a lock in the cache store): without
+     * One request of a session at a time (a lock, see block_store): without
      * it a request still running at the logout saved the session it had loaded
      * back, and the old cookie stayed logged in.
      */

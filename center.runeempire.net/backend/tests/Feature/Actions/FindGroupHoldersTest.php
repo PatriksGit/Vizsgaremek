@@ -77,6 +77,15 @@ class FindGroupHoldersTest extends TestCase
         return $accounts->orderBy('display_name')->pluck('display_name')->all();
     }
 
+    public function test_a_group_whose_name_only_starts_the_same_is_another_group(): void
+    {
+        $this->group('moderator', 'moderator+');
+        $this->node($this->account('Plus'), 'moderator+');
+
+        $this->assertSame(['moderator' => 0, 'moderator+' => 1], $this->holders()->counts(['moderator', 'moderator+']));
+        $this->assertSame([], $this->constrained('moderator'));
+    }
+
     /** @return array<string, array{string, array<string, mixed>, bool}> */
     public static function holdings(): array
     {

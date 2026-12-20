@@ -101,6 +101,15 @@ class PlayerStatsControllerTest extends TestCase
         ])->assertJsonPath('data.unavailable', []);
     }
 
+    public function test_a_lock_from_the_console_is_by_konzol(): void
+    {
+        DB::connection('global')->table('account_locks')->insert([
+            'uuid' => $this->player->uuid, 'reason' => null, 'locked_by' => 'Console', 'locked_at' => '2026-11-12 09:30:00',
+        ]);
+
+        $this->stats('PatrikT')->assertJsonPath('data.punishment.issued_by', 'Konzol');
+    }
+
     public function test_a_lock_without_a_reason_shows_even_when_litebans_cannot_be_read(): void
     {
         $this->blockAccount($this->player, ['locked' => true]);

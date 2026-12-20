@@ -12,7 +12,7 @@ return [
         /*
          * The website's own database (the default connection): Laravel's tables
          * (cache, rate limits, migrations, API tokens), the pending
-         * registrations, later the shop's data.
+         * registrations, the ranks the shop sells, the staff log.
          * Declared whole, since Laravel merges connections by name: the
          * framework's mysql connection plus the same 5 s timeout as global.
          */
@@ -124,8 +124,8 @@ return [
             'username' => env('REDIS_USERNAME'),
             'password' => env('REDIS_PASSWORD'),
             'port' => env('REDIS_PORT', '6379'),
-            // An empty or mistyped index would be read as 0, which Pterodactyl uses (and empties).
-            'database' => is_numeric(env('REDIS_DB')) ? env('REDIS_DB') : '3',
+            // An empty or mistyped index, or one Redis does not have (it has 0-15), would be read as 0, which Pterodactyl uses (and empties).
+            'database' => is_numeric(env('REDIS_DB')) && env('REDIS_DB') >= 0 && env('REDIS_DB') <= 15 ? env('REDIS_DB') : '3',
             'timeout' => 1,
             'read_timeout' => 1,
             'max_retries' => 1,

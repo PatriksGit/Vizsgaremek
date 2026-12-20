@@ -107,9 +107,10 @@ return [
     ],
 
     /*
-     * Wrong 2FA codes per account in an hour, at login, switching off and the
-     * password reset together (App\Support\TwoFactorGuesses): a 6-digit code
-     * must not be guessable by opening new sessions with the password.
+     * Wrong 2FA codes per account in an hour, at login and switching off
+     * together, and as many again at the password reset
+     * (App\Support\TwoFactorGuesses): a 6-digit code must not be guessable
+     * by opening new sessions with the password.
      */
     'two_factor_guesses' => [
         'per_hour' => max(1, (int) env('RATE_LIMITS_TWO_FACTOR_GUESSES_PER_HOUR', 10)),
@@ -194,9 +195,8 @@ return [
     ],
 
     /*
-     * The other management routes (a player's details, the e-mail change,
-     * switching 2FA off, the staff log, the rank editor's routes), together,
-     * per account.
+     * The other management routes (the overview, a player's details, the staff
+     * actions, the staff log, the rank editor's routes), together, per account.
      */
     'management_actions' => [
         'per_minute' => max(1, (int) env('RATE_LIMITS_MANAGEMENT_ACTIONS_PER_MINUTE', 60)),

@@ -16,8 +16,8 @@ use Tests\TestCase;
 
 /**
  * Who may use which route: every route the app registers (packages included), asked by five
- * actors. Each request has an empty body, so a write that lets the actor in answers 422, a read
- * 200. A route missing from ROUTES turns every data set red, so a new one cannot go out before
+ * actors. Each request has an empty body, so a write that needs one answers the actor it lets in
+ * with 422; the others answer as their row says. A route missing from ROUTES turns every data set red, so a new one cannot go out before
  * somebody wrote down who may use it.
  */
 class RouteAccessTest extends TestCase

@@ -15,7 +15,8 @@ use Illuminate\Support\ServiceProvider;
 /**
  * The named rate limiters behind the routes' throttle:... middleware. The
  * numbers come from config/rate_limits.php (the RATE_LIMITS_* lines in .env).
- * Within one limiter every limit needs its own key, or they would share one counter.
+ * Within one limiter every limit needs its own key, or they would share one counter, and the longest one
+ * comes first: the first spent limit writes the answer, and its wait must be the real one.
  */
 class RateLimitServiceProvider extends ServiceProvider
 {
@@ -25,9 +26,9 @@ class RateLimitServiceProvider extends ServiceProvider
     public function boot(): void
     {
         RateLimiter::for('register', fn (Request $request): array => [
-            Limit::perMinute(config('rate_limits.register.per_minute'))->by('minute:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
-            Limit::perHour(config('rate_limits.register.per_hour'))->by('hour:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
             Limit::perDay(config('rate_limits.register.per_day'))->by('day:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
+            Limit::perHour(config('rate_limits.register.per_hour'))->by('hour:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
+            Limit::perMinute(config('rate_limits.register.per_minute'))->by('minute:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
         ]);
 
         RateLimiter::for('register-verify', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.register_verify.per_minute'))->by(RateLimitClient::of($request))->response(self::tooManyAttempts()));
@@ -44,16 +45,16 @@ class RateLimitServiceProvider extends ServiceProvider
 
         // Per login session, not per account: a copied session must not use up the tries of the owner, who throws
         // it out with this very change. A new session id needs a login, so it gives no new guesses. The hour's
-        // limit is the login's: a copied session is no way around that one.
+        // limit has the login's number but its own counter: these guesses come on top of the login's.
         RateLimiter::for('password-change', fn (Request $request): array => [
-            Limit::perMinute(config('rate_limits.password_change.per_minute'))->by('minute:'.$request->session()->getId())->response(self::tooManyAttempts()),
             Limit::perHour(config('rate_limits.login_failures.per_hour'))->by('hour:'.$request->session()->getId())->response(self::tooManyAttempts()),
+            Limit::perMinute(config('rate_limits.password_change.per_minute'))->by('minute:'.$request->session()->getId())->response(self::tooManyAttempts()),
         ]);
 
         RateLimiter::for('password-forgot', fn (Request $request): array => [
-            Limit::perMinute(config('rate_limits.password_forgot.per_minute'))->by('minute:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
-            Limit::perHour(config('rate_limits.password_forgot.per_hour'))->by('hour:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
             Limit::perDay(config('rate_limits.password_forgot.per_day'))->by('day:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
+            Limit::perHour(config('rate_limits.password_forgot.per_hour'))->by('hour:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
+            Limit::perMinute(config('rate_limits.password_forgot.per_minute'))->by('minute:'.RateLimitClient::of($request))->response(self::tooManyAttempts()),
         ]);
 
         // Per account once logged in (switching 2FA on and off), per IP at the login's code step.
@@ -61,25 +62,28 @@ class RateLimitServiceProvider extends ServiceProvider
 
         RateLimiter::for('password-reset', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.password_reset.per_minute'))->by(RateLimitClient::of($request))->response(self::tooManyAttempts()));
 
-        RateLimiter::for('player-search', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.player_search.per_minute'))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts()));
-
-        RateLimiter::for('player-profile', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.player_profile.per_minute'))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts()));
-
-        RateLimiter::for('rank-purchase', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.rank_purchase.per_minute'))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts()));
-
-        RateLimiter::for('rune-transfer', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.rune_transfer.per_minute'))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts()));
-
-        RateLimiter::for('rune-log', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.rune_log.per_minute'))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts()));
-
-        RateLimiter::for('management', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.management.per_minute'))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts()));
-
-        RateLimiter::for('management-search', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.management_search.per_minute'))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts()));
-
-        RateLimiter::for('management-actions', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.management_actions.per_minute'))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts()));
+        RateLimiter::for('player-search', self::perAccount('player_search'));
+        RateLimiter::for('player-profile', self::perAccount('player_profile'));
+        RateLimiter::for('rank-purchase', self::perAccount('rank_purchase'));
+        RateLimiter::for('rune-transfer', self::perAccount('rune_transfer'));
+        RateLimiter::for('rune-log', self::perAccount('rune_log'));
+        RateLimiter::for('management', self::perAccount('management'));
+        RateLimiter::for('management-search', self::perAccount('management_search'));
+        RateLimiter::for('management-actions', self::perAccount('management_actions'));
 
         RateLimiter::for('rank-images', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.rank_images.per_minute'))->by(RateLimitClient::of($request))->response(self::tooManyAttempts()));
 
         RateLimiter::for('skins', fn (Request $request): Limit => Limit::perMinute(config('rate_limits.skins.per_minute'))->by(RateLimitClient::of($request))->response(self::tooManyAttempts()));
+    }
+
+    /**
+     * The logged-in account's requests in a minute, by the limit's name in config/rate_limits.php.
+     *
+     * @return Closure(Request): Limit
+     */
+    private static function perAccount(string $name): Closure
+    {
+        return fn (Request $request): Limit => Limit::perMinute(config("rate_limits.{$name}.per_minute"))->by('account:'.$request->user()?->getAuthIdentifier())->response(self::tooManyAttempts());
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Support\PluginDatabase;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Exceptions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class FindServerStatsTest extends TestCase
@@ -85,17 +86,24 @@ class FindServerStatsTest extends TestCase
         $this->assertSame(2, app(FindServerStats::class)->handle()['bans_active']);
     }
 
-    public function test_an_unreadable_source_empties_only_its_own_stat(): void
+    /** @return array<string, array{string, list<string>}> */
+    public static function sources(): array
     {
-        config(['database.plugins.litebans' => 'center_missing_db']);
+        return [
+            'RuneActivity' => ['runeactivity', ['active_last_30_days', 'playtime_seconds']],
+            'LiteBans' => ['litebans', ['bans_active']],
+            'RunePoints' => ['runepoints', ['runes_total']],
+        ];
+    }
+
+    /** @param list<string> $stats */
+    #[DataProvider('sources')]
+    public function test_an_unreadable_source_empties_only_its_own_stats(string $plugin, array $stats): void
+    {
+        config(["database.plugins.{$plugin}" => 'center_missing_db']);
         Exceptions::fake();
 
-        $stats = app(FindServerStats::class)->handle();
-
-        $this->assertNull($stats['bans_active']);
-        $this->assertIsInt($stats['active_last_30_days']);
-        $this->assertIsInt($stats['playtime_seconds']);
-        $this->assertIsInt($stats['runes_total']);
+        $this->assertSame($stats, array_keys(app(FindServerStats::class)->handle(), null, true));
         Exceptions::assertReported(QueryException::class);
     }
 }

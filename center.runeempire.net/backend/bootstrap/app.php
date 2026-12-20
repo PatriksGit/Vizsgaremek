@@ -4,23 +4,30 @@ use App\Exceptions\ApiErrorResponse;
 use App\Http\Middleware\EnsureManagementAccess;
 use App\Http\Middleware\LogOutBlockedAccounts;
 use App\Http\Middleware\ManagementPageErrors;
+use App\Http\Middleware\StartLiveSession;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Session\SessionManager;
 use Laravel\Sanctum\Http\Middleware\AuthenticateSession;
 use Sentry\Laravel\Integration;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         api: __DIR__.'/../routes/api.php',
         health: '/up',
     )
+    // Wherever the framework or Sanctum starts the session, ours does: a late request never brings an ended one back.
+    ->withSingletons([
+        StartSession::class => fn (Application $app): StartLiveSession => new StartLiveSession($app->make(SessionManager::class), fn () => $app->make(CacheFactory::class)),
+    ])
     ->withMiddleware(function (Middleware $middleware): void {
         // Website requests (Sanctum stateful origins) get the session and CSRF protection.
         $middleware->statefulApi();
@@ -55,11 +62,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api', 'api/*') || $request->expectsJson(),
         );
-
-        // The framework's own 419 message is a fixed English string.
-        $exceptions->render(fn (HttpException $exception, Request $request) => $exception->getStatusCode() === 419 && $request->is('api', 'api/*')
-            ? ApiErrorResponse::make('session_expired', 'A munkamenet lejárt. Frissítsd az oldalt, és próbáld újra.', 419)
-            : null);
 
         // A wait for a lock ran out: mostly the session's (config/session.php `block`), held by another request
         // of the same browser. Still reported: a lock held this long has a cause.

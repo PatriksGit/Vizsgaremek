@@ -22,9 +22,10 @@ class FindShopRanks
     private const LUCKPERMS_CACHE_SECONDS = 60;
 
     /**
-     * How long a failed read is kept as "nothing from LuckPerms" (like the
+     * How long nobody asks LuckPerms again after a failed read (like the
      * Discord widget's), so an outage does not send every request to a
-     * database that takes 5 s to time out.
+     * database that takes 5 s to time out. Meanwhile the last good answer
+     * stays, at most a day old.
      */
     private const LUCKPERMS_FAILURE_CACHE_SECONDS = 15;
 
@@ -39,7 +40,8 @@ class FindShopRanks
      * without a weight come after them, and sort_order breaks ties (it is the
      * whole order while LuckPerms cannot be read). The weights and colours are
      * not essential: when LuckPerms cannot be read (the error is still
-     * reported), the ranks come without them (luckperms_color and weight null).
+     * reported), the ranks come with the last known ones, or without any
+     * (luckperms_color and weight null).
      *
      * @return Collection<int, Rank>
      */
@@ -58,13 +60,14 @@ class FindShopRanks
             // add() lets one visitor through, like the Discord widget: whoever comes while LuckPerms has not answered
             // it yet (up to 5 s) gets the last good answer instead of waiting for LuckPerms too.
             if (Cache::add($key, $details, self::LUCKPERMS_FAILURE_CACHE_SECONDS)) {
-                $details = rescue(fn (): array => $this->findRank->shopDetails($groups), null, report: true);
-                Cache::put($key, $details ?? [], $details === null ? self::LUCKPERMS_FAILURE_CACHE_SECONDS : self::LUCKPERMS_CACHE_SECONDS);
+                $read = rescue(fn (): array => $this->findRank->shopDetails($groups), null, report: true);
 
-                if ($details !== null) {
+                // A failed read leaves what add() has just stored: the last good answer, for the failure's seconds.
+                if ($read !== null) {
+                    $details = $read;
+                    Cache::put($key, $details, self::LUCKPERMS_CACHE_SECONDS);
                     Cache::put($key.':last', $details, now()->addDay());
                 }
-                $details ??= [];
             }
         }
         $weights = $details['weights'] ?? [];

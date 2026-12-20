@@ -15,7 +15,8 @@ class BuyRankController extends Controller
      * Buy a rank with the logged-in player's runes. The runes are taken at
      * once; the rank arrives in game a moment later (the RuneWeb plugin), so
      * GET /api/me/ranks shows it as `pending` until then. The same
-     * `purchase_id` sent again answers the same purchase.
+     * `purchase_id` sent again answers the same purchase, unless staff have
+     * deleted the rank since: then 404, though the purchase stands.
      */
     #[PathParameter('rank', description: 'The rank\'s LuckPerms group.', type: 'string', infer: false)]
     public function __invoke(BuyRankRequest $request, Rank $rank, BuyRank $buyRank): JsonResponse

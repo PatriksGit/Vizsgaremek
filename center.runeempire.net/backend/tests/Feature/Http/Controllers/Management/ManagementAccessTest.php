@@ -31,7 +31,7 @@ class ManagementAccessTest extends TestCase
 
         $this->account = Account::factory()->withPassword('titkos-jelszo')->create(['display_name' => 'PatrikT']);
 
-        // A route behind the guard; the real management routes come in later tasks.
+        // A route behind the guard alone, with nothing of a tool's own in its answer.
         Route::middleware(['api', 'auth:sanctum', 'management'])->get('/api/management/_probe', fn () => response()->json(['data' => 'ok']));
     }
 

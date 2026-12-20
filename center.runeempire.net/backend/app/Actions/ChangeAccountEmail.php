@@ -28,13 +28,16 @@ class ChangeAccountEmail
      */
     public function handle(Account $manager, string $managerEmail, Account $target, string $email): void
     {
-        $this->runManagementAction->handle($manager, $managerEmail, $target, ManagementAction::EMAIL_CHANGED, $target->email, $email, function () use ($target, $email): void {
-            // Under the lock StartPasswordReset stores its codes with: a code mailed to the old address
-            // meanwhile is refused there, never stored after this cleanup.
-            $lock = StartPasswordReset::addressLock($target->id);
-            $lock->block(5);
+        // Under the lock StartPasswordReset stores its codes with: a code mailed to the old address meanwhile is
+        // refused there, never stored after the cleanup below. The address is read again under it: another manager may
+        // have changed it while this request waited, and the log must name the one really replaced.
+        $lock = StartPasswordReset::addressLock($target->id);
+        $lock->block(5);
 
-            try {
+        try {
+            $target->refresh();
+
+            $this->runManagementAction->handle($manager, $managerEmail, $target, ManagementAction::EMAIL_CHANGED, $target->email, $email, function () use ($target, $email): void {
                 // The cleanup comes first and the save last: if anything after the save threw, the log row of a
                 // change that stands would be taken back. A save that then fails leaves the reset state cleared
                 // (accepted: only a race or an outage gets there, and the player just asks for a new code).
@@ -47,10 +50,10 @@ class ChangeAccountEmail
                 } catch (UniqueConstraintViolationException) {
                     throw ValidationException::withMessages(['email' => __('validation.custom.email.unique')]);
                 }
-            } finally {
-                // After the save, so a failed release must not throw (the lock runs out by itself).
-                rescue(fn () => $lock->release());
-            }
-        });
+            });
+        } finally {
+            // The change may stand already, so a failed release must not throw (the lock runs out by itself).
+            rescue(fn () => $lock->release());
+        }
     }
 }
