@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-11-17, home H1). The bug it guards against: the overview writes the rank's "Lejár:" day, the punishment's end day
+ * Regression test. The bug it guards against: the overview writes the rank's "Lejár:" day, the punishment's end day
  * and "Csatlakozott" in the BROWSER's zone, while the streak, the week and the rank shop
  * (src/lib/budapest.ts budapestDay: "as the game and the overview count days") use
  * Budapest days. A player whose browser is in another zone reads another day.
@@ -9,7 +9,6 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { budapestDay } from '@/lib/budapest'
-import { stubBrowserApis } from '@/test/fakeBackend'
 
 const getMock = vi.hoisted(() => vi.fn())
 
@@ -27,7 +26,6 @@ const REGISTERED = '2026-11-16T23:30:00Z'
 const account = { uuid: '00000000-0000-0000-0000-000000000077', username: 'zoneuser', display_name: 'ZoneUser', registered_at: REGISTERED }
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-11-17T12:00:00Z'))
   getMock.mockImplementation(async (url: string) => {

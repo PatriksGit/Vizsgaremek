@@ -1,13 +1,13 @@
 /**
- * Review 2026-11-24 AC-5: a slow 2FA switch-on of account A answered after A logged out and B logged in in the same tab.
+ * A slow 2FA switch-on of account A answered after A logged out and B logged in in the same tab.
  * The setup dialog wrote "on" into whatever account was cached (useSetTwoFactorEnabled had no uuid
  * check, and setAccount cancels queries, not mutations): B's Beállítások said "Bekapcsolva" while B's
  * 2FA is off, until the next /auth/me.
  */
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import type { Reply } from '@/test/fakeBackend'
 
 vi.mock('@/features/app/AppLayout', async () => {
   const { Outlet } = await import('react-router')
@@ -23,9 +23,6 @@ const SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
 const base = { email: 'x@example.com', can_manage: false, registered_at: '2026-01-01T00:00:00Z' }
 const A = { ...base, uuid: 'u-a', username: 'steve_01', display_name: 'Steve_01', two_factor_enabled: false }
 const B = { ...base, uuid: 'u-b', username: 'alex_02', display_name: 'Alex_02', two_factor_enabled: false }
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 async function start() {
   // App holds the query client, the router and the axios client as module singletons: a fresh copy per test.

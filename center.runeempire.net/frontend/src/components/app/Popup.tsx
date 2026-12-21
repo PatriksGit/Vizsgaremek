@@ -5,7 +5,7 @@ import { type ReactNode, useRef } from 'react'
 import { AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/utils'
 
-const buttonLook = 
+const buttonLook =
   'flex min-h-12 items-center justify-center rounded-full border-0 px-4 text-[15px] font-extrabold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-card'
 
 const tones = {
@@ -41,7 +41,7 @@ export function Popup({
 }: {
   icon: IconDefinition
   tone: keyof typeof tones
-  /** Text, or a TitleWithRoom when the title changes while the popup is open. */
+  /** Text, or a QuestionTitle when the title changes while the popup is open. */
   title: ReactNode
   body: ReactNode
   children: ReactNode
@@ -80,15 +80,18 @@ export function PopupNote({ message, children }: { message?: string; children?: 
   )
 }
 
+/** The title once nobody knows how a sent purchase or transfer ended. */
+const UNSURE = 'Nem tudjuk, sikerült-e'
+
 /**
- * A popup title that may turn into another while the popup is open (the question, then "Nem tudjuk, sikerült-e"): the other
- * one lies invisibly in the same grid cell (a pseudo-element, like ButtonLabel), so the title keeps the taller one's height
+ * The title of a popup that sends runes: the question, or UNSURE once nobody knows how it ended. The one not shown
+ * lies invisibly in the same grid cell (a pseudo-element, like ButtonLabel), so the title keeps the taller one's height
  * and the buttons stay put under the finger when the answer comes.
  */
-export function TitleWithRoom({ shown, other }: { shown: string; other: string }) {
+export function QuestionTitle({ question, unsure }: { question: string; unsure: boolean }) {
   return (
-    <span data-other={other} className="grid after:invisible after:content-[attr(data-other)] after:[grid-area:1/1]">
-      <span className="[grid-area:1/1]">{shown}</span>
+    <span data-other={unsure ? question : UNSURE} className="grid after:invisible after:content-[attr(data-other)] after:[grid-area:1/1]">
+      <span className="[grid-area:1/1]">{unsure ? UNSURE : question}</span>
     </span>
   )
 }

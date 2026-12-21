@@ -1,14 +1,14 @@
 /**
- * Frontend review 2026-11-13d (auth-late-401): queryClient.ts forgets the account on ANY 401, also on a
+ * queryClient.ts forgets the account on ANY 401, also on a
  * request the previous session sent. A player switches accounts on a slow
  * backend: the overview's stats request is still on its way when they log out
  * and log in as someone else; it then answers 401 for the ended session, and
  * the new, valid login is thrown back to the login page.
  */
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 // The frame is not on this path; the overview keeps only its real stats query and a link to the settings.
 vi.mock('@/features/app/AppLayout', async () => {
@@ -71,8 +71,6 @@ async function logInAsB() {
 }
 
 describe('switching accounts while an old request is still on its way', { timeout: 15_000 }, () => {
-  beforeAll(stubBrowserApis)
-  afterEach(cleanup)
 
   it('the old request answers 401 after B logged in', async () => {
     backend()

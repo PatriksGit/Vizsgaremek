@@ -1,6 +1,6 @@
 /**
- * Regression test (frontend review 2026-11-23).
- * AM-6: the Management rule says /api/management/me is never retried (every call slides the
+ * Regression test.
+ * The Management rule says /api/management/me is never retried (every call slides the
  * 30-minute grant). useManagementMe sets retry: false, but useOpenManagement's fetchQuery does
  * not, so it takes the app's default (src/queryClient.ts: retry network errors and 5xx twice):
  * a 500 is asked three times, and the tap waits ~3 s (1 s + 2 s back-off) before its toast.
@@ -9,15 +9,13 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import type { Account } from '@/features/auth/api'
 import { queryClient } from '@/queryClient'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -29,14 +27,12 @@ const ACCOUNT: Account = {
   registered_at: '2026-01-01T00:00:00Z',
 }
 
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace: vi.fn(), assign: vi.fn() })
 })
 afterEach(() => {
   cleanup()
   queryClient.clear()
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
 

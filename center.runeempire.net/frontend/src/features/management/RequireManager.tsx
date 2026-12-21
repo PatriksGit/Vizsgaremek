@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
 
+import { PAGES } from '@/features/app/nav'
 import { useAccount } from '@/features/auth/queries'
 
 /**
@@ -10,5 +11,5 @@ import { useAccount } from '@/features/auth/queries'
 export function RequireManager({ children }: { children: ReactNode }) {
   const account = useAccount().data
   const [params] = useSearchParams()
-  return account?.can_manage || params.has('error') ? children : <Navigate to="/" replace />
+  return account?.can_manage || params.has('error') ? children : <Navigate to={PAGES.home} replace />
 }

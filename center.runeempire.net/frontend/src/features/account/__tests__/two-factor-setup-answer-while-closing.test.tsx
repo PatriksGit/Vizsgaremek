@@ -1,15 +1,15 @@
 /**
- * Regression test (frontend review 2026-11-23, AM-N1 from the Phase-1 review).
+ * Regression test.
  * The setup dialog's late-answer guard counted a close only once the ~200 ms exit animation had
  * ended (onOpenChangeComplete). An auth.two_factor_expired answer landing in that window still
  * belonged to the opening: the closing dialog asked a new secret (a second POST /two-factor/setup
  * with nobody looking). The close now counts the moment `open` goes false (useCodeForm's active).
  */
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { watchErrorToast } from '@/test/errorToast'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 import { ACCOUNT, openSetupAndTypeCode, renderSettings, SECRET } from './settingsPage'
 
@@ -18,12 +18,10 @@ vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `d
 const OTPAUTH = `otpauth://totp/RuneEmpire:Steve_01?secret=${SECRET}&issuer=RuneEmpire`
 const EXPIRED = 'A bekapcsolás lejárt, kezdd újra.'
 
-beforeAll(stubBrowserApis)
 afterEach(() => {
   // A repro that failed before endAnimation() must not hold every animation of the next test.
   delete (HTMLElement.prototype as { getAnimations?: unknown }).getAnimations
   cleanup()
-  vi.clearAllMocks()
 })
 
 function renderPage() {

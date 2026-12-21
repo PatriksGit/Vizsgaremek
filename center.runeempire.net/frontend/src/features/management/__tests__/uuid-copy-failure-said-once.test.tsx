@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-19, A22-2). The bug it guards against:
+ * Regression test. The bug it guards against:
  * "UUID másolása" pressed again while it cannot copy must replace its error, like every other failure of the site
  * (lib/toastError: one error toast at a time), not pile a second one on it.
  */
@@ -7,20 +7,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { toast } from 'sonner'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { PlayerAccountCard } from '@/features/management/PlayerAccountCard'
 import type { ManagementPlayer } from '@/features/management/playersApi'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
 afterEach(() => {
   toast.dismiss()
   cleanup()
-  http.defaults.adapter = originalAdapter
 })
 
 const STEVE: ManagementPlayer = {

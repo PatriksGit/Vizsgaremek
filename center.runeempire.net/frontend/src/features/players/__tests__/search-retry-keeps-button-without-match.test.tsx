@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-18, second round, A16-1, path 2). The bug it guards against:
+ * Regression test. The bug it guards against:
  * "pa" is answered (PaBlo, Patrik), the search for "pax" is refused. "Újrapróbálás" asks again: until that
  * answer skeletons stand where the pressed button was, so the keyboard focus falls back to the page.
  */
@@ -10,20 +10,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { PlayersPage } from '@/features/players/PlayersPage'
 import { ApiError } from '@/lib/api'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 const answer = { data: { data: [{ name: 'PaBlo' }, { name: 'Patrik' }], meta: { more: 0 } } }
 const refused = new ApiError(429, 'Túl sok próbálkozás. Próbáld újra 1 perc múlva.', {}, { code: 'too_many_requests' })
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.useFakeTimers({ shouldAdvanceTime: true })
   getMock.mockReset()
 })

@@ -1,6 +1,6 @@
 /**
  * One rank's edit page (Rangok tool, 2026-11-30; the cards and the live preview of the 2026-12-01 Management
- * redesign, Task 14; the 2026-12-03 restyle, Task 26: the preview as a popup, the image tiles, a deletable GIF): the
+ * redesign; the 2026-12-03 restyle: the preview as a popup, the image tiles, a deletable GIF): the
  * form filled from this visit's answer, the save (the colour included, text typed meanwhile kept), Elvetés, the
  * preview, the two image tiles that upload and remove at once (the browser's checks first, the prefix trimmed), the
  * confirmed delete, and the way back to the list when the rank is gone (not once the manager left).
@@ -8,7 +8,7 @@
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MANAGEMENT_PAGES } from '@/features/app/nav'
 import { ManagementRankPage } from '@/features/management/ManagementRankPage'
@@ -22,13 +22,10 @@ import {
   PREFIX_TOO_BIG,
   PREFIX_UNREADABLE,
 } from '@/features/management/rankImages'
-import { http } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
-import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import { matchOnly, PHONE } from '@/test/media'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
+import { toastMock } from '@/test/toastMock'
 
 // jsdom has no canvas: only the canvas half of the trim is faked, the pure trimTransparent stays real.
 const trimMock = vi.hoisted(() => vi.fn())
@@ -37,13 +34,9 @@ vi.mock('../trimTransparent', async (importOriginal) => ({
   trimmedPng: trimMock,
 }))
 
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
   trimMock.mockReset()
-  http.defaults.adapter = originalAdapter
 })
 
 /** One rank as GET /management/ranks/{rank} sends it. */
@@ -534,7 +527,7 @@ it('a filled image tile keeps its image clear of the Eltávolítás button', asy
   renderPage()
 
   await loaded()
-  // Browser pass (Task 13, review 2026-12-19): the button covered the image's top, and at 200 % text its rem padding
+  // Seen in a browser: the button covered the image's top, and at 200 % text its rem padding
   // made it wider than the tile. jsdom has no layout, so the classes are the only unit check.
   for (const name of ['GIF', 'Prefix kép']) {
     const remove = within(screen.getByRole('region', { name })).getByRole('button', { name: /^Eltávolítás: / })
@@ -1238,7 +1231,7 @@ describe('image removal undo', () => {
     removeGif()
 
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('GIF eltávolítva.', expect.anything()))
-    expect(fetchMock).toHaveBeenCalledWith('/storage/ranks/archmage.gif')
+    expect(fetchMock).toHaveBeenCalledWith('/storage/ranks/archmage.gif', expect.anything())
     expect(calls).toContain('DELETE /management/ranks/archmage/gif')
     expect(undoAction()?.label).toBe('Visszavonás')
   })

@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 
 import { FieldDescription, FieldGroup } from '@/components/ui/field'
-import { ApiError } from '@/lib/api'
+import { hasCode } from '@/lib/api'
 import { applyApiError } from '@/lib/applyApiError'
 
 import { CodeMayBeOutHint } from './CodeMayBeOutHint'
@@ -42,7 +42,7 @@ export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode 
       setCodeMayBeOut(null)
       await onSubmit(values)
     } catch (error) {
-      setCodeMayBeOut(error instanceof ApiError && error.code === 'auth.code_recently_sent' ? values.email.toLowerCase() : null)
+      setCodeMayBeOut(hasCode(error, 'auth.code_recently_sent') ? values.email.toLowerCase() : null)
       applyApiError(error, form.setError, registerFieldForKey)
     }
   })

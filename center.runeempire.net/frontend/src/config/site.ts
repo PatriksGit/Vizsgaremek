@@ -16,7 +16,7 @@ export const LEGAL_PATH = '/jogi'
 
 /**
  * The legal pages: their own list, not looked up by the footer column's visible title,
- * so renaming "Jogi" cannot drop them from the logged-in footer (review 2026-11-23 app-shell K7).
+ * so renaming "Jogi" cannot drop them from the logged-in footer.
  */
 const legalLinks = [
   { label: 'ÁSZF', href: `${LEGAL_PATH}#aszf`, icon: faFileContract },
@@ -28,8 +28,7 @@ const discordInviteUrl = 'https://dc.runeempire.net'
 
 /**
  * Site-wide content: server info, footer links and the auth background.
- * Placeholder values until the backend serves them; links are '#' until
- * their pages exist.
+ * Links are '#' until their pages exist.
  */
 export const site = {
   name: 'RuneEmpire',

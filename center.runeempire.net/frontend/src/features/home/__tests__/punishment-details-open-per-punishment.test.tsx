@@ -1,22 +1,16 @@
 /**
- * Review 2026-11-24 HO-2: PunishmentCard kept its controlled `detailsOpen` while the punishment leaves the card. A player who
+ * PunishmentCard kept its controlled `detailsOpen` while the punishment leaves the card. A player who
  * tapped the details open saw a NEW punishment's details open by themselves when a later refresh brings one (a new
  * mute after the old one ran out and the card said "Nincsen" in between).
  * Entry: the overview (HomePage) with the API faked; the 60 s refreshes are run with refetchQueries.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, expect, it, vi } from 'vitest'
 
 import { HomePage } from '@/features/home/HomePage'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 const account = { uuid: '00000000-0000-0000-0000-0000000000a2', username: 'muted', display_name: 'Muted', registered_at: '2026-01-01T10:00:00Z' }
@@ -27,7 +21,6 @@ const secondMute = { kind: 'mute', until: '2026-12-05T10:00:00Z', issued_at: '20
 let punishment: typeof mute | null = mute
 
 beforeEach(() => {
-  stubBrowserApis()
   punishment = mute
   getMock.mockImplementation(async (url: string) => {
     if (url === '/auth/me') return { data: { data: account } }
@@ -50,8 +43,6 @@ beforeEach(() => {
     throw new Error(`unexpected GET ${url}`)
   })
 })
-
-afterEach(cleanup)
 
 function tap(button: HTMLElement) {
   fireEvent(button, Object.assign(new Event('pointerdown', { bubbles: true }), { pointerType: 'touch' }))

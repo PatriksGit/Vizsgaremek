@@ -1,16 +1,16 @@
 /**
- * Regression test (review 2026-11-17, A2). The bug it guards against: a bot that ticks the forgotten password form's
+ * Regression test. The bug it guards against: a bot that ticks the forgotten password form's
  * hidden trap gets the usual 202 and nothing is mailed. Its "Új kódot kérek"
  * then sends the address WITHOUT the trap, so the backend mails a real code.
  * The registration's resend keeps the trap (RegisterForm sends the form values).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 function backend() {
   const bodies: Record<string, unknown>[] = []
@@ -50,8 +50,6 @@ async function sendThenResend(tickTrap: boolean, bodies: Record<string, unknown>
 }
 
 describe('the forgotten password resend and the bot trap', { timeout: 15_000 }, () => {
-  beforeAll(stubBrowserApis)
-  afterEach(cleanup)
 
   it('a visitor who ticked the trap resends with the trap too', async () => {
     const bodies = backend()

@@ -1,18 +1,15 @@
 /**
- * Regression test (review 2026-12-19, A24-9). The bug it guards against:
+ * Regression test. The bug it guards against:
  * a 200 whose body is not the API's (empty, or a proxy's HTML page) takes the whole Napló page down, where the same
  * answer to the player's numbers only leaves that part without data.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { RuneLogPage } from '@/features/runes/RuneLogPage'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const ACCOUNT = { uuid: 'u', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const STATS: Reply = {

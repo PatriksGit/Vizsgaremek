@@ -1,20 +1,18 @@
 /**
- * Frontend review 2026-11-23, app-shell S4 + account-management K3: a failed logout says why in a
+ * A failed logout says why in a
  * toast from one place (useLogout's onError, lib/toastError), for both buttons: the rail's
  * account menu and the phones' Kijelentkezés on Beállítások. The player stays logged in.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
+import { installFakeBackend } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -27,12 +25,6 @@ const ACCOUNT: Account = {
 }
 
 const REFUSED = { status: 503, data: { message: 'A szolgáltatás most nem érhető el.', code: 'service_unavailable' } }
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
 
 function renderAt(path: string) {
   const calls = installFakeBackend({

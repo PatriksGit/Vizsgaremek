@@ -19,15 +19,12 @@ import {
 } from '@/features/management/playersApi'
 import { useManagementActions } from '@/features/management/logApi'
 import { useManagementOverview } from '@/features/management/overviewApi'
-import { http } from '@/lib/api'
 import { queryClient } from '@/queryClient'
 import { installFakeBackend } from '@/test/fakeBackend'
 
-const originalAdapter = http.defaults.adapter
 afterEach(() => {
   queryClient.clear()
   vi.restoreAllMocks()
-  http.defaults.adapter = originalAdapter
 })
 
 const SIGN_IN_REQUIRED = {
@@ -216,7 +213,7 @@ describe('useChangePlayerRunes', () => {
   })
 })
 
-// Task 20: the pages decide "Ma" on the server's clock, so the Áttekintés and the Napló carry the answer's Date header.
+// The pages decide "Ma" on the server's clock, so the Áttekintés and the Napló carry the answer's Date header.
 describe('answeredAt', () => {
   const DATE = 'Thu, 03 Dec 2026 10:00:00 GMT'
   const OVERVIEW = {

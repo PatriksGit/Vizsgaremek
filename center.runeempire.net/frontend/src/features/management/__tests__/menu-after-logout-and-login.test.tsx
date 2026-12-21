@@ -3,16 +3,15 @@
  * the account menu must not offer "Management kilépés" from the answer remembered before (owner, 2026-12-18).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
 import { AuthPage } from '@/features/auth/AuthPage'
 import { GuestOnly, RequireAccount } from '@/features/auth/guards'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -23,14 +22,6 @@ const ACCOUNT: Account = {
   can_manage: true,
   registered_at: '2026-01-01T00:00:00Z',
 }
-
-const originalAdapter = http.defaults.adapter
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  http.defaults.adapter = originalAdapter
-})
 
 const openMenu = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Fiók menü' }))

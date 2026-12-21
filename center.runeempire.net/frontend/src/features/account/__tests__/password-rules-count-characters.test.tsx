@@ -1,18 +1,15 @@
 /**
- * Regression test from the frontend review of 2026-12-04 (A6-2); the bug it guards against:
+ * Regression test. The bug it guards against:
  * the Beállítások checklist's "8–64 karakter" line counts UTF-16 units (value.length), not characters:
  * four emoji (4 characters, 8 units) tick it, while the backend (PlayablePassword, mb_strlen) and the line's own text
  * count characters.
  */
-import { cleanup, fireEvent, screen } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { fireEvent, screen } from '@testing-library/react'
+import { expect, it } from 'vitest'
 
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 import { ACCOUNT, renderSettings } from './settingsPage'
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 function renderPage() {
   installFakeBackend({ 'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }) })

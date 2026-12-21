@@ -4,7 +4,7 @@ import { Rail, RailLogo } from '@/components/app/Rail'
 import { RailGroup, RailLink } from '@/components/app/railItems'
 
 import { AccountMenu } from './AccountMenu'
-import { isActive, isNavGroup, NAV } from './nav'
+import { isActive, isNavGroup, NAV, PAGES } from './nav'
 
 /**
  * Wide screens: the player site's menu as the icon rail. The logo leads home, then NAV's pages (Rúnák opens its panel
@@ -15,7 +15,7 @@ export function AppRail() {
 
   // Only the menu everyone sees: Management has its own frame (ManagementFrame), reached from the account menu.
   return (
-    <Rail label="Főmenü" logo={<RailLogo to="/" />} footer={<AccountMenu />}>
+    <Rail label="Főmenü" logo={<RailLogo to={PAGES.home} />} footer={<AccountMenu />}>
       {NAV.map((item) =>
         isNavGroup(item) ? (
           <RailGroup key={item.label} item={item} current={isActive(item, pathname)} />

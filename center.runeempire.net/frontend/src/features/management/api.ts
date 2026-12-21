@@ -1,10 +1,10 @@
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { matchPath, useLocation, useNavigate } from 'react-router'
 
-import { MANAGEMENT_NAV } from '@/features/app/nav'
+import { MANAGEMENT_NAV, PAGES } from '@/features/app/nav'
 import { useAccount } from '@/features/auth/queries'
 import { useHere } from '@/hooks/useHere'
-import { ApiError, http } from '@/lib/api'
+import { hasCode, http } from '@/lib/api'
 import { getData } from '@/lib/resource'
 import { toastError } from '@/lib/toastError'
 
@@ -22,7 +22,7 @@ const managementPresenceKey = (uuid: string | undefined) => ['management', 'pres
 
 /**
  * One key and fetcher for the page's query and the menu's check, so the check's answer lands in the page's cache.
- * No retry and no focus/reconnect refetch HERE, for every caller (final review 2026-11-26).
+ * No retry and no focus/reconnect refetch HERE, for every caller.
  * Its answer is the presence's newest word too, so the menu's Kilépés shows at once after the Google sign-in, and the
  * presence asks again when THIS grant runs out.
  */
@@ -56,7 +56,7 @@ const FRESH_MS = 5_000
  * refetch on focus and no retry: every call slides the backend's 30-minute
  * grant, so polling would keep it alive forever. A page arriving on a failed
  * answer still asks once (no retryOnMount: false), so Back after a failure is
- * not a blank page (review AM-1 path2).
+ * not a blank page.
  */
 export function useManagementMe({ enabled = true }: { enabled?: boolean } = {}) {
   const account = useAccount().data
@@ -93,7 +93,7 @@ export function useManagementPresence() {
     staleTime: Infinity,
     // Again when the grant runs out. Never after a failure (it keeps the last good data, so its past expires_at
     // would ask every second), and a back-off when this clock already passed the server's expires_at (a clock
-    // ahead of the server) -- why: the unthrottled /me asking every second (final review 2026-11-26).
+    // ahead of the server) -- why: the unthrottled /me asking every second.
     refetchInterval: (query) => {
       const answer = query.state.data
       if (query.state.status === 'error' || !answer?.signed_in) return false
@@ -117,7 +117,7 @@ function forgetManagementPresence(client: QueryClient) {
  * management check stale, so ManagementPage asks again and forwards to Google. queryClient.ts calls it for every failure.
  */
 export function handOffOnSignInRequired(client: QueryClient, error: unknown) {
-  if (error instanceof ApiError && error.code === 'management.sign_in_required') {
+  if (hasCode(error, 'management.sign_in_required')) {
     void client.invalidateQueries({ queryKey: ['management', 'me'] })
     forgetManagementPresence(client)
   }
@@ -152,7 +152,7 @@ export function useManagementLogout() {
       await client.cancelQueries({ queryKey: ['management'] })
       // Every Management page must be left; a website page only when the player is still where they clicked.
       const stayed = inManagement ? here.current !== null : here.current === from
-      if (stayed) await navigate('/', { replace: true })
+      if (stayed) await navigate(PAGES.home, { replace: true })
       // Stale, not refetched: the ended grant's answer must not open the dashboard again (Back within 5 s).
       void client.invalidateQueries({ queryKey: ['management', 'me'], refetchType: 'none' })
       forgetManagementPresence(client)

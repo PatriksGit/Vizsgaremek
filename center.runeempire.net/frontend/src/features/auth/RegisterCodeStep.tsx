@@ -34,7 +34,7 @@ type RegisterCodeStepProps = {
 
 export function RegisterCodeStep({ pending, onResend, onBack, onDropped }: RegisterCodeStepProps) {
   const verify = useVerifyRegistration()
-  // Sent on the last digit like every other code field (review 2026-11-23 auth K1); a wrong code empties the boxes.
+  // Sent on the last digit like every other code field; a wrong code empties the boxes.
   const codeForm = useCodeForm({
     schema: codeSchema,
     // Leaving this step unmounts it, and "Javítsd ki" waits for the answer.
@@ -68,7 +68,7 @@ export function RegisterCodeStep({ pending, onResend, onBack, onDropped }: Regis
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-7">
       <div>
         <h2 ref={headingRef} tabIndex={-1} className="font-heading text-2xl leading-tight text-foreground outline-none">
-          {/* Never "e-" / "mailed" (320 px, review 2026-11-24 VI-7): a span, since Firefox ignores text-wrap: pretty and the
+          {/* Never "e-" / "mailed" (320 px): a span, since Firefox ignores text-wrap: pretty and the
               no-break hyphen (U+2011) is not in Fraunces. */}
           Nézd meg az <span className="whitespace-nowrap">e-mailed</span>
         </h2>

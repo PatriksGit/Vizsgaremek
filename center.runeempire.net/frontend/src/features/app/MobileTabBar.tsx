@@ -66,7 +66,7 @@ export function MobileTabBar() {
                 aria-current={current ? 'page' : undefined}
                 className={cn(
                   tabBase,
-                  // The app's gold keyboard ring like the sidebar's rows; the faint fill stays under it (review 2026-11-24 VI-K4).
+                  // The app's gold keyboard ring like the rail's rows; the faint fill stays under it.
                   'relative rounded-lg transition-colors focus-visible:bg-white/6',
                   focusRing,
                   current ? 'font-extrabold text-primary' : 'font-semibold text-muted-foreground hover:text-foreground',

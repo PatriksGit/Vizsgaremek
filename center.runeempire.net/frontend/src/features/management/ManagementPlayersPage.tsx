@@ -1,14 +1,12 @@
-import { faFilterCircleXmark, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { faFilterCircleXmark } from '@fortawesome/free-solid-svg-icons'
 import { useEffect } from 'react'
 
-import { EmptyState } from '@/components/app/EmptyState'
 import { NativeSelect } from '@/components/ui/native-select'
 import { useIsMobile } from '@/hooks/use-mobile'
 
-import { Card } from './cards'
+import { Card, NoMatch } from './cards'
 import { IconButton, SearchBox } from './controls'
 import { loadFailed } from './loadFailed'
-import { secondaryButtonClass } from './look'
 import { PageHeader } from './PageHeader'
 import { searchableText, useManagementPlayers, type PlayersFilters } from './playersApi'
 import { PlayersList } from './PlayersList'
@@ -98,7 +96,7 @@ export function ManagementPlayersPage() {
       <div className="flex flex-col gap-4 md:gap-5">
         <section aria-label="Keresés és szűrők" className="flex flex-col gap-3 md:flex-row md:flex-wrap">
           {/* md to lg: the search on its own line, the filters in equal parts under it (2 + 2 otherwise). */}
-          <div className="flex min-w-0 flex-col md:basis-full lg:flex-[1_1_14rem]">
+          <div className="flex min-w-0 flex-col md:basis-full lg:flex-[1_1_13rem]">
             <SearchBox
               label="Keresés"
               placeholder="Név, e-mail vagy IP-cím"
@@ -122,11 +120,7 @@ export function ManagementPlayersPage() {
         {refused ? (
           // In the list's place, not under the box: a line there pushed the filters down.
           <Card>
-            <EmptyState icon={faMagnifyingGlass} title="Nincs találat" text={<span id={REFUSED_ID}>{REFUSED}</span>}>
-              <button type="button" onClick={clear} className={secondaryButtonClass}>
-                Szűrők törlése
-              </button>
-            </EmptyState>
+            <NoMatch text={<span id={REFUSED_ID}>{REFUSED}</span>} onClear={clear} />
           </Card>
         ) : (
           <PlayersList
@@ -153,7 +147,8 @@ type FilterSelectProps = {
 
 /**
  * A filter (ui/native-select) named for screen readers by its label. Every option reads "<Label>: <option>" as the
- * closed select does on the canvas (phones: `short`).
+ * closed select does on the canvas (phones: `short`). Wide enough for its longest option in 16 px text (touch screens), and
+ * on a phone the first one (Rang) takes the room the other two do not need: "Archmage" and "2FA: Bekapcsolva" were cut.
  */
 function FilterSelect({ label, short, value, options, onChange }: FilterSelectProps) {
   function text(option: FilterOption) {
@@ -167,7 +162,7 @@ function FilterSelect({ label, short, value, options, onChange }: FilterSelectPr
       size="sm"
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="min-w-26 flex-1 md:min-w-37.5 lg:shrink lg:grow-0 lg:basis-42.5"
+      className="min-w-26 flex-1 max-md:first:grow-2 md:min-w-37.5 lg:max-w-48 lg:basis-44"
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

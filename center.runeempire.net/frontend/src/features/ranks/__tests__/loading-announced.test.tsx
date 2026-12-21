@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-11-17, UI-3). The bug it guards against: components/ui/skeleton.tsx is aria-hidden (a project
+ * Regression test. The bug it guards against: components/ui/skeleton.tsx is aria-hidden (a project
  * customisation) on the promise that "the card says 'betöltés…' once"
  * (frontend CLAUDE.md, Loading and missing data). Two places that show
  * skeletons do not: the rank shop's BalanceBar ("Egyenleged" + a hidden
@@ -14,22 +14,15 @@
  */
 import { faCoins } from '@fortawesome/free-solid-svg-icons'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { StatCard } from '@/features/home/StatCard'
 import { StreakPanel } from '@/features/home/StreakPanel'
 import { OWN_WORDING } from '@/features/home/wording'
 import { RanksPage } from '@/features/ranks/RanksPage'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const RANKS = [
@@ -37,7 +30,6 @@ const RANKS = [
 ]
 
 beforeEach(() => {
-  stubBrowserApis()
   getMock.mockImplementation((url: string) => {
     if (url === '/auth/me') return Promise.resolve({ data: { data: account } })
     if (url === '/ranks') return Promise.resolve({ data: { data: RANKS } })
@@ -46,8 +38,6 @@ beforeEach(() => {
     return Promise.reject(new Error(`unexpected GET ${url}`))
   })
 })
-
-afterEach(cleanup)
 
 it('the balance and the streak say "betöltés…" while the stats load', async () => {
   render(

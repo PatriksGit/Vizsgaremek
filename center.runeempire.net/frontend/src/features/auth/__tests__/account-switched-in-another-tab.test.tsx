@@ -1,17 +1,17 @@
 /**
- * Regression test (review 2026-12-18, A3-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the player logs out and in as another account in a second tab, and comes back to this one within a minute.
  * This tab keeps the first account's name and balance (useAccount's staleTime), while its transfer is paid by the second.
  */
 import { QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { useAccount } from '@/features/auth/queries'
 import { TransferPage } from '@/features/runes/TransferPage'
 import { queryClient } from '@/queryClient'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 type Name = 'Alice' | 'Bob'
 let session: Name
@@ -24,7 +24,6 @@ function Who() {
 }
 
 beforeEach(async () => {
-  stubBrowserApis()
   document.cookie = 'XSRF-TOKEN=x'
   session = 'Alice'
   runes = { Alice: 1000, Bob: 5000 }
@@ -52,7 +51,6 @@ beforeEach(async () => {
   )
   await screen.findByText(/1000 rúna/)
 })
-afterEach(cleanup)
 
 /** Leaves the tab and comes back: what the browser fires on a tab switch. */
 async function backToThisTab() {

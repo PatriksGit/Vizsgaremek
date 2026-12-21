@@ -2,23 +2,15 @@
  * The Beállítások page (owner's design "Asztali/Mobil – Beállítások", 2026-11-22):
  * the account's details and the password change against PUT /api/auth/password.
  */
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { expect, it } from 'vitest'
 
 import { PASSWORD_EXAMPLE } from '@/features/auth/schemas'
 import { watchErrorToast } from '@/test/errorToast'
-import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
+import { installFakeBackend, type Handler } from '@/test/fakeBackend'
 
+import { toastMock } from '@/test/toastMock'
 import { ACCOUNT, renderSettings } from './settingsPage'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
 
 function renderPage(changePassword: Handler = () => ({ status: 204 })) {
   const bodies: unknown[] = []

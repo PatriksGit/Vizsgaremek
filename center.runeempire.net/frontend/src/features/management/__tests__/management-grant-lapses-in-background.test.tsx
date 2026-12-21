@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-18, second round, A18-2). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the grant runs out while the tab is in the background. The peek due then is skipped (TanStack's interval
  * asks only in a focused tab), and the next one comes half an hour later: back on the tab, "Management kilépés" is
  * still offered, and "Megnyitás" leaves the website for Google instead of opening the sign-in popup.
@@ -7,12 +7,12 @@
 import { focusManager, onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import type { Account } from '@/features/auth/api'
 import { stopSignInWatch } from '@/features/management/popupSignIn'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -27,7 +27,6 @@ const MINUTE = 60_000
 
 const open = vi.fn()
 const assign = vi.fn()
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   vi.useFakeTimers()
   open.mockReturnValue({ focus: vi.fn() })
@@ -40,7 +39,6 @@ afterEach(() => {
   focusManager.setFocused(undefined)
   onlineManager.setOnline(true)
   vi.useRealTimers()
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
 

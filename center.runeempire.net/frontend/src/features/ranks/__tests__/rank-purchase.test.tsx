@@ -4,14 +4,14 @@
  * has arrived (the game gives it a little later).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import type { MyRank } from '@/features/ranks/api'
 import { RanksPage } from '@/features/ranks/RanksPage'
-import { installFakeBackend, type Reply, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const UNKNOWN = /^Nem biztos, hogy a vásárlás sikerült/
@@ -28,7 +28,6 @@ const bought = () => ({ status: 201, data: { data: { group: 'dragon', name: 'Dra
 const refused = (code: string, message: string, status = 409) => () => ({ status, data: { code, message } })
 
 beforeEach(() => {
-  stubBrowserApis()
   document.cookie = 'XSRF-TOKEN=x'
   runes = 2000
   price = 2000
@@ -59,8 +58,6 @@ beforeEach(() => {
     },
   })
 })
-
-afterEach(cleanup)
 
 function renderPage() {
   render(

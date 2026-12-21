@@ -1,5 +1,5 @@
 /**
- * Frontend review 2026-11-13d (auth-resend-untrimmed): RegisterForm remembers the details the last
+ * RegisterForm remembers the details the last
  * code went out for, so going back and sending them unchanged returns to the
  * code step without a request. A first send records the schema's trimmed
  * values (handleSubmit), but "Új kódot kérek" records the raw form values
@@ -10,10 +10,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const COOLDOWN = 'Erre az e-mail címre nemrég küldtünk kódot, próbáld újra kicsit később.'
 
@@ -35,7 +35,6 @@ function registrationBackend() {
 }
 
 describe('back from the code step after a resend, sent unchanged', () => {
-  beforeAll(stubBrowserApis)
   afterEach(() => {
     cleanup()
     vi.useRealTimers()

@@ -69,8 +69,8 @@ export function RankCard({
             </h2>
             {statusRow && (
               // The status line: the season and until when it is the player's. Every card keeps it
-              // when any card has one, so a row's cards stay alike (review 2026-11-17: the others
-              // got an empty hole above their buttons next to the owned rank). In one column there is no row to keep alike.
+              // when any card has one -- why: the others got an empty hole above their buttons next to
+              // the owned rank. In one column there is no row to keep alike.
               <div className={cn('flex min-h-5 flex-col items-center gap-1', !hasStatus(rank, ownership) && 'hidden @min-[40rem]:flex')}>
                 <RankStatus rank={rank} ownership={ownership} now={now} short />
               </div>

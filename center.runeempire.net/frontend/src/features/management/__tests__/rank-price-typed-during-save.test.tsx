@@ -1,27 +1,16 @@
 /**
- * Regression test (review 2026-12-18, A7-6). The bug it guards against:
+ * Regression test. The bug it guards against:
  * a save's answer remounts the price rows, so the price field being typed in loses the focus and the rest of the
  * typed digits go nowhere.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { ManagementRankPage } from '@/features/management/ManagementRankPage'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-  http.defaults.adapter = originalAdapter
-})
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
 const RANK = {
   group: 'archmage',

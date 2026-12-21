@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 
 import { FieldGroup } from '@/components/ui/field'
 import { useHere } from '@/hooks/useHere'
-import { ApiError } from '@/lib/api'
+import { ApiError, hasCode } from '@/lib/api'
 import { applyApiError } from '@/lib/applyApiError'
 import { mayHaveHappened } from '@/lib/refusal'
 import { toastMessage } from '@/lib/toastError'
@@ -60,18 +60,15 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
   const onPassword = async (values: NewPasswordValues) => {
     if (saving.current) return
     const twoFactorCode = values.twoFactorCode?.replace(/\s/g, '') ?? ''
-    if (codeAsked && !totpSchema.safeParse({ code: twoFactorCode }).success) {
-      form.setError('twoFactorCode', { message: `Írd be mind a ${TOTP_LENGTH} számjegyet.` }, { shouldFocus: true })
+    const checked = totpSchema.safeParse({ code: twoFactorCode })
+    if (codeAsked && !checked.success) {
+      form.setError('twoFactorCode', { message: checked.error.issues[0].message }, { shouldFocus: true })
       return
     }
     saving.current = true
     const from = here.current
     try {
-      const { username } = await resetPassword.mutateAsync({
-        password: values.password,
-        passwordConfirmation: values.passwordConfirmation,
-        ...(codeAsked ? { twoFactorCode } : {}),
-      })
+      const { username } = await resetPassword.mutateAsync({ ...values, twoFactorCode: codeAsked ? twoFactorCode : undefined })
       // Read before onDone: starting over unmounts this step, and its cleanup forgets the page.
       const stayed = here.current === from
       // The panel stays mounted beside the login: nothing of this reset, the new password least of all, stays in it.
@@ -79,10 +76,10 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
       toast.success('Megváltozott a jelszavad, most már beléphetsz.')
       if (!stayed) return
       // Nobody is logged in here (the code ended any login): log in with the new password.
-      // A guest keeps the page they asked for before the login (auth K2).
+      // A guest keeps the page they asked for before the login.
       navigate('/login', { state: { ...fromState, username } })
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'auth.reset_expired') {
+      if (hasCode(error, 'auth.reset_expired')) {
         // The permission ran out: start again from the address.
         onExpired(error.message)
         return

@@ -1,22 +1,21 @@
 /**
- * Regression test (review 2026-12-18, A1-4). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the shop judges a season by the visitor's clock. A device clock that runs ahead shows a rank still on sale as
  * "Már nem vásárolható", so it cannot be bought at all.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { RanksPage } from '@/features/ranks/RanksPage'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 const DAY = 86_400_000
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 
 /** The server's clock is this far behind the device's; the season ends in five days by the server's. */
 function openShop(deviceAheadMs: number) {
-  stubBrowserApis()
   const server = Date.now() - deviceAheadMs
   const headers = { date: new Date(server).toUTCString() }
   const dragon = {
@@ -37,8 +36,6 @@ function openShop(deviceAheadMs: number) {
     </QueryClientProvider>,
   )
 }
-
-afterEach(cleanup)
 
 it('a rank on sale can be bought when the device clock is ten days ahead', async () => {
   openShop(10 * DAY)

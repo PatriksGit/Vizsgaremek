@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-19, A24-7). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the manager uploads a GIF and a prefix together and leaves the page. The GIF is refused and a toast says so; the
  * prefix, sent before that toast, then succeeds, and its success takes the toast away at once.
  */
@@ -7,24 +7,20 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { toast } from 'sonner'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { ManagementRankPage } from '@/features/management/ManagementRankPage'
-import { http } from '@/lib/api'
 import { queryClient } from '@/queryClient'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 // jsdom has no canvas: the prefix needs no trim here.
 vi.mock('../trimTransparent', () => ({ trimmedPng: async (file: File) => file }))
 
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
   toast.dismiss()
   queryClient.clear()
-  http.defaults.adapter = originalAdapter
 })
 
 const RANK = {

@@ -1,5 +1,7 @@
-import { ApiError, http, serverMoment, type Envelope } from '@/lib/api'
+import { hasCode, hasStatus, http, serverMoment, type Envelope } from '@/lib/api'
 import { getData, postData } from '@/lib/resource'
+
+import type { ForgotEmailValues, LoginValues, NewPasswordValues, RegisterValues } from './schemas'
 
 /** AccountResource on the backend. */
 export type Account = {
@@ -19,7 +21,7 @@ export type Account = {
 /** A login either logs in, or (a 2FA account, 202) waits for the authenticator code on this browser session. */
 type LoginResult = { account: Account; twoFactorRequired?: never } | { account?: never; twoFactorRequired: true }
 
-export async function login(credentials: { username: string; password: string }): Promise<LoginResult> {
+export async function login(credentials: LoginValues): Promise<LoginResult> {
   const response = await http.post<Envelope<Account>>('/auth/login', credentials)
   return response.status === 202 ? { twoFactorRequired: true } : { account: response.data.data }
 }
@@ -34,7 +36,7 @@ export async function logout(): Promise<void> {
   try {
     await http.post('/auth/logout')
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return
+    if (hasStatus(error, 401)) return
     throw error
   }
 }
@@ -48,20 +50,9 @@ export async function fetchCurrentAccount(): Promise<Account | null> {
   try {
     return await getData<Account | null>('/auth/me')
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return null
+    if (hasStatus(error, 401)) return null
     throw error
   }
-}
-
-type RegistrationRequest = {
-  displayName: string
-  email: string
-  password: string
-  passwordConfirmation: string
-  termsAccepted: boolean
-  ageConfirmed: boolean
-  /** The hidden bot trap ticked: sent only then, so a person's request never carries it. */
-  newsletter?: boolean
 }
 
 /** A mailed code that went out; the times are epoch ms on the visitor's clock. */
@@ -72,15 +63,16 @@ export type CodeSent = {
 }
 
 /** Parks the registration and emails the code that creates the account. */
-export async function startRegistration(request: RegistrationRequest): Promise<CodeSent> {
+export async function startRegistration(details: RegisterValues): Promise<CodeSent> {
   const response = await http.post<Envelope<{ email: string; expires_at: string }>>('/auth/register', {
-    display_name: request.displayName,
-    email: request.email,
-    password: request.password,
-    password_confirmation: request.passwordConfirmation,
-    terms: request.termsAccepted,
-    age_confirmed: request.ageConfirmed,
-    ...(request.newsletter ? { newsletter: true } : {}),
+    display_name: details.name,
+    email: details.email,
+    password: details.password,
+    password_confirmation: details.passwordConfirmation,
+    terms: details.termsAccepted,
+    age_confirmed: details.ageConfirmed,
+    // The hidden bot trap: sent only when ticked, so a person's request never carries it.
+    ...(details.newsletter ? { newsletter: true } : {}),
   })
   // Counted on the server's clock (its Date header): the visitor's clock can be hours off.
   return { email: response.data.data.email, expiresAt: localTime(response.data.data.expires_at, response.headers.date) }
@@ -97,7 +89,7 @@ type ResetCodeSent = CodeSent & {
 }
 
 /** Forgotten password, step 1: mails a code to the account of this address. */
-export async function requestPasswordReset({ email, newsletter }: { email: string; newsletter?: boolean }): Promise<ResetCodeSent> {
+export async function requestPasswordReset({ email, newsletter }: ForgotEmailValues): Promise<ResetCodeSent> {
   const response = await http.post<Envelope<{ email: string; expires_at: string; resend_at: string }>>('/auth/password/forgot', {
     email,
     // The hidden bot trap: sent only when ticked.
@@ -116,7 +108,7 @@ export async function requestPasswordReset({ email, newsletter }: { email: strin
  * on the visitor's clock: from Retry-After, a duration, so no clock skew.
  */
 export function resendAtFromError(error: unknown): number | null {
-  if (!(error instanceof ApiError) || error.code !== 'auth.code_recently_sent' || error.retryAfter === null) return null
+  if (!hasCode(error, 'auth.code_recently_sent') || error.retryAfter === null) return null
   return Date.now() + error.retryAfter * 1000
 }
 
@@ -130,15 +122,11 @@ export async function verifyResetCode(request: { email: string; code: string }):
 }
 
 /** Forgotten password, last step: sets the new password; answers the account's name for the login form. */
-export async function resetPassword(request: {
-  password: string
-  passwordConfirmation: string
-  /** Only for a 2FA account: the authenticator code. */
-  twoFactorCode?: string
-}): Promise<{ username: string }> {
+export async function resetPassword(request: NewPasswordValues): Promise<{ username: string }> {
   return postData<{ username: string }>('/auth/password/reset', {
     password: request.password,
     password_confirmation: request.passwordConfirmation,
+    // Only for a 2FA account.
     ...(request.twoFactorCode ? { two_factor_code: request.twoFactorCode } : {}),
   })
 }

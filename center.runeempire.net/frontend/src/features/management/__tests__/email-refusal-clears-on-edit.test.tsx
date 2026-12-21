@@ -1,24 +1,16 @@
 /**
- * Regression test (review 2026-12-18, second round, A12-3). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the e-mail form keeps the last refusal under the field while the manager types another address, so a good
  * address stands in a red field that says it is taken (the rune popup's fields clear on an edit).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { PlayerAccountCard } from '@/features/management/PlayerAccountCard'
 import type { ManagementPlayer } from '@/features/management/playersApi'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  http.defaults.adapter = originalAdapter
-})
+import { installFakeBackend } from '@/test/fakeBackend'
 
 const TAKEN = 'Ez az e-mail cím már foglalt.'
 const STEVE = {

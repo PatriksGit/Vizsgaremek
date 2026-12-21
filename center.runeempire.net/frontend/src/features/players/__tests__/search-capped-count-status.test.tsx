@@ -1,22 +1,15 @@
 /**
- * Review 2026-11-24 RK-1: the backend stops counting at 1000 more (PlayerSearchController MORE_CAP), so meta.more = 1000 means "1000 or
+ * The backend stops counting at 1000 more (PlayerSearchController MORE_CAP), so meta.more = 1000 means "1000 or
  * more". The visible card says "Még 999+ játékos"; the screen-reader status added the 30 listed to the capped count and
  * read an exact "1030 találat", however many players really match.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { PlayersPage } from '@/features/players/PlayersPage'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 const thirty = Array.from({ length: 30 }, (_, index) => ({ name: `Pa${String(index).padStart(2, '0')}` }))
 
@@ -43,11 +36,8 @@ async function search() {
 }
 
 beforeEach(() => {
-  stubBrowserApis()
   getMock.mockReset()
 })
-
-afterEach(cleanup)
 
 it('a capped count is read out as "Legalább N találat"', async () => {
   serve(1000) // the backend's cap: 1000 or more besides the 30 listed

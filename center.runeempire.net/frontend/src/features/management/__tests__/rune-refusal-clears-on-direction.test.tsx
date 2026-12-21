@@ -1,28 +1,17 @@
 /**
- * Regression test (review 2026-12-18, A2-6). The bug it guards against:
+ * Regression test. The bug it guards against:
  * "Nincs ennyi rúnája." stays under the amount after the manager switches the refused debit to a credit.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { managementPlayerPage } from '@/features/app/nav'
 import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
 import type { ManagementPlayerResponse } from '@/features/management/playersApi'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-  http.defaults.adapter = originalAdapter
-})
+import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
+import '@/test/toastMock'
 
 const STEVE: ManagementPlayerResponse = {
   name: 'Steve',

@@ -1,18 +1,15 @@
 /**
- * Regression test (review 2026-12-18, A3-2). The bug it guards against:
+ * Regression test. The bug it guards against:
  * after "Új kódot kérek" mailed a new registration code, nothing has the keyboard: the pressed button was disabled
  * meanwhile. The forgotten password's resend puts it into the code field.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const codeSent = (): Reply => ({
   status: 202,

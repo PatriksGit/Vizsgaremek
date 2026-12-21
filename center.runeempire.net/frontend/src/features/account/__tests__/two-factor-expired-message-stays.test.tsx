@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-18, A4-2). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the 2FA setup's 15 minutes run out; the popup asks a new secret and says "... Olvasd be az új QR-kódot."
  * The new secret's own success dismisses every error toast (src/queryClient.ts), so that line leaves the screen as soon
  * as the new QR code arrives, and the player only sees the popup jump back a step.
@@ -8,12 +8,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { toast } from 'sonner'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { AccountPage } from '@/features/account/AccountPage'
 import { queryClient } from '@/queryClient'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 import { ACCOUNT } from './settingsPage'
 
@@ -23,7 +23,6 @@ const SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
 const OTPAUTH = `otpauth://totp/RuneEmpire:Steve_01?secret=${SECRET}&issuer=RuneEmpire`
 const EXPIRED = 'A bekapcsolás lejárt, kezdd újra.'
 
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
   toast.dismiss()

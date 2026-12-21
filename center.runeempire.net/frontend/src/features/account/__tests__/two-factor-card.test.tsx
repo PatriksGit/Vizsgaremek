@@ -1,15 +1,14 @@
 /**
  * Switching 2FA on and off on the Beállítások page (the owner's design, 2026-11-22).
  */
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 
-import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 
+import { toastMock } from '@/test/toastMock'
 import { renderSettings, SECRET, twoFactorCard } from './settingsPage'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 // jsdom has no canvas: the QR image is a stand-in that shows which address it encodes.
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `data:image/png;base64,${btoa(url)}`) } }))
 
@@ -23,12 +22,6 @@ const account = (twoFactor: boolean) => ({
   email: 'steve@example.com',
   two_factor_enabled: twoFactor,
   registered_at: '2026-01-01T00:00:00Z',
-})
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
 })
 
 function renderPage(twoFactor: boolean, routes: Record<string, Handler> = {}) {
@@ -106,7 +99,7 @@ it('a wrong code keeps it off and says why', async () => {
   expect(client.getQueryData<{ two_factor_enabled: boolean }>(['account'])?.two_factor_enabled).toBe(false)
 })
 
-/** Owner, 2026-11-30 (review K-A2-1): an open session alone must not switch 2FA on. */
+/** Owner, 2026-11-30: an open session alone must not switch 2FA on. */
 async function openCodeStep() {
   fireEvent.click(twoFactorCard().getByRole('button', { name: 'Bekapcsolás' }))
   const dialog = await screen.findByRole('dialog')
@@ -160,7 +153,7 @@ it('a wrong password keeps it off and says so on the password field', async () =
   fireEvent.change(code, { target: { value: '123456' } })
 
   // While the code is checked the password field stays enabled: the refusal gives it the keyboard, and a
-  // browser refuses focus on a disabled input (the code field's "Minor 6"; jsdom would focus it anyway).
+  // browser refuses focus on a disabled input (jsdom would focus it anyway).
   await waitFor(() => expect(code.disabled).toBe(true))
   expect(passwordInput.disabled).toBe(false)
   release({ status: 422, data: { message: WRONG_PASSWORD, code: 'validation_failed', errors: { current_password: [WRONG_PASSWORD] } } })

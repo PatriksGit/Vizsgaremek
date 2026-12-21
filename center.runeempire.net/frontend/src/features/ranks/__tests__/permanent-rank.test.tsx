@@ -3,14 +3,14 @@
  * (days null). Who has it already, or has bought it and waits for it, cannot buy it again: the button is off.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import type { MyRank } from '@/features/ranks/api'
 import { RanksPage } from '@/features/ranks/RanksPage'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000011', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const held: MyRank = { group: 'dragon', expires_at: null, permanent: false, pending: false, pending_permanent: false }
@@ -21,7 +21,6 @@ let seasonEndsAt: string | null
 let sent: { days: number | null; price: number }[]
 
 beforeEach(() => {
-  stubBrowserApis()
   document.cookie = 'XSRF-TOKEN=x'
   mine = []
   prices = [{ days: null, runes: 5000 }]
@@ -47,8 +46,6 @@ beforeEach(() => {
     },
   })
 })
-
-afterEach(cleanup)
 
 async function renderPage() {
   render(

@@ -1,6 +1,6 @@
 /**
- * Regression test (frontend review 2026-11-23).
- * AM-4: useOpenManagement has no "already checking" state. A second tap on the phone row's
+ * Regression test.
+ * useOpenManagement has no "already checking" state. A second tap on the phone row's
  * "Megnyitás" while /management/me is on its way (a slow server: nothing on screen shows that
  * the first tap is working) shares the same fetch, and both handlers act on its answer:
  * signed in, navigate('/management') runs twice, so the Back button stays on /management;
@@ -10,13 +10,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -37,13 +37,11 @@ async function frameShown() {
 }
 
 const assign = vi.fn()
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace: vi.fn(), assign })
 })
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -102,7 +100,7 @@ it('repro: two taps while the check runs still leave one /management entry: Back
   await waitFor(() => expect(router.state.location.pathname).toBe('/beallitasok'))
 })
 
-it('repro path2: two taps while the check runs start one navigation to Google, not two', async () => {
+it('repro: two taps while the check runs start one navigation to Google, not two', async () => {
   await tap(2, SIGNED_OUT)
   await waitFor(() => expect(assign).toHaveBeenCalled())
   expect(assign).toHaveBeenCalledTimes(1)
@@ -117,7 +115,7 @@ it('control: one tap, then Back returns to the settings', async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe('/beallitasok'))
 })
 
-it('control path2: one tap starts one navigation to Google', async () => {
+it('control: one tap starts one navigation to Google', async () => {
   await tap(1, SIGNED_OUT)
   await waitFor(() => expect(assign).toHaveBeenCalled())
   expect(assign).toHaveBeenCalledTimes(1)

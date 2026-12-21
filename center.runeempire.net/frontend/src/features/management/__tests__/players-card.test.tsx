@@ -6,13 +6,11 @@
  */
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import type { ManagementOverview } from '@/features/management/overviewApi'
 import { PlayersCard } from '@/features/management/PlayersCard'
-import { stubBrowserApis } from '@/test/fakeBackend'
 
-beforeEach(stubBrowserApis)
 afterEach(() => {
   cleanup()
   vi.unstubAllEnvs()

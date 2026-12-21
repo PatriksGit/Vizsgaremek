@@ -1,28 +1,21 @@
 /**
- * Regression test (frontend review 2026-11-23).
- * AM-3: the 2FA setup dialog closed (Esc, the X, a tap beside it) while the code is being
+ * Regression test.
+ * The 2FA setup dialog closed (Esc, the X, a tap beside it) while the code is being
  * checked. The dialog resets on close, then the late answer sets done = true on the closed,
  * still-mounted dialog. Switching 2FA off and on again later opens straight on the
  * "Kétlépcsős azonosítás bekapcsolva" success screen, while 2FA is off.
  */
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
+import '@/test/toastMock'
 import { ACCOUNT, openSetupAndTypeCode, renderSettings, SECRET, twoFactorCard } from './settingsPage'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `data:image/png;base64,${btoa(url)}`) } }))
 
 const OTPAUTH = `otpauth://totp/RuneEmpire:Steve_01?secret=${SECRET}&issuer=RuneEmpire`
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
 
 function renderPage() {
   let release: (reply: Reply) => void = () => {}

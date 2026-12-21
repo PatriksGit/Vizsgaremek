@@ -1,7 +1,7 @@
 import { NO_DATA } from '@/lib/noData'
 
 /**
- * The server's days and numbers, one copy for the whole site (review 2026-11-23, home S2 + ranks-players S1/S2).
+ * The server's days and numbers, one copy for the whole site.
  *
  * The zone the game and RuneActivity count their days in (the backend's runeactivity.timezone): every day the site
  * writes (the streak, the week, "Lejár:", "Csatlakozott", the rank shop's dates) is a Budapest day, whatever zone the

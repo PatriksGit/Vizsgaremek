@@ -1,10 +1,10 @@
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { faRightFromBracket } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Link, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
 
 import { PlayerHead } from '@/components/app/PlayerHead'
-import { RailMenu, railMenuRow } from '@/components/app/railItems'
+import { RailMenu, RailMenuLink, railMenuRow } from '@/components/app/railItems'
 import { useAccount, useLogout } from '@/features/auth/queries'
 import { useManagementLogout, useManagementPresence } from '@/features/management/api'
 import { ManagementLogoutItem } from '@/features/management/ManagementLogoutItem'
@@ -27,7 +27,7 @@ export function AccountMenu() {
   const managementLogout = useManagementLogout()
 
   return (
-    // The head gets the open-page look on Beállítások (review 2026-11-23 app-shell K3, once the gear's gold);
+    // The head gets the open-page look on Beállítások (once the gear's gold);
     // aria-current stays on the Beállítások row: a menu trigger is not a page link.
     <RailMenu
       label="Fiók menü"
@@ -41,28 +41,16 @@ export function AccountMenu() {
           {account?.display_name}
         </MenuPrimitive.GroupLabel>
         {account?.can_manage && (
-          <MenuPrimitive.LinkItem
-            closeOnClick
+          <RailMenuLink
+            item={MANAGEMENT_NAV}
             // The router's link, like every other page (owner, 2026-11-23: no full reload); the click
             // asks first (useOpenManagement) and goes to Google only when there is no live grant.
             onClick={openManagement}
-            render={<Link to={MANAGEMENT_NAV.to} />}
-            className={cn(railMenuRow, 'text-foreground data-highlighted:bg-sunken')}
-          >
-            <FontAwesomeIcon icon={MANAGEMENT_NAV.icon} className="size-3.75 text-muted-foreground" aria-hidden="true" />
-            {MANAGEMENT_NAV.label}
-          </MenuPrimitive.LinkItem>
+          />
         )}
         {/* Only while signed in to Management, under its row (owner, 2026-11-26; 2026-12-01 beside it, not instead). */}
         {managementSignedIn && <ManagementLogoutItem logout={managementLogout} />}
-        <MenuPrimitive.LinkItem
-          closeOnClick
-          render={<Link to={ACCOUNT_NAV.to} aria-current={onSettings ? 'page' : undefined} />}
-          className={cn(railMenuRow, 'text-foreground data-highlighted:bg-sunken')}
-        >
-          <FontAwesomeIcon icon={ACCOUNT_NAV.icon} className="size-3.75 text-muted-foreground" aria-hidden="true" />
-          Beállítások
-        </MenuPrimitive.LinkItem>
+        <RailMenuLink item={{ ...ACCOUNT_NAV, label: 'Beállítások' }} current={onSettings} />
         {/* Logged out: the guard sends the player to the login page. */}
         <MenuPrimitive.Item
           onClick={() => logout.mutate()}

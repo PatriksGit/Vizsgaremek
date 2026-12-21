@@ -1,16 +1,15 @@
 /**
- * Regression test (review 2026-12-18, A5-2). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the player leaves Beállítások (the browser's Back) while the 2FA setup's code is being checked, and the late
  * answer says the setup expired. useCodeForm ends an opening only when `active` changes, not when the page goes, so the
  * dialog that is gone asks for another secret and tells the player on another page to scan a QR code that is nowhere.
  */
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import type { Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 vi.mock('@/features/app/AppLayout', async () => {
   const { Outlet } = await import('react-router')
   return { AppLayout: () => <Outlet /> }
@@ -33,12 +32,6 @@ const ACCOUNT = {
 }
 const SETUP = 'POST /auth/two-factor/setup'
 const EXPIRED: Reply = { status: 422, data: { message: 'A bekapcsolás lejárt.', code: 'auth.two_factor_expired' } }
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
 
 async function sendACode() {
   // App holds the query client and the router as module singletons: a fresh copy per test.

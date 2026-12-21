@@ -1,18 +1,17 @@
 /**
- * Regression test (frontend review 2026-11-23).
- * AUTH-1: "Javítsd ki" and the same details sent again return to the code
+ * Regression test.
+ * "Javítsd ki" and the same details sent again return to the code
  * step without a request (RegisterForm's last-sent cache), but the step still
  * says the minutes the code had when it was first mailed.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
   vi.useRealTimers()

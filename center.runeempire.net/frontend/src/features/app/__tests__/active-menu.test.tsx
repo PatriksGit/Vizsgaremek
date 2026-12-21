@@ -1,5 +1,5 @@
 /**
- * Frontend review 2026-11-13, T3: the menu marked the open page by an exact string match
+ * The menu marked the open page by an exact string match
  * (nav.ts isActive and the old desktop menu's links, `item.to === pathname`),
  * while react-router also opens the page for the same address with a
  * trailing slash. On /rangok/ the Rangok page showed, but no menu item was
@@ -14,20 +14,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { AppLayout } from '@/features/app/AppLayout'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 beforeEach(() => {
-  stubBrowserApis()
   getMock.mockImplementation(async (url: string) => {
     if (url === '/auth/me') {
       return { data: { data: { uuid: 'u', username: 'reprouser', display_name: 'ReproUser', registered_at: null } } }
@@ -35,8 +27,6 @@ beforeEach(() => {
     throw new Error(`unexpected GET ${url}`)
   })
 })
-
-afterEach(cleanup)
 
 function renderMenuOn(address: string, path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -132,7 +122,7 @@ it('the ranks have the wizard hat icon in the menu', async () => {
   expect(rankLinks.map(iconOf)).toEqual(['hat-wizard', 'hat-wizard'])
 })
 
-// review 2026-11-23 app-shell K3: Beállítások marks the Fiók tab and the rail's head (once the sidebar's gear). (Management
+// Beállítások marks the Fiók tab and the rail's head (once the sidebar's gear). (Management
 // has its own frame since 2026-12-01, without the app menu: management-frame.test.tsx "the app menu is not there".)
 const headIsMarked = () => screen.getByRole('button', { name: 'Fiók menü' }).hasAttribute('data-current')
 

@@ -5,6 +5,7 @@ import { http, type Envelope } from '@/lib/api'
 import { answered } from '@/lib/resource'
 
 import { actionsKey } from './logApi'
+import { overviewKey } from './overviewApi'
 
 /**
  * The players table's search and filters, as the address holds them (?q=&rang=&2fa=&allapot=&oldal=): an empty
@@ -93,8 +94,10 @@ export function searchableText(q: string) {
 }
 
 const listKey = ['management', 'players', 'list'] as const
-const overviewKey = ['management', 'overview'] as const
 const playerKey = (name: string) => ['management', 'player', name.toLowerCase()] as const
+
+/** Encoded: the name comes from the address, and an odd one ("..%2Fme") must not ask another endpoint. */
+const playerUrl = (name: string) => `/management/players/${encodeURIComponent(name)}`
 
 type PlayersPage = {
   data: PlayerRow[]
@@ -136,7 +139,7 @@ export function useManagementPlayers(filters: PlayersFilters) {
 export function useManagementPlayer(name: string) {
   return useQuery({
     queryKey: playerKey(name),
-    queryFn: async () => answered(await http.get<Envelope<ManagementPlayerResponse>>(`/management/players/${name}`)),
+    queryFn: async () => answered(await http.get<Envelope<ManagementPlayerResponse>>(playerUrl(name))),
     retry: false,
   })
 }
@@ -154,7 +157,7 @@ type PlayerReply = Promise<AxiosResponse<Envelope<ManagementPlayerResponse>>>
 function usePlayerAction<Variables = void>(name: string, send: (path: string, variables: Variables) => PlayerReply) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (variables: Variables) => answered(await send(`/management/players/${name}`, variables)),
+    mutationFn: async (variables: Variables) => answered(await send(playerUrl(name), variables)),
     onSuccess: async (player) => {
       // A player request that left before the change would put the old details back over this answer.
       await client.cancelQueries({ queryKey: playerKey(name) })

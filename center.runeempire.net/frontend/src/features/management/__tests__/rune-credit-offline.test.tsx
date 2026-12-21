@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-18, A4-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * a staff rune change pressed while the connection is down is held by TanStack Query (networkMode 'online',
  * the default) with no word on the screen, and goes out by itself when the connection returns -- also after the manager
  * has left the page. Only the rank purchase and the rune transfer asked for networkMode 'always'.
@@ -8,21 +8,19 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { AxiosError } from 'axios'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { managementPlayerPage } from '@/features/app/nav'
 import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
 import type { ManagementPlayerResponse } from '@/features/management/playersApi'
-import { http } from '@/lib/api'
 import { queryClient } from '@/queryClient'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 vi.mock('sonner', async (importOriginal) => ({
   ...(await importOriginal<typeof import('sonner')>()),
   toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
 }))
 
-const originalAdapter = http.defaults.adapter
 let connected = true
 
 function setConnection(up: boolean) {
@@ -30,12 +28,10 @@ function setConnection(up: boolean) {
   window.dispatchEvent(new Event(up ? 'online' : 'offline'))
 }
 
-beforeAll(stubBrowserApis)
 afterEach(() => {
   act(() => setConnection(true))
   cleanup()
   queryClient.clear()
-  http.defaults.adapter = originalAdapter
 })
 
 const STEVE: ManagementPlayerResponse = {

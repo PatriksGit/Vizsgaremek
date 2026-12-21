@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-18, second round, A11-2). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the player presses Igen and leaves with the browser's Back while the request runs (the popup locks its own
  * buttons, not the browser's). However the server then answers (a refusal, a 504, a transfer made), nothing tells the player:
  * mutate()'s own callbacks do not run once the page is gone.
@@ -13,7 +13,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { Toaster } from '@/components/ui/sonner'
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { TransferPage } from '@/features/runes/TransferPage'
-import { installFakeBackend, type Reply, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const REFUSED: Reply = { status: 409, data: { code: 'runes.not_enough', message: 'Nincs ennyi rúnád.' } }
@@ -22,7 +22,6 @@ let answer: ((reply: Reply) => void) | undefined
 let router: ReturnType<typeof createMemoryRouter>
 
 beforeEach(() => {
-  stubBrowserApis()
   document.cookie = 'XSRF-TOKEN=x'
   answer = undefined
   const held = () => new Promise<Reply>((resolve) => (answer = resolve))

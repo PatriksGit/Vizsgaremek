@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-11-23, visual V1/V2). The hero name broke mid-word ("ClaudeTes / zt") and a stat value
+ * Regression test. The hero name broke mid-word ("ClaudeTes / zt") and a stat value
  * ran under the icon tile ("9 950 10"): both now sit in FitLine, which keeps the line whole and zooms it down to its box.
  * jsdom has no layout, so the edges are faked: widths (getBoundingClientRect: the line's natural width times its zoom),
  * the ResizeObserver (its callback captured) and requestAnimationFrame (run at once).

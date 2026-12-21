@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-19, A27-2). The bug it guards against:
+ * Regression test. The bug it guards against:
  * "Rang törlése" stands in two places (the bar from md, its own block on a phone), each with its own confirm. A phone
  * turned on its side crosses md: the open confirm vanished, and a delete on its way left the manager on the deleted
  * rank's page.
@@ -7,20 +7,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { ManagementRankPage } from '@/features/management/ManagementRankPage'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-const originalAdapter = http.defaults.adapter
 const listeners = new Set<() => void>()
 let phone = true
 
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   phone = true
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -34,10 +29,8 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
   listeners.clear()
-  http.defaults.adapter = originalAdapter
 })
 
 /** The phone turned on its side: wider than md. */

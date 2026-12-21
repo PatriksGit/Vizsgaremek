@@ -1,14 +1,14 @@
 /**
- * Review 2026-11-24 AU-2: the forgotten password panel's "Jelszó mentése" kept its navigate for an answer that
+ * The forgotten password panel's "Jelszó mentése" kept its navigate for an answer that
  * arrives after the player left the panel: a player who saved the new password and went on to the
  * registration was pulled back to the login when the slow answer came. (The right code ends a login in this
  * browser, 2026-12-19, so whoever saves a new password is a guest.)
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import type { Handler, Reply } from '@/test/fakeBackend'
 
 vi.mock('@/features/app/AppLayout', async () => {
   const { Outlet } = await import('react-router')
@@ -16,7 +16,6 @@ vi.mock('@/features/app/AppLayout', async () => {
 })
 vi.mock('@/features/home/HomePage', () => ({ HomePage: () => <p>FŐOLDAL</p> }))
 
-beforeAll(stubBrowserApis)
 afterEach(() => {
   toast.dismiss()
   cleanup()

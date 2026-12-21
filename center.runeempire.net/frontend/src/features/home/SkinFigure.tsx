@@ -42,21 +42,17 @@ export function SkinFigure({ name }: { name?: string }) {
   const [failedName, setFailedName] = useState<string | null>(null)
   const [width, height] = isMobile ? [84, 150] : [150, 250]
 
-  // The box in px like the canvas: in rem it grew with the browser's text size around a canvas that does not, and took the
-  // name's room (200% text on a phone: a 44 px column for the name).
-  if (!name || failedName === name) {
-    return (
-      <div aria-hidden="true" className="relative h-[150px] w-[84px] shrink-0 md:h-[250px] md:w-[150px]">
-        <Stand />
-      </div>
-    )
-  }
-
   return (
-    <div aria-hidden="true" className="relative grid h-[150px] w-[84px] shrink-0 place-items-center md:h-[250px] md:w-[150px]">
-      <Suspense fallback={null}>
-        <SkinViewer3D url={skinUrl(name)} width={width} height={height} onError={() => setFailedName(name)} />
-      </Suspense>
+    // The box in px like the canvas: in rem it grew with the browser's text size around a canvas that does not, and took the
+    // name's room (200% text on a phone: a 44 px column for the name).
+    <div aria-hidden="true" className="relative h-[150px] w-[84px] shrink-0 md:h-[250px] md:w-[150px]">
+      {!name || failedName === name ? (
+        <Stand />
+      ) : (
+        <Suspense fallback={null}>
+          <SkinViewer3D url={skinUrl(name)} width={width} height={height} onError={() => setFailedName(name)} />
+        </Suspense>
+      )}
     </div>
   )
 }

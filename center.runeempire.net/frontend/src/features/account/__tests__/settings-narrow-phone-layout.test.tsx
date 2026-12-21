@@ -1,14 +1,14 @@
 /**
- * Regression test (review 2026-11-24 VI-7, VI-9, VI-10, AC-3). The bugs it guards against on the Beállítások page at
- * 320-360 px (measured with Playwright): "Google-" / "fiókkal" broke apart at the hyphen (VI-7); the player's own e-mail
- * and a 16-letter name were cut with "…" (VI-9); the Management row's "Megnyitás" was a 90 px rounded-lg button while the
- * other rows' actions fill the width (VI-10); below 354 px every row's title fell under its icon (AC-3: the icon sat in the
- * same wrapping row). jsdom has no layout, so this pins the structure; the browser guards are VI-settings.js, AC-3 and AC-6.
+ * Regression test. The bugs it guards against on the Beállítások page at
+ * 320-360 px (measured with Playwright): "Google-" / "fiókkal" broke apart at the hyphen; the player's own e-mail
+ * and a 16-letter name were cut with "…"; the Management row's "Megnyitás" was a 90 px rounded-lg button while the
+ * other rows' actions fill the width; below 354 px every row's title fell under its icon (the icon sat in the
+ * same wrapping row). jsdom has no layout, so this pins the structure.
  */
-import { cleanup, screen } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
 
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 import { renderSettings } from './settingsPage'
 
@@ -21,9 +21,6 @@ const ACCOUNT = {
   two_factor_enabled: false,
   can_manage: true,
 }
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 function renderPage() {
   installFakeBackend({ 'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }) })

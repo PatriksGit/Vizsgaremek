@@ -5,23 +5,16 @@
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { ManagementNewRankPage } from '@/features/management/ManagementNewRankPage'
 import { ManagementRankPage } from '@/features/management/ManagementRankPage'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
+import { installFakeBackend, type Handler } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
   focusManager.setFocused(undefined)
-  http.defaults.adapter = originalAdapter
 })
 
 type Price = { days: number | null; runes: number }

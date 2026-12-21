@@ -6,20 +6,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { InternalAxiosRequestConfig } from 'axios'
 import { Link, MemoryRouter, useLocation } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { ManagementPlayersPage } from '@/features/management/ManagementPlayersPage'
 import type { PlayerRow } from '@/features/management/playersApi'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import { matchOnly, PHONE, TABLET } from '@/test/media'
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  http.defaults.adapter = originalAdapter
-})
 
 const RANKS = [
   { group: 'caster', name: 'Caster' },
@@ -287,12 +279,12 @@ it('Következő and Előző move the page and are disabled at the ends', async (
     hold ? new Promise<Reply>((resolve) => pending.push(() => resolve(pagedAll(config) as Reply))) : pagedAll(config),
   )
   const release = () => act(async () => pending.shift()?.())
-  const previous = () => screen.getByRole('button', { name: 'Előző' }) as HTMLButtonElement
-  const next = () => screen.getByRole('button', { name: 'Következő' }) as HTMLButtonElement
+  const previous = () => screen.getByRole('button', { name: 'Előző' })
+  const next = () => screen.getByRole('button', { name: 'Következő' })
 
   await screen.findByRole('link', { name: 'Player0001' })
-  expect(previous().disabled).toBe(true)
-  expect(next().disabled).toBe(false)
+  expect(previous().getAttribute('aria-disabled') === 'true').toBe(true)
+  expect(next().getAttribute('aria-disabled') === 'true').toBe(false)
 
   // While page 2 loads, page 1 stays on screen (no skeleton over the kept rows).
   hold = true
@@ -304,14 +296,14 @@ it('Következő and Előző move the page and are disabled at the ends', async (
 
   await screen.findByRole('link', { name: 'Player0026' })
   expect(requests.at(-1)).toEqual({ oldal: 2 })
-  expect(previous().disabled).toBe(false)
-  expect(next().disabled).toBe(false)
+  expect(previous().getAttribute('aria-disabled') === 'true').toBe(false)
+  expect(next().getAttribute('aria-disabled') === 'true').toBe(false)
 
   fireEvent.click(next())
   await screen.findByRole('link', { name: 'Player0051' })
   expect(address()).toBe('?oldal=3')
-  expect(next().disabled).toBe(true)
-  expect(previous().disabled).toBe(false)
+  expect(next().getAttribute('aria-disabled') === 'true').toBe(true)
+  expect(previous().getAttribute('aria-disabled') === 'true').toBe(false)
 
   fireEvent.click(previous())
   await screen.findByRole('link', { name: 'Player0026' })

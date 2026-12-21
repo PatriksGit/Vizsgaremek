@@ -8,15 +8,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
-import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import { leaveManagement } from '@/test/managementMenu'
+import { toastMock } from '@/test/toastMock'
 
 /** Signed in: the Management frame with its own menu. */
 async function frameShown() {
@@ -25,9 +26,6 @@ async function frameShown() {
 }
 
 const frame = () => screen.queryByRole('navigation', { name: 'Management' })
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 
 const GOOGLE = '/api/management/google/redirect'
 
@@ -45,13 +43,11 @@ const ACCOUNT: Account = {
 const replace = vi.fn()
 const assign = vi.fn()
 
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace, assign })
 })
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -145,7 +141,7 @@ it('/management without can_manage goes home', async () => {
   expect(document.querySelector('[data-quiet]')).toBeNull()
 })
 
-// Review 2026-11-23 account-management K1: a failure without a management code shows the app's usual, exact message.
+// A failure without a management code shows the app's usual, exact message.
 it('a failed check names a management code by its own text, anything else by the app\'s usual message', async () => {
   const failedWith = async (reply: Reply) => {
     renderAt('/management', ACCOUNT, () => reply)

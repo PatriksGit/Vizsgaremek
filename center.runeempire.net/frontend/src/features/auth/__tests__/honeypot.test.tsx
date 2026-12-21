@@ -7,11 +7,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
 import { RegisterForm } from '@/features/auth/RegisterForm'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 /** The bodies the forms sent, by route. */
 function backend() {
@@ -58,8 +58,6 @@ function fillDetails() {
 }
 
 describe('the hidden bot trap', () => {
-  beforeAll(stubBrowserApis)
-  afterEach(cleanup)
 
   it('is hidden from people, screen readers and the Tab key', () => {
     const { container } = renderWith(<RegisterForm />)

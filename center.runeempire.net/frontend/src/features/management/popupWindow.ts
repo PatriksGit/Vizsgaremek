@@ -5,7 +5,7 @@ import { POPUP_CHANNEL, POPUP_MARKER, POPUP_START_PATH } from '@/features/manage
 // The popup window's own boot (spec 2026-12-03), run from main.tsx before the app renders: the popup is
 // the same SPA, but its start page and its landing page must not mount it.
 
-/** A cross-origin opener throws on location.origin; it could read popup.closed and learn who is staff (review I3). */
+/** A cross-origin opener throws on location.origin; it could read popup.closed and learn who is staff. */
 function hasSameOriginOpener(): boolean {
   try {
     return window.opener?.location.origin === location.origin

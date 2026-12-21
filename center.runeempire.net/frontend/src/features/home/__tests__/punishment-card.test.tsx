@@ -1,15 +1,14 @@
 /**
- * The punishment card's details (Kapta / Kiosztotta / Indok). Review 2026-11-17, UI-N1: Base UI's
+ * The punishment card's details (Kapta / Kiosztotta / Indok). Base UI's
  * preview card opens only on a mouse hover or a keyboard focus, so on a phone a tap never opened
  * it and a muted or banned player could not read why. A tap now toggles it, a mouse click keeps
  * the card its hover opened, and Enter opens it. The hover itself is checked in a real browser.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
 
 import { type Punishment, PunishmentCard } from '@/features/home/PunishmentCard'
 import { OWN_WORDING } from '@/features/home/wording'
-import { stubBrowserApis } from '@/test/fakeBackend'
 
 const mute = {
   kind: 'mute' as const,
@@ -38,9 +37,6 @@ function press(button: HTMLElement, pointerType: 'touch' | 'mouse') {
 }
 
 const reasonShown = () => screen.queryByText('Spam a chaten') !== null
-
-beforeEach(stubBrowserApis)
-afterEach(cleanup)
 
 it('says in words what the coloured date is, once to a screen reader', () => {
   const button = renderCard()

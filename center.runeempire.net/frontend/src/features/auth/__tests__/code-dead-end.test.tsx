@@ -1,5 +1,5 @@
 /**
- * Frontend review 2026-11-13 (AUTH-1): a mailed registration code works for 15
+ * A mailed registration code works for 15
  * minutes, but one address gets a new code only every 10 minutes. Going back
  * from the code step, or reloading the page on it, must never leave the player
  * holding a working code with nowhere to type it.
@@ -7,11 +7,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
 import { watchErrorToast } from '@/test/errorToast'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 // StartRegistration::handle(): one code per address per 600 s, the code itself works 15 minutes.
 const COOLDOWN = 'Erre az e-mail címre nemrég küldtünk kódot, próbáld újra kicsit később.'
@@ -67,8 +67,6 @@ async function sendDetails() {
 const codeField = () => screen.queryByLabelText('Megerősítő kód')
 
 describe('a mailed registration code can always be entered', () => {
-  beforeAll(stubBrowserApis)
-  afterEach(cleanup)
 
   it('back to the details, a different address gets its own code step', async () => {
     registrationBackend()

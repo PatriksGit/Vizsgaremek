@@ -19,9 +19,8 @@ describe('useCountdown', () => {
     expect(result.current).toBe(0)
   })
 
-  it('a moment already past, or none, is 0', () => {
+  it('a moment already past is 0', () => {
     expect(renderHook(() => useCountdown(Date.now() - 1_000)).result.current).toBe(0)
-    expect(renderHook(() => useCountdown(null)).result.current).toBe(0)
   })
 
   it('starts over when the moment moves (a new code was sent)', () => {

@@ -1,5 +1,5 @@
 /**
- * Review 2026-11-24 RK-3: in a seasonal rank's last minute the countdown shows "Még 00:00:45", but its screen-reader name dropped the
+ * In a seasonal rank's last minute the countdown shows "Még 00:00:45", but its screen-reader name dropped the
  * seconds and said "Még 0 óra 0 perc vásárolható": the same "none left" the R2 fix removed at exactly 24 hours.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -9,14 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MyStats } from '@/features/home/api'
 import { RanksPage } from '@/features/ranks/RanksPage'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const stats: MyStats = { runes: 50000, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] }
@@ -39,7 +32,6 @@ const xmas = {
 }
 
 beforeEach(() => {
-  stubBrowserApis()
   getMock.mockImplementation(async (url: string) => {
     if (url === '/auth/me') return { data: { data: account } }
     if (url === '/ranks') return { data: { data: [xmas] } }

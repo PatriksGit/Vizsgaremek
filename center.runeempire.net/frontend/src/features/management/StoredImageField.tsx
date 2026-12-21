@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useHere } from '@/hooks/useHere'
@@ -13,8 +13,11 @@ import { useLeaveWhenGone } from './useLeaveWhenGone'
 /** How long "Visszavonás" stays up: long enough for a keyboard or screen-reader user to reach it (sonner's 4 s is not). */
 const UNDO_MS = 10_000
 
-/** What a write ends with: the success toast's text, and optionally what its "Visszavonás" button does. */
-type Done = string | { text: string; undo?: () => void }
+/** The success toast of a removal whose "Visszavonás" button puts the image back. */
+type UndoOffer = { text: string; undo: () => void }
+
+/** What a write ends with: a success toast's plain text, or one with an undo. */
+type Done = string | UndoOffer
 
 /**
  * One image's writes, one at a time (a ref set before the request: isPending updates only after a render). What is wrong
@@ -25,16 +28,29 @@ function useImageWrites(part: Part) {
   const leaveWhenGone = useLeaveWhenGone()
   const here = useHere()
   const sending = useRef(false)
-  // The undo toast on this tile, if one is up: any later write on the tile, or leaving the page, withdraws the offer.
-  const undoToast = useRef<string | null>(null)
+  // The undo offered on this tile, if any: any later write on the tile, or leaving the page, withdraws it.
+  const offered = useRef<(UndoOffer & { toastId: string }) | null>(null)
   const [busy, setBusy] = useState<Busy>(null)
   const [error, setError] = useState<string | null>(null)
-  const toastId = useId()
+
+  function offerUndo({ text, undo }: UndoOffer) {
+    // Once the page is left nothing can withdraw the offer any more, so none is made.
+    if (here.current === null) return void toast.success(text)
+    // A new id for each offer: under the id of one just pressed it would go away together with that one.
+    const toastId = `undo-${part}-${Date.now()}`
+    offered.current = { text, undo, toastId }
+    toast.success(text, {
+      id: toastId,
+      duration: UNDO_MS,
+      action: { label: 'Visszavonás', onClick: undo },
+      onAutoClose: withdrawUndo,
+    })
+  }
 
   function withdrawUndo() {
-    if (undoToast.current === null) return
-    toast.dismiss(undoToast.current)
-    undoToast.current = null
+    if (offered.current === null) return
+    toast.dismiss(offered.current.toastId)
+    offered.current = null
   }
 
   useEffect(() => withdrawUndo, [])
@@ -44,16 +60,15 @@ function useImageWrites(part: Part) {
     sending.current = true
     setBusy(kind)
     setError(null)
+    const before = offered.current
     try {
       const done = await write()
       if (typeof done === 'string') toast.success(done)
-      // Once the page is left nothing can withdraw the offer any more, so none is made.
-      else if (done.undo && here.current !== null) {
-        undoToast.current = toastId
-        toast.success(done.text, { id: toastId, duration: UNDO_MS, action: { label: 'Visszavonás', onClick: done.undo } })
-      } else toast.success(done.text)
+      else offerUndo(done)
     } catch (failure) {
       if (leaveWhenGone(failure)) return
+      // Withdrawn for a write that then failed: the removed image can still be put back.
+      if (before && offered.current === null && here.current !== null) offerUndo(before)
       const fieldError = failure instanceof ApiError ? failure.fieldErrors[part] : undefined
       const aboutImage = failure instanceof Refusal ? failure.message : fieldError
       // A toast for what is not about the image, and once the tile is gone with its page.
@@ -76,7 +91,7 @@ function useImageWrites(part: Part) {
     })
   }
 
-  /** The image's own removal, at once (the X): `write` ends with the toast, and may offer an undo. */
+  /** The image's own removal, at once ("Eltávolítás"): `write` ends with the toast, and may offer an undo. */
   function remove(write: () => Promise<Done>) {
     void run('remove', () => {
       withdrawUndo()
@@ -105,10 +120,13 @@ const STORED = {
   },
 }
 
+/** The removal waits for its backup, so a connection that hangs must not hold it back for minutes. */
+const BACKUP_TIMEOUT_MS = 15_000
+
 /** The stored image as a File, to put it back after a removal; null when it cannot be read (the removal goes on without an undo). */
 async function readBackup(url: string, { name, type }: { name: string; type: string }) {
   try {
-    const response = await fetch(url)
+    const response = await fetch(url, { signal: AbortSignal.timeout(BACKUP_TIMEOUT_MS) })
     // A missing seeded file answers the SPA's index.html with a 200: only a real image counts as a backup.
     if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) return null
     return new File([await response.blob()], name, { type })
@@ -118,7 +136,7 @@ async function readBackup(url: string, { name, type }: { name: string; type: str
 }
 
 /**
- * A stored image of the edit page: a pick is checked (the prefix trimmed), then uploaded at once; the X removes it at
+ * A stored image of the edit page: a pick is checked (the prefix trimmed), then uploaded at once; "Eltávolítás" removes it at
  * once (a rank may have no GIF, owner 2026-12-03), after its bytes are read, so the toast's "Visszavonás" can upload it
  * again (the owner's pick, 2026-12-04).
  */

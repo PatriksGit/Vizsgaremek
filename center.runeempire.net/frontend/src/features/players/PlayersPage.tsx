@@ -26,8 +26,8 @@ const SEARCH_DELAY = 200
 export function PlayersPage() {
   const [params, setParams] = useSearchParams()
   const asked = params.get('q') ?? ''
-  // The box follows an address change it did not write itself (the menu's Játékosok link on this page, Back: ranks-players
-  // K1); the query is written to the address once typing pauses, and the search follows the address.
+  // The box follows an address change it did not write itself (the menu's Játékosok link on this page, Back); the
+  // query is written to the address once typing pauses, and the search follows the address.
   const writeText = useCallback((q: string) => setParams(q ? { q } : {}, { replace: true }), [setParams])
   const { text, setText, query } = useAddressText(asked, writeText)
 
@@ -48,7 +48,7 @@ export function PlayersPage() {
           maxLength={16}
           autoComplete="off"
           spellCheck={false}
-          // Only an empty search: back from a profile (?q= kept) a phone's keyboard would cover the kept results (RK-K3).
+          // Only an empty search: back from a profile (?q= kept) a phone's keyboard would cover the kept results.
           autoFocus={!asked}
           className={cn(textBoxLook, 'h-12 pr-4 pl-11 text-base')}
         />

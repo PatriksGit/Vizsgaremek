@@ -1,25 +1,19 @@
 /**
- * Regression test (review 2026-11-23, home H2): the overview lays the server's week out on the VISITOR's clock.
+ * Regression test: the overview lays the server's week out on the VISITOR's clock.
  * asOf is the query's dataUpdatedAt, the browser's Date.now() when the answer arrived, so a
  * device clock a day behind puts "Ma" on yesterday and cuts today's minutes out of "Összesen".
  * The auth code already counts against the response's Date header for this reason
  * (features/auth/api.ts localTime: "the visitor's clock can be hours off").
  *
- * Fakes only the edges: the API (vi.mock('@/lib/api'), answering with a Date header) and the clock.
+ * Fakes only the edges: the API (getMock, answering with a Date header) and the clock.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { HomePage } from '@/features/home/HomePage'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 const account = { uuid: '00000000-0000-0000-0000-000000000079', username: 'clockuser', display_name: 'ClockUser', registered_at: '2026-01-01T10:00:00Z' }
@@ -38,7 +32,6 @@ const wednesday = {
 }
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.stubEnv('TZ', 'Europe/Budapest')
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
   const headers = { date: SERVER_NOW.toUTCString() }

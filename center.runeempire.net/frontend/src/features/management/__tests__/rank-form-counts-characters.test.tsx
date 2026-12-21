@@ -1,28 +1,17 @@
 /**
- * Regression test from the frontend review of 2026-12-04 (A2-2); the bug it guards against:
+ * Regression test. The bug it guards against:
  * the rank form counts a name's (and the details') length in UTF-16 units, the backend (Laravel max:64 =
  * mb_strlen) in characters. A 40-character name with emoji (80 units) is refused in the browser with "Név legfeljebb
  * 64 karakter lehet." although the backend takes it: the rank cannot be saved at all.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { ManagementRankPage } from '@/features/management/ManagementRankPage'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-  http.defaults.adapter = originalAdapter
-})
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
 const ARCHMAGE = {
   group: 'archmage',

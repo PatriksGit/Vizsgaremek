@@ -2,23 +2,20 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { onlineManager, useMutation } from '@tanstack/react-query'
 import { useEffect, useId, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { Link } from 'react-router'
 import { toast } from 'sonner'
 
 import { ButtonLabel } from '@/components/app/ButtonLabel'
 import { Button } from '@/components/ui/button'
 import { FieldDescription, FieldGroup } from '@/components/ui/field'
 import { changePassword } from '@/features/account/api'
-import { PasswordField } from '@/features/auth/fields'
+import { CurrentPasswordField, PasswordField } from '@/features/auth/fields'
 import { changePasswordSchema, type ChangePasswordValues } from '@/features/auth/schemas'
-import { quietLinkClass } from '@/features/auth/styles'
 import { signInWatchHoldsPause } from '@/features/management/popupSignIn'
 import { useHere } from '@/hooks/useHere'
 import { formMessage } from '@/lib/api'
 import { applyApiError } from '@/lib/applyApiError'
 import { mayHaveHappened } from '@/lib/refusal'
 import { toastMessage } from '@/lib/toastError'
-import { cn } from '@/lib/utils'
 
 import { PasswordRules } from './PasswordRules'
 
@@ -91,27 +88,13 @@ export function PasswordForm({ username, open, onClose }: { username: string; op
       <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
 
       <FieldGroup className="grid md:grid-cols-2 md:gap-x-5">
-        {/* A container: when the label and the link no longer fit side by side (large browser text), the link goes under
-            the input, past the error's place, like on the login card. */}
-        <div className="@container relative flex flex-col md:col-span-2 md:max-w-[calc(50%-0.625rem)]">
-          <PasswordField
-            label="Jelenlegi jelszó"
-            autoComplete="current-password"
-            error={errors.currentPassword?.message}
-            {...form.register('currentPassword', { deps: ['password'] })}
-          />
-          {/* Beside the label, outside it, so the label stays the field's whole name. */}
-          <Link
-            to="/forgot-password"
-            className={cn(
-              'absolute top-0 right-0 max-md:-top-3',
-              quietLinkClass,
-              'max-md:my-0 @max-[13.5rem]:static @max-[13.5rem]:mt-6 @max-[13.5rem]:self-end',
-            )}
-          >
-            Elfelejtetted?
-          </Link>
-        </div>
+        <CurrentPasswordField
+          label="Jelenlegi jelszó"
+          forgotText="Elfelejtetted?"
+          error={errors.currentPassword?.message}
+          {...form.register('currentPassword', { deps: ['password'] })}
+          className="md:col-span-2 md:max-w-[calc(50%-0.625rem)]"
+        />
         <PasswordField
           label="Új jelszó"
           autoComplete="new-password"

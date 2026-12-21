@@ -1,33 +1,18 @@
 /**
- * Regression test (review 2026-11-17, home H3). The bug it guards against: after a failed first load the Discord card offers "Újrapróbálás",
+ * Regression test. The bug it guards against: after a failed first load the Discord card offers "Újrapróbálás",
  * whose code shows "Próbálkozás…" (disabled, spinning) while it fetches. In TanStack Query v5 a
  * refetch of an errored query without data is `pending` again, so the card swaps the whole
  * button for the member skeleton: the clicked button leaves the page, focus falls to <body>,
  * and "Próbálkozás…" never shows.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { expect, it } from 'vitest'
 
 import { DiscordCard } from '@/features/home/DiscordCard'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 const widget = { presence_count: 1, instant_invite: null, channels: [], members: [{ username: 'Anna', avatar_url: null, status: 'online', channel_id: null }] }
-
-beforeEach(() => {
-  stubBrowserApis()
-})
-
-afterEach(() => {
-  cleanup()
-})
 
 /** Renders the card on a backend that fails once, then clicks "Újrapróbálás" while the second answer is held back. */
 async function clickRetry() {

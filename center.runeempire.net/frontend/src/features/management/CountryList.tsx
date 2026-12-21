@@ -35,7 +35,8 @@ function CountryFlag({ code }: { code: string }) {
  * on a wide window, and at 24rem the bar left the name so little room that "Egyesült Királyság" took two lines. Without
  * the bar the gaps are tighter and the count has no fixed width, so rank, flag, name, count and percent share one line
  * in the 281 px column of a 1024 px window (browser pass 2026-12-05); the fixed count width returns with the bar, so the
- * bars stay one column.
+ * bars stay one column. The bar is 56 px wide -- why: at 64 px "Egyesült Királyság" took two lines in the 416 px column of
+ * a 1440 px window.
  */
 function Row({
   rank,
@@ -60,7 +61,7 @@ function Row({
         <span data-testid="country-name" className="min-w-24 flex-1 font-medium wrap-anywhere text-foreground">
           {name}
         </span>
-        <span aria-hidden="true" className="hidden h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-sunken @min-[26rem]:block">
+        <span aria-hidden="true" className="hidden h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-sunken @min-[26rem]:block">
           <span
             data-bar=""
             className="block h-full rounded-full bg-primary"

@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-11-23, home H4): the punishment card writes its end day as a Budapest day
+ * Regression test: the punishment card writes its end day as a Budapest day
  * (shortDate), but the details' "Kapta" in the BROWSER's zone (PunishmentCard's dateTime has no
  * timeZone). A banned player whose browser is in New York reads that the ban was given the
  * day before the one the game, the staff and the card's own end date count in.
@@ -9,8 +9,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-
-import { stubBrowserApis } from '@/test/fakeBackend'
 
 const getMock = vi.hoisted(() => vi.fn())
 
@@ -26,7 +24,6 @@ const ISSUED = '2026-11-14T03:30:00Z'
 const account = { uuid: '00000000-0000-0000-0000-000000000081', username: 'banned', display_name: 'Banned', registered_at: '2026-01-01T10:00:00Z' }
 
 beforeEach(() => {
-  stubBrowserApis()
   getMock.mockImplementation(async (url: string) => {
     if (url === '/auth/me') return { data: { data: account } }
     if (url === '/me/friends') return { data: { data: [] } }

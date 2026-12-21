@@ -1,10 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useForm } from 'react-hook-form'
-import { afterEach, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { NumberInput } from '../NumberInput'
-
-afterEach(cleanup)
 
 /** Whether the browser may put this text in: jsdom types nothing itself, so the event is what can be checked. */
 const letsIn = (data: string | null, inputType = 'insertText') =>

@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-11-23, ranks-players RP1): the purchase popup is open on a duration (Dragon, 90 nap); staff
+ * Regression test: the purchase popup is open on a duration (Dragon, 90 nap); staff
  * takes that duration off sale in the management section; the ['ranks'] refetch
  * reaches the open popup, which then asks "Biztosan?" about the rank for 0 rúna.
  */
@@ -10,14 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MyStats } from '@/features/home/api'
 import { RanksPage } from '@/features/ranks/RanksPage'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const NOW = new Date('2026-11-16T12:00:00Z')
@@ -37,7 +30,6 @@ const dragon = (prices: { days: number; runes: number }[]) => ({
 let ranks = [dragon([{ days: 30, runes: 2000 }, { days: 90, runes: 5000 }])]
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW })
   ranks = [dragon([{ days: 30, runes: 2000 }, { days: 90, runes: 5000 }])]
   getMock.mockImplementation(async (url: string) => {
@@ -78,7 +70,7 @@ async function refocusAfterAMinute() {
 
 const prices = () => screen.queryAllByText(/\d rúna$/, { selector: 'span' }).map((element) => element.textContent?.replace(/\s/g, ' '))
 
-describe('RP1: the open purchase popup after its duration is taken off sale', { timeout: 15_000 }, () => {
+describe('the open purchase popup after its duration is taken off sale', { timeout: 15_000 }, () => {
   it('repro: the popup closes instead of asking about buying the rank for 0 rúna', async () => {
     const popup = await openNinetyDayPurchase()
     expect(within(popup).getByText(/\d rúna$/).textContent?.replace(/\s/g, ' ')).toBe('5000 rúna')

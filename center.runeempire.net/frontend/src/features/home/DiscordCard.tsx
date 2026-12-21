@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 import { ExternalLink } from '@/components/app/ExternalLink'
 import { LoadError } from '@/components/app/LoadError'
-import { CardTitle, panelLook } from '@/components/app/Panel'
+import { CardTitle, Panel } from '@/components/app/Panel'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { site } from '@/config/site'
@@ -12,9 +12,6 @@ import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 import { type DiscordMember, type DiscordWidget, useDiscordWidget } from './api'
-
-/** What Discord itself shows for someone without a picture. */
-const DEFAULT_AVATAR = 'https://cdn.discordapp.com/embed/avatars/0.png'
 
 /** How many online members the card lists before the rest become "+N további". */
 const MEMBERS_SHOWN = 5
@@ -36,13 +33,14 @@ export function DiscordCard({ className }: { className?: string }) {
   const discord = useDiscordWidget()
   const widget = discord.data
   // Only the first load shows skeletons: TanStack v5 makes a refetch of a failed query without data
-  // pending again, which swapped the clicked "Újrapróbálás" for skeletons (review 2026-11-17).
+  // pending again, which swapped the clicked "Újrapróbálás" for skeletons.
   const firstLoad = !discord.isFetched
 
   return (
-    <section
+    <Panel
+      as="section"
       aria-labelledby="discord-title"
-      className={cn(panelLook, 'content-in flex min-w-0 flex-col gap-3 p-5 md:gap-4 md:p-6', className)}
+      className={cn('content-in flex min-w-0 flex-col gap-3 p-5 md:gap-4 md:p-6', className)}
       style={enterAfter(980)}
     >
       {/* Wraps: with large browser text the count went over "RuneEmpire közösség"; the title column's basis is its
@@ -86,7 +84,7 @@ export function DiscordCard({ className }: { className?: string }) {
         <FontAwesomeIcon icon={faDiscord} className="size-4.5" aria-hidden="true" />
         Csatlakozás a Discordhoz
       </ExternalLink>
-    </section>
+    </Panel>
   )
 }
 
@@ -95,7 +93,7 @@ function Members({ widget }: { widget: DiscordWidget }) {
   const rest = widget.presence_count - shown.length
 
   // "Nobody is on" only when nobody is: a widget with people online but no member list (Discord's own widget may
-  // leave it out) shows just the count above, never "N online" beside "Most senki sincs fent." (review 2026-11-24 HO-K3).
+  // leave it out) shows just the count above, never "N online" beside "Most senki sincs fent.".
   if (shown.length === 0) {
     return widget.presence_count === 0 ? <p className="text-sm text-muted-foreground">Most senki sincs fent.</p> : null
   }
@@ -120,13 +118,16 @@ function Members({ widget }: { widget: DiscordWidget }) {
   )
 }
 
-/** A member's Discord picture; without one, or if it does not load, Discord's own default picture. Their name is written beside it. */
+/**
+ * A member's Discord picture. Without one, or if it does not load, the Discord logo on its blue: Discord's own default, drawn
+ * here, so it shows on a network that blocks Discord too. Their name is written beside it.
+ */
 function MemberAvatar({ member }: { member: DiscordMember }) {
   return (
     <Avatar className="bg-secondary">
       {member.avatar_url && <AvatarImage src={member.avatar_url} alt="" referrerPolicy="no-referrer" />}
-      <AvatarFallback className="bg-transparent">
-        <img src={DEFAULT_AVATAR} alt="" referrerPolicy="no-referrer" className="size-full rounded-full" />
+      <AvatarFallback className="bg-discord text-white">
+        <FontAwesomeIcon icon={faDiscord} className="size-4.5" aria-hidden="true" />
       </AvatarFallback>
     </Avatar>
   )

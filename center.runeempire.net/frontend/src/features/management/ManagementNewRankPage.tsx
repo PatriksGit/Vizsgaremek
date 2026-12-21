@@ -9,7 +9,7 @@ import { applyApiError } from '@/lib/applyApiError'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { toastError } from '@/lib/toastError'
 
-import { ghostButtonClass } from './look'
+import { ghostButtonClass, imageTilesClass } from './look'
 import { PageHeader } from './PageHeader'
 import { RankActions, StickyActions } from './RankActions'
 import { RankForm } from './RankForm'
@@ -23,12 +23,12 @@ import { usePickedImage } from './usePickedImage'
 /**
  * /management/gazdasag/uj-rang (artboards UjRang, MobilUjRang): a new rank, its GIF and prefix (both optional: a rank may have no
  * GIF, owner 2026-12-03) picked before the one multipart POST; the same cards as the edit page, a picked image shown in
- * its tile (the X clears the pick) and in the preview. "Elvetés" leads back to the ranks list.
+ * its tile ("Eltávolítás" clears the pick) and in the preview. "Elvetés" leads back to the ranks list.
  */
 export function ManagementNewRankPage() {
   const create = useCreateRank()
   const navigate = useNavigate()
-  // A rank created after the manager moved on does not pull them back (review A2-1).
+  // A rank created after the manager moved on does not pull them back.
   const here = useHere()
   const gif = usePickedImage(checkedGif)
   const prefix = usePickedImage(checkedPrefix)
@@ -92,7 +92,7 @@ export function ManagementNewRankPage() {
           // The picked images are named after the rank as typed ("Vip GIF").
           const name = values.name.trim()
           return (
-            <div className="grid flex-1 grid-cols-2 gap-4">
+            <div className={imageTilesClass}>
               {(['gif', 'prefix'] as const).map((part) => {
                 const { picked, error, pick, clear } = part === 'gif' ? gif : prefix
                 return (

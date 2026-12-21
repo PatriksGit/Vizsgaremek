@@ -1,26 +1,20 @@
 /**
- * Regression test (review 2026-11-23, home H3): another player's profile speaks about the player (wording.ts,
+ * Regression test: another player's profile speaks about the player (wording.ts,
  * "the ONLY source of these texts"), but the streak boxes' screen-reader text is StreakPanel's
  * fixed LOOK.text, written to the reader: on PatrikT's profile a screen reader hears
  * "Vasárnap (…): még nem léptél be" / "beléptél" about someone else.
  *
- * Fakes only the edge: the API (vi.mock('@/lib/api')).
+ * Fakes only the edge: the API (getMock).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 
 import { HomePage } from '@/features/home/HomePage'
 import { PlayerProfilePage } from '@/features/players/PlayerProfilePage'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 const stats = {
@@ -34,7 +28,6 @@ const stats = {
 const account = { uuid: '00000000-0000-0000-0000-000000000080', username: 'reader', display_name: 'Reader', registered_at: '2026-01-01T10:00:00Z' }
 
 beforeEach(() => {
-  stubBrowserApis()
   getMock.mockReset()
   getMock.mockImplementation(async (url: string) => {
     if (url === '/auth/me') return { data: { data: account } }
@@ -44,8 +37,6 @@ beforeEach(() => {
     throw new Error(`no ${url} in this test`)
   })
 })
-
-afterEach(cleanup)
 
 /** What a screen reader hears for the seven streak boxes. */
 async function streakRead() {

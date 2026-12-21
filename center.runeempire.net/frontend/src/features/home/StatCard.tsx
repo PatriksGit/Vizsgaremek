@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 import { FitLine } from '@/components/app/FitLine'
 import { NoData } from '@/components/app/NoData'
-import { panelLook, quietTileLook } from '@/components/app/Panel'
+import { Panel, quietTileLook } from '@/components/app/Panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
@@ -21,7 +21,7 @@ type StatCardProps = {
   children?: ReactNode
   /**
    * false: the value fits itself to the line (the punishment's tap target wraps its own FitLine). Inside the card's FitLine
-   * the zoom shrank its 44 px tap height too, to 39 px at 652-700 px (review 2026-11-24 UX-K5).
+   * the zoom shrank its 44 px tap height too, to 39 px at 652-700 px.
    */
   fit?: boolean
   /** When the card arrives in the page-load build-up, in milliseconds. */
@@ -32,9 +32,9 @@ type StatCardProps = {
 /** One of the overview's four numbers: the label and the value on the left, a quiet icon tile on the right. */
 export function StatCard({ label, icon, value, unit, children, fit = true, delay = 0, className }: StatCardProps) {
   return (
-    <li
+    <Panel
+      as="li"
       className={cn(
-        panelLook,
         // The label and the value in the same two rows on every card of a row, what is under them (a pill) in its own, full width.
         'content-in grid grid-cols-[minmax(0,1fr)_auto] content-start items-center gap-x-3.5 gap-y-1.5 px-5 py-4 md:gap-y-2.5 md:px-6 md:py-6.25',
         className,
@@ -48,7 +48,7 @@ export function StatCard({ label, icon, value, unit, children, fit = true, delay
             <NoData />
           </p>
         ) : value !== undefined ? (
-          // One line beside the icon tile, the unit with it: a long number shrinks instead of running under the tile (V2).
+          // One line beside the icon tile, the unit with it: a long number shrinks instead of running under the tile.
           <p className="text-2xl leading-none font-extrabold text-foreground md:text-3xl">
             {fit ? (
               <FitLine>
@@ -68,7 +68,7 @@ export function StatCard({ label, icon, value, unit, children, fit = true, delay
       </div>
       <StatIcon icon={icon} />
       {children && <div className="col-span-2 flex min-w-0">{children}</div>}
-    </li>
+    </Panel>
   )
 }
 

@@ -1,13 +1,13 @@
 /**
- * Review 2026-12-20 B1-1: when the first session check runs into the 15 s timeout (a backend that hangs, e.g. a frozen
+ * When the first session check runs into the 15 s timeout (a backend that hangs, e.g. a frozen
  * database), the error page told every player to check their own internet connection ("Nem sikerült csatlakozni"),
  * although their connection was fine and the server was the one that did not answer.
  */
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { AxiosError } from 'axios'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import type { Reply } from '@/test/fakeBackend'
 
 /** The whole app on a backend whose session check answers `me`, a fresh copy per test. */
 async function renderAppWithMe(me: () => Reply) {
@@ -18,9 +18,6 @@ async function renderAppWithMe(me: () => Reply) {
   const { default: App } = await import('@/App')
   render(<App />)
 }
-
-beforeEach(stubBrowserApis)
-afterEach(cleanup)
 
 describe('the error page after a session check that timed out', { timeout: 15_000 }, () => {
   it('repro: blames the server, not the player connection', async () => {

@@ -100,7 +100,7 @@ const router = createBrowserRouter([
       },
       // Open to everyone: a guest reads it before registering, a player at any time.
       { path: LEGAL_PATH, element: <LegalPage /> },
-      { path: '*', element: <Navigate to="/" replace /> },
+      { path: '*', element: <Navigate to={PAGES.home} replace /> },
     ],
   },
 ])
@@ -112,7 +112,7 @@ export default function App() {
       <Toaster position="top-center" />
       {/*
        * Rendered only in development; production builds replace it with nothing.
-       * Top right: at the bottom it would sit on the phone tab bar's tabs, top left on the sidebar's logo.
+       * Top right: at the bottom it would sit on the phone tab bar's tabs, top left on the rail's logo.
        */}
       <ReactQueryDevtools buttonPosition="top-right" />
     </QueryClientProvider>

@@ -53,16 +53,17 @@ src/
   hooks/               shared React hooks (useHere, useLastError, useCountUp, use-mobile, ...)
   features/
     auth/              login, two-step registration, forgotten password; the login page's server status
-    app/               the logged-in frame: sidebar, account menu (AccountMenu), phone tab bar, menu (nav.ts)
+    app/               the logged-in frame: icon rail, account menu (AccountMenu), phone tab bar, menu (nav.ts)
     home/              the overview: its cards and their data (api.ts)
     players/           the player search (/jatekosok) and profiles
     ranks/             the rank shop (/rangok): cards, the rank text, the purchase popup
     runes/             sending runes (/runak/atutalas) and the player's rune log (/runak/naplo)
     account/           account settings (Beállítások)
+    legal/             the legal page (/jogi) and its texts (texts.ts), also shown in the registration form
     management/        the management page (/management, Google sign-in)
   components/
     ui/                shadcn components (generated, lightly customised)
-    app/               shared pieces of the logged-in pages (Panel, PlayerHead, NoData, ...)
+    app/               the site's own shared pieces (Panel, PlayerHead, EmptyState, LoadError, ...)
   test/                test helpers (a fake backend for axios)
 ```
 

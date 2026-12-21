@@ -14,7 +14,7 @@ const TABS = [
 
 /** Segmented switch between the two forms; the highlight slides along with them. */
 export function AuthTabs({ mode }: { mode: AuthMode }) {
-  // The page a guest asked for stays along when they switch to the registration and back (auth K2).
+  // The page a guest asked for stays along when they switch to the registration and back.
   const fromState = useFromState()
 
   return (

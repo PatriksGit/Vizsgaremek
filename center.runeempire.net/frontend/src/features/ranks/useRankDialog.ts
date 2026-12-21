@@ -4,8 +4,8 @@ import type { Rank } from './api'
 
 /**
  * One dialog's rank. The dialog keeps the rank's group (and the purchase its duration), not the rank: a refetch (a new
- * price) reaches an open dialog, and a rank or duration taken off sale closes it (R1, RP1). A closing dialog keeps
- * showing the last rank it had until its exit animation ends, never an empty frame or a 0-rune price (UI-N2, V3).
+ * price) reaches an open dialog, and a rank or duration taken off sale closes it. A closing dialog keeps showing the
+ * last rank it had until its exit animation ends, never an empty frame or a 0-rune price.
  */
 export function useRankDialog(ranks: Rank[] | undefined) {
   const [shown, setShown] = useState<{ group: string; days?: number | null; open: boolean } | null>(null)
@@ -18,7 +18,9 @@ export function useRankDialog(ranks: Rank[] | undefined) {
   if (live !== null && live !== last) setLast(live)
 
   return {
+    /** The rank shown; null keeps the dialog shut. */
     rank: shown ? (live ?? last) : null,
+    /** The days whose button was pressed; null: for good. */
     days: shown?.days ?? null,
     open: shown?.open === true,
     /** Still sold (for these days): a dialog about something off sale closes. */
@@ -29,3 +31,6 @@ export function useRankDialog(ranks: Rank[] | undefined) {
     closed: () => setShown(null),
   }
 }
+
+/** A dialog about one rank gets all of it: what it shows, and what it says when it closes. */
+export type RankDialog = ReturnType<typeof useRankDialog>

@@ -8,6 +8,7 @@ import { FieldGroup } from '@/components/ui/field'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { applyApiError } from '@/lib/applyApiError'
 import { prefersReducedMotion } from '@/lib/motion'
+import { mayHaveHappened } from '@/lib/refusal'
 import { toastMessage } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
@@ -57,6 +58,11 @@ export function ForgotPasswordForm() {
       const verified = await verifyCode.mutateAsync({ email: sent.email, code })
       setTwoFactorRequired(verified.twoFactorRequired)
       setStep('password')
+    },
+    onRefused: (error) => {
+      // No answer: the server may have used the code up, and then it mails a new one without the wait.
+      if (sent && mayHaveHappened(error)) setSent({ ...sent, expiresAt: null, resendAt: Date.now() })
+      return false
     },
   })
   const codeForm = mailedCode.form

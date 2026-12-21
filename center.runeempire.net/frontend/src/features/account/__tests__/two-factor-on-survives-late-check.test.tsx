@@ -1,13 +1,13 @@
 /**
- * Regression test (review 2026-12-18, A5-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * back from the authenticator app, the tab asks /auth/me again; the player types the code before that answer
  * arrives. The answer, read before the switch, then overwrites the new 2FA state in the cached account: the card says
  * "Kikapcsolva" right after the success screen said it is on (useSetTwoFactorEnabled leaves the running check alone).
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import type { Reply } from '@/test/fakeBackend'
 
 vi.mock('@/features/app/AppLayout', async () => {
   const { Outlet } = await import('react-router')
@@ -26,7 +26,6 @@ const OFF = {
   registered_at: '2026-01-01T00:00:00Z',
 }
 
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()

@@ -13,11 +13,15 @@ import { kindOf, newValueText } from './logKinds'
 import { RankImage } from './RankMark'
 import { Tag } from './Tag'
 
-/**
- * How an ActionRow is shown: without its target (a player's own Előzmények), or with the clock only under a day band
- * (`clockOnly`: budapestClock's "09:05", the form the Napló's existing tests pin, not budapestRecent's "Ma 9:05").
- */
-type ActionRowLook = { hideTarget?: boolean; clockOnly?: boolean }
+type ActionRowProps = {
+  action: ManagementAction
+  /** The server's now (the answer's answeredAt): its day reads "Ma 12:56". */
+  now: Date
+  /** A player's own Előzmények: the target is always that player. */
+  hideTarget?: boolean
+  /** Under a day band: "12:56", "09:05". */
+  clockOnly?: boolean
+}
 
 /**
  * A link in a staff-log row: the text's own size, so it stays on the manager's line; below md an invisible ::after makes
@@ -30,12 +34,10 @@ const targetLinkClass = cn(
 
 /**
  * One staff-log entry as the canvas draws it (the Áttekintés, the player's Előzmények, the phone Napló): the manager's
- * 28 px head, name and kind tag, the target, the time on the right ("Ma 12:56" on the server's today, `now` being the
- * answer's answeredAt; `look.clockOnly`: "12:56", "09:05"), and under them the values.
+ * 28 px head, name and kind tag, the target, the time on the right, and under them the values.
  */
-export function ActionRow({ action, now, look = {} }: { action: ManagementAction; now: Date; look?: ActionRowLook }) {
-  const kind = kindOf(action.action)
-  const time = dateOrDash(action.created_at, (date) => (look.clockOnly ? budapestClock(date) : budapestRecent(date, now)))
+export function ActionRow({ action, now, hideTarget = false, clockOnly = false }: ActionRowProps) {
+  const time = dateOrDash(action.created_at, (date) => (clockOnly ? budapestClock(date) : budapestRecent(date, now)))
   return (
     <div className="flex items-start gap-3 border-t border-border px-5 py-3.5">
       <PlayerHead name={action.manager.name} className="size-7 shrink-0 rounded-[5px]" />
@@ -45,18 +47,14 @@ export function ActionRow({ action, now, look = {} }: { action: ManagementAction
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <div className="flex min-w-[min(100%,6rem)] flex-1 flex-wrap items-center gap-x-2 gap-y-1.5">
             <span className="font-bold wrap-anywhere text-foreground">{action.manager.name}</span>
-            {/* max-w-full + whitespace-normal: at a large text size a tag wider than the row wraps instead of sticking out;
-                wrap-anywhere: so does one long word (an unknown kind's raw name). */}
-            <Tag tone={kind.tone} className="max-w-full whitespace-normal wrap-anywhere">
-              {kind.label}
-            </Tag>
-            {!look.hideTarget && <ActionTarget action={action} />}
+            <ActionKind action={action} />
+            {!hideTarget && <ActionTarget action={action} />}
           </div>
           <time dateTime={action.created_at} className="shrink-0 text-[13px] whitespace-nowrap text-muted-foreground">
             {time}
           </time>
         </div>
-        <ActionValues oldValue={action.old_value} newValue={newValueText(action)} />
+        <ActionValues action={action} />
       </div>
     </div>
   )
@@ -73,6 +71,19 @@ export function ActionRowSkeletons({ rows }: { rows: number }) {
       </div>
     </CardRow>
   ))
+}
+
+/**
+ * What was done, as the kind's tag. It wraps inside its row or column: at a large text size it would stick out, and an
+ * unknown kind shows its raw name ("some_new_kind"), one long word.
+ */
+export function ActionKind({ action }: { action: ManagementAction }) {
+  const { tone, label } = kindOf(action.action)
+  return (
+    <Tag tone={tone} className="max-w-full whitespace-normal wrap-anywhere">
+      {label}
+    </Tag>
+  )
 }
 
 /**
@@ -100,16 +111,18 @@ export function ActionTarget({ action, className }: { action: ManagementAction; 
 }
 
 /**
- * The values line: the old one muted, an arrow, the new one in the foreground colour; one value plainly; none: no line.
- * An empty string counts as no value.
+ * The values: the old one muted, an arrow, the new one in the foreground colour (del / ins without the browser's line);
+ * one value plainly; none: nothing. An empty string counts as no value.
  */
-function ActionValues({ oldValue, newValue }: { oldValue: string | null; newValue: string | null }) {
+export function ActionValues({ action, className }: { action: ManagementAction; className?: string }) {
+  const oldValue = action.old_value
+  const newValue = newValueText(action)
   if (!oldValue && !newValue) return null
   return (
-    <div data-slot="action-values" className="text-[13px] wrap-anywhere text-muted-foreground">
+    <div data-slot="action-values" className={cn('text-[13px] wrap-anywhere text-muted-foreground', className)}>
       {oldValue && newValue ? (
         <>
-          {oldValue} → <span className="font-semibold text-foreground">{newValue}</span>
+          <del className="no-underline">{oldValue}</del> → <ins className="font-semibold text-foreground no-underline">{newValue}</ins>
         </>
       ) : (
         (oldValue || newValue)

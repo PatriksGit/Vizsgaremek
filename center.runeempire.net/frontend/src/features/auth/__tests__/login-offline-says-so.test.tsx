@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-18, A3-6). The bug it guards against:
+ * Regression test. The bug it guards against:
  * Belépés pressed without a connection says nothing and keeps the button locked; TanStack holds the request back and
  * sends it once the connection returns.
  */
@@ -7,14 +7,13 @@ import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 
 import { LoginForm } from '@/features/auth/LoginForm'
 import { queryClient } from '@/queryClient'
 import { watchErrorToast } from '@/test/errorToast'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
   onlineManager.setOnline(true)

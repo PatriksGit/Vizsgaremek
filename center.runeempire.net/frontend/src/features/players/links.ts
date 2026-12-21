@@ -3,8 +3,7 @@ import { isSitePath } from '@/lib/sitePath'
 
 /**
  * Where a profile's back link leads, and what it says. Sent as router state by the link that opened the profile; `back`
- * is that page's own back link when it is a profile too, so a chain of friends leads back to the search with its ?q=
- * (review 2026-11-23, ranks-players K2).
+ * is that page's own back link when it is a profile too, so a chain of friends leads back to the search with its ?q=.
  */
 export type ProfileBack = { to: string; label: string; back?: ProfileBack }
 

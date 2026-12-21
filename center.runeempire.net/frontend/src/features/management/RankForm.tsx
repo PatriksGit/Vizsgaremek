@@ -169,8 +169,7 @@ export function RankForm({
         {footer(form, busy, () => setPreviewOpen(true))}
       </form>
 
-      {/* grid-cols-1 (minmax(0, 1fr)): the card's one-line in-game row must not widen the popup on a narrow phone. */}
-      <PopupDialog title="Előnézet" open={previewOpen} onOpenChange={setPreviewOpen} className="grid-cols-1 sm:max-w-110">
+      <PopupDialog title="Előnézet" open={previewOpen} onOpenChange={setPreviewOpen} className="sm:max-w-110">
         <RankLivePreview values={values} luckpermsColor={luckpermsColor} {...previewImages} />
       </PopupDialog>
     </>

@@ -1,22 +1,15 @@
 /**
- * Regression test (review 2026-12-18, second round, A15-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the server switched 2FA on (or off), but its answer is lost. The player closes the popup and the card keeps the old
  * state: "Kikapcsolva" while every login already asks a code, or "Bekapcsolva" while only the password guards the account.
  */
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import type { Handler, Reply } from '@/test/fakeBackend'
+import '@/test/toastMock'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `data:image/png;base64,${btoa(url)}`) } }))
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
 
 const LOST: Reply = { status: 504, data: '' }
 const DONE: Reply = { status: 204 }

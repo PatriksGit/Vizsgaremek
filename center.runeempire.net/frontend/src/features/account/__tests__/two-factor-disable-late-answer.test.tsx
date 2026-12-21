@@ -1,24 +1,18 @@
 /**
- * Regression test (frontend review 2026-11-23).
- * AM-3 path3: the same late answer in TwoFactorDisableDialog. Closed (Mégse, Esc) while the
+ * Regression test.
+ * The same late answer in TwoFactorDisableDialog. Closed (Mégse, Esc) while the
  * code is checked, the dialog resets on close; the late 422 then puts "Hibás kód…" on the
  * closed form, and the next opening greets the player with that error before they typed anything.
  */
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { expect, it } from 'vitest'
 
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 import { ACCOUNT as STEVE, renderSettings, twoFactorCard } from './settingsPage'
 
 const WRONG = 'Hibás kód. Írd be az app mostani kódját.'
 const ACCOUNT = { ...STEVE, two_factor_enabled: true }
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
 
 function renderPage() {
   let release: ((reply: Reply) => void) | null = null
@@ -45,7 +39,7 @@ async function openAndTypeCode() {
   return dialog
 }
 
-it('repro path3: a late wrong-code answer after closing is not shown on the next opening', async () => {
+it('repro: a late wrong-code answer after closing is not shown on the next opening', async () => {
   const { answerDisable } = renderPage()
   const dialog = await openAndTypeCode()
   fireEvent.keyDown(dialog, { key: 'Escape' })
@@ -59,7 +53,7 @@ it('repro path3: a late wrong-code answer after closing is not shown on the next
   expect(within(again).queryByText(WRONG)).toBeNull()
 })
 
-it('control path3: a wrong code with the dialog open says why', async () => {
+it('control: a wrong code with the dialog open says why', async () => {
   const { answerDisable } = renderPage()
   const dialog = await openAndTypeCode()
 

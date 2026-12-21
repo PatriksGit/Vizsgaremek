@@ -51,7 +51,7 @@ describe('rank shop dates', () => {
     expect(seasonLastDayText('10000-01-01T00:00:00+00:00')).toBe('—')
   })
 
-  // Review 2026-11-23 (like home K4): Intl threw a RangeError on it, which took the whole rank page to the error page.
+  // Intl threw a RangeError on it, which took the whole rank page to the error page.
   it('writes the dash for a season end that cannot be read (a year after 9999, as Carbon writes it)', () => {
     expect(seasonEndText('10000-01-01T00:00:00+00:00')).toBe('—')
   })

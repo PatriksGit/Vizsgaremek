@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-19, A27-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the season and the colour are one decision in two fields, but a save counted the two fields apart: a date typed under
  * a choice that was taken back is written over another manager's new date, and a changed date is dropped without a word
  * when another manager made the rank sell all year meanwhile. The same for the colour.
@@ -7,22 +7,15 @@
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 
 import { ManagementRankPage } from '@/features/management/ManagementRankPage'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
   focusManager.setFocused(undefined)
-  http.defaults.adapter = originalAdapter
 })
 
 type Stored = { season_ends_on: string | null; own_color: string | null }

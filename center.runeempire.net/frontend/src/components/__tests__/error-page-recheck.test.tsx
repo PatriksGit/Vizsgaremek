@@ -1,13 +1,13 @@
 /**
- * Review 2026-11-24 SH-1: the error page shown while the session check only fails changed its text and code
+ * The error page shown while the session check only fails changed its text and code
  * while the check is asked again (the player comes back to the tab). TanStack v5 clears `error`
  * when a query without data refetches, so RootLayout passed no status and the page said
  * "Valami hiba történt" with the red "!" instead of "503 / A szerver most nem érhető el".
  */
-import { act, cleanup, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import type { Reply } from '@/test/fakeBackend'
 
 /** The whole app on a backend whose session check answers `me`; returns TanStack's focus manager of that copy. */
 async function renderAppWithMe(me: () => Reply | Promise<Reply>) {
@@ -28,9 +28,6 @@ function comeBackToTheTab(focusManager: { setFocused: (focused?: boolean) => voi
     focusManager.setFocused(true)
   })
 }
-
-beforeEach(stubBrowserApis)
-afterEach(cleanup)
 
 describe('the error page while the session check is asked again', { timeout: 15_000 }, () => {
   it('keeps the 503 page while the re-check is on its way', async () => {

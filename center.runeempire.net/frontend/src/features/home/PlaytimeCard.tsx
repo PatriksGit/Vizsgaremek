@@ -1,4 +1,4 @@
-import { CardTitle, panelLook } from '@/components/app/Panel'
+import { CardTitle, Panel } from '@/components/app/Panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { serverTodayIndex } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
@@ -29,9 +29,10 @@ export function PlaytimeCard({ week, asOf, emptyText, className }: PlaytimeCardP
   const total = played?.reduce((sum, minutes) => sum + minutes, 0) ?? 0
 
   return (
-    <section
+    <Panel
+      as="section"
       aria-labelledby="playtime-title"
-      className={cn(panelLook, 'content-in flex flex-col gap-3.5 p-5 md:gap-4 md:p-6', className)}
+      className={cn('content-in flex flex-col gap-3.5 p-5 md:gap-4 md:p-6', className)}
       style={enterAfter(900)}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -62,6 +63,6 @@ export function PlaytimeCard({ week, asOf, emptyText, className }: PlaytimeCardP
           <span className="sr-only">A játékidő betöltése…</span>
         </div>
       )}
-    </section>
+    </Panel>
   )
 }

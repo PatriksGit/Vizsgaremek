@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render } from '@testing-library/react'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ServerStatus } from '@/features/auth/ServerStatus'
 
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 let online = 12
 
@@ -45,7 +45,6 @@ async function nextMinutesRefetch(queryClient: QueryClient) {
 }
 
 describe('the Discord online count on the login page', () => {
-  beforeAll(stubBrowserApis)
   beforeEach(() => {
     online = 12
     discordBackend()

@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-18, second round, A14-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * with a larger browser text size Tailwind's md (48rem) moves, useIsMobile (767 px) does not. Between the two
  * the hero's box is the phone's (w-21) while the figure drawn in it is the desktop's 150x250.
  *

@@ -1,5 +1,5 @@
 /**
- * Regression test from the frontend review of 2026-12-04 (A2-1 path 2); the bug it guards against:
+ * Regression test. The bug it guards against:
  * a prefix is already picked; the manager picks a REPLACEMENT and presses "Létrehozás" while it is still
  * being checked: the rank is created with the OLD prefix.
  */
@@ -9,11 +9,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { ManagementNewRankPage } from '@/features/management/ManagementNewRankPage'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import '@/test/toastMock'
 
 const trimMock = vi.hoisted(() => vi.fn())
 vi.mock('../trimTransparent', async (importOriginal) => ({
@@ -21,17 +18,13 @@ vi.mock('../trimTransparent', async (importOriginal) => ({
   trimmedPng: trimMock,
 }))
 
-const originalAdapter = http.defaults.adapter
 beforeAll(() => {
-  stubBrowserApis()
   URL.createObjectURL = vi.fn((file: Blob) => `blob:${(file as File).name}`) as unknown as typeof URL.createObjectURL
   URL.revokeObjectURL = vi.fn()
 })
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
   trimMock.mockReset()
-  http.defaults.adapter = originalAdapter
 })
 
 const ACCOUNT = {

@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-18, second round, A11-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the answer of a purchase is lost (504 at the proxy) while the server still works on it. The player looks at
  * another page, comes back and asks for the same rank and days again. The page that held the purchase's id is gone, so
  * the second request carries a new id, and the price is taken twice.
@@ -11,7 +11,7 @@ import { toast, Toaster } from 'sonner'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 
 import { RanksPage } from '@/features/ranks/RanksPage'
-import { installFakeBackend, type Reply, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const UNKNOWN = /^Nem biztos, hogy a vásárlás sikerült/
@@ -24,7 +24,6 @@ let land: () => void
 let router: ReturnType<typeof createMemoryRouter>
 
 beforeEach(() => {
-  stubBrowserApis()
   sessionStorage.clear()
   document.cookie = 'XSRF-TOKEN=x'
   runes = 5000

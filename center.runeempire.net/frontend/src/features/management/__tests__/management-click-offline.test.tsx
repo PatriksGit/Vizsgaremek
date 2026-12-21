@@ -1,21 +1,19 @@
 /**
- * Regression test (review 2026-12-18, A8-5). The bug it guards against:
+ * Regression test. The bug it guards against:
  * offline, the Management click neither opens anything nor says why.
  */
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { AxiosError } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -31,14 +29,12 @@ const signedIn = (): Reply => ({
   data: { data: { signed_in: true, email: 'boss@example.com', expires_at: new Date(Date.now() + 30 * 60_000).toISOString() } },
 })
 
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace: vi.fn(), assign: vi.fn() })
 })
 afterEach(() => {
   cleanup()
   onlineManager.setOnline(true)
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
 

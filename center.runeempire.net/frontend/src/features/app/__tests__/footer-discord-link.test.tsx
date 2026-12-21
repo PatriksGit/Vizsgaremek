@@ -1,13 +1,11 @@
 /** Both footers' Discord link leads to the server's invite, in a new tab and saying so; a page that does not exist yet stays '#'. */
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { SiteFooter } from '@/components/SiteFooter'
 import { site } from '@/config/site'
 import { AppFooter } from '@/features/app/AppFooter'
-
-afterEach(cleanup)
 
 it.each([
   ['the logged-in pages', AppFooter],

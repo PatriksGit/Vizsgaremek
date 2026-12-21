@@ -1,24 +1,21 @@
 /**
- * Regression test (review 2026-12-18, second round, A13-2). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the name or the address got an account while the registration was pending. The backend drops the pending
  * registration and says "regisztrálj újra", but sending the same details again opens the dead code's step without asking
  * the backend, so the player never learns which detail is taken.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
 import { watchErrorToast } from '@/test/errorToast'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 // VerifyRegistration::takenMeanwhile() and RegisterRequest's unique name.
 const TAKEN_MEANWHILE = 'Ez a név vagy e-mail cím időközben foglalt lett. Ha most regisztráltál, próbálj belépni, különben regisztrálj újra.'
 const NAME_TAKEN = 'Ez a név már foglalt.'
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 const refusal = (key: string, message: string): Reply => ({
   status: 422,

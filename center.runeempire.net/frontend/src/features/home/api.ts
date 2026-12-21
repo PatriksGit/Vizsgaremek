@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { useAccount } from '@/features/auth/queries'
-import { http, type Envelope } from '@/lib/api'
+import { http, retryUnlessRefused, type Envelope } from '@/lib/api'
 import { answered, getData } from '@/lib/resource'
 
 /** The parts of the stats a plugin may leave out when it cannot be read. */
@@ -77,8 +77,7 @@ export function useMyQuery<T>(key: string, queryFn: () => Promise<T>) {
     queryKey: [key, account?.uuid],
     queryFn,
     enabled: Boolean(account),
-    // One more try, then the cards show a dash instead of loading for long.
-    retry: 1,
+    retry: retryUnlessRefused(1),
     staleTime: 60_000,
     refetchInterval: 60_000,
   })
@@ -90,7 +89,7 @@ export const useMyStats = () => useMyQuery('stats', async () => answered(await h
 /**
  * What a card shows of a query: undefined while it loads (a skeleton), null once it failed (a dash), else its data.
  * Failed = answered without data, not isError: TanStack v5 makes a refetch of a failed query without data pending again, so
- * the dash would flip to a skeleton on every retry (review 2026-11-17).
+ * the dash would flip to a skeleton on every retry.
  */
 export function shownData<T>({ data, isFetched }: { data?: T; isFetched: boolean }): T | null | undefined {
   return data ?? (isFetched ? null : undefined)

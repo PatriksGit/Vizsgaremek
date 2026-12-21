@@ -26,17 +26,17 @@ export function openSignInPopup(watchId: string): Window | null {
   return popup || null
 }
 
-let stopCurrent: (() => void) | null = null
-let holdsPause: (() => boolean) | null = null
+/** The watch that is running, if any, and whether it holds the queries paused right now. */
+let current: { stop: () => void; paused: boolean } | null = null
 
 /** True while a watch keeps the queries paused: another pause (the password change) must not end it. */
 export function signInWatchHoldsPause(): boolean {
-  return holdsPause?.() ?? false
+  return current?.paused ?? false
 }
 
 /** Stops the current watch, if any. */
 export function stopSignInWatch(): void {
-  stopCurrent?.()
+  current?.stop()
 }
 
 /**
@@ -52,38 +52,37 @@ export function watchSignInPopup(
 ): () => void {
   stopSignInWatch()
 
-  let stopped = false
-  let pauseOver = false
-  // Whether this watch holds the queries paused right now (its focus backstop and the time limit let them go on).
-  let pausing = true
+  const watch = { stop, paused: true }
+  current = watch
   onlineManager.setOnline(false)
+  /** The time limit passed: a blur does not pause them again. */
+  let pauseOver = false
 
   const channel = new BroadcastChannel(POPUP_CHANNEL)
 
+  function setPaused(paused: boolean) {
+    watch.paused = paused
+    onlineManager.setOnline(!paused)
+  }
+
   function stop() {
-    if (stopped) return
-    stopped = true
-    pausing = false
-    onlineManager.setOnline(true)
+    if (current !== watch) return
+    current = null
+    setPaused(false)
     channel.close()
     window.removeEventListener('focus', onFocus)
     window.removeEventListener('blur', pause)
     document.removeEventListener('visibilitychange', onVisibility)
     clearTimeout(pauseTimer)
     clearTimeout(watchTimer)
-    if (stopCurrent === stop) stopCurrent = null
-    if (holdsPause === holding) holdsPause = null
   }
 
   function pause() {
-    if (pauseOver) return
-    pausing = true
-    onlineManager.setOnline(false)
+    if (!pauseOver) setPaused(true)
   }
 
   function onFocus() {
-    pausing = false
-    onlineManager.setOnline(true)
+    setPaused(false)
     handlers.onFocus()
   }
 
@@ -104,13 +103,9 @@ export function watchSignInPopup(
 
   const pauseTimer = setTimeout(() => {
     pauseOver = true
-    pausing = false
-    onlineManager.setOnline(true)
+    setPaused(false)
   }, POPUP_PAUSE_LIMIT_MS)
   const watchTimer = setTimeout(stop, POPUP_WATCH_LIMIT_MS)
 
-  const holding = () => pausing
-  stopCurrent = stop
-  holdsPause = holding
   return stop
 }

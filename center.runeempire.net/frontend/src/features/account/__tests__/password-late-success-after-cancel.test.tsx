@@ -1,24 +1,16 @@
 /**
- * Regression test from the frontend review of 2026-12-04 (A6-1); the bug it guards against:
+ * Regression test. The bug it guards against:
  * a password change answered after Mégse closes the NEXT opening of the form and empties what the
  * player typed there. The refusal branch of PasswordRow.onSubmit is gated by the `opening` counter, the success
  * branch (close()) is not.
  */
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { expect, it } from 'vitest'
 
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
+import { toastMock } from '@/test/toastMock'
 import { ACCOUNT, renderSettings } from './settingsPage'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
 
 function renderPage() {
   let release: ((reply: Reply) => void) | null = null

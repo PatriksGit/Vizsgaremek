@@ -3,11 +3,11 @@
  * the site shows the status code large on top, one line of what happened, and how to reach
  * us. No retry button: refreshing the page asks again. A dropped connection has no code.
  */
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { AxiosError } from 'axios'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import type { Reply } from '@/test/fakeBackend'
 
 /** The whole app on a backend whose session check answers `me`, a fresh copy per test. */
 async function renderAppWithMe(me: () => Reply) {
@@ -18,9 +18,6 @@ async function renderAppWithMe(me: () => Reply) {
   const { default: App } = await import('@/App')
   render(<App />)
 }
-
-beforeEach(stubBrowserApis)
-afterEach(cleanup)
 
 // The whole app renders here: give it the whole-app timeout (frontend CLAUDE.md, Tests).
 describe('the error page', { timeout: 15_000 }, () => {

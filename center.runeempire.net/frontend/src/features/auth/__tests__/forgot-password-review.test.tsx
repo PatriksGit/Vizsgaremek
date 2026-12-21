@@ -1,16 +1,16 @@
 /**
- * Review 2026-11-16 of the forgotten password panel (fresh reviewer + CodeRabbit):
+ * The forgotten password panel:
  * ways it stranded the player, left a password behind, or spent a code guess.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { toast } from 'sonner'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
-import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 
 const RIGHT_CODE = '123456'
 const COOLDOWN = 'Erre az e-mail címre nemrég küldtünk kódot, próbáld újra kicsit később.'
@@ -84,8 +84,7 @@ async function saveNewPassword() {
   fireEvent.click(screen.getByRole('button', { name: 'Jelszó mentése' }))
 }
 
-describe('the forgotten password panel after review', { timeout: 15_000 }, () => {
-  beforeAll(stubBrowserApis)
+describe('the forgotten password panel', { timeout: 15_000 }, () => {
   // Sonner keeps active toasts globally and replays them to the next Toaster.
   afterEach(() => {
     toast.dismiss()

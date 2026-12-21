@@ -1,5 +1,5 @@
 /**
- * Regression test from the frontend review of 2026-12-04 (A5-1); the bug it guards against:
+ * Regression test. The bug it guards against:
  * an unknown player's profile ("Nincs ilyen játékos") turns into the loading dashboard of that name every
  * time the tab gets the focus back: the 404 query has no data, so TanStack refetches it on focus and clears its error
  * while it asks again.
@@ -11,14 +11,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { PlayerProfilePage } from '@/features/players/PlayerProfilePage'
 import { ApiError } from '@/lib/api'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 const profile = {
@@ -72,7 +66,6 @@ async function refocus() {
 }
 
 beforeEach(() => {
-  stubBrowserApis()
   getMock.mockReset()
 })
 

@@ -1,6 +1,6 @@
 /**
- * Review 2026-11-24 RK-2: "pa" is answered (PaBlo, Patrik); a minute later its background refresh is refused (429), and the page keeps
- * the answer (RP2). The player types on to "pat": until the box's 250 ms debounce asks for "pat", the page showed the
+ * "pa" is answered (PaBlo, Patrik); a minute later its background refresh is refused (429), and the page keeps
+ * the answer. The player types on to "pat": until the box's 250 ms debounce asks for "pat", the page showed the
  * refused refresh's error in place of Patrik, a name the kept "pa" answer already holds (resultsFor lets it through).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -10,20 +10,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PlayersPage } from '@/features/players/PlayersPage'
 import { ApiError } from '@/lib/api'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 const answer = { data: { data: [{ name: 'PaBlo' }, { name: 'Patrik' }], meta: { more: 0 } } }
 const refused = new ApiError(429, 'Túl sok próbálkozás. Próbáld újra 1 perc múlva.', {}, { code: 'too_many_requests' })
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-11-23T12:00:00Z') })
   getMock.mockReset()
   getMock.mockResolvedValue(answer)
@@ -57,7 +49,7 @@ async function searchPaThenRefresh(refreshFails: boolean) {
   })
   await act(() => vi.advanceTimersByTimeAsync(50))
   expect(getMock).toHaveBeenCalledTimes(2) // the refresh did run
-  expect(screen.queryByRole('list', { name: 'Találatok' })).not.toBeNull() // RP2: the answer is kept
+  expect(screen.queryByRole('list', { name: 'Találatok' })).not.toBeNull() // the answer is kept
 }
 
 describe('typing on after a refused background refresh', { timeout: 15_000 }, () => {

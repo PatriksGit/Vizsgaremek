@@ -31,10 +31,12 @@ export type ManagementOverview = {
   }
 }
 
+export const overviewKey = ['management', 'overview'] as const
+
 /** The Áttekintés' one answer; asked once per arrival, no retry (a failure shows at once). */
 export function useManagementOverview() {
   return useQuery({
-    queryKey: ['management', 'overview'],
+    queryKey: overviewKey,
     queryFn: async () => answered(await http.get<Envelope<ManagementOverview>>('/management/overview')),
     retry: false,
   })

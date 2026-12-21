@@ -1,5 +1,5 @@
 /**
- * Frontend review 2026-11-13, T1: the overview's week (streak boxes, "Ma", the playtime total)
+ * The overview's week (streak boxes, "Ma", the playtime total)
  * is laid out in the browser's time zone, while GET /api/me/stats builds the
  * week in RuneActivity's zone (Europe/Budapest, FindPlayerActivity.php:34-36).
  *
@@ -14,14 +14,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { HomePage } from '@/features/home/HomePage'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 const account = {
@@ -61,7 +55,6 @@ async function readWeek() {
 }
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.useFakeTimers({ toFake: ['Date'] })
 })
 

@@ -1,21 +1,18 @@
 /**
- * Regression test (review 2026-12-18, A3-5). The bug it guards against:
+ * Regression test. The bug it guards against:
  * "Új kódot kérek" refused because of a detail (the name was taken meanwhile) takes the player back to fix it, but
  * the field to fix does not get the keyboard: it is focused before the details step is on the page again.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const NAME_HELD = 'Ez a név már regisztráció alatt áll.'
 const nameHeld: Reply = { status: 422, data: { message: NAME_HELD, code: 'validation_failed', errors: { display_name: [NAME_HELD] } } }
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 const codeSent = (): Reply => ({
   status: 202,

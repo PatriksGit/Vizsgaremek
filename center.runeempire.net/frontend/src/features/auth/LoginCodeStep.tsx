@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useEffect } from 'react'
 
 import { FieldGroup } from '@/components/ui/field'
-import { ApiError } from '@/lib/api'
+import { hasCode } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 import { CodeField } from './CodeField'
@@ -22,14 +22,14 @@ type LoginCodeStepProps = {
 export function LoginCodeStep({ onBack }: LoginCodeStepProps) {
   const loginWithTwoFactor = useLoginWithTwoFactor()
   const { form, submit } = useCodeForm({
-    // Leaving this step unmounts it, which drops the answer to a code still on its way (AUTH-2).
+    // Leaving this step unmounts it, which drops the answer to a code still on its way.
     active: true,
     // Logged in: the login page sends the player on to the home page.
     send: async (code) => {
       await loginWithTwoFactor.mutateAsync(code)
     },
     onRefused: (error) => {
-      if (!(error instanceof ApiError && error.code === 'auth.two_factor_expired')) return false
+      if (!hasCode(error, 'auth.two_factor_expired')) return false
       onBack(error.message)
       return true
     },

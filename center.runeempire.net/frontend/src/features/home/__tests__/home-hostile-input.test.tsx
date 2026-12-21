@@ -1,25 +1,19 @@
 /**
- * Hostile and odd API values on the overview (review 2026-11-17): a javascript: Discord invite,
+ * Hostile and odd API values on the overview: a javascript: Discord invite,
  * hostile friend names and rank colours, the streak's "Ma" across time zones, and a punishment
  * ending after the year 9999. Each `it` is one case.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { DiscordCard } from '@/features/home/DiscordCard'
 import { FriendsCard } from '@/features/home/FriendsCard'
 import { HomePage } from '@/features/home/HomePage'
 import { OWN_WORDING } from '@/features/home/wording'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 const account = { uuid: '00000000-0000-0000-0000-000000000079', username: 'hostile', display_name: 'Hostile', registered_at: '2026-01-01T10:00:00Z' }
@@ -51,10 +45,6 @@ function renderWithClient(node: React.ReactNode) {
     </QueryClientProvider>,
   )
 }
-
-beforeEach(() => {
-  stubBrowserApis()
-})
 
 afterEach(() => {
   cleanup()

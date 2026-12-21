@@ -1,25 +1,17 @@
 /**
  * The Management Áttekintés (artboards Main, MainAdatokkal, MobilMain): the Játékosok card's two linked numbers (its
- * chart: players-card.test.tsx), the newest staff actions as Task 20's ActionRow and the four server stat tiles, all
+ * chart: players-card.test.tsx), the newest staff actions as the ActionRow and the four server stat tiles, all
  * from the one GET /management/overview.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { ManagementOverviewPage } from '@/features/management/ManagementOverviewPage'
 import type { ManagementOverview } from '@/features/management/overviewApi'
-import { http } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
-import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  http.defaults.adapter = originalAdapter
-})
+import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 
 const OVERVIEW: ManagementOverview = {
   players: {

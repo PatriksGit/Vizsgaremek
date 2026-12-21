@@ -60,7 +60,7 @@ export function MovementRow({ movement: { kind, amount, balance_before: before, 
         >
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold wrap-anywhere text-foreground">
             {rank ? `${rank.name} rang\u00a0· ${durationText(rank.days).replace(' ', '\u00a0')}` : title}
-            {rank && <RankStatus status={rank.status} />}
+            {rank && <DeliveryPill status={rank.status} />}
           </span>
           <span className="text-[13px] text-muted-foreground">
             <time dateTime={at} className="whitespace-nowrap">
@@ -106,7 +106,8 @@ export function MovementRow({ movement: { kind, amount, balance_before: before, 
   )
 }
 
-function RankStatus({ status }: { status: 'pending' | 'delivered' | 'failed' }) {
+/** How far a bought rank has got. */
+function DeliveryPill({ status }: { status: 'pending' | 'delivered' | 'failed' }) {
   if (status === 'delivered') return <Pill tone="ok">Megkaptad</Pill>
   if (status === 'failed') return <Pill className="bg-danger/12 text-danger">Sikertelen</Pill>
   return <Pill tone="quiet" className="whitespace-nowrap">Hamarosan megkapod</Pill>

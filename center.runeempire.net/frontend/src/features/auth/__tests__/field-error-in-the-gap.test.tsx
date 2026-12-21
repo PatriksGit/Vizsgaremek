@@ -1,10 +1,8 @@
 /** The rules under an input stay where they are when it is refused; what is wrong comes under them, and is read first. */
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { expect, it } from 'vitest'
 
 import { TextField } from '@/features/auth/fields'
-
-afterEach(cleanup)
 
 it('puts the error under the hint, where it moves nothing, and reads it before the hint', () => {
   render(<TextField label="Új jelszó" description="8–64 karakter" error="Adj meg egy jelszót." />)

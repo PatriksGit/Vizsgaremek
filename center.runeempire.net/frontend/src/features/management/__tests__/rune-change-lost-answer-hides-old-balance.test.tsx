@@ -1,32 +1,24 @@
 /**
- * Regression test (review 2026-12-18, second round, A12-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * a rune change whose answer is lost says "Nézd meg az egyenleget és a Naplót, mielőtt újra próbálod.", and the page
  * asks the player again. When that ask fails too (the backend is still down), the popup goes on saying "Most 12 500
  * rúnája van", the balance from BEFORE the change, as if it were the answer to "nézd meg": the manager credits again.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AxiosError } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
 import { managementPlayerPage } from '@/features/app/nav'
 import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
-import { http } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 vi.mock('sonner', async (importOriginal) => ({
   ...(await importOriginal<typeof import('sonner')>()),
   toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
 }))
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  http.defaults.adapter = originalAdapter
-})
 
 const STEVE = {
   name: 'Steve',

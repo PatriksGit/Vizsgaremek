@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-11-17, home H4). The bug it guards against: SkinViewer3D hides its canvas until the skin is on the figure
+ * Regression test. The bug it guards against: SkinViewer3D hides its canvas until the skin is on the figure
  * ("so no blank or default figure shows first"), but remembers that by URL only. Crossing the
  * md breakpoint (a resize, a tablet turned) changes width/height, so the effect disposes the
  * viewer and builds a new, skinless one on the same canvas while shownUrl still equals url:
@@ -7,8 +7,8 @@
  *
  * Fakes only the edges: skinview3d (WebGL; jsdom has none) and matchMedia (the breakpoint).
  */
-import { act, cleanup, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
+import { beforeEach, expect, it, vi } from 'vitest'
 
 import { SkinFigure } from '@/features/home/SkinFigure'
 
@@ -58,10 +58,6 @@ beforeEach(() => {
     addEventListener: (_: string, listener: () => void) => listeners.add(listener),
     removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
   })) as unknown as typeof window.matchMedia
-})
-
-afterEach(() => {
-  cleanup()
 })
 
 /** Whether the canvas is faded in (visible) or still hidden. */

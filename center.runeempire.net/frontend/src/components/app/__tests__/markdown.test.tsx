@@ -3,12 +3,10 @@
  * management section): headings, lists, paragraphs and bold, nothing else, and
  * never HTML.
  */
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
 
 import { Markdown } from '@/components/app/Markdown'
-
-afterEach(cleanup)
 
 describe('the rank details Markdown', () => {
   it('renders headings, lists, paragraphs and bold', () => {

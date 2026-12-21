@@ -32,7 +32,7 @@ export function WeekChart({ played, total, todayIndex, emptyText }: WeekChartPro
         role="img"
         aria-label={`Játékidő ezen a héten, összesen ${duration(total)}`}
       >
-        {/* One labelled image (role="img" above): no keyboard layer, whose svg was a Tab stop without a focus ring (VI-13). */}
+        {/* One labelled image (role="img" above): no keyboard layer, whose svg was a Tab stop without a focus ring. */}
         <AreaChart accessibilityLayer={false} data={rows} margin={{ top: 28, right: 0, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id="playtime-fill" x1="0" y1="0" x2="0" y2="1">
@@ -114,7 +114,7 @@ export function WeekChart({ played, total, todayIndex, emptyText }: WeekChartPro
         </AreaChart>
       </ChartContainer>
       {/* The days the tooltip shows, for a screen reader (the chart is one image) and without a mouse; like the chart,
-          only the days up to today (review 2026-11-24 HO-K5). */}
+          only the days up to today. */}
       <ul className="sr-only" aria-label="Napi játékidő">
         {played.map((minutes, index) => (
           <li key={index}>{`${DAY_NAMES[index]}: ${duration(minutes)}`}</li>
@@ -128,7 +128,7 @@ export function WeekChart({ played, total, todayIndex, emptyText }: WeekChartPro
 
 /**
  * The line over an empty week's chart. Centred on the plot, right of the 34 px hour labels (the YAxis width): centred on the
- * whole card it covered them on a phone (review 2026-11-24 VI-5). Balanced: "héten" was left alone on its line at 360-390 px (VI-8).
+ * whole card it covered them on a phone. Balanced: "héten" was left alone on its line at 360-390 px.
  */
 function EmptyWeek({ text }: { text: string }) {
   return (

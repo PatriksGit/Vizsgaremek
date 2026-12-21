@@ -7,7 +7,7 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import type { Account } from '@/features/auth/api'
@@ -16,10 +16,8 @@ import { POPUP_START_PATH, stopSignInWatch, type PopupResult } from '@/features/
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
 import { errorText } from '@/features/management/signInErrors'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -61,7 +59,6 @@ const focusTab = () => act(async () => void window.dispatchEvent(new Event('focu
 const assign = vi.fn()
 const open = vi.fn()
 const popupWindow = { focus: vi.fn() }
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   FakeChannel.all = []
   vi.stubGlobal('BroadcastChannel', FakeChannel)
@@ -74,7 +71,6 @@ afterEach(() => {
   stopSignInWatch()
   onlineManager.setOnline(true)
   sessionStorage.clear()
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
 

@@ -5,22 +5,14 @@
  * Harness only: stubBrowserApis (jsdom has no matchMedia or ResizeObserver).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { AppLayout } from '@/features/app/AppLayout'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 beforeEach(() => {
-  stubBrowserApis()
   getMock.mockImplementation(async (url: string) => {
     if (url === '/auth/me') {
       return { data: { data: { uuid: 'u', username: 'cardplayer', display_name: 'CardPlayer', registered_at: null } } }
@@ -28,8 +20,6 @@ beforeEach(() => {
     throw new Error(`unexpected GET ${url}`)
   })
 })
-
-afterEach(cleanup)
 
 function renderHome() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

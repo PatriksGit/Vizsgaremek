@@ -9,20 +9,16 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, expect, it } from 'vitest'
 
 import { ManagementRanksPage } from '@/features/management/ManagementRanksPage'
-import { http } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
-import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import { matchOnly, PHONE, TABLET } from '@/test/media'
 
-const originalAdapter = http.defaults.adapter
 let originalMatchMedia: typeof window.matchMedia
 beforeAll(() => {
-  stubBrowserApis()
   originalMatchMedia = window.matchMedia
 })
 afterEach(() => {
   cleanup()
-  http.defaults.adapter = originalAdapter
   window.matchMedia = originalMatchMedia
 })
 
@@ -307,7 +303,7 @@ it('explains the Súly in the card footer, beside the count', async () => {
   const note = await screen.findByText('Súly: a LuckPerms-csoport súlya. A játék a nagyobb súlyú rangot mutatja.')
   expect(note.parentElement?.textContent).toContain('1 rang a boltban')
   // Too long for one line on a phone, the note drops under the count instead of squeezing it to "1 rang a / boltban"
-  // (browser pass, Task 13; jsdom has no layout, so the classes are the only unit check).
+  // (jsdom has no layout, so the classes are the only unit check).
   expect(note.parentElement?.className).toContain('flex-wrap')
   expect(note.className).toContain('max-lg:text-left')
 })

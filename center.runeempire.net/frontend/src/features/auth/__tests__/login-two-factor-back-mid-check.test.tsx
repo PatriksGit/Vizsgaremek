@@ -1,23 +1,20 @@
 /**
- * Regression test (frontend review 2026-11-23).
- * AUTH-2: "Vissza a jelszóhoz" stays clickable while the authenticator
+ * Regression test.
+ * "Vissza a jelszóhoz" stays clickable while the authenticator
  * code is being checked. The late answer lands on the code form that was just
  * left: the next code step opens with the old "Hibás kód" before anything is typed,
  * and the first code typed there is silently not sent while the old one is still on its way.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { LoginForm } from '@/features/auth/LoginForm'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const WRONG = 'Hibás kód. Írd be az app mostani kódját.'
 const wrongCode: Reply = { status: 422, data: { message: WRONG, code: 'validation_failed', errors: { code: [WRONG] } } }
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 function renderLogin() {
   let answerCode: ((reply: Reply) => void) | null = null

@@ -15,7 +15,7 @@ export type Rank = {
   /** The LuckPerms group it gives, as /api/me/stats names it in rank.group. */
   group: string
   name: string
-  /** "Mit kapsz?" as Markdown. */
+  /** What the rank gives, as Markdown (RankDetailsDialog). */
   details: string
   gifUrl: string | null
   /** The in-game prefix image (the ItemsAdder glyph), or null. */

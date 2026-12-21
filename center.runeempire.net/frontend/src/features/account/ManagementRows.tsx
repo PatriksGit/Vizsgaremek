@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 
 import { SettingsRow } from './SettingsRow'
 
-/** Phones only: the way into Management and out of it, which wide screens have in the rail's account menu. */
+/** Phones only: the way into Management and, while signed in to it, out of it. Wide screens have both in the rail's account menu. */
 export function ManagementRows({ canManage }: { canManage: boolean }) {
   const openManagement = useOpenManagement()
   const managementSignedIn = useManagementPresence()
@@ -17,7 +17,6 @@ export function ManagementRows({ canManage }: { canManage: boolean }) {
 
   return (
     <>
-      {/* The rail's account menu is a desktop thing: phones reach the management page from here. */}
       {canManage && (
         <div className="md:hidden">
           <SettingsRow
@@ -25,7 +24,7 @@ export function ManagementRows({ canManage }: { canManage: boolean }) {
             icon={MANAGEMENT_NAV.icon}
             title={MANAGEMENT_NAV.label}
             description={
-              // Never broken at its hyphen ("Google-" / "fiókkal" at 320-360 px, review 2026-11-24 VI-7). A span, not a
+              // Never broken at its hyphen ("Google-" / "fiókkal" at 320-360 px). A span, not a
               // no-break hyphen (U+2011): neither Manrope nor Fraunces has that glyph, so it came from a fallback font.
               <>
                 A szerver kezelőfelülete, <span className="whitespace-nowrap">Google-fiókkal</span> léphetsz be.
@@ -36,7 +35,7 @@ export function ManagementRows({ canManage }: { canManage: boolean }) {
               <Link
                 to={MANAGEMENT_NAV.to}
                 onClick={openManagement}
-                // Shaped like the other rows' actions (PasswordRow, TwoFactorRow): full width under the text on phones (VI-10).
+                // Shaped like the other rows' actions (PasswordRow, TwoFactorRow): full width under the text on phones.
                 className={cn(buttonVariants({ variant: 'outline', size: 'pill' }), 'max-sm:w-full')}
               >
                 Megnyitás
@@ -45,7 +44,6 @@ export function ManagementRows({ canManage }: { canManage: boolean }) {
           />
         </div>
       )}
-      {/* "Management kilépés" for phones, which have no rail account menu (owner, 2026-11-26), only while signed in to management. */}
       {managementSignedIn && (
         <div className="md:hidden">
           <SettingsRow

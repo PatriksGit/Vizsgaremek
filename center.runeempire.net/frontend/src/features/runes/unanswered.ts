@@ -8,7 +8,7 @@ import { useAccount } from '@/features/auth/queries'
  */
 const KEPT_MS = 60 * 60 * 1000
 
-type Sent = { sentAt: number }
+type Sent = { sentAt: number; tries: number }
 const isRecent = ({ sentAt }: Sent) => Date.now() - sentAt < KEPT_MS
 
 /**
@@ -32,16 +32,26 @@ export function useUnanswered<Write extends { id: string }>(kind: 'purchases' | 
     gcTime: Infinity,
   })
 
-  const others = (id: string) => (client.getQueryData<(Write & Sent)[]>(queryKey) ?? []).filter((write) => write.id !== id)
+  const kept = () => client.getQueryData<(Write & Sent)[]>(queryKey) ?? []
+  const triesOf = (id: string) => kept().find((write) => write.id === id)?.tries ?? 0
+  const others = (id: string) => kept().filter((write) => write.id !== id)
   const keep = (next: (Write & Sent)[]) => {
     client.setQueryData(queryKey, next)
     save(storageKey, next)
   }
-  return {
-    writes: data.filter(isRecent),
-    add: (write: Write) => keep([...others(write.id), { ...write, sentAt: Date.now() }]),
-    remove: (id: string) => keep(others(id)),
+
+  /** Before each try. Returns which try it is, for `refused`. */
+  const add = (write: Write) => {
+    const tries = triesOf(write.id) + 1
+    keep([...others(write.id), { ...write, sentAt: Date.now(), tries }])
+    return tries
   }
+  const made = (id: string) => keep(others(id))
+  /** That try was not made. One sent after it (the player left and came back meanwhile) may have been, so it stays. */
+  const refused = (id: string, tries: number) => {
+    if (tries === triesOf(id)) keep(others(id))
+  }
+  return { writes: data.filter(isRecent), add, made, refused }
 }
 
 // Blocked site data makes sessionStorage throw: a refresh then forgets them, and everything else works.

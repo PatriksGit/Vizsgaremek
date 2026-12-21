@@ -12,7 +12,7 @@ import type { RankImagePart as Part } from './ranksApi'
 /**
  * Each image tile's texts (both pages): its label and region name ("nem kötelező" follows it, outside the name), the
  * file input's name (tests pick through it), the empty tile's text and name, the filled tile's name (a click picks a
- * replacement), the X's name, and the word after the rank's name in the image's alt text.
+ * replacement), the remove button's name, and the word after the rank's name in the image's alt text.
  */
 const TILE_TEXTS = {
   gif: {
@@ -58,23 +58,24 @@ type ImageTileProps = {
  * One image of the Képek card (artboards RangSzerkeszto, UjRang; 2026-12-03 restyle): the label with "nem kötelező",
  * then a 162 px tile, filled or empty. Empty: a dashed button "GIF kiválasztása" that opens the file picker. Filled: the image, the whole
  * tile a button that picks a replacement ("Csere: GIF"), and the text button "Eltávolítás" in its corner (named after
- * removeLabel) that removes it. No drag-and-drop. It is a sibling of the tile's button, never inside it. After it
- * empties the tile, the focus moves to the empty tile's button (it is gone).
+ * removeLabel) that removes it. No drag-and-drop. It is a sibling of the tile's button, never inside it. After
+ * either one the focus is on the tile's button.
  */
 export function ImageTile({ part, image, caption, busy = null, error, onPick, onRemove }: ImageTileProps) {
   const { title, accept, inputLabel, pickLabel, replaceLabel, removeLabel } = TILE_TEXTS[part]
   const input = useRef<HTMLInputElement>(null)
-  const pickButton = useRef<HTMLButtonElement>(null)
-  const focusAfterRemove = useRef(false)
+  const tileButton = useRef<HTMLButtonElement>(null)
+  // Set by the first pick or removal: a page just opened must not jump to the tile.
+  const used = useRef(false)
   const titleId = useId()
   const errorId = useId()
   const filled = image !== null
   const describedBy = error ? errorId : undefined
 
+  // A pick or a removal disables the pressed button, then may take it away, and the focus drops to the page's body: back
+  // to the tile, unless the manager has moved on to something else.
   useEffect(() => {
-    if (!focusAfterRemove.current || busy !== null) return
-    focusAfterRemove.current = false
-    if (!filled) pickButton.current?.focus()
+    if (used.current && busy === null && document.activeElement === document.body) tileButton.current?.focus({ preventScroll: true })
   }, [filled, busy])
 
   function picked(event: ChangeEvent<HTMLInputElement>) {
@@ -82,11 +83,13 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
     const file = element.files?.[0]
     // Emptied after EVERY pick, before anything waits: otherwise picking the same file again fires no change.
     element.value = ''
-    if (file) onPick(file)
+    if (!file) return
+    used.current = true
+    onPick(file)
   }
 
   function remove() {
-    focusAfterRemove.current = true
+    used.current = true
     onRemove()
   }
 
@@ -108,6 +111,7 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
           {image}
           {caption && <span className="max-w-full truncate text-[13px] text-muted-foreground">{caption}</span>}
           <button
+            ref={tileButton}
             type="button"
             aria-label={replaceLabel}
             title={replaceLabel}
@@ -128,9 +132,9 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
             title={removeLabel}
             onClick={remove}
             disabled={busy !== null}
-            // The padding in px like the 12.5 px text: in rem a 200 % text size made the button wider than the tile.
+            // The padding in px like the 13 px text: in rem a 200 % text size made the button wider than the tile.
             className={cn(
-              'absolute top-2 right-2 z-10 cursor-pointer rounded-lg border border-line bg-card px-2.5 text-[13px] font-bold text-soft transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-60 max-md:min-h-11 md:h-8',
+              'absolute top-2 right-2 z-10 cursor-pointer rounded-[8px] border border-line bg-card px-2.5 text-[13px] font-bold text-soft transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-60 max-md:min-h-11 md:h-8',
               focusRing,
             )}
           >
@@ -139,7 +143,7 @@ export function ImageTile({ part, image, caption, busy = null, error, onPick, on
         </div>
       ) : (
         <button
-          ref={pickButton}
+          ref={tileButton}
           type="button"
           aria-label={pickLabel}
           aria-describedby={describedBy}

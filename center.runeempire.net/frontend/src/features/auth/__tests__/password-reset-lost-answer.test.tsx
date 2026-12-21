@@ -1,25 +1,17 @@
 /**
- * Regression test (review 2026-12-19, A23-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the new password is saved at the server, but the answer is lost. The reset also used the permission up and replaced
  * the session (ResetPasswordController: regenerate(destroy: true)), so the second try the toast asks for is answered
  * "lejárt, kérj új kódot". Nothing ever says that the password may have changed.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
 const EXPIRED = 'A jelszó-visszaállítás lejárt, kérj új kódot.'
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })

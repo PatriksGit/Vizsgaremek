@@ -1,18 +1,15 @@
 /**
- * Review 2026-11-24 AU-S1 (structure, not a bug): the forgotten password panel's new password step became its own
+ * The forgotten password panel's new password step became its own
  * component (ForgotNewPasswordStep), and the keyboard moved from the parent's focus request to the step's mount
  * effect. No test pinned that focus move, so this one does: a verified code gives "Új jelszó" the keyboard.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
+import { installFakeBackend } from '@/test/fakeBackend'
 
 it('after the code checks out, the focus is in "Új jelszó"', async () => {
   const now = Date.now()

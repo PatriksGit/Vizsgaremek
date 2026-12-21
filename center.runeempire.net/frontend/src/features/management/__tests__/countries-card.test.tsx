@@ -2,17 +2,13 @@
  * The Áttekintés' "Játékosok országonként" card: the map (lazy, desktop only), the list, the strip and the highlight.
  * The map chunk's failure has its own file (countries-map-chunk-fails.test.tsx): lazy() caches per module.
  */
-import { act, cleanup, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
+import { expect, it } from 'vitest'
 
 import { countryName } from '@/features/management/countries'
 import { CountriesCard } from '@/features/management/CountriesCard'
 import type { ManagementOverview } from '@/features/management/overviewApi'
 import { matchOnly, PHONE } from '@/test/media'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 type Countries = ManagementOverview['countries']
 

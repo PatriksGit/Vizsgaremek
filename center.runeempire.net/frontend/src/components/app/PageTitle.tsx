@@ -9,7 +9,11 @@ export function PageTitle({ children }: { children: string }) {
   return (
     <>
       <title>{`${children} | ${site.name}`}</title>
-      <h1 className="content-in text-center font-heading text-4xl font-bold text-foreground md:text-5xl" style={enterAfter(100)}>
+      {/* 15vw: with large browser text "Beállítások" (about 5.2em) stays inside a phone's window. */}
+      <h1
+        className="content-in text-center font-heading text-4xl font-bold text-foreground max-md:text-[min(2.25rem,15vw)] md:text-5xl"
+        style={enterAfter(100)}
+      >
         {children}
       </h1>
     </>

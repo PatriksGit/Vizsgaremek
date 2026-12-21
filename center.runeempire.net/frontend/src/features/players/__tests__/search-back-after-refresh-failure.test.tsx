@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-11-23, ranks-players RP2, path 2): the player opens a profile from the results and,
+ * Regression test: the player opens a profile from the results and,
  * more than a minute later, comes back with "Vissza a kereséshez". The
  * remounted page refetches the stale search; that refresh is refused (429):
  * the cached results are replaced by the error text.
@@ -12,14 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlayersPage } from '@/features/players/PlayersPage'
 import { profileBack } from '@/features/players/links'
 import { ApiError } from '@/lib/api'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 const answer = { data: { data: [{ name: 'PaBlo' }, { name: 'Patrik' }], meta: { more: 0 } } }
 
@@ -30,7 +23,6 @@ function ProfileStub() {
 }
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-11-23T12:00:00Z') })
   getMock.mockReset()
   getMock.mockResolvedValue(answer)
@@ -65,7 +57,7 @@ async function goBackToTheSearch() {
   await act(() => vi.advanceTimersByTimeAsync(50))
 }
 
-describe('RP2 path 2: back from a profile a minute later', { timeout: 15_000 }, () => {
+describe('back from a profile a minute later', { timeout: 15_000 }, () => {
   it('repro: a refused refresh keeps the results', async () => {
     await searchThenOpenAProfile()
     getMock.mockRejectedValue(new ApiError(429, 'Túl sok próbálkozás. Próbáld újra 1 perc múlva.', {}, { code: 'too_many_requests' }))

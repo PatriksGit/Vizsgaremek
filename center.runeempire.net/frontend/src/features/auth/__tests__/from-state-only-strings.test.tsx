@@ -1,25 +1,22 @@
 /**
- * Regression test (frontend review 2026-11-23, Phase 2 review carry-over): the asked-for page
+ * Regression test: the asked-for page
  * travels in the router state, which is the browser's history entry. Only a string `from` is
  * passed on across the login card (fromState.ts useFromState) or followed after a login
  * (GuestOnly); anything else is dropped. Before, any `from` value was forwarded, and GuestOnly
  * called startsWith on it, so a number crashed the login page. GuestOnly also followed a `from`
  * starting with "/\" (react-router reads it as another site's address, like "//"); it now uses the
- * one same-site check of lib/sitePath.ts (Phase 4 review carry-over).
+ * one same-site check of lib/sitePath.ts.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { GuestOnly } from '@/features/auth/guards'
 import { useFromState } from '@/features/auth/fromState'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 const ACCOUNT = { uuid: 'u-1', username: 'steve_01', display_name: 'Steve_01', registered_at: '2026-01-01T00:00:00Z' }
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 function ShowFrom() {
   return <p>FROM {JSON.stringify(useFromState())}</p>

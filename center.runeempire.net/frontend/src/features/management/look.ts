@@ -16,6 +16,9 @@ import { cn } from '@/lib/utils'
 export const statTilesClass =
   'grid grid-cols-[repeat(auto-fit,minmax(max(9rem,calc(50%-0.5rem-1px)),1fr))] gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-4'
 
+/** The rank editor's two image tiles: side by side, under each other when a large text size leaves less than 7rem for one. */
+export const imageTilesClass = 'grid flex-1 grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-4'
+
 /**
  * A table inside a Card: the body text 14 px in the soft tone. Card clips (overflow-hidden), so the caller wraps the
  * table in its own `overflow-x-auto` box to scroll it sideways when it is wider.
@@ -29,7 +32,7 @@ export const thClass =
 /** A body cell: a 52 px row with the hairline above it; a cell of several lines keeps 8 px off it. */
 export const tdClass = 'h-13 border-t border-border px-1.5 py-2 align-middle first:pl-5 last:pr-5'
 
-/** The link that opens a row (the player's head and name, a rank's name): bold, gold on hover, 44 px tall on phones. */
+/** The link that opens a row (the player's head and name): bold, gold on hover, 44 px tall on phones. */
 export const rowLinkClass = cn(
   'inline-flex max-w-full min-w-0 items-center gap-3 rounded-sm align-middle text-sm font-bold text-foreground transition-colors hover:text-primary max-md:min-h-11',
   focusRing,
@@ -62,15 +65,12 @@ export const boxedInputClass =
 /** A field's label above it, the same as ui/field's FieldLabel. */
 export const fieldLabelClass = 'text-sm font-semibold text-soft'
 
-/** The quiet line under a field ("Markdown: # címsor, …", "nem kötelező"): 13 px, muted, the same as ui/field's
- * FieldDescription. */
+/** The quiet line under a field ("Markdown: # címsor, …", "nem kötelező"): 13 px, muted, like ui/field's FieldDescription. */
 export const hintClass = 'text-[13px] text-muted-foreground'
 
 /**
  * The buttons. Each carries its own height, so it works on the site's `ui/button` (`<Button className={…}>`) and on a
- * router link alike; on a link styled with buttonVariants use `cn(buttonVariants(), goldButtonClass)`, never
- * `buttonVariants({className})` (cva appends without tailwind-merge, frontend CLAUDE.md UX-1). Every one is at least
- * 44 px tall below md.
+ * plain button or router link alike. Every one is at least 44 px tall below md.
  */
 const buttonBase = cn(
   'inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border text-sm font-bold whitespace-nowrap no-underline transition-colors disabled:cursor-default disabled:opacity-60 max-md:min-h-11 [&_svg]:size-4',

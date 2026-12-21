@@ -23,7 +23,7 @@ type SettingsRowProps = {
 export function SettingsRow({ id, icon, title, badge, description, action, children }: SettingsRowProps) {
   return (
     <section aria-labelledby={id} className="px-5 py-5 md:px-6">
-      {/* The icon never wraps: only the action does, under the text, not under the icon (320-353 px, review 2026-11-24 AC-3). */}
+      {/* The icon never wraps: only the action does, under the text, not under the icon (320-353 px). */}
       <div className="flex items-start gap-4">
         <span aria-hidden="true" className="flex size-10 flex-none items-center justify-center rounded-[10px] bg-raised text-soft">
           <FontAwesomeIcon icon={icon} className="size-4" />

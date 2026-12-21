@@ -4,20 +4,13 @@
  * ("999+" above 999), "Erre a névre nincs találat" for none. Each `it` is one case.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { PlayersPage } from '@/features/players/PlayersPage'
 import { ApiError } from '@/lib/api'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 /** Answers the search with these names and this many more. */
 function serve(names: string[], more = 0) {
@@ -46,11 +39,8 @@ function renderPage() {
 const type = (text: string) => fireEvent.change(screen.getByRole('searchbox', { name: 'Játékosnév' }), { target: { value: text } })
 
 beforeEach(() => {
-  stubBrowserApis()
   getMock.mockReset()
 })
-
-afterEach(cleanup)
 
 it('one letter asks nothing and says how many are needed', async () => {
   serve(['Patrik'])

@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-11-17, UI-2). The bug it guards against: the toast region keeps sonner's default English name.
+ * Regression test. The bug it guards against: the toast region keeps sonner's default English name.
  * App.tsx renders <Toaster position="top-center" /> from components/ui/sonner,
  * which passes no containerAriaLabel, so sonner (2.0.8) names its always
  * present <section> landmark "Notifications alt+T". A screen reader lists it
@@ -8,17 +8,13 @@
  *
  * Happens when: any visitor using a screen reader opens the site.
  */
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { toast } from 'sonner'
-import { afterEach, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-afterEach(cleanup)
 
 function renderAppToaster() {
-  stubBrowserApis()
   // As App.tsx renders it.
   render(<Toaster position="top-center" />)
 }

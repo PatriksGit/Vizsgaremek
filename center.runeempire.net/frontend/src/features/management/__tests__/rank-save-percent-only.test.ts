@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-19, CodeRabbit). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the discount is only the manager's help and is never sent, but typing one that gives the same price counted as a
  * changed price, so the save wrote the old prices over another manager's new ones.
  */

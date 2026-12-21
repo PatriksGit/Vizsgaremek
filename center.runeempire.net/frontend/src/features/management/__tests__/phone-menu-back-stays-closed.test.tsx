@@ -1,25 +1,17 @@
 /**
- * Regression test from the frontend review of 2026-12-04 (A1-3); the bug it guards against:
+ * Regression test. The bug it guards against:
  * the phone bar's "Menü" panel belongs to the location it was opened on (openOn = that
  * location's key) and is never forgotten. Opened on page A, a row leads to page B (the panel closes), then the
  * browser's Back returns to A's history entry -- the same key -- and the panel is open again, unasked.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { MANAGEMENT_FRAME_NAV, MANAGEMENT_PAGES } from '@/features/app/nav'
 import { ManagementFrame } from '@/features/management/ManagementFrame'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  http.defaults.adapter = originalAdapter
-})
+import { installFakeBackend } from '@/test/fakeBackend'
 
 /** The browser's Back button, as a test control outside the frame. */
 function BackButton() {

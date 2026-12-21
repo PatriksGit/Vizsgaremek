@@ -3,15 +3,12 @@
  * keyboard; coming to the step gives it to the code field.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { LoginForm } from '@/features/auth/LoginForm'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
+import { installFakeBackend } from '@/test/fakeBackend'
 
 beforeEach(async () => {
   installFakeBackend({

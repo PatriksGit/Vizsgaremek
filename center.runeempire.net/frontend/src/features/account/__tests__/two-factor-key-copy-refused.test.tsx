@@ -1,20 +1,19 @@
 /**
- * Regression test (review 2026-12-19, A25-7). The bug it guards against:
+ * Regression test. The bug it guards against:
  * "Másolás" beside the 2FA key fails without a word when the browser gives no clipboard (a refused permission, an old
  * browser): the player pastes whatever was on the clipboard before into the app. The same button on Management's player
  * page says "A másolás nem sikerült.".
  */
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 import { ACCOUNT, renderSettings, SECRET, twoFactorCard } from './settingsPage'
 
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async () => 'data:image/png;base64,AA==') } }))
 
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()

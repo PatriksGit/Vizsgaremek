@@ -17,19 +17,20 @@ import { cn } from '@/lib/utils'
  */
 export function JoinCard() {
   return (
+    // A container: with large browser text on a phone the command and the button may break instead of widening the page.
     <Panel
       as="section"
       aria-labelledby="join-title"
-      className="content-in flex flex-col gap-4 max-md:p-5 lg:flex-row lg:items-center lg:justify-between"
+      className="content-in @container flex flex-col gap-4 max-md:p-5 lg:flex-row lg:items-center lg:justify-between"
       style={enterAfter(500)}
     >
       <div className="flex items-start gap-3">
         <IconBadge icon={faGamepad} />
-        <div>
+        <div className="min-w-0">
           <CardTitle id="join-title">Így csatlakozol a szerverhez</CardTitle>
           <p className="mt-1 max-w-prose text-sm text-muted-foreground">
             Lépj fel a szerverre azzal a játékosnévvel, amivel itt regisztráltál, és írd be:{' '}
-            <code className="whitespace-nowrap rounded bg-raised px-1.5 py-0.5 font-mono text-foreground">/login &lt;jelszavad&gt;</code>, ugyanazzal a
+            <code className="@min-[16rem]:whitespace-nowrap rounded bg-raised px-1.5 py-0.5 font-mono text-foreground">/login &lt;jelszavad&gt;</code>, ugyanazzal a
             jelszóval, mint itt.
           </p>
         </div>
@@ -38,8 +39,8 @@ export function JoinCard() {
       <div className="flex shrink-0 flex-wrap gap-2">
         <ExternalLink
           href={site.discordInviteUrl}
-          // cn, not buttonVariants' className: only tailwind-merge lets the Discord hover beat the outline's hover:bg-muted (UX-1).
-          className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 rounded-xl border-discord/40 px-4 font-extrabold hover:bg-discord/15')}
+          // cn, not buttonVariants' className: only tailwind-merge lets the Discord hover beat the outline's hover:bg-muted.
+          className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 max-w-full rounded-xl border-discord/40 px-4 font-extrabold hover:bg-discord/15 @max-[16rem]:h-auto @max-[16rem]:whitespace-normal')}
         >
           <FontAwesomeIcon icon={faDiscord} className="text-discord" aria-hidden="true" />
           Csatlakozás a Discordhoz

@@ -4,13 +4,13 @@
  * also asks the authenticator code.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
-import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 
 const WRONG = 'Hibás kód. Írd be az app mostani kódját.'
 
@@ -58,8 +58,6 @@ async function reachPasswordStep() {
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'Jelszó mentése' }))
 
 describe('a 2FA account\'s forgotten password', { timeout: 15_000 }, () => {
-  beforeAll(stubBrowserApis)
-  afterEach(cleanup)
 
   it('asks the authenticator code with the new password and sends it', async () => {
     const { bodies } = backend(true)

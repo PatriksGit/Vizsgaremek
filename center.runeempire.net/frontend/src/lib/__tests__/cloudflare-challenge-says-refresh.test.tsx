@@ -1,17 +1,17 @@
 /**
- * Review 2026-12-20 B1-3: with Cloudflare's Under Attack mode on (the owner's answer to a bot wave), a request whose
+ * With Cloudflare's Under Attack mode on (the owner's answer to a bot wave), a request whose
  * clearance has run out gets Cloudflare's challenge page instead of an answer (403, HTML, `cf-mitigated: challenge`). A
  * request from the page's own script cannot pass that check, only a page load can, yet the player read "Váratlan hiba
  * történt, próbáld újra később.": trying again later fails the same way until the page is refreshed.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { LoginForm } from '@/features/auth/LoginForm'
 import { watchErrorToast } from '@/test/errorToast'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 function renderLogin() {
   render(
@@ -27,8 +27,6 @@ function renderLogin() {
 }
 
 describe('a request stopped by Cloudflare challenge', () => {
-  beforeAll(stubBrowserApis)
-  afterEach(cleanup)
 
   it('repro: tells the player to refresh the page', async () => {
     const errorToast = watchErrorToast()

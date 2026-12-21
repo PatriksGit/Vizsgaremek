@@ -3,7 +3,7 @@ import { useParams } from 'react-router'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MANAGEMENT_PAGES } from '@/features/app/nav'
 import { useLastError } from '@/hooks/useLastError'
-import { ApiError } from '@/lib/api'
+import { hasStatus } from '@/lib/api'
 
 import { Card, CardRow, LoadError, NotFoundCard } from './cards'
 import { statTilesClass } from './look'
@@ -90,7 +90,7 @@ function LoadFailed({ name, error, query }: { name: string; error: unknown; quer
   return (
     <>
       <PageHeader title={name} back={{ to: MANAGEMENT_PAGES.players, label: 'Játékosok' }} />
-      {error instanceof ApiError && error.status === 404 ? (
+      {hasStatus(error, 404) ? (
         <NotFoundCard text="Nincs ilyen játékos." to={MANAGEMENT_PAGES.players} label="Vissza a játékosokhoz" />
       ) : (
         <Card>

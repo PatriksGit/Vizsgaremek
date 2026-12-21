@@ -35,17 +35,18 @@ function EditLink({ rank }: { rank: ManagementRank }) {
   )
 }
 
+type RankListProps = { ranks: ManagementRank[] | undefined; now: Date }
+
 /**
  * The shop's ranks: a table from lg, one card per rank below it; skeletons while the first answer is on its way. `now` is
  * the server's moment of the list (one for every row, so a season reads the same everywhere).
  */
-export function RankList({ ranks, now }: { ranks: ManagementRank[] | undefined; now: Date }) {
+export function RankList({ ranks, now }: RankListProps) {
   return useCompactList() ? <RankCards ranks={ranks} now={now} /> : <RanksTable ranks={ranks} now={now} />
 }
 
 /** The table (a box of its own scrolls it sideways); skeleton rows while the first answer is on its way. */
-function RanksTable({ ranks, now }: { ranks: ManagementRank[] | undefined; now: Date }) {
-
+function RanksTable({ ranks, now }: RankListProps) {
   return (
     <ScrollX className="relative">
       <table className={cn(tableClass, 'min-w-200')}>
@@ -94,8 +95,7 @@ function Row({ rank, now }: { rank: ManagementRank; now: Date }) {
 }
 
 /** One card per rank, as drawn: the image and group with the pencil, the price lines, then the sale line. */
-function RankCards({ ranks, now }: { ranks: ManagementRank[] | undefined; now: Date }) {
-
+function RankCards({ ranks, now }: RankListProps) {
   if (!ranks) {
     return (
       <div aria-hidden="true">
@@ -118,8 +118,8 @@ function RankCards({ ranks, now }: { ranks: ManagementRank[] | undefined; now: D
         >
           <div className="flex items-center justify-between gap-3">
             <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-              {/* A wide prefix image shrinks to the card at a large text size (the table's cell scrolls instead). */}
-              <ListRankMark rank={rank} className="max-w-full min-w-0 shrink object-contain object-left" />
+              {/* A wide prefix image shrinks to the card and a long name plate wraps in it (the table's cell scrolls instead). */}
+              <ListRankMark rank={rank} className="max-w-full min-w-0 shrink object-contain object-left wrap-anywhere" />
               <span className="font-mono text-[13px] wrap-anywhere text-muted-foreground">{rank.group}</span>
             </span>
             <EditLink rank={rank} />
@@ -146,7 +146,10 @@ function ListRankMark({ rank, className }: { rank: ManagementRank; className?: s
   ) : (
     <span
       style={accentVars(rank.color)}
-      className="inline-block shrink-0 rounded-md bg-(--c) px-2.5 py-1 text-xs font-extrabold tracking-wide text-(--on-c) uppercase"
+      className={cn(
+        'inline-block shrink-0 rounded-md bg-(--c) px-2.5 py-1 text-xs font-extrabold tracking-wide text-(--on-c) uppercase',
+        className,
+      )}
     >
       {rank.name}
     </span>

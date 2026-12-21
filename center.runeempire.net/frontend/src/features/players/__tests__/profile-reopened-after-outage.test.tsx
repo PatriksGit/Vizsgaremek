@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-18, second round, A16-2). The bug it guards against:
+ * Regression test. The bug it guards against:
  * a profile opened while the backend was down for a moment, left, and opened again: the backend answers by then,
  * but nothing is asked, so the page shows only dashes for a minute more; each new visit starts that minute again.
  */
@@ -10,14 +10,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { PlayerProfilePage } from '@/features/players/PlayerProfilePage'
 import { ApiError } from '@/lib/api'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 const stats = {
@@ -34,7 +28,6 @@ const stats = {
 let down = false
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.useFakeTimers({ shouldAdvanceTime: true })
   getMock.mockReset()
   getMock.mockImplementation((url: string) => {

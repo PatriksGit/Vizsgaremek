@@ -1,10 +1,11 @@
 import type { UseMutationResult } from '@tanstack/react-query'
 
+import type { ChangePasswordValues } from '@/features/auth/schemas'
 import { http } from '@/lib/api'
 import { postData } from '@/lib/resource'
 
 /*
- * The Beállítások page's calls: only features/account uses them (review 2026-11-23 AUTH-S2).
+ * The Beállítások page's calls: only features/account uses them.
  * Each goes through useMutation in its caller, so a 401 forgets the account (src/queryClient.ts).
  */
 
@@ -12,7 +13,7 @@ import { postData } from '@/lib/resource'
  * Changes the logged-in player's password. This browser stays logged in (under a
  * new session id); every other session of the account ends on its next request.
  */
-export async function changePassword(request: { currentPassword: string; password: string; passwordConfirmation: string }): Promise<void> {
+export async function changePassword(request: ChangePasswordValues): Promise<void> {
   await http.put('/auth/password', {
     current_password: request.currentPassword,
     password: request.password,

@@ -1,30 +1,20 @@
 /**
- * Regression test (review 2026-12-18, A7-7). The bug it guards against:
+ * Regression test. The bug it guards against:
  * an image picked on the create page while "Létrehozás…" is on its way shows in its tile, but the rank is made
  * without it, and the page moves on with "Rang létrehozva.".
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { beforeAll, expect, it } from 'vitest'
 
 import { ManagementNewRankPage } from '@/features/management/ManagementNewRankPage'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-const originalAdapter = http.defaults.adapter
 beforeAll(() => {
-  stubBrowserApis()
   URL.createObjectURL = ((file: File) => `blob:${file.name}`) as unknown as typeof URL.createObjectURL
   URL.revokeObjectURL = () => {}
-})
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-  http.defaults.adapter = originalAdapter
 })
 
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })

@@ -1,29 +1,19 @@
 /**
- * Regression test (review 2026-12-18, second round, A17-4). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the GIF and the prefix upload at the same time. The GIF's answer, written before the prefix was stored,
  * arrives last and takes the stored prefix off the page. Ten forced rounds.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
 import { ManagementRankPage } from '@/features/management/ManagementRankPage'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 // jsdom has no canvas: the prefix needs no trim here.
 vi.mock('../trimTransparent', () => ({ trimmedPng: async (file: File) => file }))
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-  http.defaults.adapter = originalAdapter
-})
 
 const RANK = {
   group: 'archmage',

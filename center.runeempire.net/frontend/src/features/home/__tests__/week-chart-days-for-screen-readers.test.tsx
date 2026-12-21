@@ -1,23 +1,17 @@
 /**
- * Regression test (review 2026-11-24, home HO-K5; advisor, 2026-11-24): the week chart's daily minutes were only in its
+ * Regression test: the week chart's daily minutes were only in its
  * mouse tooltip. The chart is one labelled image (role="img", the week's total), so a screen reader and a keyboard
  * reached no single day. A screen-reader list beside it names each day up to today, like the chart draws them.
  *
  * Harness only: stubs for matchMedia and ResizeObserver (jsdom has neither).
  */
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import { beforeEach, expect, it, vi } from 'vitest'
 
 import { PlaytimeCard } from '@/features/home/PlaytimeCard'
-import { stubBrowserApis } from '@/test/fakeBackend'
 
 beforeEach(() => {
   vi.stubEnv('TZ', 'Europe/Budapest')
-  stubBrowserApis()
-})
-
-afterEach(() => {
-  cleanup()
 })
 
 /** Wednesday 18 November 2026, 12:00 in Budapest. */

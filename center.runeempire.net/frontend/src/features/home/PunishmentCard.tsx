@@ -50,7 +50,7 @@ export function PunishmentCard({ punishment, unavailable = false, label, delay }
       icon={faGavel}
       delay={delay}
       className={cn(given?.kind === 'lock' && 'border-lock/55')}
-      // The details' button fits its own line: inside the card's FitLine the zoom shrank its 44 px tap height too (UX-K5).
+      // The details' button fits its own line: inside the card's FitLine the zoom shrank its 44 px tap height too.
       fit={!given}
       value={unavailable ? null : given === null ? <span className="text-ok">Nincsen</span> : given && <PunishmentDetails punishment={given} />}
     >
@@ -68,7 +68,7 @@ export function PunishmentCard({ punishment, unavailable = false, label, delay }
 function PunishmentDetails({ punishment }: { punishment: Punishment }) {
   const look = lookOf(punishment.kind)
   // Controlled, so a tap opens the details too: Base UI's preview card opens only on a mouse hover or a
-  // keyboard focus, which a phone never sends (review 2026-11-17, UI-N1).
+  // keyboard focus, which a phone never sends.
   // Open for ONE punishment: a refresh that brings another leaves the new one closed.
   const shownKey = `${punishment.kind} ${punishment.issued_at}`
   const [openFor, setOpenFor] = useState<string | null>(null)
@@ -107,9 +107,9 @@ function PunishmentDetails({ punishment }: { punishment: Punishment }) {
         <FitLine>
           <span
             className={cn(
-              'leading-none font-extrabold whitespace-nowrap',
+              'font-extrabold whitespace-nowrap',
               look.text,
-              punishment.kind === 'lock' ? 'text-2xl md:text-3xl' : 'text-xl md:text-2xl',
+              punishment.kind === 'lock' ? 'text-2xl/none md:text-3xl/none' : 'text-xl/none md:text-2xl/none',
             )}
           >
             {punishment.kind === 'lock' ? 'Zárolva' : punishment.until ? shortDate(punishment.until) : 'Végleges'}
@@ -122,7 +122,7 @@ function PunishmentDetails({ punishment }: { punishment: Punishment }) {
         <span className={cn('text-[0.8125rem] font-extrabold', look.text)}>{look.title}</span>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
           <dt className="text-faint">Kapta</dt>
-          {/* On the Budapest clock like its end day and the game (H4). */}
+          {/* On the Budapest clock like its end day and the game. */}
           <dd className="text-foreground">{dateOrDash(punishment.issued_at, budapestDayAndTime)}</dd>
           <dt className="text-faint">Kiosztotta</dt>
           <dd className="wrap-anywhere text-foreground">{punishment.issued_by}</dd>

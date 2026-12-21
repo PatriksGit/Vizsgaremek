@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-20, B2-2). The bug it guards against: a request that left while the password change
+ * Regression test. The bug it guards against: a request that left while the password change
  * was on its way carried the old session, which the change ends ("every other session is logged out", this browser goes
  * on under a new one). The server answered it as a guest after the change, and the player who had just been told
  * "Megváltozott a jelszavad" landed on the login page. Coming back to the tab during Mentés is enough to send one.
@@ -8,23 +8,19 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import { RequireAccount } from '@/features/auth/guards'
 import { queryClient } from '@/queryClient'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
+import { toastMock } from '@/test/toastMock'
 import { ACCOUNT } from './settingsPage'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
   queryClient.clear()
-  vi.clearAllMocks()
 })
 
 /**

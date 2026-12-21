@@ -3,7 +3,7 @@ import { useState } from 'react'
 /**
  * The last failure of a query, kept while the failed query is asked again. TanStack v5 clears `error` while a query
  * without data refetches, so a card showing "429: wait a bit" would turn into the generic text until the answer
- * (review A2-3; also features/app/RootLayout). Only read it while the query has no data.
+ * (also features/app/RootLayout). Only read it while the query has no data.
  */
 export function useLastError(query: { error: unknown }) {
   const [lastError, setLastError] = useState(query.error)

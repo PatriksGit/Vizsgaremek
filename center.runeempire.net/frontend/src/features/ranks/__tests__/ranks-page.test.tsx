@@ -11,14 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MyStats } from '@/features/home/api'
 import { RanksPage } from '@/features/ranks/RanksPage'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 
@@ -78,7 +71,6 @@ const text = (element: HTMLElement) => element.textContent?.replace(/\s/g, ' ')
 const card = (name: string) => screen.getAllByRole('article').find((article) => within(article).queryByRole('heading', { name }))!
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW })
 })
 
@@ -94,7 +86,7 @@ describe('the rank cards', { timeout: 15_000 }, () => {
 
     expect(await screen.findByText('Aktív eddig: 2026.11.20.')).toBeTruthy()
     expect(screen.getAllByRole('article')).toHaveLength(3)
-    // Review 2026-11-17, F5: the card titles follow the page's h1, no level skipped.
+    // The card titles follow the page's h1, no level skipped.
     expect(within(card('Dragon')).getByRole('heading', { level: 2, name: 'Dragon' })).toBeTruthy()
     // A 30 / 90 nap switch, the chosen duration's price and one buy button (owner, 2026-11-17).
     expect((within(card('Dragon')).getByRole('radio', { name: '+30 nap' }) as HTMLInputElement).checked).toBe(true)
@@ -128,7 +120,7 @@ describe('the rank cards', { timeout: 15_000 }, () => {
     await act(() => vi.advanceTimersByTimeAsync(1000))
 
     expect(within(xmas).getByText('A vásárlási idő lejárt')).toBeTruthy()
-    // Plain text: no aria-disabled on a span without a role, which means nothing to a screen reader (review 2026-11-24 RK-K4).
+    // Plain text: no aria-disabled on a span without a role, which means nothing to a screen reader.
     expect(within(xmas).getByText('Már nem vásárolható').hasAttribute('aria-disabled')).toBe(false)
     expect(within(xmas).queryByRole('button', { name: /^Megveszem/ })).toBeNull()
   })
@@ -325,7 +317,7 @@ describe('the rank cards', { timeout: 15_000 }, () => {
     await vi.waitFor(() => expect(balance.textContent).toContain('—'))
   })
 
-  /** Review 2026-11-17, F3: a fresh database, or every rank removed in the management section. */
+  /** A fresh database, or every rank removed in the management section. */
   it('an empty shop says so instead of showing an empty page', async () => {
     backend(statsWith(null), [])
     renderPage()
@@ -346,7 +338,7 @@ describe('the rank cards', { timeout: 15_000 }, () => {
   })
 
   /**
-   * Review 2026-11-17: TanStack v5 makes a refetch of a failed query without data pending again;
+   * TanStack v5 makes a refetch of a failed query without data pending again;
    * gated on isError, the pressed button turned into skeletons. It stays, switched off, until the answer.
    */
   it('"Újrapróbálás" stays on screen, switched off, while it tries again', async () => {

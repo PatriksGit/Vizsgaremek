@@ -62,7 +62,7 @@
 /*
  * RuneEmpire palette (the owner's Claude Design dashboard, 2026-11-13): warm
  * near-black surfaces, one gold accent, status colours used only for status.
- *   background #0C0B09 page       sidebar  #100F0C side menu, bars
+ *   background #0C0B09 page       sidebar  #100F0C phone bars, day heads
  *   card       #15130F cards      sunken   #1A1813 rows inside a card
  *   raised     #1E1B15 pills      popover  #1F1C16 tooltips, menus
  *   popup-border #2F2A21 the edge of a menu, hover card or chart tooltip
@@ -136,8 +136,8 @@
         scrollbar-gutter: stable;
     }
     /*
-     * No lone short word on a text's last line ("is.", "itt.", "el"): the browser evens out the last lines (review
-     * 2026-11-24 VI-8). Firefox ignores it, so a word that must not break at its hyphen also gets a nowrap span.
+     * No lone short word on a text's last line ("is.", "itt.", "el"): the browser evens out the last lines.
+     * Firefox ignores it, so a word that must not break at its hyphen also gets a nowrap span.
      */
     p, li, h1, h2, h3, [data-slot='field-error'] {
         text-wrap: pretty;
@@ -192,7 +192,7 @@
     }
 }
 
-/* The purchase popup's icon circle pops in as the popup opens (owner, 2026-11-17: "a proper popup"). */
+/* A popup's icon circle (a purchase, a transfer, 2FA switched on) pops in as the popup opens (owner, 2026-11-17: "a proper popup"). */
 @keyframes popup-icon {
     from {
         opacity: 0;
@@ -354,6 +354,7 @@
  * opens; fade-in: rows that arrive (a list replacing its skeletons, the Napló's older entries); drop-in: a panel or a
  * row that opens (the phone menu, a new price row). Exits are instant. Filled backwards only: once played, no
  * transform or opacity stays on the element -- why: a kept transform makes a containing block for fixed children.
+ * The player pages use fade-in and drop-in the same way.
  */
 @keyframes view-in {
     from {
@@ -411,7 +412,7 @@ form:has([data-sticky-actions]) :is(input, textarea, label, button, [role='check
 
 /*
  * Phones: a link or field reached with Tab (a keyboard on the phone, a desktop window zoomed to 400 %) scrolls clear of the
- * top bar and the tab bar (AppLayout), not under them (review 2026-12-20, B3-2). Only below md: there is no rail there.
+ * top bar and the tab bar (AppLayout), not under them. Only below md: there is no rail there.
  * The top bar's own controls count as seen where they stand, or Tab onto them would scroll the page, like the rail above.
  */
 @media (width < 48rem) {

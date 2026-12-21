@@ -43,25 +43,17 @@ export function RegisterForm() {
     setPending({ email, expiresInMinutes: Math.max(1, Math.round((expiresAt - Date.now()) / 60_000)) })
   }
 
-  async function requestCode(values: RegisterValues, fresh = false) {
-    const details = JSON.stringify(values)
-    // Back to look and sent unchanged: the code in the mailbox is still the one.
-    if (!fresh && sent.current?.details === details && Date.now() < sent.current.code.expiresAt) {
-      showCodeStep(sent.current.code)
-      return
-    }
-
-    const code = await startRegistration.mutateAsync({
-      displayName: values.name,
-      email: values.email,
-      password: values.password,
-      passwordConfirmation: values.passwordConfirmation,
-      termsAccepted: values.termsAccepted,
-      ageConfirmed: values.ageConfirmed,
-      newsletter: values.newsletter,
-    })
-    sent.current = { details, code }
+  async function sendCode(values: RegisterValues) {
+    const code = await startRegistration.mutateAsync(values)
+    sent.current = { details: JSON.stringify(values), code }
     showCodeStep(code)
+  }
+
+  async function submitDetails(values: RegisterValues) {
+    const last = sent.current
+    // Back to look and sent unchanged: the code in the mailbox is still the one.
+    if (last?.details === JSON.stringify(values) && Date.now() < last.code.expiresAt) showCodeStep(last.code)
+    else await sendCode(values)
   }
 
   /**
@@ -74,7 +66,7 @@ export function RegisterForm() {
       // Trimmed like a submit, so going back and sending the same details still
       // matches; details edited into an invalid shape go as typed, for the backend to answer.
       const parsed = registerSchema.safeParse(form.getValues())
-      await requestCode(parsed.success ? parsed.data : form.getValues(), true)
+      await sendCode(parsed.success ? parsed.data : form.getValues())
       return true
     } catch (error) {
       if (error instanceof ApiError && Object.keys(error.fieldErrors).length > 0) {
@@ -120,7 +112,7 @@ export function RegisterForm() {
           />
         ) : (
           <RegisterDetailsStep
-            onSubmit={(values) => requestCode(values)}
+            onSubmit={submitDetails}
             focusEmail={cameBack}
             onEnterCode={(email) => setPending({ email, expiresInMinutes: null })}
           />

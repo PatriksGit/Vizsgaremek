@@ -124,7 +124,8 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
   return (
     <>
       <form onSubmit={ask} noValidate>
-        <div className="flex flex-col gap-7 p-6">
+        {/* 28 px at the bottom: the reason's error needs them (FieldError), it lay 4 px above the buttons' line. */}
+        <div className="flex flex-col gap-7 p-6 pb-7">
           {errors.form && (
             <Notice tone="danger" id={errorId('form')} role="alert">
               {errors.form}

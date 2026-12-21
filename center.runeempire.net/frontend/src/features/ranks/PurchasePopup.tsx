@@ -1,6 +1,6 @@
 import { faCheck, faQuestion, faXmark } from '@fortawesome/free-solid-svg-icons'
 
-import { Popup, PopupChoice, PopupClose, PopupNote, TitleWithRoom } from '@/components/app/Popup'
+import { Popup, PopupChoice, PopupClose, PopupNote, QuestionTitle } from '@/components/app/Popup'
 import { budapestDay, countFormat } from '@/lib/budapest'
 
 import type { Rank } from './api'
@@ -28,9 +28,6 @@ export type Attempt = {
   unsure: boolean
 }
 
-/** The title once nobody knows how a sent purchase ended. */
-const UNSURE = 'Nem tudjuk, sikerült-e'
-
 type PurchasePopupProps = {
   rank: Rank
   offer: SentPurchase
@@ -41,7 +38,8 @@ type PurchasePopupProps = {
 
 /**
  * What the purchase popup says: why the rank cannot be bought (Bezárás), or the question with the price and the expiry
- * (Igen / Mégse). Sent and not refused, it stays the question, whatever has changed since: its answer must be read.
+ * (Igen / Mégse). A balance that cannot be read never counts as too few runes. Sent and not refused, it stays the
+ * question, whatever has changed since: its answer must be read.
  */
 export function PurchasePopup({ rank, offer: { days, price, balance, ownership }, attempt, now, onConfirm }: PurchasePopupProps) {
   const sent = attempt !== null && attempt.state !== 'refused'
@@ -92,7 +90,7 @@ export function PurchasePopup({ rank, offer: { days, price, balance, ownership }
     <Popup
       icon={faQuestion}
       tone="primary"
-      title={<TitleWithRoom shown={attempt?.unsure ? UNSURE : question} other={attempt?.unsure ? question : UNSURE} />}
+      title={<QuestionTitle question={question} unsure={attempt?.unsure === true} />}
       body={
         <>
           <span>{`${rank.name} · ${durationText(days)}`}</span>

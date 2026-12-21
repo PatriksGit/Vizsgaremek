@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-19, A28-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the popup sign-in's check fails twice in one watch. The first failure (the manager looked at the tab during the
  * sign-in) is said; the second, after the popup reported its end and the watch is over, must be said too: nothing else
  * happens on the page, the popup is gone, and only a new click helps.
@@ -7,7 +7,7 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { AccountPage } from '@/features/account/AccountPage'
@@ -15,7 +15,7 @@ import type { Account } from '@/features/auth/api'
 import { accountQueryKey } from '@/features/auth/queries'
 import { stopSignInWatch } from '@/features/management/popupSignIn'
 import { dismissError } from '@/lib/toastError'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -47,7 +47,6 @@ class FakeChannel {
 }
 
 const open = vi.fn()
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   channels = []
   vi.stubGlobal('BroadcastChannel', FakeChannel)
@@ -59,7 +58,6 @@ afterEach(() => {
   dismissError()
   cleanup()
   onlineManager.setOnline(true)
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
 

@@ -4,13 +4,13 @@
  * code logs in.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { LoginForm } from '@/features/auth/LoginForm'
 import { watchErrorToast } from '@/test/errorToast'
-import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
+import { installFakeBackend, type Handler } from '@/test/fakeBackend'
 
 const ACCOUNT = {
   uuid: 'u-1',
@@ -23,9 +23,6 @@ const ACCOUNT = {
 }
 const WRONG = 'Hibás kód. Írd be az app mostani kódját.'
 const EXPIRED = 'A belépés lejárt, add meg újra a jelszavad.'
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 function renderLogin(codeAnswer: Handler) {
   const codes: string[] = []

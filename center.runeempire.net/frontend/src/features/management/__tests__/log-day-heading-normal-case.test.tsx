@@ -1,23 +1,15 @@
 /**
- * Review 2026-12-20, V4-5: the Napló's day headings are small labels, so they are in normal case like every other one
+ * The Napló's day headings are small labels, so they are in normal case like every other one
  * (owner, 2026-12-19): "Ma · 2026. december 3.", not "MA · 2026. DECEMBER 3." with wide letter spacing.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { ManagementLogPage } from '@/features/management/ManagementLogPage'
 import type { ManagementAction } from '@/features/management/logApi'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  http.defaults.adapter = originalAdapter
-})
+import { installFakeBackend } from '@/test/fakeBackend'
 
 const row = (id: number, created_at: string): ManagementAction => ({
   id,

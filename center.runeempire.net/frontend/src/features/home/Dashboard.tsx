@@ -1,11 +1,12 @@
 import { faClock, faCoins, faHatWizard } from '@fortawesome/free-solid-svg-icons'
 import { Clock } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
 
 import { Pill } from '@/components/app/Pill'
 import { rankColor } from '@/components/app/rankColor'
 import type { ProfileBack } from '@/features/players/links'
 
+import { useChanged } from '@/hooks/useChanged'
 import { countFormat, shortDate } from '@/lib/budapest'
 import type { Answered } from '@/lib/resource'
 import { cn } from '@/lib/utils'
@@ -90,7 +91,7 @@ export function Dashboard({ wording, name, registeredAt, stats: statsQuery, frie
             delay={680}
           >
             {stats?.rank?.expires_at && (
-              // Like the "Csatlakozott" pill (V1): it may grow and break once, only between the label and the date.
+              // Like the "Csatlakozott" pill: it may grow and break once, only between the label and the date.
               <Pill tone="gold" className="min-h-6.5 self-start py-1">
                 <Clock className="size-3.25 shrink-0" aria-hidden="true" />
                 <span>
@@ -130,12 +131,11 @@ export function Dashboard({ wording, name, registeredAt, stats: statsQuery, frie
 
 /** The runes; a change a refresh brings (spent or got in game) lights up gold for a moment, like the Egyenleged bar. */
 function Runes({ runes }: { runes: number }) {
-  const [last, setLast] = useState({ runes, changed: false })
-  if (last.runes !== runes) setLast({ runes, changed: true })
+  const changed = useChanged(runes)
 
   // Keyed by the number, so every change lights it again; a colour, no movement, so it stays under reduced motion.
   return (
-    <span key={runes} className={cn(last.changed && 'balance-changed')}>
+    <span key={runes} className={cn(changed && 'balance-changed')}>
       {countFormat.format(runes)}
     </span>
   )

@@ -3,10 +3,8 @@
  * logged-in visitor may open it too: the settings page will link here for a
  * forgotten current password.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
 // The logged-in frame and the overview are not on this path.
 vi.mock('@/features/app/AppLayout', async () => {
@@ -34,8 +32,6 @@ async function forgotPanelIsActive() {
 }
 
 describe('the forgotten password address', { timeout: 15_000 }, () => {
-  beforeAll(stubBrowserApis)
-  afterEach(cleanup)
 
   it('opens the panel for a guest, with its title and a way back to the login', async () => {
     await open('/forgot-password')

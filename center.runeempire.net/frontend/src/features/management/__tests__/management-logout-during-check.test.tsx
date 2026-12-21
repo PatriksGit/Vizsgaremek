@@ -1,6 +1,6 @@
 /**
- * Regression test (frontend review 2026-11-23).
- * AM-5: "Megnyitás" tapped, then "Kijelentkezés" while /management/me is still on its way.
+ * Regression test.
+ * "Megnyitás" tapped, then "Kijelentkezés" while /management/me is still on its way.
  * The logout's setAccount cancels every query, so useOpenManagement's fetchQuery rejects with
  * TanStack's CancelledError, and its catch toasts it as "Váratlan hiba történt, próbáld újra később."
  * although nothing went wrong: the player logged out on purpose.
@@ -8,15 +8,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import type { Account } from '@/features/auth/api'
 import { RequireAccount } from '@/features/auth/guards'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -28,13 +26,11 @@ const ACCOUNT: Account = {
   registered_at: '2026-01-01T00:00:00Z',
 }
 
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace: vi.fn(), assign: vi.fn() })
 })
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
 

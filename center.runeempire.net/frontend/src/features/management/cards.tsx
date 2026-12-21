@@ -1,6 +1,8 @@
+import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 import type { ComponentProps, ReactNode } from 'react'
 import { Link } from 'react-router'
 
+import { EmptyState } from '@/components/app/EmptyState'
 import { LoadError as SharedLoadError } from '@/components/app/LoadError'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
@@ -71,7 +73,8 @@ export function StatTile({
 }) {
   return (
     <div className={cn(cardLook, 'flex flex-col gap-1.5 py-4 pl-5', action ? 'pr-3.5' : 'pr-5')}>
-      <span className="text-[13px] font-medium text-muted-foreground">{label}</span>
+      {/* Balanced, or "Fiókok azonos IP-ről" broke at its hyphen on a 360 px phone. */}
+      <span className="text-[13px] font-medium text-balance text-muted-foreground">{label}</span>
       {/* With a button the value side shrinks (its FitLine) before the button would drop under the number. */}
       {/* Phones: as tall as a row with a button, so the values of two tiles side by side are on one line. */}
       <div className={cn('flex min-w-0 items-center justify-between gap-x-2 gap-y-1 max-md:min-h-9', !action && 'flex-wrap')}>
@@ -105,6 +108,17 @@ export function FormCard({ title, children, className }: { title: ReactNode; chi
 /** The site's LoadError with Management's button. */
 export function LoadError(props: Omit<ComponentProps<typeof SharedLoadError>, 'buttonClassName'>) {
   return <SharedLoadError {...props} buttonClassName={secondaryButtonClass} />
+}
+
+/** A filtered list's empty answer: why nothing is there, and the button that clears the search and the filters. */
+export function NoMatch({ text, onClear }: { text: ReactNode; onClear: () => void }) {
+  return (
+    <EmptyState icon={faMagnifyingGlass} title="Nincs találat" text={text}>
+      <button type="button" onClick={onClear} className={secondaryButtonClass}>
+        Szűrők törlése
+      </button>
+    </EmptyState>
+  )
 }
 
 /** The card of an address that names nothing (a 404): the sentence and the way back to the list. */

@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-11-17, ranks R1). The bug it guards against: an open rank dialog keeps the rank object it was opened with. When
+ * Regression test. The bug it guards against: an open rank dialog keeps the rank object it was opened with. When
  * GET /api/ranks is refetched (window focus after the 60 s staleTime) and staff
  * changed the price or removed the rank, the card behind shows the new data
  * while the open popup still shows the old price / a rank no longer on sale.
@@ -11,14 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MyStats } from '@/features/home/api'
 import { RanksPage } from '@/features/ranks/RanksPage'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const NOW = new Date('2026-11-16T12:00:00Z')
@@ -41,7 +34,6 @@ const rank = (group: string, name: string, thirty: number) => ({
 let ranks = [rank('dragon', 'Dragon', 2000), rank('mage', 'Mage', 1000)]
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW })
   ranks = [rank('dragon', 'Dragon', 2000), rank('mage', 'Mage', 1000)]
   getMock.mockImplementation(async (url: string) => {

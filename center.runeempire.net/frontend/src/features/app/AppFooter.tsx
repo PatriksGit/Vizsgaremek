@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 /**
  * The logged-in pages' footer: one quiet line of the copyright and the legal and social links, and the Mojang notice.
  * Phones: the links in two even columns (legal left, social right, read down then across), the copyright under them
- * (review 2026-12-04 V-3: one wrapping row put the copyright between links and left lines of uneven length).
+ * (one wrapping row put the copyright between links and left lines of uneven length).
  */
 export function AppFooter() {
   const links = [...site.legalLinks, ...site.socialLinks]

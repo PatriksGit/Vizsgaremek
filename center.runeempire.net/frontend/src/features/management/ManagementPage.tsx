@@ -4,6 +4,7 @@ import { Outlet, useNavigate, useSearchParams } from 'react-router'
 import { BackLink } from '@/components/app/BackLink'
 import { Notice } from '@/components/app/Notice'
 import { site } from '@/config/site'
+import { PAGES } from '@/features/app/nav'
 import { formMessage } from '@/lib/api'
 import { enterAfter } from '@/lib/motion'
 
@@ -99,7 +100,7 @@ function SignInError({ errorCode, email }: { errorCode: string | null; email: st
     shown.current = true
     toastSignInError(errorCode, email)
     // quiet: home without the page-load build-up, so a refusal does not look like a fresh login (owner, 2026-11-23).
-    navigate('/', { replace: true, state: { quiet: true } })
+    navigate(PAGES.home, { replace: true, state: { quiet: true } })
   }, [errorCode, email, navigate])
 
   return null
@@ -107,7 +108,7 @@ function SignInError({ errorCode, email }: { errorCode: string | null; email: st
 
 /**
  * The grant could not be read (a 403 without the permission, the server down): the text, no retry button; a refresh asks again.
- * The app's usual message: a refusal's own text, or what a timeout, no connection or a 5xx says (review K1).
+ * The app's usual message: a refusal's own text, or what a timeout, no connection or a 5xx says.
  */
 function FailedCard({ error }: { error: unknown }) {
   return (
@@ -119,7 +120,7 @@ function FailedCard({ error }: { error: unknown }) {
         </Notice>
       </div>
       {/* No app menu here: the one way on, back to the website. */}
-      <BackLink to="/" className="min-h-11 self-center px-2 max-md:my-0">
+      <BackLink to={PAGES.home} className="min-h-11 self-center px-2 max-md:my-0">
         Vissza a Centerbe
       </BackLink>
     </div>

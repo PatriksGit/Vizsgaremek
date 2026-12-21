@@ -1,27 +1,20 @@
 /**
- * Regression test (review 2026-12-18, second round, A17-2). The bug it guards against:
+ * Regression test. The bug it guards against:
  * another manager's new price reaches the open editor (a refetch on focus), but the form keeps the old one
  * without a word, and the next save of another field writes the old price back over it.
  */
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 
 import { ManagementRankPage } from '@/features/management/ManagementRankPage'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
   focusManager.setFocused(undefined)
-  http.defaults.adapter = originalAdapter
 })
 
 const RANK = {

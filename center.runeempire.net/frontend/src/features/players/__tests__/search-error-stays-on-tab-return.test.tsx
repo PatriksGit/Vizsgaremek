@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-18, second round, A16-1, path 3). The bug it guards against:
+ * Regression test. The bug it guards against:
  * "pa" is answered (PaBlo, Patrik), the search for "pat" is refused. A return to the tab asks again by
  * itself: until that answer the error card, its focused button with it, gives way to the earlier answer's list, so the keyboard focus falls back to the page.
  */
@@ -10,20 +10,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { PlayersPage } from '@/features/players/PlayersPage'
 import { ApiError } from '@/lib/api'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 const answer = { data: { data: [{ name: 'PaBlo' }, { name: 'Patrik' }], meta: { more: 0 } } }
 const refused = new ApiError(429, 'Túl sok próbálkozás. Próbáld újra 1 perc múlva.', {}, { code: 'too_many_requests' })
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.useFakeTimers({ shouldAdvanceTime: true })
   getMock.mockReset()
 })

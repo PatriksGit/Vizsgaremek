@@ -1,6 +1,6 @@
 /**
- * Regression test (frontend review 2026-11-23).
- * AM-7: the app's rule (src/queryClient.ts): "Any request answered with 401 means the session is
+ * Regression test.
+ * The app's rule (src/queryClient.ts): "Any request answered with 401 means the session is
  * gone: forget the account, and the guards send the player to login". It lives in the Query and
  * Mutation caches, but PasswordRow (changePassword) and both 2FA code dialogs (enableTwoFactor,
  * disableTwoFactor) call the API directly, so their 401 (the session ended meanwhile: e.g. a password
@@ -11,26 +11,23 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import { RequireAccount } from '@/features/auth/guards'
 import { queryClient } from '@/queryClient'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
+import { toastMock } from '@/test/toastMock'
 import { ACCOUNT } from './settingsPage'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `data:image/png;base64,${btoa(url)}`) } }))
 
 const GONE: Reply = { status: 401, data: { message: 'Ehhez be kell jelentkezned.', code: 'unauthenticated' } }
 
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
   queryClient.clear()
-  vi.clearAllMocks()
 })
 
 const SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
@@ -84,14 +81,14 @@ it('control: the same change answered 204 keeps the player on the page and says 
   expect(queryClient.getQueryData(['account'])).not.toBeNull()
 })
 
-it('control path2: a 401 on the 2FA setup (a useMutation) forgets the account', async () => {
+it('control: a 401 on the 2FA setup (a useMutation) forgets the account', async () => {
   renderPage()
   fireEvent.click(within(screen.getByRole('region', { name: 'Kétlépcsős azonosítás' })).getByRole('button', { name: 'Bekapcsolás' }))
 
   expect(await screen.findByRole('heading', { name: 'Belépés' })).toBeTruthy()
 })
 
-// Done by hand for the two code dialogs (the review checked only PasswordRow): their codes go through a useMutation too.
+// The two code dialogs: their codes go through a useMutation too.
 it('a 401 on the 2FA switch-on code forgets the account', async () => {
   renderPage(GONE, { setup: SETUP })
   fireEvent.click(within(screen.getByRole('region', { name: 'Kétlépcsős azonosítás' })).getByRole('button', { name: 'Bekapcsolás' }))

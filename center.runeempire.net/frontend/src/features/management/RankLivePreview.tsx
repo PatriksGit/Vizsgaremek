@@ -29,7 +29,7 @@ function shownColor(values: RankFormValues, luckpermsColor: string | null): stri
 
 /**
  * The typed season's last day as the shop writes it ("2026.12.26-ig"), or null for a year-round rank or a date not
- * accepted yet. Only the picked day reformatted: no clock, no time zone (the backend converts; review 2026-12-04 A2-K1).
+ * accepted yet. Only the picked day reformatted: no clock, no time zone (the backend converts).
  */
 function seasonText(values: RankFormValues): string | null {
   if (!values.seasonal || seasonProblem(values.seasonEndsOn) !== null) return null

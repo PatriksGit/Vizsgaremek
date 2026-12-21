@@ -14,6 +14,7 @@ import {
   verifyResetCode,
   type Account,
 } from './api'
+import type { NewPasswordValues } from './schemas'
 
 /** The logged-in account (null for a guest); every login, logout and 401 updates it. */
 export const accountQueryKey = ['account'] as const
@@ -95,7 +96,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: logout,
     onSuccess: () => setAccount(queryClient, null, true),
-    // Every logout button (the sidebar's menu, Beállítások on phones) shows a failure the same way.
+    // Every logout button (the rail's menu, Beállítások on phones) shows a failure the same way.
     onError: toastError,
   })
 }
@@ -126,7 +127,7 @@ export function useResetPassword() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (request: { password: string; passwordConfirmation: string; twoFactorCode?: string }) => {
+    mutationFn: async (request: NewPasswordValues) => {
       const { username } = await resetPassword(request)
       let account: Account | null
       try {

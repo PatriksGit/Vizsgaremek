@@ -28,7 +28,7 @@ export const TOTP_LENGTH = 6
 
 /**
  * The allowed symbols' example in every password text (the field hints, the Beállítások checklist), with
- * no-break spaces: it broke into "(pl. ! @ #" / "_ -)" on phones (review 2026-11-23, V7).
+ * no-break spaces: it broke into "(pl. ! @ #" / "_ -)" on phones.
  */
 export const PASSWORD_EXAMPLE = '(pl.\u00a0!\u00a0@\u00a0#\u00a0_\u00a0-)'
 

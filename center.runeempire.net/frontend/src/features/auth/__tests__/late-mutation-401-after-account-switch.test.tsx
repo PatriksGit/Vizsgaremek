@@ -1,11 +1,11 @@
 /**
- * Regression test (review 2026-12-18, A4-3). The bug it guards against:
+ * Regression test. The bug it guards against:
  * a mutation the previous session sent answers 401 after another account logged in. setAccount drops the old
  * session's queries, but nothing drops its mutations, and queryClient.ts forgets the account on any mutation's 401: the
  * new, valid login is thrown back to the login page. The query side of this is late-401-after-account-switch.test.tsx.
  */
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { beforeEach, expect, it, vi } from 'vitest'
 
 import type { Reply } from '@/test/fakeBackend'
 
@@ -26,14 +26,12 @@ const account = (name: string) => ({
 })
 
 beforeEach(() => void vi.resetModules())
-afterEach(cleanup)
 
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 300)))
 
 /** A saves a new password on a slow backend, logs out meanwhile, and B logs in; the save's 401 comes before or after that. */
 async function switchAccounts(answered: 'before the login' | 'after the login') {
-  const { installFakeBackend, stubBrowserApis } = await import('@/test/fakeBackend')
-  stubBrowserApis()
+  const { installFakeBackend } = await import('@/test/fakeBackend')
   let answerSave!: (reply: Reply) => void
   installFakeBackend({
     'GET /auth/me': () => ({ status: 200, data: { data: account('Steve_01') } }),

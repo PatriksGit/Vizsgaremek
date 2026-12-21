@@ -2,6 +2,7 @@ import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { faEnvelope, faEye, faEyeSlash, faLock, faUser } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { Link } from 'react-router'
 
 import { InputIcon } from '@/components/app/InputIcon'
 import { textBoxLook } from '@/components/app/interactive'
@@ -9,6 +10,9 @@ import { NumberInput } from '@/components/app/NumberInput'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+
+import { useFromState } from './fromState'
+import { quietLinkClass } from './styles'
 
 type TextFieldProps = Omit<ComponentProps<'input'>, 'id'> & {
   label: string
@@ -136,5 +140,33 @@ export function PasswordField(props: PasswordFieldProps) {
         </button>
       }
     />
+  )
+}
+
+/**
+ * The password the player has now (login, password change), with the way to the forgotten password panel beside its label:
+ * outside the label, so that stays the field's whole name, and after the input in the Tab order. A container: when the two
+ * no longer fit side by side (large browser text), the link goes under the input, past the error's place. `className` is
+ * for the container.
+ */
+export function CurrentPasswordField({ forgotText, className, ...props }: PasswordFieldProps & { forgotText: string }) {
+  // The page a guest asked for comes along to the panel.
+  const fromState = useFromState()
+
+  return (
+    <div className={cn('@container relative flex flex-col', className)}>
+      <PasswordField autoComplete="current-password" {...props} />
+      <Link
+        to="/forgot-password"
+        state={fromState}
+        className={cn(
+          'absolute top-0 right-0 max-md:-top-3',
+          quietLinkClass,
+          'max-md:my-0 @max-[13.5rem]:static @max-[13.5rem]:mt-6 @max-[13.5rem]:self-end',
+        )}
+      >
+        {forgotText}
+      </Link>
+    </div>
   )
 }

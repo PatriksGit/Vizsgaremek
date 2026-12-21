@@ -28,7 +28,12 @@ function PlayerRankTag({ player }: { player: ManagementPlayer }) {
   return (
     <span className="flex max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       <span className="text-[13px] text-muted-foreground">Csoport</span>
-      <RankMark rank={player.rank} className="h-5.75 min-w-0 object-left" />
+      <RankMark
+        rank={player.rank}
+        className="h-5.75 min-w-0 object-left"
+        // A long group name wraps in the card, which cut it.
+        tagClassName="max-w-full whitespace-normal wrap-anywhere"
+      />
     </span>
   )
 }
@@ -49,17 +54,10 @@ export function PlayerHeaderCard({ player }: { player: ManagementPlayer }) {
           <h1 className="font-heading text-[32px] leading-[1.05] wrap-anywhere text-foreground">{player.name}</h1>
           <div className="flex flex-wrap gap-2">
             <PlayerRankTag player={player} />
-            {player.online ? (
-              <Tag tone="ok">
-                <Dot tone="ok" />
-                Online
-              </Tag>
-            ) : (
-              <Tag tone="neutral">
-                <Dot tone="off" />
-                Offline
-              </Tag>
-            )}
+            <Tag tone={player.online ? 'ok' : 'neutral'}>
+              <Dot tone={player.online ? 'ok' : 'off'} />
+              {player.online ? 'Online' : 'Offline'}
+            </Tag>
             {player.locked && <Tag tone="danger">Zárolva</Tag>}
           </div>
         </div>

@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-18, second round, A11-1, the transfer's path). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the answer of a transfer is lost while the server still works on it. The form itself sends
  * the player to the Napló ("Megnyitom a Naplót"), which does not show it yet. Back on Átutalás the same transfer asked
  * for again carries a new id, and the runes go twice. The same when the player leaves with Back while the request runs,
@@ -11,7 +11,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { TransferPage } from '@/features/runes/TransferPage'
-import { installFakeBackend, type Reply, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 
@@ -24,7 +24,6 @@ let land: () => void
 let router: ReturnType<typeof createMemoryRouter>
 
 beforeEach(() => {
-  stubBrowserApis()
   sessionStorage.clear()
   document.cookie = 'XSRF-TOKEN=x'
   runes = 1000

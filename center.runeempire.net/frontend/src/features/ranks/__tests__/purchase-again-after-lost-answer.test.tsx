@@ -1,16 +1,16 @@
 /**
- * Regression test (review 2026-12-18, A1-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the answer of a purchase is lost, the player presses Mégse and buys the same rank again from its card. The server knows
  * a purchase by its id only, so a second id is a second charge.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import type { MyRank } from '@/features/ranks/api'
 import { RanksPage } from '@/features/ranks/RanksPage'
-import { installFakeBackend, type Reply, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const UNKNOWN = /^Nem biztos, hogy a vásárlás sikerült/
@@ -23,7 +23,6 @@ let mine: MyRank[]
 let purchase: (body: { price: number; purchase_id: string }) => Reply
 
 beforeEach(() => {
-  stubBrowserApis()
   document.cookie = 'XSRF-TOKEN=x'
   runes = 5000
   price = 2000
@@ -51,8 +50,6 @@ beforeEach(() => {
     </QueryClientProvider>,
   )
 })
-
-afterEach(cleanup)
 
 async function openPopup() {
   fireEvent.click(await screen.findByRole('button', { name: /: Dragon, 30 nap$/ }))

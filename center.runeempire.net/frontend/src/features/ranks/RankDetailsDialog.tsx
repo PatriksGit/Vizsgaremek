@@ -2,54 +2,39 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { rankColor } from '@/components/app/rankColor'
 import { countFormat } from '@/lib/budapest'
 
-import type { MyRank, Rank } from './api'
+import type { MyRank } from './api'
 import { BuyBox } from './BuyBox'
 import { Markdown } from '@/components/app/Markdown'
 import { ownershipOf } from './ownership'
 import { RankBanner, RankStatus } from './RankParts'
 import { accentVars } from './shop'
+import type { RankDialog } from './useRankDialog'
 
 type RankDetailsDialogProps = {
-  /** The rank shown; null keeps the dialog shut. */
-  rank: Rank | null
+  dialog: RankDialog
   /** The player's ranks; undefined when they are not read. */
   mine: MyRank[] | undefined
   /** The player's runes: undefined while loading, null when they cannot be read. */
   balance: number | null | undefined
   now: Date
-  onClose: () => void
-  /** Open or closing. The rank stays while it closes, so the exit animation shows its content, not an empty frame (UI-N2). */
-  open: boolean
-  /** The exit animation has finished: the rank can go. */
-  onClosed: () => void
   /** Opens the purchase on this many days (null: for good). */
   onBuy: (days: number | null) => void
 }
 
 /**
- * "Mit kapsz?": the banner and the name on top, the rank's Markdown text as one
- * scrolling document, and the duration buttons always in view at the bottom.
- * There is no product page behind it, so it repeats what the card says (the
- * rank colour, the season, until when it is the player's) and
- * shows the balance above the buttons (review 2026-11-17).
+ * "Tudj meg többet a rangról": the banner and the name on top, the rank's Markdown text as one scrolling document, and
+ * the BuyBox always in view at the bottom. There is no product page behind it, so it repeats what the card says (the
+ * rank colour, the season, until when it is the player's) and shows the balance above the BuyBox.
  */
-export function RankDetailsDialog({
-  rank,
-  mine,
-  balance,
-  now,
-  onClose,
-  open,
-  onClosed,
-  onBuy,
-}: RankDetailsDialogProps) {
+export function RankDetailsDialog({ dialog, mine, balance, now, onBuy }: RankDetailsDialogProps) {
+  const { rank } = dialog
   const ownership = rank && ownershipOf(rank, mine, now)
 
   return (
     <Dialog
-      open={open}
-      onOpenChange={(next) => !next && onClose()}
-      onOpenChangeComplete={(next) => !next && onClosed()}
+      open={dialog.open && dialog.onSale}
+      onOpenChange={(next) => !next && dialog.close()}
+      onOpenChangeComplete={(next) => !next && dialog.closed()}
     >
       <DialogContent
         style={accentVars(rank?.color ?? null)}

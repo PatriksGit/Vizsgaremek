@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-20, CodeRabbit on B2-2). The bug it guards against: the password change paused the
+ * Regression test. The bug it guards against: the password change paused the
  * queries and, when it ended, let them go on, also when a Management sign-in popup had been opened meanwhile.
  * The popup's pause guards the session the Google callback renews: a request answered with
  * the old id writes it back into the cookie and logs the player out of the website. On a desktop the rail's account menu
@@ -9,26 +9,22 @@
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import { RequireAccount } from '@/features/auth/guards'
 import { stopSignInWatch, watchSignInPopup } from '@/features/management/popupSignIn'
 import { queryClient } from '@/queryClient'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
+import { toastMock } from '@/test/toastMock'
 import { ACCOUNT } from './settingsPage'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-beforeAll(stubBrowserApis)
 afterEach(() => {
   stopSignInWatch()
   onlineManager.setOnline(true)
   cleanup()
   queryClient.clear()
-  vi.clearAllMocks()
 })
 
 function renderPage() {

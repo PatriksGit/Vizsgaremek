@@ -1,10 +1,10 @@
 /**
- * Regression test (review 2026-11-23, visual V3 = ranks-players NB1). A refetch that takes the rank of an open dialog
- * off sale (or, after RP1, the purchase's duration) closes the dialog, but the rank went at once: during the ~170 ms exit
+ * Regression test. A refetch that takes the rank of an open dialog
+ * off sale (or the purchase's duration) closes the dialog, but the rank went at once: during the ~170 ms exit
  * animation a 640x2 px frame with only the corner X faded out (measured in a real browser). The dialogs now keep the last
- * rank they showed until their exit animation ends, like a plain close (UI-N2).
+ * rank they showed until their exit animation ends, like a plain close.
  *
- * Fakes only the edges: the API (vi.mock('@/lib/api')) and the exit animation (jsdom runs none, so Base UI would unmount
+ * Fakes only the edges: the API (getMock) and the exit animation (jsdom runs none, so Base UI would unmount
  * at once): Element.getAnimations returns one unfinished animation while the dialog closes.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -14,14 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MyStats } from '@/features/home/api'
 import { RanksPage } from '@/features/ranks/RanksPage'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000011', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const NOW = new Date('2026-11-16T12:00:00Z')
@@ -47,7 +40,6 @@ let finishExit: () => void = () => {}
 const originalGetAnimations = Element.prototype.getAnimations
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW })
   ranks = [rank('dragon', 'Dragon', BOTH), rank('mage', 'Mage', BOTH)]
   getMock.mockImplementation(async (url: string) => {

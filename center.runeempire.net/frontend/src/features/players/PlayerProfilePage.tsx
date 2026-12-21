@@ -33,7 +33,7 @@ function Profile({ name }: { name: string }) {
   const friends = usePlayerFriends(name)
 
   const backLink = (
-    // Back to a profile: with its own back link, so the chain still ends at the search it started from (K2).
+    // Back to a profile: with its own back link, so the chain still ends at the search it started from.
     <BackLink to={back.to} state={back.back && { back: back.back }}>
       {back.label}
     </BackLink>

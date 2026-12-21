@@ -1,15 +1,14 @@
 import { CalendarDays } from 'lucide-react'
 
 import { FitLine } from '@/components/app/FitLine'
-import { panelLook } from '@/components/app/Panel'
+import { Panel } from '@/components/app/Panel'
 import { Pill } from '@/components/app/Pill'
 import { Skeleton } from '@/components/ui/skeleton'
+import { budapestLongDay, dateOrDash } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
-import { cn } from '@/lib/utils'
 
-import { joinedDay } from './registration'
-import { SkinFigure } from './SkinFigure'
 import type { Streak } from './api'
+import { SkinFigure } from './SkinFigure'
 import { StreakPanel } from './StreakPanel'
 import type { DashboardWording } from './wording'
 
@@ -43,13 +42,13 @@ export function HeroCard({
   /** The server's moment of the stats (their answeredAt). */
   asOf: Date
 }) {
+  const joined = registeredAt && dateOrDash(registeredAt, budapestLongDay)
+
   return (
-    <section
+    <Panel
+      as="section"
       aria-label={label}
-      className={cn(
-        panelLook,
-        'card-rise relative isolate flex flex-wrap items-center justify-between gap-4 overflow-hidden p-5 md:p-6 xl:min-h-57.5 xl:gap-6',
-      )}
+      className="card-rise relative isolate flex flex-wrap items-center justify-between gap-4 overflow-hidden p-5 md:p-6 xl:min-h-57.5 xl:gap-6"
     >
       {/* In a layer of its own: a bare <picture> (its <source>) would take a slot in the row and push the name inwards. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20">
@@ -66,22 +65,22 @@ export function HeroCard({
 
       <div className="content-in flex min-w-0 flex-[1_1_0] flex-col gap-1 md:gap-2 xl:max-w-md xl:flex-none" style={enterAfter(400)}>
         <p className="text-[0.8125rem] font-semibold text-soft">{greeting}</p>
-        {/* A Minecraft name is one word: never broken mid-word ("ClaudeTes / zt"), it shrinks to the column (V1). */}
+        {/* A Minecraft name is one word: never broken mid-word ("ClaudeTes / zt"), it shrinks to the column. */}
         <h1 className="font-heading text-4xl leading-[1.05] font-bold tracking-tight text-foreground md:text-[3.25rem]">
           <FitLine>{name}</FitLine>
         </h1>
         {registeredAt === undefined && <Skeleton className="h-4 w-40 md:mt-2 md:h-7 md:w-56 md:rounded-full" />}
-        {registeredAt && (
+        {joined && (
           <>
             {/* Phones: a plain line. */}
             <p className="text-xs text-soft md:hidden">
-              Csatlakozott: <strong className="whitespace-nowrap text-foreground">{joinedDay(registeredAt)}</strong>
+              Csatlakozott: <strong className="whitespace-nowrap text-foreground">{joined}</strong>
             </p>
-            {/* At most one break, between the label and the date (a narrow column at 768 px), and it grows with it (V1). */}
+            {/* At most one break, between the label and the date (a narrow column at 768 px), and it grows with it. */}
             <Pill tone="neutral" className="mt-2 hidden min-h-7 self-start py-1 font-semibold md:inline-flex">
               <CalendarDays className="size-3.25 shrink-0" aria-hidden="true" />
               <span>
-                Csatlakozott: <span className="whitespace-nowrap">{joinedDay(registeredAt)}</span>
+                Csatlakozott: <span className="whitespace-nowrap">{joined}</span>
               </span>
             </Pill>
           </>
@@ -96,6 +95,6 @@ export function HeroCard({
         asOf={asOf}
         className="content-in basis-full rounded-xl border border-line bg-background/82 p-4 backdrop-blur-sm max-[359px]:p-3 xl:shrink-0 xl:basis-96"
       />
-    </section>
+    </Panel>
   )
 }

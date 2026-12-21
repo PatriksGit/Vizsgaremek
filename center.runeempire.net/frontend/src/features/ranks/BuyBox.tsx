@@ -10,19 +10,14 @@ import { DurationSwitch } from './DurationSwitch'
 import { hasBuyButton, isExtending, isForGood, type Ownership } from './ownership'
 
 /**
- * How a rank is bought (owner, 2026-11-17; any number of durations since
- * 2026-12-04): a switch of the rank's 1-4 durations ("N nap", radio buttons, so
- * arrow keys work), the chosen duration's price ("N rúna"), a small
- * real-discount badge on every longer duration (computed from the prices
- * against the shortest one), then one full-width "Megveszem"
- * ("Meghosszabbítom" when it adds to a rank they have) in the rank colour (--c / --on-c from
- * accentVars on an ancestor). The shortest duration is chosen first; nothing
- * is pushed. Once a seasonal rank's time is over (against `now`), "Már nem
- * vásárolható" in its place; "Örökre a tiéd" for a timed rank they have for good. Without `onBuy` (the rank editor's
- * live preview, no season) the switch works and "Megveszem" is disabled.
+ * How a rank is bought (owner, 2026-11-17): the switch of its 1-4 durations (the shortest is chosen first, nothing is
+ * pushed) or "Örökre" for a permanent rank, the price, then one full-width button in the rank colour (--c / --on-c from
+ * accentVars on an ancestor): "Megveszem", or "Meghosszabbítom" when it adds to a rank they have.
  *
- * A permanent rank (owner, 2026-12-19) says "Örökre" where the switch is. Once it is the player's, or bought and on its
- * way, the button stays, grey and switched off: "Örökre a tiéd" / "Már megvetted".
+ * With nothing left to buy: a permanent rank the player has, or has bought and waits for, keeps the button, grey and
+ * switched off (owner, 2026-12-19); a timed one, and one whose season is over (against `now`), gets a line in its place.
+ *
+ * Without `ownership`, `now` and `onBuy` it is the rank editor's live preview: the switch works, the button is off.
  */
 export function BuyBox({
   rank,
@@ -87,7 +82,7 @@ export function BuyBox({
 /** In place of the buy button: a seasonal rank's time is over, or the player has the rank for good. */
 function InsteadOfBuying({ className, children }: { className: string; children: string }) {
   return (
-    // No aria-disabled: on a span (no role) it means nothing to a screen reader; the text says it (review 2026-11-24 RK-K4).
+    // No aria-disabled: on a span (no role) it means nothing to a screen reader; the text says it.
     <span className={cn('flex min-h-12 w-full items-center justify-center rounded-xl border border-line bg-sunken text-[15px] font-bold', className)}>
       {children}
     </span>

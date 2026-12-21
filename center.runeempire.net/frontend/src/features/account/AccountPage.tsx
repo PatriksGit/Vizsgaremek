@@ -4,14 +4,13 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { ButtonLabel } from '@/components/app/ButtonLabel'
 import { FitLine } from '@/components/app/FitLine'
 import { PageTitle } from '@/components/app/PageTitle'
-import { CardTitle, panelLook } from '@/components/app/Panel'
+import { CardTitle, Panel } from '@/components/app/Panel'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Button } from '@/components/ui/button'
 import type { Account } from '@/features/auth/api'
 import { useAccount, useLogout } from '@/features/auth/queries'
 import { enterAfter } from '@/lib/motion'
 import { NO_DATA } from '@/lib/noData'
-import { cn } from '@/lib/utils'
 
 import { ManagementRows } from './ManagementRows'
 import { PasswordRow } from './PasswordRow'
@@ -33,11 +32,11 @@ export function AccountPage() {
 
       <section aria-labelledby="security-title" style={enterAfter(200)} className="content-in flex flex-col gap-3">
         <CardTitle id="security-title">Biztonság</CardTitle>
-        <div className={cn(panelLook, 'p-0 *:border-border *:not-first:border-t')}>
+        <Panel className="p-0 *:border-border *:not-first:border-t">
           <PasswordRow username={account.username} />
           <TwoFactorRow enabled={account.two_factor_enabled} />
           <ManagementRows canManage={account.can_manage} />
-        </div>
+        </Panel>
       </section>
 
       <LogoutButton />
@@ -48,10 +47,10 @@ export function AccountPage() {
 /** The player: their head, name and own e-mail address. */
 function ProfileCard({ account }: { account: Account }) {
   return (
-    <section aria-label="Profil" style={enterAfter(150)} className={cn(panelLook, 'content-in flex items-center gap-4 max-md:px-5 md:gap-5')}>
+    <Panel as="section" aria-label="Profil" style={enterAfter(150)} className="content-in flex items-center gap-4 max-md:px-5 md:gap-5">
       <PlayerHead name={account.display_name} className="size-14 flex-none md:size-16" />
       <div className="flex min-w-0 flex-col gap-0.5">
-        {/* One line like the overview's name, shrunk instead of cut; the address wraps anywhere, never "…" (VI-9). */}
+        {/* One line like the overview's name, shrunk instead of cut; the address wraps anywhere, never "…". */}
         <p className="font-heading text-xl font-bold text-foreground md:text-2xl">
           <FitLine>{account.display_name}</FitLine>
         </p>
@@ -59,7 +58,7 @@ function ProfileCard({ account }: { account: Account }) {
           {account.email ?? NO_DATA}
         </p>
       </div>
-    </section>
+    </Panel>
   )
 }
 

@@ -1,4 +1,4 @@
-import { faClockRotateLeft, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { faClockRotateLeft } from '@fortawesome/free-solid-svg-icons'
 
 import { EmptyState } from '@/components/app/EmptyState'
 import { LoadMore } from '@/components/app/LoadMore'
@@ -8,14 +8,12 @@ import { budapestClock, budapestLongDay, dateOrDash, groupByBudapestDay, isBudap
 import { NO_DATA } from '@/lib/noData'
 import { cn } from '@/lib/utils'
 
-import { ActionRow, ActionTarget } from './ActionRow'
-import { Card, CardFooter, CardRow, LoadError } from './cards'
+import { ActionKind, ActionRow, ActionTarget, ActionValues } from './ActionRow'
+import { Card, CardFooter, CardRow, LoadError, NoMatch } from './cards'
 import { loadFailed } from './loadFailed'
 import { useManagementActions, type ActionsFilters, type ManagementAction } from './logApi'
-import { kindOf, newValueText } from './logKinds'
-import { secondaryButtonClass, smallButtonClass } from './look'
+import { smallButtonClass } from './look'
 import { ScrollX } from './ScrollX'
-import { Tag } from './Tag'
 import { useCompactList } from './useCompactList'
 
 const FAILED = 'A naplót most nem sikerült betölteni.'
@@ -56,11 +54,7 @@ export function ManagementLog({ filters, onClear }: { filters: ActionsFilters; o
     return (
       <Card>
         {filtered ? (
-          <EmptyState icon={faMagnifyingGlass} title="Nincs találat" text="Erre a keresésre és szűrésre egy bejegyzés sem illik.">
-            <button type="button" onClick={onClear} className={secondaryButtonClass}>
-              Szűrők törlése
-            </button>
-          </EmptyState>
+          <NoMatch text="Erre a keresésre és szűrésre egy bejegyzés sem illik." onClear={onClear} />
         ) : (
           <EmptyState icon={faClockRotateLeft} title="Még nincs bejegyzés" text="A staff műveletei itt jelennek meg." />
         )}
@@ -87,7 +81,7 @@ export function ManagementLog({ filters, onClear }: { filters: ActionsFilters; o
           <ul>
             {day.rows.map((action) => (
               // fade-in: rows mount once, so only a newly arrived row (the first answer, "Régebbiek") fades in.
-              <li key={action.id} className="fade-in">{compact ? <ActionRow action={action} now={now} look={{ clockOnly: true }} /> : <Entry action={action} />}</li>
+              <li key={action.id} className="fade-in">{compact ? <ActionRow action={action} now={now} clockOnly /> : <Entry action={action} />}</li>
             ))}
           </ul>
         </div>
@@ -113,7 +107,6 @@ export function ManagementLog({ filters, onClear }: { filters: ActionsFilters; o
 
 /** The wide row (from lg): time, manager (head and name), kind tag, target, values. */
 function Entry({ action }: { action: ManagementAction }) {
-  const kind = kindOf(action.action)
   return (
     <div className="grid min-h-14 grid-cols-[3rem_minmax(8.125rem,10.625rem)_8.25rem_minmax(6.875rem,9.375rem)_minmax(0,1fr)] items-center gap-x-4 border-t border-border px-5 py-2">
       <time dateTime={action.created_at} className="text-[13px] text-muted-foreground tabular-nums">
@@ -124,28 +117,12 @@ function Entry({ action }: { action: ManagementAction }) {
         <span className="font-bold wrap-anywhere text-foreground">{action.manager.name}</span>
       </span>
       <span className="flex min-w-0">
-        {/* Wraps inside its column: an unknown kind shows its raw name ("some_new_kind"), which may be wider than the column. */}
-        <Tag tone={kind.tone} className="max-w-full whitespace-normal wrap-anywhere">
-          {kind.label}
-        </Tag>
+        <ActionKind action={action} />
       </span>
       <ActionTarget action={action} className="font-bold text-foreground" />
-      <Values oldValue={action.old_value} newValue={newValueText(action)} />
+      <ActionValues action={action} className="text-sm" />
     </div>
   )
-}
-
-/** Both values: the old one muted, an arrow, the new one bold (del / ins without the browser's line); one: plainly; none: nothing. */
-function Values({ oldValue, newValue }: { oldValue: string | null; newValue: string | null }) {
-  if (oldValue && newValue) {
-    return (
-      <span className="text-sm wrap-anywhere text-muted-foreground">
-        <del className="no-underline">{oldValue}</del> → <ins className="font-semibold text-foreground no-underline">{newValue}</ins>
-      </span>
-    )
-  }
-  const single = oldValue || newValue
-  return single ? <span className="text-sm wrap-anywhere text-muted-foreground">{single}</span> : <span />
 }
 
 function Skeletons() {

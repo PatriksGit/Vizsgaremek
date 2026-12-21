@@ -1,6 +1,6 @@
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import type { ReactElement, ReactNode } from 'react'
+import type { MouseEventHandler, ReactElement, ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
@@ -142,7 +142,7 @@ function GroupRow({ item }: { item: NavLinkItem }) {
 /**
  * The menu at the bottom of the rail (the player's or the manager's), opening to the right, its foot level with the
  * trigger. `trigger` is what the button shows (a 44 px head with 6 px corners); `current` gives it the open-page look (the
- * player's Beállítások). Its LinkItems take `closeOnClick` and `railMenuRow`.
+ * player's Beállítások). Its rows are RailMenuLinks, and Items with `railMenuRow`.
  */
 export function RailMenu({
   label,
@@ -167,5 +167,20 @@ export function RailMenu({
         {children}
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/** A page in a RailMenu; `current` while it is open. */
+export function RailMenuLink({ item, current = false, onClick }: { item: NavLinkItem; current?: boolean; onClick?: MouseEventHandler }) {
+  return (
+    <MenuPrimitive.LinkItem
+      closeOnClick
+      onClick={onClick}
+      render={<Link to={item.to} aria-current={current ? 'page' : undefined} />}
+      className={cn(railMenuRow, 'text-foreground data-highlighted:bg-sunken')}
+    >
+      <FontAwesomeIcon icon={item.icon} className="size-3.75 text-muted-foreground" aria-hidden="true" />
+      {item.label}
+    </MenuPrimitive.LinkItem>
   )
 }

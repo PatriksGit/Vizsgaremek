@@ -22,10 +22,10 @@ type CodeFormOptions = {
 }
 
 /**
- * A code form (review 2026-11-23: the 2FA login step, the forgotten password's and the
+ * A code form (the 2FA login step, the forgotten password's and the
  * registration's mailed code, switching 2FA on and off): one code at a time, a refused code
  * empties the boxes, says why on the field and takes the keyboard again, and an answer that
- * arrives after the player left the step (AUTH-2, AM-3, AM-N1) changes nothing on screen.
+ * arrives after the player left the step changes nothing on screen.
  */
 export function useCodeForm({ schema = totpSchema, active, send, onRefused }: CodeFormOptions) {
   const form = useForm<CodeValues>({ resolver: zodResolver(schema), defaultValues: { code: '' } })
@@ -59,7 +59,8 @@ export function useCodeForm({ schema = totpSchema, active, send, onRefused }: Co
   }, [refocus, isSubmitting, form])
 
   const onCode = async ({ code }: CodeValues) => {
-    if (sending.current) return
+    // Not active: a click on a popup that is already closing, after its code was accepted.
+    if (!active || sending.current) return
     sending.current = true
     const mine = opening.current
     const isCurrent = () => mine === opening.current

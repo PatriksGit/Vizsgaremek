@@ -1,19 +1,19 @@
 /**
- * Regression test (review 2026-12-18, A8-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the manager signs in through the popup, leaves Management and stays on the website. The presence's own answer is
  * still the page load's "no", so nothing asks again when the grant runs out: "Management kilépés" stays in the menu.
  */
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { stopSignInWatch } from '@/features/management/popupSignIn'
 import { RequireManager } from '@/features/management/RequireManager'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 import { openManagerMenu } from '@/test/managementMenu'
 
 const ACCOUNT: Account = {
@@ -41,7 +41,6 @@ class FakeChannel {
 }
 
 const open = vi.fn()
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   FakeChannel.listeners.clear()
@@ -55,7 +54,6 @@ afterEach(() => {
   stopSignInWatch()
   onlineManager.setOnline(true)
   vi.useRealTimers()
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
 

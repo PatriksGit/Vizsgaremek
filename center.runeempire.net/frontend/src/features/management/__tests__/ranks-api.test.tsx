@@ -18,15 +18,12 @@ import {
   useRemoveRankImage,
   useUpdateRank,
 } from '@/features/management/ranksApi'
-import { http } from '@/lib/api'
 import { queryClient } from '@/queryClient'
 import { installFakeBackend } from '@/test/fakeBackend'
 
-const originalAdapter = http.defaults.adapter
 afterEach(() => {
   queryClient.clear()
   vi.restoreAllMocks()
-  http.defaults.adapter = originalAdapter
 })
 
 const WIRE = {

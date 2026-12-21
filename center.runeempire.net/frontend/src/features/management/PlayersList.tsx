@@ -1,12 +1,13 @@
-import { faMagnifyingGlass, faUsers } from '@fortawesome/free-solid-svg-icons'
+import { faUsers } from '@fortawesome/free-solid-svg-icons'
 
 import { EmptyState } from '@/components/app/EmptyState'
+import { Button } from '@/components/ui/button'
 import { countFormat } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
-import { Card, CardFooter, LoadError } from './cards'
+import { Card, CardFooter, LoadError, NoMatch } from './cards'
 import { loadFailed } from './loadFailed'
-import { secondaryButtonClass, smallButtonClass } from './look'
+import { smallButtonClass } from './look'
 import type { useManagementPlayers } from './playersApi'
 import { PlayersCompactList } from './PlayersCompactList'
 import { PlayersTable } from './PlayersTable'
@@ -55,11 +56,7 @@ export function PlayersList({ players, page, onPage, filtered, onClear }: ListPr
       {loading || rows.length > 0 ? (
         <Rows rows={rows} loading={loading} stale={stale} />
       ) : filtered ? (
-        <EmptyState icon={faMagnifyingGlass} title="Nincs találat" text="Erre a keresésre és szűrésre egy játékos sem illik.">
-          <button type="button" onClick={onClear} className={secondaryButtonClass}>
-            Szűrők törlése
-          </button>
-        </EmptyState>
+        <NoMatch text="Erre a keresésre és szűrésre egy játékos sem illik." onClear={onClear} />
       ) : (
         <EmptyState icon={faUsers} title="Még nincs játékos" text="Az első regisztráció után itt jelenik meg." />
       )}
@@ -82,14 +79,25 @@ function Footer({ data, page, onPage }: { data: Answer; page: number; onPage: (p
         <div className="ml-auto flex items-center gap-3 max-md:w-full">
           {/* On a phone the range stands in the count's place: it says the page and the total at once. */}
           <span className="tabular-nums max-md:mr-auto">{`${range} / ${countFormat.format(data.total)}`}</span>
-          <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)} className={smallButtonClass}>
-            Előző
-          </button>
-          <button type="button" disabled={page >= lastPage} onClick={() => onPage(page + 1)} className={smallButtonClass}>
-            Következő
-          </button>
+          <PageButton label="Előző" disabled={page <= 1} onClick={() => onPage(page - 1)} />
+          <PageButton label="Következő" disabled={page >= lastPage} onClick={() => onPage(page + 1)} />
         </div>
       )}
     </CardFooter>
+  )
+}
+
+/** Focusable at the end too: a button that turns disabled under the keyboard drops the focus onto the page. */
+function PageButton({ label, disabled, onClick }: { label: string; disabled: boolean; onClick: () => void }) {
+  return (
+    <Button
+      variant="outline"
+      disabled={disabled}
+      focusableWhenDisabled
+      onClick={onClick}
+      className={cn(smallButtonClass, 'data-disabled:cursor-default data-disabled:opacity-60')}
+    >
+      {label}
+    </Button>
   )
 }

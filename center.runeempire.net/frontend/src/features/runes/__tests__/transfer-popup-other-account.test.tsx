@@ -1,18 +1,18 @@
 /**
- * Regression test (review 2026-12-18, second round, A11-3). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the transfer's popup is open on this tab as Shopper; in another tab Alex logs in. Back on this tab /auth/me
  * answers Alex, but the page under RequireAccount is not built again: the popup Shopper opened stays, with Shopper's
  * numbers, and its Igen takes Alex's runes.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { RequireAccount } from '@/features/auth/guards'
 import { useAccount } from '@/features/auth/queries'
 import { TransferPage } from '@/features/runes/TransferPage'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 const shopper = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const alex = { uuid: '00000000-0000-0000-0000-000000000010', username: 'alex', display_name: 'Alex', registered_at: '2026-01-01T10:00:00Z' }
@@ -25,7 +25,6 @@ let runes: Record<string, number>
 const Frame = () => <p>Belépve: {useAccount().data?.display_name}</p>
 
 beforeEach(() => {
-  stubBrowserApis()
   document.cookie = 'XSRF-TOKEN=x'
   session = shopper
   runes = { Shopper: 1000, Alex: 5000 }
@@ -52,8 +51,6 @@ beforeEach(() => {
     </QueryClientProvider>,
   )
 })
-
-afterEach(cleanup)
 
 async function openPopup() {
   await screen.findByText(/^1000 rúna$/)

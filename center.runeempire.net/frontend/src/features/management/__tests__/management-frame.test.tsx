@@ -6,20 +6,17 @@
  * route tree is the real one.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { site } from '@/config/site'
 import { ACCOUNT_NAV, isActive, isManagementNavActive, MANAGEMENT_FRAME_NAV } from '@/features/app/nav'
 import type { Account } from '@/features/auth/api'
 import type { Handler, Reply } from '@/test/fakeBackend'
-import { stubBrowserApis } from '@/test/fakeBackend'
 import { leaveManagement, openManagerMenu } from '@/test/managementMenu'
+import { toastMock } from '@/test/toastMock'
 
 // The overview is not on this path: a stand-in keeps jsdom away from its charts and WebGL. The app's layout stays real.
 vi.mock('@/features/home/HomePage', () => ({ HomePage: () => <p>FŐOLDAL</p> }))
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
 
 const GOOGLE = '/api/management/google/redirect'
 
@@ -68,11 +65,9 @@ const address = () => document.location.pathname
 const frameNav = () => screen.findByRole('navigation', { name: 'Management' })
 
 describe('the Management frame', { timeout: 15_000 }, () => {
-  beforeAll(stubBrowserApis)
   afterEach(() => {
     cleanup()
-    vi.clearAllMocks()
-    vi.unstubAllGlobals()
+      vi.unstubAllGlobals()
     window.history.pushState({}, '', '/')
   })
 

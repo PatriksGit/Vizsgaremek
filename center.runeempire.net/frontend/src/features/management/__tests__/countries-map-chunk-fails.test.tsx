@@ -9,14 +9,12 @@
  * Kiváltó test: the CountryMap module fails to load. Control test: it loads (a component that draws nothing).
  */
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import type { ManagementOverview } from '@/features/management/overviewApi'
-import { stubBrowserApis } from '@/test/fakeBackend'
 import { matchOnly, PHONE } from '@/test/media'
 
 // A desktop window (jsdom's stub matches no query), so the card asks for the map at all.
-beforeAll(stubBrowserApis)
 
 afterEach(() => {
   cleanup()

@@ -1,22 +1,23 @@
 /**
- * Regression test (frontend review 2026-11-23).
- * AM-8: useOpenManagement acts on its answer wherever the player is by then. Tap "Megnyitás",
+ * Regression test.
+ * useOpenManagement acts on its answer wherever the player is by then. Tap "Megnyitás",
  * then (the check is slow, nothing shows it is working) go to another page: the late answer still
  * pulls the player to /management, or, without a grant, off the site to Google.
- * Final review 2026-11-23 Minor 5: a late FAILURE (a 15 s timeout, a 5xx) still toasted on whatever page the
+ * A late FAILURE (a 15 s timeout, a 5xx) still toasted on whatever page the
  * player was on by then.
  * Uses a data router (createMemoryRouter) like the app's createBrowserRouter.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -32,17 +33,12 @@ const SIGNED_OUT: Reply = { status: 200, data: { data: { signed_in: false } } }
 
 const SERVER_ERROR: Reply = { status: 500, data: { message: 'Szerverhiba.' } }
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
 const assign = vi.fn()
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace: vi.fn(), assign })
 })
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -100,7 +96,7 @@ it('repro: a late "signed in" answer does not pull the player back from the page
   expect(router.state.location.pathname).toBe('/')
 })
 
-it('repro path2: a late "signed out" answer does not send the player off to Google from another page', async () => {
+it('repro: a late "signed out" answer does not send the player off to Google from another page', async () => {
   await tapThenLeave(SIGNED_OUT, true)
   expect(assign).not.toHaveBeenCalled()
 })
@@ -110,17 +106,17 @@ it('control: staying on the page, the answer opens /management', async () => {
   expect(router.state.location.pathname).toBe('/management')
 })
 
-it('control path2: staying on the page, no grant goes to Google', async () => {
+it('control: staying on the page, no grant goes to Google', async () => {
   await tapThenLeave(SIGNED_OUT, false)
   expect(assign).toHaveBeenCalledTimes(1)
 })
 
-it('repro path3: a late failure does not toast on the page the player went to', async () => {
+it('repro: a late failure does not toast on the page the player went to', async () => {
   await tapThenLeave(SERVER_ERROR, true)
   expect(toastMock.error).not.toHaveBeenCalled()
 })
 
-it('control path3: staying on the page, a failure toasts', async () => {
+it('control: staying on the page, a failure toasts', async () => {
   await tapThenLeave(SERVER_ERROR, false)
   expect(toastMock.error).toHaveBeenCalledTimes(1)
 })

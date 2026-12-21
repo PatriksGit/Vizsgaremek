@@ -1,15 +1,15 @@
 /**
- * Regression test (frontend review 2026-11-23).
- * AUTH-3: a reset sends a guest to /login with the name filled in
+ * Regression test.
+ * A reset sends a guest to /login with the name filled in
  * (router state {username}). If the login card was left on the 2FA code step
  * (the browser's Back from it to the forgotten password panel), the card
  * still shows that code step: no name, no password field.
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import type { Handler, Reply } from '@/test/fakeBackend'
 
 vi.mock('@/features/app/AppLayout', async () => {
   const { Outlet } = await import('react-router')
@@ -17,7 +17,6 @@ vi.mock('@/features/app/AppLayout', async () => {
 })
 vi.mock('@/features/home/HomePage', () => ({ HomePage: () => <p>FŐOLDAL</p> }))
 
-beforeAll(stubBrowserApis)
 afterEach(() => {
   toast.dismiss()
   cleanup()

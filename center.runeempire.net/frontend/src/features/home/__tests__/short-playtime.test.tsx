@@ -1,5 +1,5 @@
 /**
- * Frontend review 2026-11-13, T2: HomePage rounds each day's seconds to whole minutes
+ * HomePage rounds each day's seconds to whole minutes
  * (HomePage.tsx:80, Math.round(seconds / 60)), so a week whose only play is
  * under half a minute adds up to 0 and the card says "Még nincs játékidőd
  * ezen a héten", while the streak beside it marks that day "beléptél".
@@ -14,14 +14,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { HomePage } from '@/features/home/HomePage'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 const account = {
@@ -33,7 +27,6 @@ const account = {
 
 beforeEach(() => {
   vi.stubEnv('TZ', 'Europe/Budapest')
-  stubBrowserApis()
   vi.useFakeTimers({ toFake: ['Date'] })
   // Wednesday 2026-11-11 20:00 in Budapest.
   vi.setSystemTime(new Date('2026-11-11T19:00:00Z'))

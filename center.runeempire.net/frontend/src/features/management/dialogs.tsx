@@ -75,10 +75,11 @@ export function ConfirmDialog({
   const popup = useRef<HTMLDivElement>(null)
 
   async function confirm() {
-    if (sending.current) return
+    // Closed: its exit animation still shows the button for a moment, and a second press would send again.
+    if (!open || sending.current) return
     sending.current = true
     // The popup holds the focus while it runs: the disabled button would drop it out of the popup, a focusable one
-    // would take a held Enter again after the answer (review 2026-12-20, B3-3).
+    // would take a held Enter again after the answer.
     popup.current?.focus()
     try {
       await onConfirm()

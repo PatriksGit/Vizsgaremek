@@ -8,7 +8,7 @@ import { PopupHeader } from '@/components/app/PopupHeader'
 import { Button } from '@/components/ui/button'
 import { DialogDescription } from '@/components/ui/dialog'
 import { useCodeForm } from '@/features/auth/useCodeForm'
-import { ApiError } from '@/lib/api'
+import { ApiError, hasCode } from '@/lib/api'
 import { toastMessage } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
@@ -65,7 +65,7 @@ export function TwoFactorSetupForm({
         passwordRef.current?.focus()
         return true
       }
-      if (!(error instanceof ApiError && error.code === 'auth.two_factor_expired')) return false
+      if (!hasCode(error, 'auth.two_factor_expired')) return false
       // The 15 minutes ran out: a new secret, to be scanned again. Said once it is here: a mutation's success takes
       // the error toast away (src/queryClient.ts), so said sooner it would vanish as the new QR code appears.
       setup.mutate(undefined, { onSuccess: () => toastMessage(`${error.message} Olvasd be az új QR-kódot.`) })

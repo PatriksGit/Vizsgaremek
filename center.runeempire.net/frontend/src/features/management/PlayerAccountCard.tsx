@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { useChanged } from '@/hooks/useChanged'
 import { budapestDayAndTime, budapestRecent, dateOrDash } from '@/lib/budapest'
 import { toastError, toastMessage } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
@@ -62,16 +63,6 @@ function Ip({ ip }: { ip: string | null }) {
       IP: {ip ? <span className="font-mono text-[13px] wrap-anywhere">{ip}</span> : <None />}
     </span>
   )
-}
-
-/**
- * True from the moment the value changes after the first answer (a staff action landed), so its row can light up like
- * the Rúna tile; the value shown first does not.
- */
-function useChanged<T>(value: T) {
-  const [last, setLast] = useState({ value, changed: false })
-  if (!Object.is(last.value, value)) setLast({ value, changed: true })
-  return last.changed
 }
 
 /**

@@ -1,14 +1,12 @@
 /**
- * Review 2026-11-24 SH-2: the skip link "Ugrás a tartalomra" was a plain #tartalom fragment link. In a browser,
+ * The skip link "Ugrás a tartalomra" was a plain #tartalom fragment link. In a browser,
  * following it adds a history entry without the page's router state and fires a popstate that react-router takes
  * over, so a profile opened from the overview's friends turned "Vissza a főoldalra" into "Vissza a kereséshez".
  * jsdom does not turn the fragment click into a popstate, so this checks what keeps the browser from navigating:
  * the click is cancelled, the address keeps no #tartalom and the focus moves to the page itself.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
@@ -40,9 +38,6 @@ async function renderProfileFromHome() {
   render(<App />)
   expect(await screen.findByRole('link', { name: /Vissza a főoldalra/ })).toBeTruthy()
 }
-
-beforeEach(stubBrowserApis)
-afterEach(cleanup)
 
 describe('the skip link on a profile', { timeout: 15_000 }, () => {
   it('moves the focus to the page without navigating, so the profile keeps its back link', async () => {

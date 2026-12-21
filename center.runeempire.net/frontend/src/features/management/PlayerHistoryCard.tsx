@@ -34,7 +34,7 @@ export function PlayerHistoryCard({ name, now }: { name: string; now: Date }) {
         <ul aria-label="Előzmények">
           {actions.map((action) => (
             <li key={action.id}>
-              <ActionRow action={action} now={now} look={{ hideTarget: true }} />
+              <ActionRow action={action} now={now} hideTarget />
             </li>
           ))}
         </ul>

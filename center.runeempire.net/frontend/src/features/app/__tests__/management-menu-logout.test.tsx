@@ -8,15 +8,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 import { leaveManagement } from '@/test/managementMenu'
 
 const ACCOUNT: Account = {
@@ -39,18 +38,14 @@ const SIGNED_OUT: Reply = { status: 200, data: { data: { signed_in: false } } }
 
 const replace = vi.fn()
 const assign = vi.fn()
-const originalAdapter = http.defaults.adapter
 
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace, assign })
 })
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
-  http.defaults.adapter = originalAdapter
 })
 
 let meAnswer: Reply = { status: 200, data: { data: GRANT } }
@@ -162,7 +157,7 @@ it('the frame\'s logout from a tool page goes home, not to Google', async () => 
   expect(assign).not.toHaveBeenCalled()
 })
 
-it('after the logout the menu no longer offers it (final review 2026-11-26, Important 1)', async () => {
+it('after the logout the menu no longer offers it', async () => {
   renderAt('/management/naplo')
   await frameShown()
   await leaveManagement()
@@ -190,7 +185,7 @@ it("the account menu's Management kilépés logs out and goes home, not to Googl
   expect(logoutRow()).toBeNull()
 })
 
-it('every /management/me observer carries retry false, so no re-check ever retries (final review, Minor 2)', async () => {
+it('every /management/me observer carries retry false, so no re-check ever retries', async () => {
   const { client } = renderAt('/management')
   await frameShown()
   // The app's default (src/queryClient.ts) retries 5xx and network errors; this test client's own default would hide it.
@@ -245,7 +240,7 @@ it('asks again (by peek) once the grant runs out, and hides the row when it did'
   expect(slidingAsks(calls)).toBe(0)
 })
 
-it('a lapse hides the row even after the frame answered (the newest answer wins; final review, Important 1)', async () => {
+it('a lapse hides the row even after the frame answered (the newest answer wins)', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   const { calls } = renderAt('/', { ...GRANT, expires_at: new Date(Date.now() + 60_000).toISOString() }, () => SIGNED_OUT)
   await openMenu()
@@ -260,7 +255,7 @@ it('a lapse hides the row even after the frame answered (the newest answer wins;
   expect(slidingAsks(calls)).toBe(0)
 })
 
-it('a failed peek stops asking and hides the row, also over an older frame answer (final review, Important 2a)', async () => {
+it('a failed peek stops asking and hides the row, also over an older frame answer', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   let peek = () => signedIn(1)
   const { calls } = renderAt('/', { ...GRANT, expires_at: new Date(Date.now() + 60_000).toISOString() }, () => peek())
@@ -283,7 +278,7 @@ it('a failed peek stops asking and hides the row, also over an older frame answe
   expect(slidingAsks(calls)).toBe(0)
 })
 
-it('a client clock ahead of the server never asks every second (final review, Important 2b)', async () => {
+it('a client clock ahead of the server never asks every second', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   // The server says live, but by this clock the grant ran out already.
   const { calls } = renderAt('/', undefined, () => ({

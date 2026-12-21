@@ -1,23 +1,17 @@
 /**
- * Regression test (frontend review 2026-11-23).
- * AM-3 path4: the same late answer in PasswordRow. Mégse while Mentés is on its way empties and
+ * Regression test.
+ * The same late answer in PasswordRow. Mégse while Mentés is on its way empties and
  * closes the form; the late 422 then puts "A jelenlegi jelszó hibás." on the closed (inert, still
  * mounted) form, and the next "Jelszó módosítása" opens empty fields with that error under them.
  */
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { expect, it } from 'vitest'
 
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 import { ACCOUNT, renderSettings } from './settingsPage'
 
 const WRONG = 'A jelenlegi jelszó hibás.'
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
 
 function renderPage() {
   let release: ((reply: Reply) => void) | null = null
@@ -46,7 +40,7 @@ async function fillAndSave() {
   await screen.findByRole('button', { name: 'Mentés…' })
 }
 
-it('repro path4: a late refusal after Mégse is not shown when the form opens again', async () => {
+it('repro: a late refusal after Mégse is not shown when the form opens again', async () => {
   const { answer } = renderPage()
   await fillAndSave()
   fireEvent.click(screen.getByRole('button', { name: 'Mégse' }))
@@ -59,7 +53,7 @@ it('repro path4: a late refusal after Mégse is not shown when the form opens ag
   expect(screen.queryByText(WRONG)).toBeNull()
 })
 
-it('control path4: a refusal with the form open is shown on its field', async () => {
+it('control: a refusal with the form open is shown on its field', async () => {
   const { answer } = renderPage()
   await fillAndSave()
 

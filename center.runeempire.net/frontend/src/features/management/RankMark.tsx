@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 
 import { ImageOr } from '@/components/app/ImageOr'
 import { rankColor } from '@/components/app/rankColor'
+import { useRanks } from '@/features/ranks/api'
 import { cn } from '@/lib/utils'
 
-import { useRankLooks } from './rankLooks'
 import { Tag } from './Tag'
 
 /**
@@ -27,16 +27,17 @@ export function RankTag({ rank, className }: { rank: { name: string; color: stri
 }
 
 /**
- * A group's in-game prefix image (the shop's, through useRankLooks), pixelated, its width following its height. `fallback`
- * without one: the shop sells no rank for the group, the rank has no prefix image, it did not load, or the list is loading.
+ * A group's in-game prefix image, pixelated, its width following its height. It comes from the shop's own list (useRanks,
+ * cached 60 s), so a rank looks the same everywhere without a request of its own. `fallback` without one: the shop sells
+ * no rank for the group, the rank has no prefix image, it did not load, or the list is loading.
  */
 function PrefixImage({ group, name, className, fallback }: { group: string; name?: string; className: string; fallback: ReactNode }) {
-  const look = useRankLooks()(group)
+  const rank = useRanks().data?.find((sold) => sold.group === group)
   return (
     <ImageOr
-      src={look?.prefixUrl}
+      src={rank?.prefixUrl}
       fallback={fallback}
-      alt={name ?? look?.name}
+      alt={name ?? rank?.name}
       className={cn('w-auto max-w-full shrink-0 object-contain [image-rendering:pixelated]', className)}
     />
   )

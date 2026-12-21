@@ -22,7 +22,7 @@ describe('a new password', () => {
     expect(errorOf('titkosjelszó€')).toBe('Tiltott karakter van benne.')
   })
 
-  it('the symbols example never breaks: no-break spaces only (review 2026-11-23 V7)', () => {
+  it('the symbols example never breaks: no-break spaces only', () => {
     expect(PASSWORD_EXAMPLE).not.toContain(' ')
     expect(PASSWORD_EXAMPLE).toBe('(pl.\u00a0!\u00a0@\u00a0#\u00a0_\u00a0-)')
   })

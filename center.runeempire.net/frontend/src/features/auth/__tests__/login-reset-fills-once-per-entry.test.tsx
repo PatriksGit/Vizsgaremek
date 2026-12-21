@@ -1,13 +1,13 @@
 /**
- * Review 2026-11-24 AU-1: the login card treated every return to the history entry the reset left behind
+ * The login card treated every return to the history entry the reset left behind
  * (/login with router state {username}) as a fresh reset: Back to it closed the 2FA code step the
  * player had open and emptied the password, though no reset happened.
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import type { Handler, Reply } from '@/test/fakeBackend'
 
 vi.mock('@/features/app/AppLayout', async () => {
   const { Outlet } = await import('react-router')
@@ -15,7 +15,6 @@ vi.mock('@/features/app/AppLayout', async () => {
 })
 vi.mock('@/features/home/HomePage', () => ({ HomePage: () => <p>FŐOLDAL</p> }))
 
-beforeAll(stubBrowserApis)
 afterEach(() => {
   toast.dismiss()
   cleanup()

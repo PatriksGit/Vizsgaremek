@@ -1,5 +1,5 @@
 /**
- * Regression test from the frontend review of 2026-12-04 (A5-1 path 2); the bug it guards against:
+ * Regression test. The bug it guards against:
  * (Back/Forward to the same unknown name within gcTime): the cached 404 query is asked again on mount,
  * its error cleared while isFetched stays true, so the page shows that name's dashboard full of dashes first.
  * Original note -- an unknown player's profile ("Nincs ilyen játékos") turns into the loading dashboard of that name every
@@ -7,20 +7,14 @@
  * while it asks again.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 
 import { PlayerProfilePage } from '@/features/players/PlayerProfilePage'
 import { ApiError } from '@/lib/api'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 const notFound = () => new ApiError(404, 'Nincs ilyen játékos.', {}, { code: 'players.not_found' })
@@ -51,11 +45,8 @@ function renderProfile(client: QueryClient) {
 }
 
 beforeEach(() => {
-  stubBrowserApis()
   getMock.mockReset()
 })
-
-afterEach(cleanup)
 
 it('repro: Back to a missing player shows "Nincs ilyen játékos" at once', async () => {
   const client = new QueryClient()

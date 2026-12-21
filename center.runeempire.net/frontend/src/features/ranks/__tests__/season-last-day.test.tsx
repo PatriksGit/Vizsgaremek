@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-11-17, ranks R2). The bug it guards against: a seasonal rank with exactly 24 hours left shows the countdown
+ * Regression test. The bug it guards against: a seasonal rank with exactly 24 hours left shows the countdown
  * "Még 00:00:00" (aria "Még 0 óra 0 perc vásárolható"): SeasonInfo switches
  * to the countdown at left <= DAY_MS, but timeLeft puts the whole day into
  * `days`, which the countdown does not show.
@@ -11,14 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MyStats } from '@/features/home/api'
 import { RanksPage } from '@/features/ranks/RanksPage'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const stats: MyStats = { runes: 50000, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] }
@@ -42,7 +35,6 @@ const xmas = {
 }
 
 beforeEach(() => {
-  stubBrowserApis()
   getMock.mockImplementation(async (url: string) => {
     if (url === '/auth/me') return { data: { data: account } }
     if (url === '/ranks') return { data: { data: [xmas] } }

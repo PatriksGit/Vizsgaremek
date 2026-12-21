@@ -1,5 +1,5 @@
 /**
- * Review 2026-12-20 B4-1: a kind the frontend does not know yet (a later backend: a LiteBans warning as a punishment, a
+ * A kind the frontend does not know yet (a later backend: a LiteBans warning as a punishment, a
  * new streak day state) must not take the page down. The rune log and the staff log already read an unknown kind as the
  * plain one ("A kind a later backend sends reads as the plain one, never a crash", MovementRow); the punishment card and
  * the streak looked the kind up without a fallback, so the whole overview became "Valami hiba történt".
@@ -14,14 +14,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { ErrorPage } from '@/components/ErrorPage'
 import { HomePage } from '@/features/home/HomePage'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 const account = { uuid: '00000000-0000-0000-0000-0000000000b4', username: 'kinds', display_name: 'Kinds', registered_at: '2026-01-01T10:00:00Z' }
@@ -63,7 +57,6 @@ function renderOverview() {
 }
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 

@@ -1,10 +1,11 @@
 import { faCoins } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
 
 import { NoData } from '@/components/app/NoData'
-import { panelLook } from '@/components/app/Panel'
+import { Panel } from '@/components/app/Panel'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useChanged } from '@/hooks/useChanged'
 import { useCountUp } from '@/hooks/useCountUp'
 import { countFormat } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
@@ -12,11 +13,11 @@ import { cn } from '@/lib/utils'
 
 /**
  * The player's runes above the rank cards (owner, 2026-11-17: every button
- * carries a price, so the balance is in view too) and above the Napló. No top-up link: rune buying
+ * carries a price, so the balance is in view too) and on the rune pages. No top-up link: rune buying
  * is hidden until there is a company (owner, 2026-11-22).
  * undefined while the stats load (a skeleton), null when they cannot be read (a dash).
  * `sticky` (the rank shop): it stays in view while the cards scroll, on phones under the top bar, so the balance
- * is there when a price is pressed (review 2026-11-17) and when it changes. Elsewhere it would only cover the page.
+ * is there when a price is pressed and when it changes. Elsewhere it would only cover the page.
  */
 export function BalanceBar({
   balance,
@@ -29,15 +30,16 @@ export function BalanceBar({
   children?: ReactNode
 }) {
   return (
-    <section
+    <Panel
+      as="section"
       aria-label="Egyenleged"
       // index.css puts the toasts under a sticky bar, so a purchase's toast does not cover the number it changed.
       data-sticky-balance={sticky || undefined}
       style={enterAfter(150)}
       className={cn(
-        panelLook,
         // A container, so large text (rem) hides the tile and wraps the button before anything spills out sideways.
-        'content-in @container flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-5',
+        // min-h: as tall on Átutalás and Napló as on Rangok, whose 44 px button sets the height.
+        'content-in @container flex min-h-17.5 flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-5',
         sticky && 'sticky top-15 z-20 shadow-[0_10px_20px_rgb(0_0_0/0.5)] md:top-3',
       )}
     >
@@ -62,21 +64,20 @@ export function BalanceBar({
         </div>
       </div>
       {children}
-    </section>
+    </Panel>
   )
 }
 
 /** The number itself: still as the page opens; a change (a purchase, a transfer) is counted through, lit gold for a moment. */
 function Runes({ balance }: { balance: number }) {
-  const [last, setLast] = useState({ balance, changed: false })
-  if (last.balance !== balance) setLast({ balance, changed: true })
+  const changed = useChanged(balance)
   const shown = useCountUp(balance, { startAt: balance, durationMs: 600 })
 
   return (
     // Keyed by the balance, so every change lights it again.
     <span
       key={balance}
-      className={cn('text-lg leading-6 font-extrabold text-foreground tabular-nums', last.changed && 'balance-changed')}
+      className={cn('text-lg leading-6 font-extrabold text-foreground tabular-nums', changed && 'balance-changed')}
     >
       {`${countFormat.format(shown)} rúna`}
     </span>

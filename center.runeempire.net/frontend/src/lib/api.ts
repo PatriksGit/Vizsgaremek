@@ -13,7 +13,7 @@ export const GENERIC_ERROR = 'Váratlan hiba történt, próbáld újra később
  * The statuses a proxy or a maintenance answers with: the server is not there, rather than broken.
  * Shared by the toasts (toApiError) and the error page. Production sits behind a Cloudflare Tunnel,
  * where a stopped backend answers 502 and a stopped tunnel 530; Cloudflare's 520-523 come only from
- * a proxied origin without a tunnel (review 2026-11-23 app-shell K1).
+ * a proxied origin without a tunnel.
  */
 export const SERVER_DOWN_STATUSES = [502, 503, 504, 530]
 
@@ -50,6 +50,15 @@ export class ApiError extends Error {
     this.timedOut = timedOut
   }
 }
+
+/** The backend's own reason for a failure (e.g. 'auth.reset_expired'). */
+export const hasCode = (error: unknown, code: string): error is ApiError => error instanceof ApiError && error.code === code
+
+export const hasStatus = (error: unknown, status: number): error is ApiError => error instanceof ApiError && error.status === status
+
+/** A query's `retry`: up to `times` more tries, but never after a 4xx -- why: that answer will not change on its own. */
+export const retryUnlessRefused = (times: number) => (failures: number, error: Error) =>
+  failures < times && !(error instanceof ApiError && error.status >= 400 && error.status < 500)
 
 /**
  * A write the browser never sent: the device was offline when it was pressed, so it surely did not happen and may be sent

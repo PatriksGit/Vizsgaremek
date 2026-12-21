@@ -1,5 +1,5 @@
 /**
- * Regression test from the frontend review of 2026-12-04 (A2-3); the bug it guards against:
+ * Regression test. The bug it guards against:
  * leaving the create page while a picked prefix is still being checked: the check finishes after the page is
  * gone, makes the preview's object URL anyway (setPicked on an unmounted page is dropped), and nothing ever revokes it.
  */
@@ -9,8 +9,7 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { ManagementNewRankPage } from '@/features/management/ManagementNewRankPage'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 const trimMock = vi.hoisted(() => vi.fn())
 vi.mock('../trimTransparent', async (importOriginal) => ({
@@ -18,11 +17,9 @@ vi.mock('../trimTransparent', async (importOriginal) => ({
   trimmedPng: trimMock,
 }))
 
-const originalAdapter = http.defaults.adapter
 let made: string[] = []
 let revoked: string[] = []
 beforeAll(() => {
-  stubBrowserApis()
   URL.createObjectURL = ((file: Blob) => {
     const url = `blob:${(file as File).name}-${made.length}`
     made.push(url)
@@ -37,7 +34,6 @@ afterEach(() => {
   made = []
   revoked = []
   trimMock.mockReset()
-  http.defaults.adapter = originalAdapter
 })
 
 const ACCOUNT = {

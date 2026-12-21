@@ -24,7 +24,7 @@ export function LegalDialog({ id, children }: { id: LegalTextId; children: React
       <DialogTrigger className="rounded-sm font-medium text-primary underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
         {children}
       </DialogTrigger>
-      {/* One "Bezárás" for a screen reader: the bottom button, no corner X (review 2026-11-23 ui K4). */}
+      {/* One "Bezárás" for a screen reader: the bottom button, no corner X. */}
       <DialogContent
         showCloseButton={false}
         className="flex flex-col gap-5 overflow-hidden p-6 sm:max-w-160"
@@ -33,7 +33,7 @@ export function LegalDialog({ id, children }: { id: LegalTextId; children: React
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         {/* Only the text scrolls, so "Bezárás" stays in view; tabIndex: the arrow keys scroll it too. */}
-        <div tabIndex={0} role="region" aria-label={title} className="-mx-6 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-y border-border px-6 py-5 outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-inset">
+        <div tabIndex={0} role="region" aria-label={title} className="-mx-6 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-y border-border px-6 py-5 wrap-anywhere outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-inset">
           <DraftNotice id={id} />
           <Markdown>{text}</Markdown>
         </div>

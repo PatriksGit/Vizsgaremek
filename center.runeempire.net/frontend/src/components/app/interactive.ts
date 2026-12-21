@@ -15,7 +15,7 @@ export const playerCardHover =
 
 /**
  * The grid of player cards (the friends list and the players search): one column on phones (minmax(0, 1fr), so a 16-letter
- * name is cut, never pushes the page sideways, review 2026-11-24 VI-1), then as many 300 px columns as fit (VI-15).
+ * name is cut, never pushes the page sideways), then as many 300 px columns as fit.
  */
 export const playerGridColumns = 'grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(300px,1fr))]'
 

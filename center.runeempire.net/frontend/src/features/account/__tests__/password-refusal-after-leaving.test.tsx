@@ -1,21 +1,13 @@
 /**
- * Regression test (review 2026-12-18, second round, A15-4). The bug it guards against:
+ * Regression test. The bug it guards against:
  * Mentés, then another page before the answer. The server refuses the change (a wrong current password); the form
  * the message belongs to is gone, so nothing says that the old password is still the valid one.
  */
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
+import type { Handler, Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
 const ACCOUNT = {
   uuid: 'u-1',

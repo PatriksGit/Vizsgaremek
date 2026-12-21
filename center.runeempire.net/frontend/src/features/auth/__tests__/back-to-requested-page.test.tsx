@@ -1,14 +1,12 @@
 /**
  * After logging in, the player lands on the page they asked for (owner,
- * 2026-11-13, frontend review 2026-11-13d question 1): a link to /jatekosok
+ * 2026-11-13): a link to /jatekosok
  * opened while logged out, or a session that ran out on a subpage, comes back
  * to that page, not to the home page. Opening the login page itself still
  * leads home.
  */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
 // The logged-in frame and the overview are not on this path: stand-ins keep jsdom away from charts and WebGL.
 vi.mock('@/features/app/AppLayout', async () => {
@@ -42,8 +40,6 @@ async function logIn() {
 
 // The whole app renders here: under the full parallel suite that can pass 5 s.
 describe('where the player lands after logging in', { timeout: 15_000 }, () => {
-  beforeAll(stubBrowserApis)
-  afterEach(cleanup)
 
   it('a page opened while logged out is shown after the login', async () => {
     await openAsGuest('/jatekosok')

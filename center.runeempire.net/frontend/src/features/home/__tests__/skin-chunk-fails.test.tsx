@@ -1,5 +1,5 @@
 /**
- * Frontend review 2026-11-13d (app-B1): when the 3D skin viewer's own code chunk cannot be loaded
+ * When the 3D skin viewer's own code chunk cannot be loaded
  * (a dropped request on a phone network, or a deploy that replaced the
  * hashed chunk while the tab was open), the whole overview turns into the
  * "Valami hiba történt" page instead of the hero falling back to the CSS

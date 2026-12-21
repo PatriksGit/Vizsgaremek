@@ -1,6 +1,6 @@
 /**
- * Regression test (frontend review 2026-11-23).
- * AM-2: coming back to /management (the browser's Back button) after the 5 s fresh window,
+ * Regression test.
+ * Coming back to /management (the browser's Back button) after the 5 s fresh window,
  * the page refetches /management/me. When that refetch fails (a 5xx, a timeout, a 429, a 403
  * after the permission was taken away), TanStack keeps the old data and isFetchedAfterMount
  * turns true, so the earlier visit's "signed in" dashboard is shown although nothing confirmed it.
@@ -8,13 +8,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 import { openManagerMenu } from '@/test/managementMenu'
 
 const ACCOUNT: Account = {
@@ -39,13 +39,11 @@ async function frameShown() {
 const frame = () => screen.queryByRole('navigation', { name: 'Management' })
 
 const replace = vi.fn()
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace, assign: vi.fn() })
 })
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
 

@@ -1,16 +1,16 @@
 /**
- * Review 2026-12-20, B3-1: the forgotten password's last step showed the backend's two_factor_code error only when the
+ * The forgotten password's last step showed the backend's two_factor_code error only when the
  * code field was already there. 2FA switched on after the mailed code was checked (Beállítások in another logged-in browser) made
  * the server ask for the code, and the player saw nothing: the button came back and every press failed silently.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
-import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
+import { installFakeBackend, type Handler } from '@/test/fakeBackend'
 
 const ASKED = 'Add meg a hitelesítő alkalmazásban látható kódot.'
 
@@ -47,9 +47,7 @@ async function saveNewPassword() {
   fireEvent.click(screen.getByRole('button', { name: 'Jelszó mentése' }))
 }
 
-describe('the server asks the 2FA code the panel did not expect (B3-1)', { timeout: 15_000 }, () => {
-  beforeAll(stubBrowserApis)
-  afterEach(cleanup)
+describe('the server asks the 2FA code the panel did not expect', { timeout: 15_000 }, () => {
 
   it('repro: says what the server asked and gives the code field', async () => {
     backend(() => ({ status: 422, data: { message: ASKED, code: 'validation_failed', errors: { two_factor_code: [ASKED] } } }))

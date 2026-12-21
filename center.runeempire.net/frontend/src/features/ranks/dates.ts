@@ -23,7 +23,7 @@ export function timeLeft(ms: number) {
 /**
  * Until when a seasonal rank sells, as a fixed date: "2026.12.26-ig" when it
  * ends at Budapest midnight (the day before is the last full day), otherwise
- * "2026.12.27. 18:00-ig". A date that cannot be read is the dash, never a RangeError (review 2026-11-23, like K4).
+ * "2026.12.27. 18:00-ig". A date that cannot be read is the dash, never a RangeError.
  */
 export function seasonEndText(endsAt: string) {
   return dateOrDash(endsAt, (end) => {

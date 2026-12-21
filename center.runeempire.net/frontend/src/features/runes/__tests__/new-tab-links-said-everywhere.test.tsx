@@ -1,20 +1,17 @@
 /**
- * Regression test (review 2026-12-19, A24-8). The bug it guards against:
+ * Regression test. The bug it guards against:
  * a link that opens a new tab says so to a screen reader everywhere on the site, except in two places: the Napló's "Írj
  * nekünk Discordon" and the 2FA popup's store links.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { AppsStep } from '@/features/account/TwoFactorAppsStep'
 import { AppFooter } from '@/features/app/AppFooter'
 import { RuneLogPage } from '@/features/runes/RuneLogPage'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
+import { installFakeBackend } from '@/test/fakeBackend'
 
 /** The links that open a new tab without saying so. */
 const silent = () =>

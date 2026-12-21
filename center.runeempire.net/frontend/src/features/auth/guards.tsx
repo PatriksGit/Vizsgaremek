@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import { matchPath, Navigate, useLocation } from 'react-router'
 
+import { PAGES } from '@/features/app/nav'
 import { isSitePath } from '@/lib/sitePath'
 
 import { useFromState, type FromState } from './fromState'
@@ -38,7 +39,7 @@ export function GuestOnly({ children }: { children: ReactNode }) {
 
   if (!isFetched) return null
   if (account && !matchPath('/forgot-password', pathname)) {
-    return <Navigate to={isSitePath(from) ? from : '/'} replace />
+    return <Navigate to={isSitePath(from) ? from : PAGES.home} replace />
   }
   return children
 }

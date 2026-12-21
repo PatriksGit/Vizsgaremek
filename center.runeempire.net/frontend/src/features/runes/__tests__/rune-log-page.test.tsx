@@ -3,13 +3,13 @@
  * balance around it, a bought rank's state, and the older ones page by page.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import type { RuneMovement } from '@/features/runes/api'
 import { RuneLogPage } from '@/features/runes/RuneLogPage'
-import { installFakeBackend, type Reply, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 
@@ -23,7 +23,6 @@ const page = (data: RuneMovement[], next: string | null = null, date?: string): 
 let log: (cursor: string | undefined) => Reply
 
 beforeEach(() => {
-  stubBrowserApis()
   installFakeBackend({
     'GET /auth/me': () => ({ status: 200, data: { data: account } }),
     'GET /me/stats': () => ({
@@ -40,8 +39,6 @@ beforeEach(() => {
     </QueryClientProvider>,
   )
 })
-
-afterEach(cleanup)
 
 const rows = async () => within(await screen.findByRole('region', { name: 'Rúnamozgások' })).getAllByRole('listitem')
 const text = (element: HTMLElement) => element.textContent?.replace(/\s/g, ' ')

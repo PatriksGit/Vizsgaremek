@@ -1,18 +1,18 @@
 /**
- * Review 2026-11-24 AC-1: after "Management kilépés", the browser's Back to an earlier /management entry within
+ * After "Management kilépés", the browser's Back to an earlier /management entry within
  * 5 s of the last check showed the ended dashboard ("Bejelentkezve: ...") again, with no new check.
  * The cached signed_in: true answer was still fresh, so freshOnArrival trusted it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 import { leaveManagement } from '@/test/managementMenu'
 
 /** The Management frame's own menu: there while signed in. */
@@ -32,13 +32,11 @@ const SIGNED_OUT = { status: 200, data: { data: { signed_in: false } } }
 const SIGNED_IN = { status: 200, data: { data: { signed_in: true, email: 'admin@example.com', expires_at: '2026-11-23T12:30:00Z' } } }
 
 const replace = vi.fn()
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace, assign: vi.fn() })
 })
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
 

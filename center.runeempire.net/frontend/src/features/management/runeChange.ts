@@ -1,4 +1,5 @@
-import { ApiError, NotSentError } from '@/lib/api'
+import { ApiError } from '@/lib/api'
+import { mayHaveHappened } from '@/lib/refusal'
 import { parseRuneAmount } from '@/lib/runeAmount'
 import { characters } from '@/lib/text'
 
@@ -27,14 +28,13 @@ export const UNKNOWN_OUTCOME = 'Nem biztos, hogy a módosítás megtörtént. N�
 
 /**
  * Where a refusal shows: "Nincs ennyi rúnája." (management.not_enough_runes) and a 422 field error under their field,
- * anything else the backend refused (a manager's account, 429) as `form`. A failure without a code (a
- * timeout, a dropped connection, a proxy's 502-504, an answer that could not be read) means the answer was lost, and a
- * 5xx may come after the RunePoints commit (the fresh details' same-IP read failed, or MySQL dropped mid-commit): in
- * both the change may well stand, so the popup's line says to look first.
+ * anything else that was refused (a manager's account, 429, Cloudflare's own 4xx) or never sent as `form`. A lost answer
+ * (a timeout, a dropped connection, one that could not be read) or a 5xx may come after the RunePoints commit (the fresh
+ * details' same-IP read failed, or MySQL dropped mid-commit): the change may well stand, so the popup's line says to look
+ * first.
  */
 export function refusal(failure: unknown): RuneChangeErrors {
-  if (failure instanceof NotSentError) return { form: failure.message }
-  if (!(failure instanceof ApiError) || failure.code === null || failure.status >= 500) return { form: UNKNOWN_OUTCOME }
+  if (!(failure instanceof ApiError) || mayHaveHappened(failure)) return { form: UNKNOWN_OUTCOME }
   if (failure.code === 'management.not_enough_runes') return { amount: failure.message }
   const { amount, reason } = failure.fieldErrors
   if (amount || reason) return { amount, reason }

@@ -1,26 +1,18 @@
 /**
- * Regression test from the frontend review of 2026-12-04 (A1-4); the bug it guards against:
+ * Regression test. The bug it guards against:
  * "Régebbiek betöltése" whose request fails (a 429 from throttle:management-actions, a timeout, a 5xx)
  * shows nothing: the button comes back as it was, no line says why the older rows did not come. ManagementLog shows
  * a failure only while it has no rows at all (`!actions`). The same holds for Előzmények' "Több" (PlayerHistoryCard).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { InternalAxiosRequestConfig } from 'axios'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { ManagementLogPage } from '@/features/management/ManagementLogPage'
 import type { ManagementAction } from '@/features/management/logApi'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  http.defaults.adapter = originalAdapter
-})
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const action = (id: number): ManagementAction => ({
   id,

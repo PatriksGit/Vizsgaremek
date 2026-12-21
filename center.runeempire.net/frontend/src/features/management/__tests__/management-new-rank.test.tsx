@@ -1,7 +1,7 @@
 /**
  * The create page (Rangok tool, 2026-11-30): the form with an editable group, the optional GIF and prefix picked
  * before one multipart POST, the refusals that keep the picked files, and the way to the new page; the colour choice
- * and the preview (Task 14 of the 2026-12-01 Management redesign; a popup since the 2026-12-03 restyle, Task 26, when
+ * and the preview (the 2026-12-01 Management redesign; a popup since the 2026-12-03 restyle, when
  * the GIF became optional and Elvetés the way back to the list).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -11,11 +11,8 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { MANAGEMENT_PAGES } from '@/features/app/nav'
 import { ManagementNewRankPage } from '@/features/management/ManagementNewRankPage'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
+import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
 // jsdom has no canvas: only the canvas half of the trim is faked, the pure trimTransparent stays real.
 const trimMock = vi.hoisted(() => vi.fn())
@@ -24,19 +21,15 @@ vi.mock('../trimTransparent', async (importOriginal) => ({
   trimmedPng: trimMock,
 }))
 
-const originalAdapter = http.defaults.adapter
 const createUrl = vi.fn((file: Blob) => `blob:preview-${(file as File).name}`)
 const revokeUrl = vi.fn()
 beforeAll(() => {
-  stubBrowserApis()
   URL.createObjectURL = createUrl as unknown as typeof URL.createObjectURL
   URL.revokeObjectURL = revokeUrl
 })
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
   trimMock.mockReset()
-  http.defaults.adapter = originalAdapter
 })
 
 const ACCOUNT = {
@@ -620,7 +613,7 @@ it('removing one of two same-days rows after a refused submit leaves no stale li
   expect(input('1. időtartam napja').getAttribute('aria-invalid')).toBeNull()
 })
 
-// An abandoned % edit (the coordinator's review, fix round 1). No user-event package here: the browser's sequence is
+// An abandoned % edit. No user-event package here: the browser's sequence is
 // replayed with fireEvent (focus, one change per keystroke, blur).
 
 /** A stored-looking start: 30 nap 500, 90 nap 1300 (13%). */

@@ -7,18 +7,11 @@ import { NumberInput } from '@/components/app/NumberInput'
 import { FieldError } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
 
-import { boxedInputClass, fieldBoxClass, fieldLabelClass, ghostButtonClass, hintClass, inputClass } from './look'
-import {
-  MAX_PRICE_ROWS,
-  priceForPercent,
-  rowPercent,
-  shortestRow,
-  typedDays,
-  typedRunes,
-  type PriceRow,
-} from './priceRows'
-import type { RankFormValues } from './rankSchema'
 import { IconButton } from './controls'
+import { boxedInputClass, fieldBoxClass, fieldLabelClass, ghostButtonClass, hintClass, inputClass } from './look'
+import { MAX_PRICE_ROWS, shortestRow, type PriceRow } from './priceRows'
+import { RankPercentField } from './RankPercentField'
+import type { RankFormValues } from './rankSchema'
 
 type RankPriceRowsProps = {
   form: UseFormReturn<RankFormValues>
@@ -51,27 +44,18 @@ const narrow = {
 
 const EMPTY_ROW: PriceRow = { days: '', runes: '', percent: '' }
 
-/** A whole percent 0..99 as typed: the only kind the helper turns into a price. */
-const WHOLE_PERCENT = /^\d{1,2}$/
-
 /**
  * The rank's durations (the "Ár és elérhetőség" card; spec 2026-12-04-rank-durations-design.md): 1 to 4 rows of days
- * and price, and on every row but the shortest a "Kedvezmény" % helper. Typing a whole 0..99 % fills the row's price
- * from the shortest row's per-day price; otherwise the field shows the row's real saving, the shop's own badge. Only
- * the price is ever sent. Each input is named by its row ("2. időtartam ára rúnában"); the visible column labels are
- * one header above the rows. What is wrong stands in one line under the list, in the hint's place, so nothing moves: the
- * first wrong field by its row; every wrong field has its red edge, and its own text for a screen reader.
+ * and price, and on every row but the shortest a "Kedvezmény" % helper (RankPercentField). Each input is named by its
+ * row ("2. időtartam ára rúnában"); the visible column labels are one header above the rows. What is wrong stands in one
+ * line under the list, in the hint's place, so nothing moves: the first wrong field by its row; every wrong field has its
+ * red edge, and its own text for a screen reader.
  */
 export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
   const { fields, append, remove } = useFieldArray({ control: form.control, name: 'prices' })
   const errors = form.formState.errors.prices
   const id = useId()
   const hintId = `${id}-percent-hint`
-  // The % field being edited, until it loses the focus: the row's price when the edit began (an abandoned edit puts it
-  // back) and the typed text. While that text is still the row's percent the field shows it, an emptied one too
-  // (elsewhere an empty percent shows the real one, which would come back under the caret while the manager deletes to
-  // type a new one).
-  const [editing, setEditing] = useState<{ index: number; runes: string; text: string } | null>(null)
   // A removed row takes its focused remove button with it: where the focus goes after the next render (a row's field id
   // for its remove button, or 'add' for "Időtartam"), so it never drops to the page's body.
   const removeButtons = useRef(new Map<string, HTMLButtonElement>())
@@ -93,7 +77,6 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
   // The watched values may lag the field array by a render after an add or remove: never read a missing row.
   const current = fields.map((_, index) => ({ ...EMPTY_ROW, ...rows[index] }))
   const shortest = shortestRow(current)
-  const base = shortest === null ? null : { days: typedDays(current[shortest].days), runes: typedRunes(current[shortest].runes) }
 
   function clearPercents() {
     form.getValues('prices').forEach((_, index) => form.setValue(`prices.${index}.percent`, ''))
@@ -108,29 +91,6 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
     else form.setValue(`prices.${index}.percent`, '')
     // After a refused submit only the edited field is checked again: a duplicate line on another row must go too.
     if (part === 'days' && form.formState.isSubmitted) void form.trigger('prices')
-  }
-
-  /**
-   * A whole 0..99 fills the price. Anything else (emptied, "x", "1.") puts back at once the price from before the edit:
-   * Enter saves without leaving the field, and a price nobody typed must not be in it.
-   */
-  function typePercent(index: number, typed: string) {
-    const before = editing?.index === index ? editing.runes : current[index].runes
-    setEditing({ index, runes: before, text: typed })
-    form.setValue(`prices.${index}.percent`, typed)
-    if (base === null) return
-    const percent = typed.trim()
-    const filled = () => String(priceForPercent(base, typedDays(current[index].days), Number(percent)))
-    form.setValue(`prices.${index}.runes`, WHOLE_PERCENT.test(percent) ? filled() : before, {
-      shouldDirty: true,
-      shouldValidate: Boolean(errors?.[index]?.runes),
-    })
-  }
-
-  /** Leaving a % field: one that holds no whole 0..99 was an abandoned edit and shows the real percent again. */
-  function leavePercent(index: number) {
-    setEditing(null)
-    if (!WHOLE_PERCENT.test(form.getValues(`prices.${index}.percent`).trim())) form.setValue(`prices.${index}.percent`, '')
   }
 
   /** The next row's remove button, else the previous row's; with one row left there is none, so "Időtartam". */
@@ -155,13 +115,9 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
 
       {fields.map((field, index) => {
         const n = index + 1
-        const row = current[index]
         const rowErrors = errors?.[index]
         const ids = { days: `${id}-${field.id}-days`, runes: `${id}-${field.id}-runes` }
         const error = (part: keyof typeof ids) => `${ids[part]}-error`
-        const real = rowPercent(current, index)
-        const realText = real > 0 ? String(real) : ''
-        const percentOff = base === null || base.runes === 0 || typedDays(row.days) === 0
 
         return (
           <div
@@ -208,30 +164,14 @@ export function RankPriceRows({ form, rows }: RankPriceRowsProps) {
                 // The shortest row is the base of every percent: nothing to compare it with.
                 <span className={narrow.empty} />
               ) : (
-                <label
-                  className={cn(
-                    fieldBoxClass,
-                    'gap-1 px-2 has-disabled:border-border has-disabled:bg-card sm:gap-1.5 sm:px-2.5',
-                    narrow.percent,
-                  )}
-                >
-                  <span className="hidden text-[13px] text-muted-foreground @max-3xs:inline">Kedvezmény</span>
-                  <NumberInput
-                    // Not registered (never sent); named, so a save's answer can give it the focus back like the others.
-                    name={`prices.${index}.percent`}
-                    aria-label={`${n}. időtartam kedvezménye`}
-                    autoComplete="off"
-                    maxLength={2}
-                    aria-describedby={hintId}
-                    disabled={percentOff}
-                    value={editing?.index === index && editing.text === row.percent ? row.percent : row.percent || realText}
-                    onFocus={() => setEditing({ index, runes: row.runes, text: row.percent || realText })}
-                    onBlur={() => leavePercent(index)}
-                    onChange={(event) => typePercent(index, event.currentTarget.value)}
-                    className={cn(boxedInputClass, 'text-right font-semibold tabular-nums disabled:text-muted-foreground')}
-                  />
-                  <span className="text-[13px] text-muted-foreground">%</span>
-                </label>
+                <RankPercentField
+                  form={form}
+                  rows={current}
+                  index={index}
+                  shortest={shortest}
+                  describedBy={hintId}
+                  className={narrow.percent}
+                />
               )}
               {fields.length > 1 ? (
                 <IconButton

@@ -1,6 +1,6 @@
 /**
- * Regression test (frontend review 2026-11-23).
- * AM-1 path2: a first load of /management whose /me fails (5xx, timeout) shows the FailedCard.
+ * Regression test.
+ * A first load of /management whose /me fails (5xx, timeout) shows the FailedCard.
  * Leaving and coming back with the Back button mounts the page on an errored query without data;
  * useManagementMe's retryOnMount: false then skips the fetch (query-core shouldLoadOnMount), so
  * isFetchedAfterMount never turns true and the page stays on the sr-only "Betöltés…": blank, nothing
@@ -9,13 +9,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -36,13 +36,11 @@ async function frameShown() {
 }
 
 const replace = vi.fn()
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace, assign: vi.fn() })
 })
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -108,16 +106,16 @@ async function failThenHomeAndBack(next: () => void) {
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'Főoldal' })).toBeNull())
 }
 
-it('repro path2: coming back after a failed first load asks again and shows the answer', async () => {
+it('repro: coming back after a failed first load asks again and shows the answer', async () => {
   const { next } = renderManagementThenHome(SIGNED_IN)
   await failThenHomeAndBack(next)
 
   await frameShown()
 })
 
-it('control path2: a failed first load shows the reason, not a blank page', async () => {
+it('control: a failed first load shows the reason, not a blank page', async () => {
   renderManagementThenHome(SIGNED_IN)
 
-  // A 5xx without a management code: the app's usual message (review K1), not the sign-in text.
+  // A 5xx without a management code: the app's usual message, not the sign-in text.
   expect((await screen.findByRole('alert')).textContent).toBe('Váratlan hiba történt, próbáld újra később.')
 })

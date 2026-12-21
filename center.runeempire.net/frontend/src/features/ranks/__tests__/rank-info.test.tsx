@@ -1,12 +1,8 @@
 /** How ranks work, told in the rank shop (owner, 2026-12-19). */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { expect, it } from 'vitest'
 
 import { RankInfo } from '@/features/ranks/RankInfo'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 it('opens from the balance bar and closes again', async () => {
   render(<RankInfo />)

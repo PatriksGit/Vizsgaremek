@@ -1,22 +1,14 @@
 /**
- * Regression test (review 2026-12-18, second round, A15-2). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the password changed at the server, but its answer is lost. The page says to try again; the change also ended
  * this browser's old session (ChangePasswordController: regenerate(destroy: true)), so the second try lands on the login
  * page, where the old password no longer works. Nothing ever says that the password may have changed.
  */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Handler } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
+import type { Handler } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
 const ACCOUNT = {
   uuid: 'u-1',

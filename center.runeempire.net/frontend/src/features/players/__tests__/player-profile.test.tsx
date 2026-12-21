@@ -4,20 +4,14 @@
  * about the player; an unknown name says so. Each `it` is one case.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 
 import { PlayerProfilePage } from '@/features/players/PlayerProfilePage'
 import { ApiError } from '@/lib/api'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 const profile = {
@@ -55,11 +49,8 @@ function renderProfile(path = '/jatekosok/PatrikT') {
 }
 
 beforeEach(() => {
-  stubBrowserApis()
   getMock.mockReset()
 })
-
-afterEach(cleanup)
 
 it('shows the player’s numbers and friends with labels about the player', async () => {
   serve(() => profile, [{ name: 'Barat', online: true, has_profile: true, rank: { name: 'Játékos', color: null } }])
@@ -83,7 +74,7 @@ it('an unknown player says so and is not asked again', async () => {
   expect(asked('/players/PatrikT/stats')).toBe(1)
 })
 
-it('a friend without a website account is shown but not linked (repro review 2026-11-18, F1)', async () => {
+it('a friend without a website account is shown but not linked', async () => {
   serve(() => profile, [
     { name: 'Barat', online: false, has_profile: true, rank: null },
     { name: 'RegiJatekos', online: false, has_profile: false, rank: null },

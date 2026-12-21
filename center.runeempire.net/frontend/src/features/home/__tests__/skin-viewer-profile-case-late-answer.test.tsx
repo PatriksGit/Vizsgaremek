@@ -1,29 +1,23 @@
 /**
- * Regression test (review 2026-11-23, home H1, path 2): a profile opened by a hand-typed link in another case
+ * Regression test: a profile opened by a hand-typed link in another case
  * (/jatekosok/patrikt) builds the 3D figure for the URL's spelling, then, when the stats answer
  * "PatrikT", a second viewer for that spelling. The first viewer's skin failing late runs
  * SkinViewer3D's useEffectEvent `fail`, i.e. the LATEST onError: the working figure is swapped
  * for the CSS Steve.
  *
- * Fakes only the edges: the API (vi.mock('@/lib/api')) and skinview3d (WebGL; jsdom has none).
+ * Fakes only the edges: the API (getMock) and skinview3d (WebGL; jsdom has none).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, render } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 
 import { PlayerProfilePage } from '@/features/players/PlayerProfilePage'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
 type FakeViewer = { url: string; resolve: () => void; reject: () => void }
 
 const viewers = vi.hoisted(() => [] as FakeViewer[])
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 
 vi.mock('skinview3d', () => {
   class SkinViewer {
@@ -65,7 +59,6 @@ const profile = {
 let answerStats: () => void = () => {}
 
 beforeEach(() => {
-  stubBrowserApis()
   viewers.length = 0
   getMock.mockReset()
   getMock.mockImplementation((url: string) => {
@@ -74,8 +67,6 @@ beforeEach(() => {
     return Promise.reject(new Error(`no ${url} in this test`))
   })
 })
-
-afterEach(cleanup)
 
 async function openProfile(path: string) {
   const { container } = render(

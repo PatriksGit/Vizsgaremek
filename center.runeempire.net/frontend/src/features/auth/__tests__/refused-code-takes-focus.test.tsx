@@ -1,22 +1,19 @@
 /**
- * Regression test (final review 2026-11-23 Minor 6, reproduced with Playwright 2026-11-24).
+ * Regression test.
  * useCodeForm gave the code field the keyboard back inside the submit handler, while the caller
  * still disabled the field (isSubmitting is true until the handler ends). A browser refuses focus
  * on a disabled input, so after a refused code the caret was gone (document.activeElement was
  * BODY) and on a phone the keyboard closed: registration, the login's 2FA step and both 2FA dialogs.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 const WRONG = 'A kód érvénytelen vagy lejárt.'
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 async function refuseACode() {
   installFakeBackend({

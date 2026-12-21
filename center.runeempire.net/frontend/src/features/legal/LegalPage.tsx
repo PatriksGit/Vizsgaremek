@@ -6,6 +6,7 @@ import { focusRing } from '@/components/app/interactive'
 import { Markdown } from '@/components/app/Markdown'
 import { SiteFooter } from '@/components/SiteFooter'
 import { site } from '@/config/site'
+import { PAGES } from '@/features/app/nav'
 import { cn } from '@/lib/utils'
 
 import { DraftNotice } from './DraftNotice'
@@ -40,7 +41,7 @@ export function LegalPage() {
         {/* Dark on the left, under the words; the lit square stays visible beside them. */}
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-background via-background/85 to-background/35" />
         <div className="mx-auto flex max-w-228 flex-col gap-12 px-4 pt-6 pb-8 sm:px-6 md:gap-16 md:pt-8 md:pb-10">
-          <BackLink to="/" className="text-soft">
+          <BackLink to={PAGES.home} className="text-soft">
             Vissza a RuneCenterbe
           </BackLink>
           <div className="flex flex-col gap-3">

@@ -1,5 +1,5 @@
 /**
- * The Management's short dates (Task 20; the 2026-12-03 canvas): the list time ("Ma 12:56", "nov. 26. 10:48": "Ma"
+ * The Management's short dates (the 2026-12-03 canvas): the list time ("Ma 12:56", "nov. 26. 10:48": "Ma"
  * when the moment and the server's now are the same Budapest day, else the short day and time; the year only when it
  * differs), the short day ("2026. aug. 2.") and the "until" day ("dec. 28-ig"). Budapest days whatever zone the browser
  * is in.

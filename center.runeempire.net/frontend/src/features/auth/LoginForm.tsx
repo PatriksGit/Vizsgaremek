@@ -3,19 +3,16 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useForm } from 'react-hook-form'
-import { Link, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
 
 import { FieldGroup } from '@/components/ui/field'
 import { applyApiError } from '@/lib/applyApiError'
 import { toastMessage } from '@/lib/toastError'
-import { cn } from '@/lib/utils'
 
-import { NameField, PasswordField } from './fields'
-import { useFromState } from './fromState'
+import { CurrentPasswordField, NameField } from './fields'
 import { LoginCodeStep } from './LoginCodeStep'
 import { useLogin } from './queries'
 import { loginSchema, type LoginValues } from './schemas'
-import { quietLinkClass } from './styles'
 import { SubmitButton } from './SubmitButton'
 
 /** Router state the forgotten password panel leaves after a reset: the name to log in with. */
@@ -30,7 +27,6 @@ export function LoginForm() {
   const { errors, isSubmitting } = form.formState
   // The password of a 2FA account checked out: the authenticator code comes next (2026-11-22).
   const [askingCode, setAskingCode] = useState(false)
-  const fromState = useFromState()
 
   // This form stays mounted behind the other panels, so the name comes in later, not as a default.
   const location = useLocation()
@@ -77,29 +73,12 @@ export function LoginForm() {
     <form onSubmit={onSubmit} noValidate>
       <FieldGroup>
         <NameField error={errors.username?.message} {...form.register('username')} />
-        {/* A container: when "Jelszó" and the link no longer fit side by side (large browser text), the link goes under the
-            input, past the error's place. */}
-        <div className="@container relative flex flex-col">
-          <PasswordField
-            label="Jelszó"
-            autoComplete="current-password"
-            error={errors.password?.message}
-            {...form.register('password')}
-          />
-          {/* The panel slides in on the same card, so what was typed here stays; the page asked for comes along.
-              Beside the label like on Beállítások: under the input is the error's place. After it in the Tab order. */}
-          <Link
-            to="/forgot-password"
-            state={fromState}
-            className={cn(
-              'absolute top-0 right-0 max-md:-top-3',
-              quietLinkClass,
-              'max-md:my-0 @max-[13.5rem]:static @max-[13.5rem]:mt-6 @max-[13.5rem]:self-end',
-            )}
-          >
-            Elfelejtetted a jelszavad?
-          </Link>
-        </div>
+        <CurrentPasswordField
+          label="Jelszó"
+          forgotText="Elfelejtetted a jelszavad?"
+          error={errors.password?.message}
+          {...form.register('password')}
+        />
         <SubmitButton icon={faRightToBracket} disabled={isSubmitting}>
           {isSubmitting ? 'Belépés…' : 'Belépés'}
         </SubmitButton>

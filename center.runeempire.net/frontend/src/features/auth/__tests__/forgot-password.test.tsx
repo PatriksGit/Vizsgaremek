@@ -7,11 +7,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { toast } from 'sonner'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
-import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 
 // The whole-app tests at the end: the logged-in frame and the overview are not on this path.
 vi.mock('@/features/app/AppLayout', async () => {
@@ -80,7 +80,6 @@ async function typeCode(code: string) {
 }
 
 describe('the forgotten password panel', { timeout: 15_000 }, () => {
-  beforeAll(stubBrowserApis)
   // Sonner keeps active toasts globally and replays them to the next Toaster.
   afterEach(() => {
     toast.dismiss()
@@ -284,7 +283,6 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
 
 /** Where the player lands: the whole app, so the routes and the login form are real. */
 describe('after a reset', { timeout: 15_000 }, () => {
-  beforeAll(stubBrowserApis)
   // Sonner keeps active toasts globally and replays them to the next Toaster.
   afterEach(() => {
     toast.dismiss()

@@ -2,18 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 
 import { NAME_PATTERN } from '@/features/auth/schemas'
 import type { Friend, MyStats } from '@/features/home/api'
-import { ApiError, http, type Envelope } from '@/lib/api'
+import { hasStatus, http, retryUnlessRefused, type Envelope } from '@/lib/api'
 import { answered, getData } from '@/lib/resource'
 
 /** GET /api/players/{name}/stats: the same numbers as the overview's, plus the name and the registration day. */
 type PlayerProfile = MyStats & { name: string; registered_at: string | null }
 
 /** The backend has no such player (players.not_found). */
-export const isMissingPlayer = (error: unknown) => error instanceof ApiError && error.status === 404
-
-/** One more try, except for a player who does not exist or a refusal for asking too often (a retry would spend more). */
-const retryUnlessMissing = (failures: number, error: Error) =>
-  !isMissingPlayer(error) && !(error instanceof ApiError && error.status === 429) && failures < 1
+export const isMissingPlayer = (error: unknown) => hasStatus(error, 404)
 
 /** Every minute, until the player turns out not to exist. */
 const everyMinuteUnlessMissing = ({ state }: { state: { error: unknown } }) => (isMissingPlayer(state.error) ? false : 60_000)
@@ -27,7 +23,7 @@ const againUnlessMissing = ({ state }: { state: { error: unknown } }) => !isMiss
 /** What a profile's two queries share: a well-formed name only, one retry, asked again every minute. */
 const profileQuery = (name: string) => ({
   enabled: NAME_PATTERN.test(name),
-  retry: retryUnlessMissing,
+  retry: retryUnlessRefused(1),
   staleTime: 60_000,
   refetchInterval: everyMinuteUnlessMissing,
   refetchOnWindowFocus: againUnlessMissing,

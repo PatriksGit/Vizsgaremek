@@ -1,5 +1,5 @@
 /**
- * Review 2026-12-20 B1-4: Igen pressed while the device is offline (a phone in a lift, a train). The browser cannot send
+ * Igen pressed while the device is offline (a phone in a lift, a train). The browser cannot send
  * anything, yet the popup said "Nem tudjuk, sikerült-e" and the form "Lehet, hogy elment: 300 rúna neki: Steve." for up to
  * an hour, as if the runes might have gone. Proven in Chromium too: tmp/b1/offline-transfer.mjs.
  */
@@ -11,7 +11,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { TransferPage } from '@/features/runes/TransferPage'
 import { watchErrorToast } from '@/test/errorToast'
-import { installFakeBackend, type Reply, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 
@@ -19,7 +19,6 @@ let online: boolean
 let posts: number
 
 beforeEach(() => {
-  stubBrowserApis()
   sessionStorage.clear()
   document.cookie = 'XSRF-TOKEN=x'
   online = true

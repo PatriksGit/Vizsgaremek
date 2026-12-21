@@ -1,21 +1,13 @@
 /**
- * Regression test (review 2026-12-18, second round, A15-3). The bug it guards against:
+ * Regression test. The bug it guards against:
  * "Az új jelszó nem lehet ugyanaz, mint a jelenlegi." stays red under Új jelszó after the player corrected the
  * current password, which made the new one right. (The other pair, Új jelszó / Új jelszó újra, clears both ways.)
  */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Handler } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
+import type { Handler } from '@/test/fakeBackend'
+import '@/test/toastMock'
 
 const ACCOUNT = {
   uuid: 'u-1',

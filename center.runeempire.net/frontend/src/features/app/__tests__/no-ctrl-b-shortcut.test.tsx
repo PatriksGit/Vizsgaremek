@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-11-17, UI-1). The bug: the logged-in pages' layout was wrapped in shadcn's sidebar
+ * Regression test. The bug: the logged-in pages' layout was wrapped in shadcn's sidebar
  * provider, which listened to Ctrl/Cmd+B on the window to collapse a menu that could never collapse. It swallowed the
  * browser's own shortcut (preventDefault; Firefox: the bookmarks sidebar) and wrote a `sidebar_state` cookie (path=/,
  * 7 days) that the browser then sent to the API with every request, a cookie the privacy notice's list (the session
@@ -13,20 +13,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it } from 'vitest'
 
 import { AppLayout } from '@/features/app/AppLayout'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 beforeEach(() => {
-  stubBrowserApis()
   getMock.mockImplementation(async (url: string) => {
     if (url === '/auth/me') {
       return { data: { data: { uuid: 'u', username: 'reprouser', display_name: 'ReproUser', registered_at: null } } }

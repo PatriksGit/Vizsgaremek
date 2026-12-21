@@ -8,27 +8,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AxiosError } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { MANAGEMENT_PAGES, managementPlayerPage } from '@/features/app/nav'
 import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
 import type { ManagementAction } from '@/features/management/logApi'
 import type { ManagementPlayerResponse } from '@/features/management/playersApi'
-import { http } from '@/lib/api'
 import { budapestDayAndTime, countFormat } from '@/lib/budapest'
-import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import { matchOnly, PHONE, TABLET } from '@/test/media'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-  http.defaults.adapter = originalAdapter
-})
+import { toastMock } from '@/test/toastMock'
 
 /** The server's moment of every player answer (its Date header): "Ma" and the year are decided by it. */
 const SERVER_NOW = 'Thu, 26 Nov 2026 12:00:00 GMT'
@@ -143,7 +132,7 @@ it('shows the header, the account, the rank and the runes', async () => {
   expect(within(head).getByText('Online')).toBeTruthy()
   expect(within(head).queryByText('Zárolva')).toBeNull()
   expect(within(head).getByRole('link', { name: 'Nyilvános profil' }).getAttribute('href')).toBe('/jatekosok/Steve')
-  // No lock button in this phase, and no rank buttons yet (the rune change has its own tests below).
+  // No lock button, and no rank buttons yet (the rune change has its own tests below).
   expect(screen.queryByRole('button', { name: /zárol/i })).toBeNull()
   expect(screen.queryByRole('button', { name: /Rang adása/ })).toBeNull()
   // "← Játékosok" above the header card (owner 2026-12-04, the "vékony fejléc").
@@ -555,7 +544,7 @@ describe('Büntetések', () => {
 
     await loaded()
     // Below md the sticky PhoneBar (4rem + its border) covers the top of the page: scrolled to `start`, a tall card's
-    // title landed under it (browser pass, Task 13). jsdom has no layout, so the class is the only unit check.
+    // title landed under it. jsdom has no layout, so the class is the only unit check.
     expect(card('Büntetések').className).toContain('max-md:scroll-mt-20')
   })
 

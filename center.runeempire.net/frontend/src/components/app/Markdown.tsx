@@ -67,7 +67,7 @@ function inline(text: string): ReactNode[] {
 }
 
 /**
- * A longer text: a rank's "Mit kapsz?" (from the database, edited in
+ * A longer text: a rank's details (from the database, edited in
  * Management) and the legal texts. Only headings (#, ##, ###), lists (- or *),
  * paragraphs and **bold**; never renders HTML. Headings start at h3, under
  * the title of the dialog or the section.

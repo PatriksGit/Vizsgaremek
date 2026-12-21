@@ -1,13 +1,13 @@
 /**
- * Regression test (review 2026-12-19, A25-6). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the 2FA setup asks its secret once, as the popup opens. When that one request fails (a timeout, a 429, a short
  * outage), step 2 shows the message and a dead Tovább: the server may be back a second later, but nothing in the popup
  * asks it again. Every other failed part of the site offers "Újrapróbálás" (LoadError).
  */
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 import { ACCOUNT, renderSettings, SECRET, twoFactorCard } from './settingsPage'
 
@@ -18,9 +18,6 @@ const WORKS: Reply = {
   status: 200,
   data: { data: { secret: SECRET, otpauth_url: `otpauth://totp/RuneEmpire:Steve_01?secret=${SECRET}&issuer=RuneEmpire` } },
 }
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 /** Opens the setup over these answers, one per request (the last one stays), and goes to the QR step. */
 async function openQrStep(...answers: Reply[]) {

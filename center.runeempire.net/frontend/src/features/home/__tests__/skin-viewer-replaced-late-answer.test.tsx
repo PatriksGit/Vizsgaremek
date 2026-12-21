@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-11-23, home H1): a disposed 3D viewer's late skin answer still lands. SkinViewer3D's
+ * Regression test: a disposed 3D viewer's late skin answer still lands. SkinViewer3D's
  * effect never checks whether its viewer is still the current one, so the OLD viewer's loadSkin
  * finishing after the new one's sets shownKey back to the old key: the new figure stays hidden
  * (opacity-0) for good. Path: the window crosses the md breakpoint while the skin loads.
@@ -7,7 +7,7 @@
  * Fakes only the edges: skinview3d (WebGL; jsdom has none) and matchMedia (the breakpoint).
  */
 import { act, cleanup, render } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 
 import { SkinFigure } from '@/features/home/SkinFigure'
 
@@ -58,8 +58,6 @@ beforeEach(() => {
     removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
   })) as unknown as typeof window.matchMedia
 })
-
-afterEach(cleanup)
 
 /** The figure, the window narrowed past 768 px while the first skin was still loading: two viewers. */
 async function resizedWhileLoading() {

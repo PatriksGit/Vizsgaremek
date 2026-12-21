@@ -109,7 +109,7 @@ function FormSlide({ mode, active, from, header, children }: FormSlideProps) {
 }
 
 /**
- * Back from the forgotten password panel: to the login (with the page a guest asked for, auth K2),
+ * Back from the forgotten password panel: to the login (with the page a guest asked for),
  * or for a logged-in player to the settings.
  */
 function BackLink() {

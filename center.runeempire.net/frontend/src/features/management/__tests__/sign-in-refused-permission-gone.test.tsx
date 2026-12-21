@@ -1,22 +1,20 @@
 /**
- * Regression test (review 2026-12-18, second round, A18-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the backend sends a refused Google sign-in to /management?error=<code>, and the page toasts the reason.
  * When the reason is that the permission is gone (management.forbidden), /auth/me says can_manage: false too, so
  * RequireManager sends the visitor home first and nobody says why.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 
 import type { Account } from '@/features/auth/api'
 import { RequireAccount } from '@/features/auth/guards'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/RequireManager'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
+import { installFakeBackend } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -27,12 +25,6 @@ const ACCOUNT: Account = {
   can_manage: true,
   registered_at: '2026-01-01T00:00:00Z',
 }
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
 
 /** The full-page return from Google (a phone): the app starts on the address the backend redirected to. */
 async function landOnRefusal(canManage: boolean) {

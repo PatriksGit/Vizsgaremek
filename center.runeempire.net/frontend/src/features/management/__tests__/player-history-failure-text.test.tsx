@@ -1,19 +1,11 @@
 /** Előzmények' load error is the page's own sentence, as on every other Management card, whatever the backend answers. */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { PlayerHistoryCard } from '@/features/management/PlayerHistoryCard'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  http.defaults.adapter = originalAdapter
-})
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 function renderHistory(reply: Reply) {
   installFakeBackend({ 'GET /management/actions': () => reply, 'GET /ranks': () => ({ status: 200, data: { data: [] } }) })

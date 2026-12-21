@@ -1,5 +1,5 @@
 /**
- * Regression test (frontend review 2026-11-23, app-shell AS-N1): a page that arrived with router
+ * Regression test: a page that arrived with router
  * state {quiet: true} (home after a refused management sign-in) lost data-quiet while it stayed on
  * screen when the player clicked the menu link of the same page (Főoldal on home, the logo, the
  * skip link's #tartalom): that entry has no state. The same .content-in element was then no longer
@@ -8,22 +8,14 @@
  * the mechanism (the element keeps its [data-quiet] ancestor).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { AppLayout } from '@/features/app/AppLayout'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
+import { getMock } from '@/test/getMock'
 
 beforeEach(() => {
-  stubBrowserApis()
   getMock.mockImplementation(async (url: string) => {
     if (url === '/auth/me') {
       return { data: { data: { uuid: 'u', username: 'reprouser', display_name: 'ReproUser', registered_at: null } } }
@@ -31,8 +23,6 @@ beforeEach(() => {
     throw new Error(`unexpected GET ${url}`)
   })
 })
-
-afterEach(cleanup)
 
 function renderHome(state: unknown) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

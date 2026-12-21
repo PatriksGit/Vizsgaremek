@@ -1,25 +1,20 @@
 /**
- * Regression test (frontend review 2026-11-23).
- * AUTH-4: queries.ts keeps "the last session ended with the player's own
+ * Regression test.
+ * queries.ts keeps "the last session ended with the player's own
  * logout" in a module flag that only setAccount (a login in THIS tab) clears.
  * Logged out here, logged in again in another tab, this tab picks the account
  * up on its next /auth/me (focus refetch): the flag stays set. When that
  * session later ends with a 401, RequireAccount forgets the page the player was on.
- * The other way round (Phase 2 review carry-over): a session check still on its way
+ * The other way round: a session check still on its way
  * when the player logs out answers for the ended session; setAccount cancels it, and
  * its late account must not clear the flag, or the next guest page is remembered.
  */
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
-
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { expect, it, vi } from 'vitest'
 
 const ACCOUNT = { uuid: 'u-1', username: 'steve_01', display_name: 'Steve_01', registered_at: '2026-01-01T00:00:00Z' }
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 async function renderApp() {
   // The flag lives in queries.ts: every test gets fresh modules, as a fresh page load would.

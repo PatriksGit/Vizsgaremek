@@ -1,16 +1,15 @@
 /**
- * Regression test (review 2026-12-18, A7-4). The bug it guards against:
+ * Regression test. The bug it guards against:
  * after a GIF is removed, a picked file the browser refuses (no request at all) takes the "Visszavonás" away, so
  * the removed GIF cannot be put back any more.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { ManagementRankPage } from '@/features/management/ManagementRankPage'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 type Toast = { text: string; id?: string; action?: { label: string; onClick: () => void } }
 /** The toasts on the screen, as sonner keeps them: an id shows once, dismiss takes it away. */
@@ -28,13 +27,10 @@ vi.mock('sonner', async (importOriginal) => ({
   },
 }))
 
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
   toasts.up = []
   vi.unstubAllGlobals()
-  http.defaults.adapter = originalAdapter
 })
 
 const RANK = {

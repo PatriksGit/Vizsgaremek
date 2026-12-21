@@ -44,6 +44,8 @@ export default function SkinViewer3D({ url, width, height, onError }: SkinViewer
 
     viewer.controls.enableZoom = false
     viewer.controls.enablePan = false
+    // The controls take every touch for themselves: a finger moving up or down on the figure must still scroll the page.
+    canvas.style.touchAction = 'pan-y'
     viewer.playerWrapper.rotation.y = -0.45
     if (!prefersReducedMotion()) {
       viewer.animation = new IdleAnimation()
@@ -55,7 +57,7 @@ export default function SkinViewer3D({ url, width, height, onError }: SkinViewer
     let current = true
     viewer
       .loadSkin(url, { model: 'auto-detect' })
-      .then(() => current && setShownKey(`${url} ${width}x${height}`))
+      .then(() => current && setShownKey(viewerKey))
       .catch(() => current && fail())
 
     // StrictMode mounts twice in development: every viewer frees its WebGL context.
@@ -63,7 +65,7 @@ export default function SkinViewer3D({ url, width, height, onError }: SkinViewer
       current = false
       viewer.dispose()
     }
-  }, [url, width, height])
+  }, [url, width, height, viewerKey])
 
   return (
     <canvas

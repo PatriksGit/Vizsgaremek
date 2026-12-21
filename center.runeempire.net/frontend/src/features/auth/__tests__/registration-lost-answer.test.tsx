@@ -1,25 +1,17 @@
 /**
- * Regression test (review 2026-12-19, A23-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the right code creates the account, but the answer is lost. The registration is gone from the server by then
  * (VerifyRegistration deletes it), so the second try the toast asks for is answered "A kód érvénytelen vagy lejárt.".
  * Nothing ever says that the account may be there.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { toastMock } from '@/test/toastMock'
 
 const INVALID = 'A kód érvénytelen vagy lejárt.'
 const ACCOUNT = { uuid: 'u-1', username: 'steve_01', display_name: 'Steve_01', email: 'steve@example.com', two_factor_enabled: false, can_manage: false, registered_at: null }

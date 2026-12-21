@@ -1,20 +1,16 @@
 /**
- * Regression test (review 2026-11-24 VI-1, VI-6). The bugs it guards against, both at 320 px (measured with Playwright):
- * VI-1: the friends list's grid had no column template on phones, so a 16-letter name with a long rank label widened its
- * implicit column past the card and the whole page scrolled sideways (22 px); VI-6: "Rekord: 365 nap" broke between the
+ * Regression test. The bugs it guards against, both at 320 px (measured with Playwright):
+ * The friends list's grid had no column template on phones, so a 16-letter name with a long rank label widened its
+ * implicit column past the card and the whole page scrolled sideways (22 px); "Rekord: 365 nap" broke between the
  * number and "nap". jsdom has no layout, so this pins the classes; the layout itself was measured with Playwright scripts kept outside the repo.
  */
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { FriendsCard } from '@/features/home/FriendsCard'
 import { StreakPanel } from '@/features/home/StreakPanel'
 import { OWN_WORDING } from '@/features/home/wording'
-import { stubBrowserApis } from '@/test/fakeBackend'
-
-beforeEach(stubBrowserApis)
-afterEach(cleanup)
 
 describe('the overview on a narrow phone', () => {
   it('gives the friends list one shrinkable column, so a long name is cut instead of widening the page', () => {

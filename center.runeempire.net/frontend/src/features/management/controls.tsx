@@ -15,7 +15,6 @@ import { boxedInputClass, fieldBoxClass } from './look'
  * keys (no handler here). A label may hold more than text (a colour swatch). Both parts share one row (basis-0 grow:
  * equal widths, their text wraps instead); in a switch under 15rem (a large text size on a phone; 240 px at 100 %, so
  * a 320 px phone keeps the row) they stack -- why: a word wider than half the row ("LuckPerms") ran into the other part.
- * `disabled` goes on each radio too: a radio under a disabled fieldset still reports `disabled` false.
  */
 export function Segmented<T extends string>({
   legend,
@@ -23,23 +22,21 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
-  disabled,
 }: {
   legend: string
   name: string
   options: { value: T; label: ReactNode }[]
   value: T
   onChange: (value: T) => void
-  disabled?: boolean
 }) {
   return (
-    <fieldset disabled={disabled} className="@container min-w-0">
+    <fieldset className="@container min-w-0">
       <legend className="sr-only">{legend}</legend>
       <div className="flex gap-1 rounded-[12px] border border-field-line bg-background p-1 @max-[15rem]:flex-col @max-[15rem]:*:basis-auto">
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-10 min-w-0 grow basis-0 cursor-pointer flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-[8px] border border-transparent px-3 py-1.5 text-center text-sm leading-tight font-bold text-soft transition-colors select-none hover:text-foreground has-checked:border-primary/30 has-checked:bg-primary/10 has-checked:text-primary has-focus-visible:ring-2 has-focus-visible:ring-primary/60 has-disabled:cursor-default has-disabled:opacity-60 max-md:min-h-11"
+            className="flex min-h-10 min-w-0 grow basis-0 cursor-pointer flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-[8px] border border-transparent px-3 py-1.5 text-center text-sm leading-tight font-bold text-soft transition-colors select-none hover:text-foreground has-checked:border-primary/30 has-checked:bg-primary/10 has-checked:text-primary has-focus-visible:ring-2 has-focus-visible:ring-primary/60 max-md:min-h-11"
           >
             <input
               type="radio"
@@ -47,7 +44,6 @@ export function Segmented<T extends string>({
               value={option.value}
               checked={option.value === value}
               onChange={() => onChange(option.value)}
-              disabled={disabled}
               className="sr-only"
             />
             {option.label}

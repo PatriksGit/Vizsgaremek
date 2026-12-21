@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-11-17, home H2). The bug it guards against: the overview lays the stats' week onto TODAY's dates at render time
+ * Regression test. The bug it guards against: the overview lays the stats' week onto TODAY's dates at render time
  * (serverToday() / serverTodayIndex() read the clock on every render), not onto the day the
  * numbers are for. A failed 60 s refresh after a good load keeps the last numbers (the rule),
  * so across Budapest midnight last week's boxes and minutes appear under the new week's dates.
@@ -9,14 +9,8 @@ import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { HomePage } from '@/features/home/HomePage'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 const account = { uuid: '00000000-0000-0000-0000-000000000078', username: 'weekuser', display_name: 'WeekUser', registered_at: '2026-01-01T10:00:00Z' }
@@ -35,7 +29,6 @@ const lastWeek = {
 let backendUp = true
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.stubEnv('TZ', 'Europe/Budapest')
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
   backendUp = true

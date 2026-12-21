@@ -2,13 +2,11 @@
  * The Management overview's country list: names, counts, shares, the Egyéb fold, the Ismeretlen line, and the flag's
  * chip fallback; plus the pure helpers of countries.ts.
  */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
 
 import { CountryList } from '@/features/management/CountryList'
 import { countryName, fillStep, topCountries } from '@/features/management/countries'
-
-afterEach(cleanup)
 
 describe('CountryList', () => {
   it('never reads 0% for a country that has players, and lets a name wrap instead of cutting it', () => {

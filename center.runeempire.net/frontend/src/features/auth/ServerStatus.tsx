@@ -2,10 +2,10 @@ import { useDiscordWidget } from '@/features/home/api'
 import { useCountUp } from '@/hooks/useCountUp'
 
 /**
- * How many are online on the Discord right now: the one live number the site
- * has before the game server's own data is wired. Nothing shows while it
- * loads or when Discord cannot be reached. `countAfter`: milliseconds before
- * the count starts spinning up, so it starts once the line is visible.
+ * How many are online on the Discord right now, the one live number a guest
+ * may see. Nothing shows while it loads or when Discord cannot be reached.
+ * `countAfter`: milliseconds before the count starts spinning up, so it
+ * starts once the line is visible.
  */
 export function ServerStatus({ countAfter = 0 }: { countAfter?: number }) {
   const { data: widget } = useDiscordWidget()

@@ -1,24 +1,18 @@
 /**
- * Regression test (review 2026-11-24, home HO-K1; advisor, 2026-11-24): the "new player" checks (the 7-day JoinCard and
+ * Regression test: the "new player" checks (the 7-day JoinCard and
  * the first-day greeting) counted the account's age on the VISITOR's clock (Date.now()), so a device clock days off
  * showed the join hint to an old player or hid it from a new one. They count against the server's moment, the stats'
- * Date header (answeredAt), like the week (review 2026-11-23 H2).
+ * Date header (answeredAt), like the week.
  *
- * Fakes only the edges: the API (vi.mock('@/lib/api'), answering with a Date header) and the clock.
+ * Fakes only the edges: the API (getMock, answering with a Date header) and the clock.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { HomePage } from '@/features/home/HomePage'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 /** Wednesday 18 November 2026, 12:00 in Budapest: the server's moment. */
@@ -36,7 +30,6 @@ const stats = {
 let registeredAt = ''
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.stubEnv('TZ', 'Europe/Budapest')
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
   const headers = { date: SERVER_NOW.toUTCString() }

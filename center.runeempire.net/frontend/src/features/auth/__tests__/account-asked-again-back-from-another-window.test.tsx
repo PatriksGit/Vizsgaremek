@@ -1,18 +1,18 @@
 /**
- * Regression test (review 2026-12-20, B2-1). The bug it guards against: the second tab is a window of its own, beside this
+ * Regression test. The bug it guards against: the second tab is a window of its own, beside this
  * one. The player logs out and in as another account there, then clicks back into this window: the browser fires `focus`
  * here, never `visibilitychange` (this window was visible all along), so the account was not asked again and the transfer
  * was paid by the other account while this page named the first one.
  */
 import { QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 
 import { useAccount } from '@/features/auth/queries'
 import { TransferPage } from '@/features/runes/TransferPage'
 import { queryClient } from '@/queryClient'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 type Name = 'Alice' | 'Bob'
 let session: Name
@@ -25,7 +25,6 @@ function Who() {
 }
 
 beforeEach(async () => {
-  stubBrowserApis()
   document.cookie = 'XSRF-TOKEN=x'
   session = 'Alice'
   runes = { Alice: 1000, Bob: 5000 }
@@ -53,7 +52,6 @@ beforeEach(async () => {
   )
   await screen.findByText(/1000 rúna/)
 })
-afterEach(cleanup)
 
 /** Clicks back into this window from the other one beside it: the window gets the focus, its visibility never changed. */
 async function backToThisWindow() {

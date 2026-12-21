@@ -1,5 +1,6 @@
 import { faKey } from '@fortawesome/free-solid-svg-icons'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -15,20 +16,15 @@ export function PasswordRow({ username }: { username: string }) {
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const formBox = useRef<HTMLDivElement>(null)
-  // Closed from inside the form: the focused Mégse / Mentés turns inert, so the keyboard goes back to the toggle.
-  const refocusToggle = useRef(false)
-
-  useEffect(() => {
-    if (open || !refocusToggle.current) return
-    refocusToggle.current = false
-    toggle.current?.focus()
-  }, [open])
 
   const close = () => {
+    // Closed from inside the form: the focused Mégse / Mentés turns inert, so the keyboard goes back to the toggle.
+    // body: Safari does not focus a button that is clicked.
     const focused = document.activeElement
-    // body: the Mentés button that was focused got disabled while saving and lost the focus.
-    refocusToggle.current = focused === document.body || Boolean(formBox.current?.contains(focused))
-    setOpen(false)
+    const fromInside = focused === document.body || formBox.current?.contains(focused)
+    // At once, so the toggle is on the page when it takes the keyboard.
+    flushSync(() => setOpen(false))
+    if (fromInside) toggle.current?.focus()
   }
 
   return (
@@ -58,9 +54,9 @@ export function PasswordRow({ username }: { username: string }) {
           open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
         )}
       >
-        {/* 12 px of room each side, so the clip does not cut "Elfelejtetted?"'s 44 px tap area and focus ring on phones
-            (review 2026-11-24 VI-14); the negative margin keeps the layout where it was. */}
-        <div className="-mx-3 min-h-0 overflow-hidden px-3">
+        {/* 12 px of room each side, so the clip does not cut "Elfelejtetted?"'s 44 px tap area and focus ring on phones,
+            and 4 px under the buttons for theirs; the negative margins keep the layout where it was. */}
+        <div className="-mx-3 -mb-1 min-h-0 overflow-hidden px-3 pb-1">
           <PasswordForm username={username} open={open} onClose={close} />
         </div>
       </div>

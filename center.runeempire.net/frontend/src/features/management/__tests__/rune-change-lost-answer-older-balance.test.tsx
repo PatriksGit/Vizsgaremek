@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-19, A22-3). The bug it guards against:
+ * Regression test. The bug it guards against:
  * a credit is on its way when the manager comes back to the tab, so the page asks the player again and gets the balance
  * from before the change. The credit lands, its answer is lost and the backend stays down: the popup must not give that
  * earlier balance as the present one, beside "Nézd meg az egyenleget ... mielőtt újra próbálod."
@@ -8,25 +8,21 @@ import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AxiosError } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { managementPlayerPage } from '@/features/app/nav'
 import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
-import { http } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 vi.mock('sonner', async (importOriginal) => ({
   ...(await importOriginal<typeof import('sonner')>()),
   toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
 }))
 
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
   focusManager.setFocused(undefined)
-  http.defaults.adapter = originalAdapter
 })
 
 const STEVE = {

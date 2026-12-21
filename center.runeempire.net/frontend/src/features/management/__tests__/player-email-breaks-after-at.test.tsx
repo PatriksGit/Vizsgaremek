@@ -1,25 +1,17 @@
 /**
- * Review 2026-12-20, V4-6: the Fiók card's e-mail breaks after its @ first, so a long address on a phone reads
+ * The Fiók card's e-mail breaks after its @ first, so a long address on a phone reads
  * "kovacsmester.jatekos@" / "gmail.com", not "kovacsmester.jatekos@gm" / "ail.com" (wrap-anywhere alone broke it
  * wherever the line ended).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { managementPlayerPage } from '@/features/app/nav'
 import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
 import type { ManagementPlayerResponse } from '@/features/management/playersApi'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  http.defaults.adapter = originalAdapter
-})
+import { installFakeBackend } from '@/test/fakeBackend'
 
 const PLAYER: ManagementPlayerResponse = {
   name: 'Steve',

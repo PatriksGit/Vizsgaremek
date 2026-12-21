@@ -54,7 +54,7 @@ export function TwoFactorSetupDialog({ open, onClose }: { open: boolean; onClose
 
 /** Switched on: the success screen with Kész. */
 function SetupDone({ onClose }: { onClose: () => void }) {
-  // It replaces the code field that had the focus, which would fall out of the popup (review 2026-12-20, B3-3). The title,
+  // It replaces the code field that had the focus, which would fall out of the popup. The title,
   // not Kész: an Enter still held from the code must not close the screen unread.
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => title.current?.focus(), [])
@@ -64,7 +64,7 @@ function SetupDone({ onClose }: { onClose: () => void }) {
       <span aria-hidden="true" className="popup-icon flex size-18 items-center justify-center rounded-full bg-ok/15 ring-1 ring-ok/40 ring-inset">
         <FontAwesomeIcon icon={faCheck} className="size-8 text-ok" />
       </span>
-      <DialogTitle ref={title} tabIndex={-1} className="px-6 text-2xl outline-none">
+      <DialogTitle ref={title} tabIndex={-1} className="px-6 text-2xl leading-tight outline-none">
         Kétlépcsős azonosítás bekapcsolva
       </DialogTitle>
       <DialogDescription className="max-w-100 text-sm leading-relaxed text-muted-foreground">

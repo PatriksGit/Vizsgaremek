@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import type { Reply } from '@/test/fakeBackend'
 
 // The logged-in frame and the overview are not on this path: stand-ins keep jsdom away from charts and WebGL.
 vi.mock('@/features/app/AppLayout', async () => {
@@ -66,7 +66,6 @@ const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 200)
 
 // The whole app renders here: under the full parallel suite that can pass 5 s (1 run in 3, 2026-11-13).
 describe('logging in while the session check is still on its way', { timeout: 15_000 }, () => {
-  beforeAll(stubBrowserApis)
   beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() }))
   afterEach(() => {
     cleanup()

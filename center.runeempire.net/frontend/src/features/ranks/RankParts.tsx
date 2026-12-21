@@ -12,8 +12,7 @@ import type { Ownership } from './ownership'
 
 /**
  * The rank's animated banner, 5:2 with a small inset. Without a GIF, or with one that does not load, the strip stays,
- * empty (its tint only), so the cards keep their shape: no "the GIF goes here" placeholder for players (review
- * 2026-11-23, ranks-players K3).
+ * empty (its tint only), so the cards keep their shape: no "the GIF goes here" placeholder for players.
  */
 export function RankBanner({ rank, className }: { rank: Rank; className?: string }) {
   return (
@@ -86,7 +85,7 @@ function SeasonInfo({ endsAt, now }: { endsAt: string; now: Date }) {
 }
 
 /**
- * The lines under a rank's name, on the card and in "Mit kapsz?": its season, until when the player has it, and that a
+ * The lines under a rank's name, on the card and in its details: its season, until when the player has it, and that a
  * bought one is on its way (ownership.ts hasStatus: whether there is any).
  */
 export function RankStatus({

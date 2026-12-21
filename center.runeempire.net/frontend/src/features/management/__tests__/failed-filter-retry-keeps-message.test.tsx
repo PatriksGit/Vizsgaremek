@@ -1,25 +1,17 @@
 /**
- * Regression test (review 2026-12-19, A22-1). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the players table and the Napló keep the previous filter's rows while a new filter loads. When the new filter failed,
  * "Újrapróbálás" must stay with its message until the answer, not give way to the previous filter's rows.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { ManagementLogPage } from '@/features/management/ManagementLogPage'
 import { ManagementPlayersPage } from '@/features/management/ManagementPlayersPage'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  http.defaults.adapter = originalAdapter
-})
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const PLAYER = {
   name: 'Steve',

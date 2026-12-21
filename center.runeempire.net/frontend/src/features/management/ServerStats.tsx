@@ -1,3 +1,4 @@
+import { FitLine } from '@/components/app/FitLine'
 import { NoData } from '@/components/app/NoData'
 import { Skeleton } from '@/components/ui/skeleton'
 import { countFormat } from '@/lib/budapest'
@@ -9,10 +10,13 @@ import type { ManagementOverview } from './overviewApi'
 
 const SECONDS_PER_HOUR = 3600
 
-/** A stat's value: the skeleton while the answer is on its way, the dash when its source could not be read. */
+/**
+ * A stat's value: the skeleton while the answer is on its way, the dash when its source could not be read. One line that
+ * shrinks -- why: on a 340-375 px phone "1 009 095 738" broke inside its last three digits.
+ */
 function value(stat: number | null | undefined, format: (n: number) => string = countFormat.format) {
   if (stat === undefined) return <Skeleton className="h-5.5 w-16" />
-  return stat === null ? <NoData /> : format(stat)
+  return stat === null ? <NoData /> : <FitLine>{format(stat)}</FitLine>
 }
 
 /**

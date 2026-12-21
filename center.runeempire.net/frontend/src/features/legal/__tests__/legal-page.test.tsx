@@ -1,7 +1,7 @@
 /** /jogi: the three legal texts on one page, open to guests; a footer link opens it at its own text. */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { Markdown } from '@/components/app/Markdown'
 import { SiteFooter } from '@/components/SiteFooter'
@@ -9,11 +9,9 @@ import { site } from '@/config/site'
 import { AppFooter } from '@/features/app/AppFooter'
 import { LegalPage } from '@/features/legal/LegalPage'
 import { legalTexts } from '@/features/legal/texts'
-import { stubBrowserApis } from '@/test/fakeBackend'
 
 const scrolledTo: string[] = []
 
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   scrolledTo.length = 0
   vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {

@@ -1,7 +1,7 @@
 import { faQuestion } from '@fortawesome/free-solid-svg-icons'
 
 import { PlayerHead } from '@/components/app/PlayerHead'
-import { Popup, PopupChoice, PopupFrame, PopupNote, TitleWithRoom } from '@/components/app/Popup'
+import { Popup, PopupChoice, PopupFrame, PopupNote, QuestionTitle } from '@/components/app/Popup'
 import { AlertDialog } from '@/components/ui/alert-dialog'
 import { countFormat } from '@/lib/budapest'
 
@@ -11,8 +11,6 @@ import type { RuneTransfer } from './api'
 const UNKNOWN_OUTCOME = 'Nem kaptunk biztos választ. Nyomd meg újra az Igent: kétszer biztosan nem küldjük el.'
 
 const QUESTION = 'Biztosan elküldöd?'
-/** The title once nobody knows how a sent transfer ended. */
-const UNSURE = 'Nem tudjuk, sikerült-e'
 
 /** What the popup asks about: the checked values, the balance when it opened, and whether it was sent already with no answer. */
 export type Asked = RuneTransfer & { balance: number | null | undefined; unknown: boolean }
@@ -37,7 +35,7 @@ export function TransferDialog({ asked, open, busy, onConfirm, onClose, finalFoc
           <Popup
             icon={faQuestion}
             tone="primary"
-            title={<TitleWithRoom shown={asked.unknown ? UNSURE : QUESTION} other={asked.unknown ? QUESTION : UNSURE} />}
+            title={<QuestionTitle question={QUESTION} unsure={asked.unknown} />}
             body={
               <>
                 <span className="mt-2 text-3xl font-extrabold text-foreground">{countFormat.format(asked.amount)} rúna</span>

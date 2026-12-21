@@ -1,29 +1,18 @@
 /**
- * Regression test (review 2026-12-18, A2-3). The bug it guards against:
+ * Regression test. The bug it guards against:
  * switching 2FA off whose answer was lost: the change stands, but the page keeps "Bekapcsolva" with the
  * Kikapcsolás button, and a second try says 2FA is not on while the page still says it is. The rune change asks the player again.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { managementPlayerPage } from '@/features/app/nav'
 import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
 import type { ManagementPlayerResponse } from '@/features/management/playersApi'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Handler, type Reply } from '@/test/fakeBackend'
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
-vi.mock('sonner', async (importOriginal) => ({ ...(await importOriginal<typeof import('sonner')>()), toast: toastMock }))
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-  http.defaults.adapter = originalAdapter
-})
+import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
+import '@/test/toastMock'
 
 const STEVE: ManagementPlayerResponse = {
   name: 'Steve',

@@ -35,8 +35,8 @@ const CARD_STEP = 70
  * row centred; a laptop 3 + 2 -- why: at 1440 px the fifth card stood alone), and never wider than 21rem (the owner: wider cards looked too
  * wide). A card is kept at ~300 px or more -- why: the in-game look stays on
  * one line (head, the widest prefix and a 16-character name) and shrinks to
- * fit, and narrower it would get unreadably small (review 2026-11-17). A
- * container query, so the sidebar's width counts.
+ * fit, and narrower it would get unreadably small. A
+ * container query, so the rail's width counts.
  */
 const listClass = '@container'
 const rowClass = 'flex flex-wrap justify-center gap-5'
@@ -50,13 +50,14 @@ function LoadingCard() {
       <div className="mt-0.75 border-b border-border p-2">
         <Skeleton className="aspect-5/2" />
       </div>
-      <div className="flex flex-col items-center gap-4 p-4 sm:px-5">
-        <Skeleton className="h-7 w-32" />
+      <div className="flex flex-col items-center gap-3 p-4 sm:px-5">
+        {/* Side by side the cards keep a status line's room under the name as soon as one of them has it. */}
+        <Skeleton className="h-7.5 w-32 @min-[40rem]:mb-7" />
         <Skeleton className="h-16.5 w-full rounded-xl" />
-        <Skeleton className="h-4 w-40" />
-        <div className="flex w-full flex-col items-center gap-4 border-t border-border pt-5">
-          <Skeleton className="h-12.5 w-full rounded-xl" />
-          <Skeleton className="h-6 w-28" />
+        <Skeleton className="my-2 h-4 w-40" />
+        <div className="flex w-full flex-col items-center gap-3 border-t border-border pt-3">
+          <Skeleton className="h-12.5 w-full rounded-xl max-md:h-13.5" />
+          <Skeleton className="h-7 w-28" />
           <Skeleton className="h-12 w-full rounded-xl" />
         </div>
       </div>
@@ -66,7 +67,7 @@ function LoadingCard() {
 
 /**
  * The rank shop (owner's design, Claude Design "Asztali – Rangok"): every rank
- * on sale as a card, "Mit kapsz?" for its text, and the purchase dialog. The
+ * on sale as a card, the details dialog for its text, and the purchase dialog. The
  * ranks come from GET /api/ranks (the database), the balance from GET
  * /api/me/stats and what the player has of each rank from GET /api/me/ranks.
  */
@@ -78,7 +79,7 @@ export function RanksPage() {
   const mineKnown = isFetched || failureCount > 0
   const balance = useMyBalance()
   // Failed = answered without data. Not isError: TanStack v5 makes a refetch of a failed query without data
-  // pending again, which swapped "Újrapróbálás" for skeletons mid-retry (review 2026-11-17).
+  // pending again, which swapped "Újrapróbálás" for skeletons mid-retry.
   const ranksFailed = !ranks && shop.isFetched
   const now = useServerNow()
   const details = useRankDialog(ranks)
@@ -86,14 +87,13 @@ export function RanksPage() {
   // The bar keeps the old balance until the purchase popup is gone, so the runes are seen leaving, not behind the popup.
   const [barBalance, setBarBalance] = useState(balance)
   if (purchase.rank === null && barBalance !== balance) setBarBalance(balance)
-  /** A new one for every opened purchase popup, and the same for each press of Igen in it (useBuyRank). */
-  const [purchaseId, setPurchaseId] = useState('')
+  /** A new id for every opened purchase popup, and the same for each press of Igen in it (useBuyRank). */
+  const [asked, setAsked] = useState<{ id: string; sentBefore?: SentPurchase }>({ id: '' })
   /** The purchases nobody told the end of: one asked for again is the same purchase, never charged twice (like Átutalás). */
   const unanswered = useUnanswered<SentPurchase>('purchases')
-  // The "Mit kapsz?" button that opened the details, and where the purchase's
-  // focus goes back to: a purchase started in the details returns to that
-  // button, since the one that opened it is gone by then (review 2026-11-17,
-  // F1). Refs, not state: they must outlive the closing purchase.
+  // The card's button that opened the details, and where the purchase's focus goes back to: a purchase started in the
+  // details returns to that button, since the one that opened it is gone by then. Refs, not state: they must outlive
+  // the closing purchase.
   const detailsTrigger = useRef<HTMLElement | null>(null)
   const purchaseReturn = useRef<HTMLElement | null>(null)
 
@@ -103,8 +103,8 @@ export function RanksPage() {
   const buy = (rank: Rank, days: number | null, fromDetails = false) => {
     purchaseReturn.current = fromDetails ? detailsTrigger.current : null
     details.close()
-    const again = unanswered.writes.find((one) => one.group === rank.group && one.days === days)
-    setPurchaseId(again?.id ?? crypto.randomUUID())
+    const sentBefore = unanswered.writes.find((one) => one.group === rank.group && one.days === days)
+    setAsked({ id: sentBefore?.id ?? crypto.randomUUID(), sentBefore })
     purchase.show(rank.group, days)
   }
 
@@ -158,27 +158,19 @@ export function RanksPage() {
       )}
 
       <RankDetailsDialog
-        rank={details.rank}
+        dialog={details}
         mine={mine}
         balance={balance}
         now={now}
-        open={details.open && details.onSale}
-        onClose={details.close}
-        onClosed={details.closed}
         onBuy={(days) => details.rank && buy(details.rank, days, true)}
       />
       <PurchaseDialog
-        rank={purchase.rank}
-        days={purchase.days}
-        purchaseId={purchaseId}
+        dialog={purchase}
+        purchaseId={asked.id}
+        sentBefore={asked.sentBefore}
         mine={mine}
         balance={balance}
         now={now}
-        open={purchase.open}
-        onSale={purchase.onSale}
-        onClose={purchase.close}
-        unanswered={unanswered}
-        onClosed={purchase.closed}
         finalFocus={() => purchaseReturn.current ?? true}
       />
     </div>

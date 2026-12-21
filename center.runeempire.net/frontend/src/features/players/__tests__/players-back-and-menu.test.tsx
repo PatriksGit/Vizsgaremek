@@ -1,14 +1,14 @@
 /**
- * Regression tests (review 2026-11-23, ranks-players K1 and K2).
- * K1: on /jatekosok?q=pat the menu's Játékosok link led to /jatekosok, but the search box read the address only on
+ * Regression tests.
+ * On /jatekosok?q=pat the menu's Játékosok link led to /jatekosok, but the search box read the address only on
  * mount: it kept "pat", and 250 ms later the debounce wrote ?q=pat back. The box now follows an address change that
  * is not its own write. (Found while fixing it: comparing the address with the box's text undid a letter typed while
  * the box's own write was on its way, so the page remembers what it wrote.)
- * K2: search -> a profile -> that player's friend -> "Vissza: <name>" opened the first profile without router state,
+ * Search -> a profile -> that player's friend -> "Vissza: <name>" opened the first profile without router state,
  * so its back link "Vissza a kereséshez" led to /jatekosok without the ?q=. A friend's back link now carries the
  * profile's own back link.
  *
- * Fakes only the edges: the API (vi.mock('@/lib/api')) and the 3D viewer module (WebGL).
+ * Fakes only the edges: the API (getMock) and the 3D viewer module (WebGL).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -17,14 +17,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PlayerProfilePage } from '@/features/players/PlayerProfilePage'
 import { PlayersPage } from '@/features/players/PlayersPage'
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { getMock } from '@/test/getMock'
 
-const getMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@/lib/api', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/api')>()
-  return { ...original, http: { get: getMock } }
-})
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 const stats = (name: string) => ({
@@ -40,7 +34,6 @@ const stats = (name: string) => ({
 const friend = (name: string) => ({ name, online: false, has_profile: true, rank: null })
 
 beforeEach(() => {
-  stubBrowserApis()
   vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-11-23T12:00:00Z') })
   getMock.mockReset()
   getMock.mockImplementation(async (url: string) => {
@@ -89,7 +82,7 @@ async function typeAndWait(value: string) {
   await act(() => vi.advanceTimersByTimeAsync(300))
 }
 
-describe('K1: the menu link on the search page', { timeout: 15_000 }, () => {
+describe('the menu link on the search page', { timeout: 15_000 }, () => {
   it('repro: Játékosok on /jatekosok?q=pat empties the box and the address stays /jatekosok', async () => {
     renderPlayers()
     await typeAndWait('pat')
@@ -125,7 +118,7 @@ describe('K1: the menu link on the search page', { timeout: 15_000 }, () => {
   })
 })
 
-describe('K2: the back-link chain', { timeout: 15_000 }, () => {
+describe('the back-link chain', { timeout: 15_000 }, () => {
   it('repro: search -> profile -> friend -> back keeps the search\'s ?q= on the profile\'s back link', async () => {
     renderPlayers()
     await typeAndWait('pa')

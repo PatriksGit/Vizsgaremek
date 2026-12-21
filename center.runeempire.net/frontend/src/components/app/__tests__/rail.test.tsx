@@ -5,15 +5,14 @@
  */
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { faHatWizard } from '@fortawesome/free-solid-svg-icons'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Link, MemoryRouter, useLocation, useNavigate } from 'react-router'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { focusRing } from '@/components/app/interactive'
 import { Rail, RailLogo } from '@/components/app/Rail'
 import { RailGroup, RailLink, RailMenu, railMenuRow } from '@/components/app/railItems'
 import { isActive, isNavGroup, NAV, type NavGroupItem, type NavLinkItem } from '@/features/app/nav'
-import { stubBrowserApis } from '@/test/fakeBackend'
 
 const RANKS: NavLinkItem = { label: 'Rangok', icon: faHatWizard, to: '/rangok' }
 
@@ -78,14 +77,6 @@ function renderRail({ group = RUNES, at = '/' }: { group?: NavGroupItem; at?: st
     </MemoryRouter>,
   )
 }
-
-beforeEach(() => {
-  stubBrowserApis()
-})
-
-afterEach(() => {
-  cleanup()
-})
 
 it('a link is named by its label and marks the open page', () => {
   renderRail({ at: '/rangok' })

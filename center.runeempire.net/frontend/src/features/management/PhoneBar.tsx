@@ -5,7 +5,7 @@ import { Link, useLocation } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
 import { site } from '@/config/site'
-import { isManagementNavActive, MANAGEMENT_FRAME_NAV, MANAGEMENT_NAV } from '@/features/app/nav'
+import { isManagementNavActive, MANAGEMENT_FRAME_NAV, MANAGEMENT_NAV, PAGES } from '@/features/app/nav'
 import { useOpenOnThisPage } from '@/hooks/useOpenOnThisPage'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
@@ -82,7 +82,7 @@ function FrameNav() {
 
 function BackToCenter() {
   return (
-    <Link to="/" onClick={blurAfterPointerClick} className={backClass}>
+    <Link to={PAGES.home} onClick={blurAfterPointerClick} className={backClass}>
       <FontAwesomeIcon icon={faArrowLeft} className="size-4 shrink-0" aria-hidden="true" />
       Vissza a Centerbe
     </Link>

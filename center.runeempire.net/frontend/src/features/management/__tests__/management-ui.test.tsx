@@ -1,14 +1,14 @@
 /**
- * The shared pieces of the Management restyle (Task 20; the 2026-12-03 canvas): the bordered tag's tones and the rank
+ * The shared pieces of the Management restyle (the 2026-12-03 canvas): the bordered tag's tones and the rank
  * tag, the stat tiles and the form card, the segmented control (a real radio group), the empty state, the icon-only
  * button and its link twin, a rank's in-game prefix image, the staff-log kinds and the one staff-log row.
  */
 import { faMagnifyingGlass, faPen, faTrash } from '@fortawesome/free-solid-svg-icons'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState, type ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { EmptyState } from '@/components/app/EmptyState'
 import { NativeSelect } from '@/components/ui/native-select'
@@ -21,15 +21,7 @@ import { RankImage, RankMark, RankTag } from '@/features/management/RankMark'
 import { FormCard, StatTile } from '@/features/management/cards'
 import { IconButton, IconLink, SearchBox, Segmented } from '@/features/management/controls'
 import { Tag } from '@/features/management/Tag'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  http.defaults.adapter = originalAdapter
-})
+import { installFakeBackend, type Handler } from '@/test/fakeBackend'
 
 it('a tag takes its tone', () => {
   render(
@@ -99,7 +91,7 @@ it("a form card's title is a heading inside it", () => {
   expect(heading.closest('section')?.contains(screen.getByRole('textbox'))).toBe(true)
 })
 
-function Switch({ disabled, onChange }: { disabled?: boolean; onChange?: (value: string) => void }) {
+function Switch({ onChange }: { onChange?: (value: string) => void }) {
   const [value, setValue] = useState('luckperms')
   return (
     <Segmented
@@ -123,7 +115,6 @@ function Switch({ disabled, onChange }: { disabled?: boolean; onChange?: (value:
         setValue(next)
         onChange?.(next)
       }}
-      disabled={disabled}
     />
   )
 }
@@ -199,13 +190,6 @@ it('a segmented control is a radio group', () => {
   fireEvent.click(luckperms)
   expect(luckperms.checked).toBe(true)
   expect(onChange).toHaveBeenLastCalledWith('luckperms')
-})
-
-it('a disabled segmented control disables both radios', () => {
-  render(<Switch disabled />)
-
-  const radios = screen.getAllByRole('radio') as HTMLInputElement[]
-  expect(radios.map((radio) => radio.disabled)).toEqual([true, true])
 })
 
 it('an empty state shows its title, text and action', () => {
@@ -430,15 +414,16 @@ describe('a staff-log row', () => {
     // 12:56 in Budapest on the server's today.
     expect(screen.getByText('Ma 12:56').tagName).toBe('TIME')
     expect(screen.getByText('pelda3@example.com').className).toContain('text-foreground')
-    expect(screen.getByText(/pelda2@example\.com/).className).toContain('text-muted-foreground')
-    expect(document.querySelector('[data-slot="action-values"]')?.textContent).toBe('pelda2@example.com → pelda3@example.com')
+    const values = document.querySelector('[data-slot="action-values"]')
+    expect(values?.className).toContain('text-muted-foreground')
+    expect(values?.textContent).toBe('pelda2@example.com → pelda3@example.com')
   })
 
   it("an earlier day's entry shows its day; under a day band only the clock", () => {
     renderRow(
       <>
         <ActionRow action={action({ id: 1, created_at: '2026-11-26T09:48:00Z' })} now={NOW} />
-        <ActionRow action={action({ id: 2, created_at: '2026-11-26T09:47:00Z' })} now={NOW} look={{ clockOnly: true }} />
+        <ActionRow action={action({ id: 2, created_at: '2026-11-26T09:47:00Z' })} now={NOW} clockOnly />
       </>,
     )
 
@@ -479,7 +464,7 @@ describe('a staff-log row', () => {
   })
 
   it("the player's own history leaves the target out", () => {
-    renderRow(<ActionRow action={action({})} now={NOW} look={{ hideTarget: true }} />)
+    renderRow(<ActionRow action={action({})} now={NOW} hideTarget />)
 
     expect(screen.queryByText('PatrikT2')).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()

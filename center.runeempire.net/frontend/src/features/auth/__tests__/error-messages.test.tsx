@@ -1,15 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { AxiosError } from 'axios'
 import { MemoryRouter } from 'react-router'
 import { toast } from 'sonner'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { LoginForm } from '@/features/auth/LoginForm'
 import { http } from '@/lib/api'
 
 import { watchErrorToast } from '@/test/errorToast'
-import { answer, installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { answer, installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 /** Evidence, expected green: what the login form tells the player for each kind of failure. */
 function renderLogin() {
@@ -28,8 +28,6 @@ function renderLogin() {
 const alertText = async () => (await screen.findByRole('alert')).textContent
 
 describe('login failures as the player reads them', () => {
-  beforeAll(stubBrowserApis)
-  afterEach(cleanup)
 
   const cases: [string, Reply, string][] = [
     ['429 throttled', { status: 429, data: { message: 'Túl sok próbálkozás, várj 60 másodpercet.' } }, 'Túl sok próbálkozás, várj 60 másodpercet.'],

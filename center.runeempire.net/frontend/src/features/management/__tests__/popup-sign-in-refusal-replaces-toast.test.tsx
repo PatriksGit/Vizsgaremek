@@ -1,5 +1,5 @@
 /**
- * Regression test (review 2026-12-19, A28-2). The bug it guards against:
+ * Regression test. The bug it guards against:
  * a refused Google sign-in is an error about no field, so it follows the site's one error toast (owner, 2026-12-18):
  * one at a time, eight seconds. It went to sonner by itself: it stood beside the error toast already there, and went
  * after sonner's own four seconds.
@@ -7,7 +7,7 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { AccountPage } from '@/features/account/AccountPage'
@@ -15,7 +15,7 @@ import type { Account } from '@/features/auth/api'
 import { accountQueryKey } from '@/features/auth/queries'
 import { stopSignInWatch } from '@/features/management/popupSignIn'
 import { dismissError } from '@/lib/toastError'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const ACCOUNT: Account = {
   uuid: 'u-1',
@@ -47,7 +47,6 @@ class FakeChannel {
 }
 
 const open = vi.fn()
-beforeAll(stubBrowserApis)
 beforeEach(() => {
   channels = []
   vi.stubGlobal('BroadcastChannel', FakeChannel)
@@ -59,7 +58,6 @@ afterEach(() => {
   dismissError()
   cleanup()
   onlineManager.setOnline(true)
-  vi.clearAllMocks()
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })

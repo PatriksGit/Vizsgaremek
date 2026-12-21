@@ -1,13 +1,13 @@
 /**
- * Frontend review 2026-11-23 auth K2: the page a guest asked for (RequireAccount's router state
+ * The page a guest asked for (RequireAccount's router state
  * {from}) is kept when they switch to the Regisztráció tab or the forgotten password panel and
  * back, so the account made there, or the login after a reset, still leads to that page.
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { stubBrowserApis, type Handler } from '@/test/fakeBackend'
+import type { Handler } from '@/test/fakeBackend'
 
 // The logged-in frame and the overview are not on this path: stand-ins keep jsdom away from charts and WebGL.
 vi.mock('@/features/app/AppLayout', async () => {
@@ -81,7 +81,6 @@ const landedOnRequestedPage = async () => {
 }
 
 describe('the requested page across the login card', { timeout: 15_000 }, () => {
-  beforeAll(stubBrowserApis)
   afterEach(() => {
     toast.dismiss()
     cleanup()
@@ -99,7 +98,7 @@ describe('the requested page across the login card', { timeout: 15_000 }, () => 
     fireEvent.change(register.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
     for (const box of register.getAllByRole('checkbox')) fireEvent.click(box)
     fireEvent.click(register.getByRole('button', { name: 'Kód küldése' }))
-    // The last digit sends the code (auth K1).
+    // The last digit sends the code.
     fireEvent.change(await register.findByLabelText('Megerősítő kód'), { target: { value: '123456' } })
 
     await landedOnRequestedPage()

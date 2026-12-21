@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
 
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 // REGISTRATION_CODE_EXPIRES_MINUTES default; the e-mail says the same number.
 const CODE_MINUTES = 15
@@ -44,7 +44,6 @@ async function startRegistrationWithClientClockOff(offsetMs: number) {
 }
 
 describe('how long the page says the registration code works', () => {
-  beforeAll(stubBrowserApis)
   afterEach(() => {
     cleanup()
     vi.useRealTimers()

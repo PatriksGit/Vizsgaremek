@@ -1,23 +1,20 @@
 /**
- * Regression test (review 2026-12-18, A3-4). The bug it guards against:
+ * Regression test. The bug it guards against:
  * "A két jelszó nem egyezik." stays under the second password field after the FIRST one was corrected, so the page
  * says two equal passwords differ.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { PasswordRow } from '@/features/account/PasswordRow'
 import { ForgotNewPasswordStep } from '@/features/auth/ForgotNewPasswordStep'
 import { RegisterForm } from '@/features/auth/RegisterForm'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 const DIFFER = 'A két jelszó nem egyezik.'
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))

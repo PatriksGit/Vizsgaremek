@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useAccount } from '@/features/auth/queries'
+import { retryUnlessRefused } from '@/lib/api'
 import { logPages, postData } from '@/lib/resource'
 
 /** One rune movement of the player, as GET /api/me/rune-log sends it (the backend's FindRuneLog). */
@@ -30,7 +31,7 @@ export function useRuneLog() {
     queryKey: [...runeLogKey, account?.uuid],
     ...logPages<RuneMovement>('/me/rune-log'),
     enabled: Boolean(account),
-    retry: 1,
+    retry: retryUnlessRefused(1),
   })
 }
 

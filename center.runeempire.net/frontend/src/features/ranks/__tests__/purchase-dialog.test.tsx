@@ -8,10 +8,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { MyRank, Rank } from '@/features/ranks/api'
 import { PurchaseDialog } from '@/features/ranks/PurchaseDialog'
+import type { RankDialog } from '@/features/ranks/useRankDialog'
 
 const dragon: Rank = {
   group: 'dragon',
@@ -29,12 +30,15 @@ const dragon: Rank = {
 const NOW = new Date('2026-11-16T12:00:00Z')
 const held: MyRank = { group: 'dragon', expires_at: '2026-11-20T12:00:00Z', permanent: false, pending: false, pending_permanent: false }
 
-function renderDialog(props: Partial<Parameters<typeof PurchaseDialog>[0]> = {}) {
+type Shown = { rank?: Rank; days?: number }
+
+function renderDialog({ rank = dragon, days = 30, ...props }: Shown & Partial<Parameters<typeof PurchaseDialog>[0]> = {}) {
   const onClose = vi.fn()
+  const dialog: RankDialog = { rank, days, open: true, onSale: true, show: () => {}, close: onClose, closed: () => {} }
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <PurchaseDialog rank={dragon} days={30} purchaseId="p1" mine={[]} balance={10_000} now={NOW} onClose={onClose} unanswered={{ writes: [], add: () => {}, remove: () => {} }} open onSale onClosed={() => {}} {...props} />
+        <PurchaseDialog dialog={dialog} purchaseId="p1" mine={[]} balance={10_000} now={NOW} {...props} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -43,8 +47,6 @@ function renderDialog(props: Partial<Parameters<typeof PurchaseDialog>[0]> = {})
 
 /** Hungarian numbers group with a no-break space. */
 const text = (element: HTMLElement) => element.textContent?.replace(/\s/g, ' ')
-
-afterEach(cleanup)
 
 describe('with enough runes: are you sure?', () => {
   it('asks, then names the rank, the price and the expiry, and that it cannot be undone', () => {

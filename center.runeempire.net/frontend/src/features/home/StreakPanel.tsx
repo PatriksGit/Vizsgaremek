@@ -68,7 +68,7 @@ export function StreakPanel({ streak, text, asOf, className }: StreakPanelProps)
               </span>
             ) : (
               <>
-                <Skeleton className="mt-1 h-6 w-16" />
+                <Skeleton className="mt-1 h-6 w-16 md:h-7" />
                 <span className="sr-only">betöltés…</span>
               </>
             )}

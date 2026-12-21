@@ -1,17 +1,17 @@
 /**
- * Regression test (review 2026-11-17, A1). The bug it guards against: after a reload, the registration's cooldown
+ * Regression test. The bug it guards against: after a reload, the registration's cooldown
  * 429 offers "Már megkaptad a kódot? Írd be" for the address it came for. Editing
  * the address afterwards keeps the link, and it opens the code step for the NEW
  * address: the right code from the mailbox is then checked against an address
  * that never got one.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const COOLDOWN = 'Erre az e-mail címre nemrég küldtünk kódot, próbáld újra kicsit később.'
 const INVALID = 'A kód érvénytelen vagy lejárt.'
@@ -64,14 +64,12 @@ async function enterMailedCode(verified: string[]) {
   if (!enterCode) return
   fireEvent.click(enterCode)
   fireEvent.change(screen.getByLabelText('Megerősítő kód'), { target: { value: RIGHT_CODE } })
-  // The last digit sends the code by itself (auth K1); a click on the button meanwhile adds nothing.
+  // The last digit sends the code by itself; a click on the button meanwhile adds nothing.
   fireEvent.click(screen.getByRole('button', { name: /^Fiók létrehozása/ }))
   await waitFor(() => expect(verified.length).toBe(1))
 }
 
 describe('registration "Írd be" after the cooldown', { timeout: 15_000 }, () => {
-  beforeAll(stubBrowserApis)
-  afterEach(cleanup)
 
   it('"Írd be" is gone once the address is edited', async () => {
     const verified = backend()

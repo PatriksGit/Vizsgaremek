@@ -1,13 +1,11 @@
 /**
- * Frontend review 2026-11-13d (auth-register-path): the router opens the auth page for /register/ and
+ * The router opens the auth page for /register/ and
  * /Register too (a trailing slash and other case still match the route), but
  * AuthPage picks the form by an exact string compare, so the registration
  * link shows the login form.
  */
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-
-import { stubBrowserApis } from '@/test/fakeBackend'
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
 // The logged-in frame and the overview are not on this path.
 vi.mock('@/features/app/AppLayout', async () => {
@@ -35,8 +33,6 @@ function activeForm() {
 }
 
 describe('a registration link opens the registration form', { timeout: 15_000 }, () => {
-  beforeAll(stubBrowserApis)
-  afterEach(cleanup)
 
   it('control: /register', async () => {
     await openAsGuest('/register')

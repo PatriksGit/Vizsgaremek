@@ -14,7 +14,7 @@ export function useMediaQuery(query: string) {
 }
 
 /**
- * Whether the window is narrower than Tailwind's md breakpoint (phones: the tab bar instead of the sidebar). In rem like
+ * Whether the window is narrower than Tailwind's md breakpoint (phones: the tab bar instead of the rail). In rem like
  * md itself, so a larger browser text size moves both together.
  */
 export function useIsMobile() {

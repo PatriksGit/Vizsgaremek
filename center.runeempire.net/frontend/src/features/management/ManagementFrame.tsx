@@ -1,16 +1,14 @@
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ReactNode } from 'react'
-import { Link, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
 
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Rail, RailLogo } from '@/components/app/Rail'
-import { RailLink, RailMenu, railMenuRow } from '@/components/app/railItems'
+import { RailLink, RailMenu, RailMenuLink } from '@/components/app/railItems'
 import { SkipLink } from '@/components/app/SkipLink'
-import { isManagementNavActive, MANAGEMENT_FRAME_NAV, MANAGEMENT_NAV } from '@/features/app/nav'
+import { isManagementNavActive, MANAGEMENT_FRAME_NAV, MANAGEMENT_NAV, PAGES } from '@/features/app/nav'
 import { useAccount } from '@/features/auth/queries'
-import { cn } from '@/lib/utils'
 
 import { useManagementLogout } from './api'
 import { ManagementLogoutItem } from './ManagementLogoutItem'
@@ -34,14 +32,7 @@ function ManagerMenu({ email, logout }: { email: string; logout: ReturnType<type
             {email}
           </span>
         </MenuPrimitive.GroupLabel>
-        <MenuPrimitive.LinkItem
-          closeOnClick
-          render={<Link to="/" />}
-          className={cn(railMenuRow, 'text-foreground data-highlighted:bg-sunken')}
-        >
-          <FontAwesomeIcon icon={faArrowLeft} className="size-3.75 text-muted-foreground" aria-hidden="true" />
-          Vissza a Centerbe
-        </MenuPrimitive.LinkItem>
+        <RailMenuLink item={{ to: PAGES.home, label: 'Vissza a Centerbe', icon: faArrowLeft }} />
         <ManagementLogoutItem logout={logout} />
       </MenuPrimitive.Group>
     </RailMenu>

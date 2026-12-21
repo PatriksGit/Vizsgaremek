@@ -2,12 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { toast } from 'sonner'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { RegisterForm } from '@/features/auth/RegisterForm'
 
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const NAME_HELD = 'Ez a név már regisztráció alatt áll.'
 const RESENT = 'Új kódot küldtünk. A korábbi kód már nem érvényes.'
@@ -43,7 +43,6 @@ async function sendDetails() {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 300))
 
 describe('resend a registration code', () => {
-  beforeAll(stubBrowserApis)
   // Sonner keeps active toasts globally and replays them to the next Toaster.
   afterEach(() => {
     toast.dismiss()

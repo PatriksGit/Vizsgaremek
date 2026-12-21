@@ -1,23 +1,15 @@
 /**
- * Regression test (review 2026-12-18, A2-4). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the previous filter's empty answer stands in for the next one: after "Szűrők törlése" over "Nincs találat" the
  * page says "Még nincs játékos" until the players arrive. The Napló shows skeletons there.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { ManagementPlayersPage } from '@/features/management/ManagementPlayersPage'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Reply } from '@/test/fakeBackend'
-
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
-afterEach(() => {
-  cleanup()
-  http.defaults.adapter = originalAdapter
-})
+import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const ALEX = {
   name: 'Alex',

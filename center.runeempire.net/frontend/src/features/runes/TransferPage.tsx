@@ -121,13 +121,14 @@ export function TransferPage() {
 
   // Awaited, not mutate()'s callbacks: those do not run once the player has left the page.
   const send = async () => {
-    if (!asked || sending.current) return
+    // Not `open`: the popup is fading out, after Mégse or an answer, and its Igen can still be pressed.
+    if (!asked || !open || sending.current) return
     sending.current = true
     const { id, recipient, amount, unknown } = asked
-    unanswered.add({ id, recipient, amount })
+    const tries = unanswered.add({ id, recipient, amount })
     try {
       await mutateAsync(asked)
-      unanswered.remove(id)
+      unanswered.made(id)
       if (here.current === null) toast.success(sentText(asked))
       focusNext.current = part('done')
       setDone(asked)
@@ -140,7 +141,7 @@ export function TransferPage() {
         if (here.current === null) toastMessage('Nem tudjuk, hogy az átutalás sikerült-e. Nézd meg a Naplót.')
         return
       }
-      unanswered.remove(id)
+      unanswered.refused(id, tries)
       const found = errorsOf(error)
       focusNext.current = found.recipient ? part('recipient') : found.amount ? part('amount') : null
       setErrors(found)
@@ -159,7 +160,7 @@ export function TransferPage() {
       <PageTitle>Átutalás</PageTitle>
       <BalanceBar balance={balance} />
 
-      <Panel as="section" aria-label="Rúna küldése" className="content-in" style={enterAfter(200)}>
+      <Panel as="section" aria-label="Rúna küldése" className="content-in max-md:p-5" style={enterAfter(200)}>
         <form onSubmit={ask} noValidate className="flex flex-col gap-7">
           <RecipientField
             id={part('recipient')}

@@ -1,20 +1,17 @@
 /**
- * Regression test (review 2026-12-18, A3-3). The bug it guards against:
+ * Regression test. The bug it guards against:
  * the new password saved without the 2FA code: the error is shown, but its field does not get the keyboard,
  * unlike every other refused field of the form.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { ForgotNewPasswordStep } from '@/features/auth/ForgotNewPasswordStep'
-import { installFakeBackend, stubBrowserApis } from '@/test/fakeBackend'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 const WRONG = 'Hibás kód. Írd be az app mostani kódját.'
-
-beforeAll(stubBrowserApis)
-afterEach(cleanup)
 
 const codeField = () => screen.getByLabelText('Kód a hitelesítő alkalmazásból')
 

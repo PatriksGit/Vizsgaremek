@@ -6,20 +6,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { InternalAxiosRequestConfig } from 'axios'
 import { Link, MemoryRouter, useLocation } from 'react-router'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { ManagementLogPage } from '@/features/management/ManagementLogPage'
 import type { ManagementAction } from '@/features/management/logApi'
-import { http } from '@/lib/api'
-import { installFakeBackend, stubBrowserApis, type Handler } from '@/test/fakeBackend'
+import { installFakeBackend, type Handler } from '@/test/fakeBackend'
 import { matchOnly, PHONE, TABLET } from '@/test/media'
 
-const originalAdapter = http.defaults.adapter
-beforeAll(stubBrowserApis)
 afterEach(() => {
   cleanup()
   vi.unstubAllEnvs()
-  http.defaults.adapter = originalAdapter
 })
 
 const action = (id: number, overrides: Partial<ManagementAction> = {}): ManagementAction => ({
@@ -343,25 +339,26 @@ it('a rune change shows its signed amount and reason', async () => {
   }
 })
 
+/** The rows drawn as the desktop grid. */
+const wideRows = () => document.querySelectorAll('li > .grid')
+
 it('a tablet (below lg) gets the shared rows, not the grid', async () => {
   const restore = matchOnly(TABLET)
   try {
     renderLog(answer(action(2), action(1)))
     await screen.findAllByRole('listitem')
-    expect(document.querySelectorAll('[data-slot="action-values"]')).toHaveLength(2)
-    expect(document.querySelectorAll('del')).toHaveLength(0)
+    expect(wideRows()).toHaveLength(0)
   } finally {
     restore()
   }
 })
 
-it('renders one tree: the phone shows the shared rows with the clock last, the desktop the grid with del and ins', async () => {
+it('renders one tree: the phone shows the shared rows with the clock last, the desktop the grid', async () => {
   renderLog(answer(action(2), action(1)))
   await screen.findAllByRole('listitem')
   expect(screen.getAllByRole('listitem')).toHaveLength(2)
   expect(screen.getAllByRole('time')).toHaveLength(2)
-  expect(document.querySelectorAll('del')).toHaveLength(2)
-  expect(document.querySelectorAll('[data-slot="action-values"]')).toHaveLength(0)
+  expect(wideRows()).toHaveLength(2)
   cleanup()
 
   const restore = matchOnly(PHONE)
@@ -370,8 +367,7 @@ it('renders one tree: the phone shows the shared rows with the clock last, the d
     await screen.findAllByRole('listitem')
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
     expect(screen.getAllByRole('time')).toHaveLength(2)
-    expect(document.querySelectorAll('del')).toHaveLength(0)
-    expect(document.querySelectorAll('[data-slot="action-values"]')).toHaveLength(2)
+    expect(wideRows()).toHaveLength(0)
     expect(screen.getAllByText('10:00')).toHaveLength(2)
   } finally {
     restore()

@@ -1,20 +1,20 @@
 /**
- * Frontend review 2026-11-13d (auth-timeout-message): the registration request mails the code before
+ * The registration request mails the code before
  * it answers (QUEUE_CONNECTION=sync), so a slow mail provider can keep it past
  * the client's 15 s timeout. The server got the request and mailed the code,
  * yet the page says it could not reach the server and blames the player's
  * internet connection.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
 import { http } from '@/lib/api'
 import { watchErrorToast } from '@/test/errorToast'
-import { answer, stubBrowserApis } from '@/test/fakeBackend'
+import { answer } from '@/test/fakeBackend'
 
 /**
  * The adapter's two ways of getting no answer, as axios 1.21.1's xhr adapter
@@ -55,8 +55,6 @@ async function sendRegistration() {
 }
 
 describe('what the page says when the answer does not come', () => {
-  beforeAll(stubBrowserApis)
-  afterEach(cleanup)
 
   it('control: no connection at all -- the internet is the likely cause', async () => {
     backendThatNeverAnswers('offline')

@@ -1,6 +1,5 @@
 /**
- * The profile's back link from router state (features/players/links.ts profileBack; review 2026-11-23 K2 and its
- * follow-up): only same-site paths at every step ("//host" and "/\host" would leave the site: react-router reads both as
+ * The profile's back link from router state (features/players/links.ts profileBack): only same-site paths at every step ("//host" and "/\host" would leave the site: react-router reads both as
  * an absolute URL), and a chain kept at most 20 profiles deep.
  */
 import { describe, expect, it } from 'vitest'
