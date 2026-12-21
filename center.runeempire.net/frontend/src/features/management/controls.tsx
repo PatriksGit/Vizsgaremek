@@ -12,9 +12,10 @@ import { boxedInputClass, fieldBoxClass } from './look'
 /**
  * The canvas's two-part switch, kept a real radio group (the site's rule: radios stay radios): a fieldset named by its
  * visually hidden legend, one radio per part, the chosen part gold-tinted. The keys are the browser's own radio-group
- * keys (no handler here). A label may hold more than text (a colour swatch). Both parts share one row at any width
- * (basis-0 grow: equal widths, their text wraps instead). `disabled` goes on each radio too: a radio under a disabled fieldset still
- * reports `disabled` false.
+ * keys (no handler here). A label may hold more than text (a colour swatch). Both parts share one row (basis-0 grow:
+ * equal widths, their text wraps instead); in a switch under 15rem (a large text size on a phone; 240 px at 100 %, so
+ * a 320 px phone keeps the row) they stack -- why: a word wider than half the row ("LuckPerms") ran into the other part.
+ * `disabled` goes on each radio too: a radio under a disabled fieldset still reports `disabled` false.
  */
 export function Segmented<T extends string>({
   legend,
@@ -32,9 +33,9 @@ export function Segmented<T extends string>({
   disabled?: boolean
 }) {
   return (
-    <fieldset disabled={disabled} className="min-w-0">
+    <fieldset disabled={disabled} className="@container min-w-0">
       <legend className="sr-only">{legend}</legend>
-      <div className="flex gap-1 rounded-[12px] border border-field-line bg-background p-1">
+      <div className="flex gap-1 rounded-[12px] border border-field-line bg-background p-1 @max-[15rem]:flex-col @max-[15rem]:*:basis-auto">
         {options.map((option) => (
           <label
             key={option.value}

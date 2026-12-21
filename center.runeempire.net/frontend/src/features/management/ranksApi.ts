@@ -1,7 +1,7 @@
 import { useIsMutating, useMutation, useQuery, useQueryClient, type MutationKey, type QueryClient } from '@tanstack/react-query'
 
 import { toRank, type Rank, type RankPrice, type RankResponse } from '@/features/ranks/api'
-import { ApiError, http } from '@/lib/api'
+import { ApiError, http, serverMoment, type Envelope } from '@/lib/api'
 import { deleteData, getData, postData, putData } from '@/lib/resource'
 
 import { actionsKey } from './logApi'
@@ -65,9 +65,10 @@ const path = (group: string) => `/management/ranks/${encodeURIComponent(group)}`
 export function useManagementRanks() {
   return useQuery({
     queryKey: listKey,
+    // With the server's moment of the answer: whether a season is over goes by the server's clock, not the manager's.
     queryFn: async () => {
-      const ranks = await getData<ManagementRankResponse[]>('/management/ranks')
-      return ranks.map(toManagementRank)
+      const response = await http.get<Envelope<ManagementRankResponse[]>>('/management/ranks')
+      return { ranks: response.data.data.map(toManagementRank), answeredAt: serverMoment(response.headers?.date) }
     },
     retry: false,
   })

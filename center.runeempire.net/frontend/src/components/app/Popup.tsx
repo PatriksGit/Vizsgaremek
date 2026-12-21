@@ -41,7 +41,8 @@ export function Popup({
 }: {
   icon: IconDefinition
   tone: keyof typeof tones
-  title: string
+  /** Text, or a TitleWithRoom when the title changes while the popup is open. */
+  title: ReactNode
   body: ReactNode
   children: ReactNode
 }) {
@@ -51,7 +52,7 @@ export function Popup({
         <FontAwesomeIcon icon={icon} className="size-8" />
       </span>
       <div className="flex flex-col items-center gap-2">
-        <AlertDialogTitle className="text-2xl leading-tight text-balance max-[359px]:text-xl">{title}</AlertDialogTitle>
+        <AlertDialogTitle className="text-2xl leading-tight text-balance wrap-anywhere max-[359px]:text-xl">{title}</AlertDialogTitle>
         <AlertDialogDescription render={<div />} className="flex flex-col items-center gap-1 text-sm text-pretty text-muted-foreground">
           {body}
         </AlertDialogDescription>
@@ -76,6 +77,19 @@ export function PopupNote({ message, children }: { message?: string; children?: 
         children
       )}
     </div>
+  )
+}
+
+/**
+ * A popup title that may turn into another while the popup is open (the question, then "Nem tudjuk, sikerült-e"): the other
+ * one lies invisibly in the same grid cell (a pseudo-element, like ButtonLabel), so the title keeps the taller one's height
+ * and the buttons stay put under the finger when the answer comes.
+ */
+export function TitleWithRoom({ shown, other }: { shown: string; other: string }) {
+  return (
+    <span data-other={other} className="grid after:invisible after:content-[attr(data-other)] after:[grid-area:1/1]">
+      <span className="[grid-area:1/1]">{shown}</span>
+    </span>
   )
 }
 

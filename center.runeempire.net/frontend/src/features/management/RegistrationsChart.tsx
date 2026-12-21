@@ -175,8 +175,9 @@ export function RegistrationsChart({ months }: { months: Month[] }) {
         className="flex flex-col gap-2"
       >
         {/* The window's ends with their years, always: on a phone recharts thins the month ticks, and January (the only
-            tick that names the new year) can drop out. aria-hidden: the image's label already names the window. */}
-        <div className="flex items-baseline justify-between gap-3">
+            tick that names the new year) can drop out. aria-hidden: the image's label already names the window. It wraps
+            under the label when both do not fit (a large text size): nowrap alone pushed it past the card's edge. */}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <PanelLabel>Összes regisztrált</PanelLabel>
           <span aria-hidden="true" className="text-xs leading-4 font-medium whitespace-nowrap text-muted-foreground">
             {`${calendarMonthShort(first.month, true)} – ${calendarMonthShort(last.month, true)}`}

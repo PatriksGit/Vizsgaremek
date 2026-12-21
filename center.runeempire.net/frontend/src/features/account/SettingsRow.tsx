@@ -31,7 +31,7 @@ export function SettingsRow({ id, icon, title, badge, description, action, child
         <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-3">
           <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <h3 id={id} className="text-[15px] font-bold text-foreground">
+              <h3 id={id} className="text-[0.9375rem] font-bold text-foreground">
                 {title}
               </h3>
               {badge}

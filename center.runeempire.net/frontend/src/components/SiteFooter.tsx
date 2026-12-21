@@ -8,12 +8,14 @@ import { site } from '@/config/site'
 /** The guest pages' footer. `keepsPage`: its links to our own pages open in a new tab (under a form being filled in). */
 export function SiteFooter({ keepsPage = false }: { keepsPage?: boolean }) {
   return (
-    <footer className="border-t border-border bg-bedrock text-sm text-muted-foreground">
-      <div className="mx-auto grid max-w-300 grid-cols-2 gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.6fr_1fr_1fr]">
-        <div className="col-span-2 flex max-w-xs flex-col gap-5 md:col-span-1">
+    // A container: with large browser text a phone has room for one column only (under 15.5rem), not two side by side;
+    // wrap-anywhere: a word still too wide breaks rather than pushing the page sideways.
+    <footer className="@container border-t border-border bg-bedrock text-sm wrap-anywhere text-muted-foreground">
+      <div className="mx-auto grid max-w-300 grid-cols-2 gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.6fr_1fr_1fr] @max-[15.5rem]:grid-cols-1">
+        <div className="col-span-2 flex max-w-xs flex-col gap-5 md:col-span-1 @max-[15.5rem]:col-span-1">
           <Logo />
           <p className="leading-relaxed">{site.tagline}</p>
-          <ul className="flex gap-2">
+          <ul className="flex flex-wrap gap-2">
             {site.socialLinks.map((link) => (
               <li key={link.label}>
                 <ExternalLink
@@ -55,7 +57,8 @@ export function SiteFooter({ keepsPage = false }: { keepsPage?: boolean }) {
 
       <div className="border-t border-border">
         <div className="mx-auto flex max-w-300 flex-col gap-2 px-4 py-6 text-xs sm:px-6 md:flex-row md:justify-between md:gap-8">
-          <p>© {new Date().getFullYear()} {site.name}</p>
+          {/* shrink-0: at 768 px the long notice beside it squeezed "© 2026 RuneEmpire" onto two lines. */}
+          <p className="shrink-0">© {new Date().getFullYear()} {site.name}</p>
           <p className="max-w-xl text-balance md:text-right">{site.minecraftNotice}</p>
         </div>
       </div>

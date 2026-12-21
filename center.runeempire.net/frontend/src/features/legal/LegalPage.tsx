@@ -71,11 +71,12 @@ export function LegalPage() {
           </ul>
         </nav>
 
-        <main className="flex max-w-140 min-w-0 flex-col gap-14">
+        {/* wrap-anywhere: an address in the text ("ugyfelszolgalat@naih.hu") breaks before it pushes a phone's page sideways. */}
+        <main className="flex max-w-140 min-w-0 flex-col gap-14 wrap-anywhere">
           {texts.map(([id, { title, text }]) => (
             // The last one is tall enough to reach the top of the window, or its link would stop halfway.
             <section key={id} id={id} tabIndex={-1} aria-labelledby={`${id}-cim`} className="scroll-mt-12 outline-none last:min-h-[60dvh]">
-              <h2 id={`${id}-cim`} className="mb-6 font-heading text-[28px] leading-tight font-bold wrap-anywhere text-foreground md:text-[32px]">
+              <h2 id={`${id}-cim`} className="mb-6 font-heading text-[1.75rem] leading-tight font-bold wrap-anywhere text-foreground md:text-[2rem]">
                 {title}
               </h2>
               <div className="flex flex-col gap-6">

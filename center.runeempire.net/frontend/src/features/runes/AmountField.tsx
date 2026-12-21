@@ -21,7 +21,8 @@ export function AmountField({ id, value, onChange, error }: AmountFieldProps) {
       <label htmlFor={id} className="text-sm font-semibold text-soft">
         Mennyit?
       </label>
-      <div className="relative">
+      {/* A container: where large text leaves the number no room, the "rúna" after it goes (the popup still names it). */}
+      <div className="@container relative">
         <NumberInput
           id={id}
           spaces
@@ -33,9 +34,12 @@ export function AmountField({ id, value, onChange, error }: AmountFieldProps) {
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={error !== undefined}
           aria-describedby={error && errorId}
-          className={cn(textBoxLook, 'h-14 pr-16 pl-4 text-lg font-bold tabular-nums')}
+          className={cn(textBoxLook, 'h-14 pr-16 pl-4 text-lg font-bold tabular-nums @max-[14rem]:pr-4')}
         />
-        <span aria-hidden="true" className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm text-muted-foreground">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm text-muted-foreground @max-[14rem]:hidden"
+        >
           rúna
         </span>
       </div>

@@ -27,6 +27,12 @@ export function openSignInPopup(watchId: string): Window | null {
 }
 
 let stopCurrent: (() => void) | null = null
+let holdsPause: (() => boolean) | null = null
+
+/** True while a watch keeps the queries paused: another pause (the password change) must not end it. */
+export function signInWatchHoldsPause(): boolean {
+  return holdsPause?.() ?? false
+}
 
 /** Stops the current watch, if any. */
 export function stopSignInWatch(): void {
@@ -48,6 +54,8 @@ export function watchSignInPopup(
 
   let stopped = false
   let pauseOver = false
+  // Whether this watch holds the queries paused right now (its focus backstop and the time limit let them go on).
+  let pausing = true
   onlineManager.setOnline(false)
 
   const channel = new BroadcastChannel(POPUP_CHANNEL)
@@ -55,6 +63,7 @@ export function watchSignInPopup(
   function stop() {
     if (stopped) return
     stopped = true
+    pausing = false
     onlineManager.setOnline(true)
     channel.close()
     window.removeEventListener('focus', onFocus)
@@ -63,13 +72,17 @@ export function watchSignInPopup(
     clearTimeout(pauseTimer)
     clearTimeout(watchTimer)
     if (stopCurrent === stop) stopCurrent = null
+    if (holdsPause === holding) holdsPause = null
   }
 
   function pause() {
-    if (!pauseOver) onlineManager.setOnline(false)
+    if (pauseOver) return
+    pausing = true
+    onlineManager.setOnline(false)
   }
 
   function onFocus() {
+    pausing = false
     onlineManager.setOnline(true)
     handlers.onFocus()
   }
@@ -91,10 +104,13 @@ export function watchSignInPopup(
 
   const pauseTimer = setTimeout(() => {
     pauseOver = true
+    pausing = false
     onlineManager.setOnline(true)
   }, POPUP_PAUSE_LIMIT_MS)
   const watchTimer = setTimeout(stop, POPUP_WATCH_LIMIT_MS)
 
+  const holding = () => pausing
   stopCurrent = stop
+  holdsPause = holding
   return stop
 }

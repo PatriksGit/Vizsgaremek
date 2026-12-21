@@ -65,9 +65,9 @@ export function HeroCard({
       />
 
       <div className="content-in flex min-w-0 flex-[1_1_0] flex-col gap-1 md:gap-2 xl:max-w-md xl:flex-none" style={enterAfter(400)}>
-        <p className="text-[13px] font-semibold text-soft">{greeting}</p>
+        <p className="text-[0.8125rem] font-semibold text-soft">{greeting}</p>
         {/* A Minecraft name is one word: never broken mid-word ("ClaudeTes / zt"), it shrinks to the column (V1). */}
-        <h1 className="font-heading text-4xl leading-[1.05] font-bold tracking-tight text-foreground md:text-[52px]">
+        <h1 className="font-heading text-4xl leading-[1.05] font-bold tracking-tight text-foreground md:text-[3.25rem]">
           <FitLine>{name}</FitLine>
         </h1>
         {registeredAt === undefined && <Skeleton className="h-4 w-40 md:mt-2 md:h-7 md:w-56 md:rounded-full" />}

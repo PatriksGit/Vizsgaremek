@@ -18,13 +18,16 @@ const statusEntersAt = STAGGER_START + site.centerIntro.length * STAGGER_STEP
 export function AuthShowcase({ className }: { className?: string }) {
   return (
     <aside
-      className={cn('flex flex-col gap-7 overflow-hidden p-6 sm:p-8 md:bg-black/30', className)}
+      className={cn('@container flex flex-col gap-7 overflow-hidden p-6 sm:p-8 md:bg-black/30', className)}
     >
 
-      {/* Not a link: leaving the auth page would lose what was typed in the forms. */}
-      <div className="content-in flex items-center gap-4 self-center max-[359px]:gap-3" style={enterAfter(450)}>
+      {/* Not a link: leaving the auth page would lose what was typed in the forms.
+          Large browser text: the name goes under the logo, and is never wider than the panel (16cqi: the name is about 6em wide). */}
+      <div className="content-in flex flex-wrap items-center justify-center gap-4 self-center max-[359px]:gap-3" style={enterAfter(450)}>
         <img src={site.logoUrl} alt="" width={64} height={64} className="size-16" />
-        <h1 className="font-heading text-3xl leading-none tracking-wide max-[359px]:text-2xl text-foreground">{site.name}</h1>
+        <h1 className="font-heading text-[min(1.875rem,16cqi)] leading-none tracking-wide max-[359px]:text-[min(1.5rem,16cqi)] text-foreground">
+          {site.name}
+        </h1>
       </div>
 
       {/* Phones skip the intro below; this one fact is the one a new player must not miss. */}

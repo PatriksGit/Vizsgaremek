@@ -51,7 +51,7 @@ export function RankDetailsCard({
           aria-label="Leírás"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
-          className={cn(inputClass, 'min-h-65 flex-1 resize-y py-3 font-mono leading-relaxed md:text-[13px]')}
+          className={cn(inputClass, 'min-h-65 flex-1 resize-y py-3 font-mono leading-relaxed md:pointer-fine:text-[13px]')}
           placeholder={'# Mit kapsz?\n- Színes név a chatben\n- …'}
           {...form.register('details')}
         />

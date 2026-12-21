@@ -34,7 +34,7 @@ export function AppsStep() {
               <span aria-hidden="true" className="flex size-11 flex-none items-center justify-center rounded-xl bg-raised text-foreground">
                 <FontAwesomeIcon icon={app.icon} className="size-5" />
               </span>
-              <span className="text-[15px] leading-snug font-bold text-foreground">{app.name}</span>
+              <span className="text-[0.9375rem] leading-snug font-bold text-foreground">{app.name}</span>
             </span>
             <span className="mt-auto grid grid-cols-2 gap-2">
               <StoreLink href={app.ios} icon={faApple} label="iPhone" appName={app.name} />

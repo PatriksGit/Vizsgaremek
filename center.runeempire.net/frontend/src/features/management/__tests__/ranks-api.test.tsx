@@ -80,7 +80,7 @@ describe('the rank editor API', () => {
     const { wrapper } = setup()
     const { result } = renderHook(() => useManagementRanks(), { wrapper })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(result.current.data).toEqual([
+    expect(result.current.data?.ranks).toEqual([
       {
         group: 'vip+.x',
         name: 'Vip',

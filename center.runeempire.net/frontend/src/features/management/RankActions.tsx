@@ -26,7 +26,8 @@ export function StickyActions({ children }: { children: ReactNode }) {
 /**
  * The bar's buttons (artboards RangSzerkeszto, UjRang): the page's own "Elvetés" (`discard`), "Előnézet" and the submit
  * button ("<submit>…" while busy), 10 px apart on the right; on phones one row of equal buttons across the width, 8 px
- * apart (MobilRangSzerkeszto, MobilUjRang).
+ * apart (MobilRangSzerkeszto, MobilUjRang). A button never gets narrower than its text (min-w-fit), so when they do
+ * not fit beside each other (a large text size) they wrap -- why: equal flex-1 parts squeezed "Előnézet" under "Mentés".
  */
 export function RankActions({
   discard,
@@ -42,7 +43,7 @@ export function RankActions({
   disabled?: boolean
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2.5 max-md:w-full max-md:gap-2 max-md:*:flex-1 max-md:*:px-2">
+    <div className="flex flex-wrap items-center justify-end gap-2.5 max-md:w-full max-md:gap-2 max-md:*:min-w-fit max-md:*:flex-1 max-md:*:px-2">
       {discard}
       <Button type="button" variant="ghost" onClick={openPreview} className={secondaryButtonClass}>
         <FontAwesomeIcon icon={faEye} aria-hidden="true" />

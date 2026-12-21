@@ -38,14 +38,16 @@ const logoutClass = cn(
 
 /**
  * The phone bar's logo: "RuneEmpire" in the serif with the small "MANAGEMENT" kicker under it. Not a link (the menu
- * navigates). The desktop rail has only the round logo (RailLogo), with no name or kicker.
+ * navigates). The desktop rail has only the round logo (RailLogo), with no name or kicker. The image and the name grow
+ * with the browser's text size only up to a share of the window (the same as at 100 % on a 320 px phone) -- why: at
+ * 200 % they pushed "Menü" off a 390 px screen.
  */
 function Logo() {
   return (
-    <div className="flex items-center gap-2.5">
-      <img src={site.logoUrl} alt="" width={30} height={30} className="size-7.5 shrink-0 object-contain" />
+    <div className="flex min-w-0 items-center gap-2.5">
+      <img src={site.logoUrl} alt="" width={30} height={30} className="size-[min(1.875rem,9.375vw)] shrink-0 object-contain" />
       <div className="flex flex-col items-center gap-0.75">
-        <span className="font-heading text-xl leading-[1.1] text-foreground">{site.name}</span>
+        <span className="font-heading text-[min(1.25rem,6.25vw)] leading-[1.1] text-foreground">{site.name}</span>
         <span className="text-[10px] leading-none font-bold tracking-[0.18em] text-muted-foreground uppercase">
           {MANAGEMENT_NAV.label}
         </span>
@@ -124,7 +126,7 @@ export function PhoneBar({ logout }: { logout: ReturnType<typeof useManagementLo
       }}
       className="sticky top-0 z-30 border-b border-border bg-sidebar md:hidden"
     >
-      <div className="flex min-h-16 items-center justify-between gap-3 py-2 pr-2 pl-4">
+      <div className="flex min-h-16 items-center justify-between gap-3 py-2 pr-2 pl-[min(1rem,5vw)]">
         <Logo />
         <button
           ref={menuButton}
@@ -134,7 +136,7 @@ export function PhoneBar({ logout }: { logout: ReturnType<typeof useManagementLo
           aria-controls="management-menu"
           onClick={() => setOpen(!open)}
           className={cn(
-            'grid size-11 cursor-pointer place-items-center rounded-[10px] text-foreground transition-colors hover:bg-sunken',
+            'grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] text-foreground transition-colors hover:bg-sunken',
             focusRing,
           )}
         >

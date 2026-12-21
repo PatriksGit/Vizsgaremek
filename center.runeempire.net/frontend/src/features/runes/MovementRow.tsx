@@ -43,14 +43,21 @@ export function MovementRow({ movement: { kind, amount, balance_before: before, 
   const { title, icon, who } = KINDS[kind] ?? KINDS.other
 
   return (
-    <li className="fade-in flex items-center gap-3 px-4 py-3.5 md:gap-4 md:px-5">
+    // A container: a narrow row (a 320 px phone, large text) always puts the amount under the text.
+    <li className="fade-in @container flex items-center gap-3 px-4 py-3.5 md:gap-4 md:px-5">
       <span aria-hidden="true" className={cn('flex size-10 shrink-0 items-center justify-center rounded-[10px]', quietTileLook)}>
         <FontAwesomeIcon icon={icon} className="size-4" />
       </span>
       {/* Where the two do not fit side by side (a narrow phone, a very large amount) the amount goes under the text. */}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
-        {/* 30: the text's room on a 360 px phone. "Hamarosan megkapod" is one line and needs more, or it would reach the amount. */}
-        <div className={cn('flex flex-1 flex-col gap-0.5', rank?.status === 'pending' ? 'min-w-35' : 'min-w-30')}>
+        {/* 30: the text's room on a 360 px phone. "Hamarosan megkapod" is one line and needs more, or it would reach the amount.
+            Never more than the row has (large text), and the whole row where it is narrow: a name there broke mid-word. */}
+        <div
+          className={cn(
+            'flex flex-1 flex-col gap-0.5 @max-[17rem]:basis-full',
+            rank?.status === 'pending' ? 'min-w-[min(8.75rem,100%)]' : 'min-w-[min(7.5rem,100%)]',
+          )}
+        >
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold wrap-anywhere text-foreground">
             {rank ? `${rank.name} rang\u00a0· ${durationText(rank.days).replace(' ', '\u00a0')}` : title}
             {rank && <RankStatus status={rank.status} />}
@@ -75,7 +82,8 @@ export function MovementRow({ movement: { kind, amount, balance_before: before, 
             </span>
           )}
         </div>
-        <div className="ml-auto flex shrink-0 flex-col items-end gap-0.5 whitespace-nowrap tabular-nums">
+        {/* Within the row: with large text "rúna" and the balance after the arrow may go to the next line. */}
+        <div className="ml-auto flex max-w-full shrink-0 flex-col items-end gap-0.5 text-right tabular-nums">
           {amount === null ? (
             <span className="font-extrabold text-foreground">{countFormat.format(after)} rúna</span>
           ) : (

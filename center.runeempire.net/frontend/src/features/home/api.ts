@@ -114,7 +114,8 @@ function fetchDiscordWidget(): Promise<DiscordWidget> {
 
 /**
  * Who is on the Discord, refreshed every minute: as often as the backend asks
- * Discord. No retries, since the backend remembers a failure for that minute.
+ * Discord. No automatic retry: the backend remembers a failure for 15 s (a 503
+ * until then); the card's "Újrapróbálás" asks again.
  */
 export function useDiscordWidget() {
   return useQuery({

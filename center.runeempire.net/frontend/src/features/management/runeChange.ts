@@ -1,4 +1,4 @@
-import { ApiError } from '@/lib/api'
+import { ApiError, NotSentError } from '@/lib/api'
 import { parseRuneAmount } from '@/lib/runeAmount'
 import { characters } from '@/lib/text'
 
@@ -33,6 +33,7 @@ export const UNKNOWN_OUTCOME = 'Nem biztos, hogy a módosítás megtörtént. N�
  * both the change may well stand, so the popup's line says to look first.
  */
 export function refusal(failure: unknown): RuneChangeErrors {
+  if (failure instanceof NotSentError) return { form: failure.message }
   if (!(failure instanceof ApiError) || failure.code === null || failure.status >= 500) return { form: UNKNOWN_OUTCOME }
   if (failure.code === 'management.not_enough_runes') return { amount: failure.message }
   const { amount, reason } = failure.fieldErrors

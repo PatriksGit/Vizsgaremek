@@ -45,19 +45,21 @@ export function DiscordCard({ className }: { className?: string }) {
       className={cn(panelLook, 'content-in flex min-w-0 flex-col gap-3 p-5 md:gap-4 md:p-6', className)}
       style={enterAfter(980)}
     >
-      <div className="flex items-center gap-3">
+      {/* Wraps: with large browser text the count went over "RuneEmpire közösség"; the title column's basis is its
+          longest word, so the count goes to its own line only when that no longer fits beside it. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span
           aria-hidden="true"
           className="grid size-9.5 shrink-0 place-items-center rounded-[10px] bg-discord/16 text-discord-soft shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)] md:size-11 md:rounded-[12px]"
         >
           <FontAwesomeIcon icon={faDiscord} className="size-5 md:size-5.5" />
         </span>
-        <span className="flex min-w-0 flex-1 flex-col leading-tight">
+        <span className="flex min-w-0 flex-[1_1_min-content] flex-col leading-tight">
           <CardTitle id="discord-title">Discord</CardTitle>
           <span className="text-xs text-muted-foreground">{site.name} közösség</span>
         </span>
         {widget ? (
-          <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="ms-auto flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
             {widget.presence_count > 0 && <span aria-hidden="true" className="ping size-2 rounded-full bg-ok" />}
             <span>
               <strong className="text-foreground">{countFormat.format(widget.presence_count)}</strong> online

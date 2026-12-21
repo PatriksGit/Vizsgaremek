@@ -83,7 +83,7 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="field-description"
       className={cn(
-        "text-left text-[13px] leading-normal font-normal text-muted-foreground",
+        "text-left text-[0.8125rem] leading-normal font-normal text-muted-foreground",
         "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
         className
       )}
@@ -93,7 +93,7 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
 }
 
 /**
- * What is wrong with a field: the last thing in it, 13 px red. Its one line (4 px up, 16 px tall) has no height of its own:
+ * What is wrong with a field: the last thing in it, 13 px red (in rem, so it grows with the browser's text size). Its one line (4 px up, 16 px tall) has no height of its own:
  * the negative margins put it in the 28 px gap under the field, so neither the fields nor the button move when it comes or
  * goes (owner, 2026-11-24). Only a message that wraps grows the form, by its other lines. The parent needs `gap-2`, and
  * 28 px must follow (gap-7); where less does, `className="mb-0"` gives it a height again.
@@ -107,7 +107,7 @@ function FieldError({ className, children: content, ...props }: React.ComponentP
     <div
       role="alert"
       data-slot="field-error"
-      className={cn("-mt-1 -mb-5 text-[13px] leading-4 font-medium text-danger", className)}
+      className={cn("-mt-1 -mb-5 text-[0.8125rem] leading-4 font-medium text-danger", className)}
       {...props}
     >
       {content}

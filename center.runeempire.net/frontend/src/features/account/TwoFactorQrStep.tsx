@@ -91,7 +91,7 @@ export function QrStep({ setup }: { setup: TwoFactorSetupRequest }) {
             ) : (
               <Skeleton className="h-11 rounded-full md:hidden" />
             )}
-            <span className="text-[13px] text-muted-foreground">Nem tudod beolvasni? Írd be ezt a kulcsot:</span>
+            <span className="text-[0.8125rem] text-muted-foreground">Nem tudod beolvasni? Írd be ezt a kulcsot:</span>
             <span className="flex min-h-12 items-center gap-2 rounded-xl border border-line bg-sunken py-2 pr-2 pl-4">
               {data ? (
                 // The whole key, wrapping if it must: someone typing it by hand needs every letter.

@@ -39,6 +39,22 @@ function Value({ quiet, className, children }: { quiet?: boolean; className?: st
   return <span className={cn('font-semibold wrap-anywhere', quiet ? 'text-soft' : 'text-foreground', className)}>{children}</span>
 }
 
+/**
+ * An e-mail address with a break opportunity after its @ -- why: wrap-anywhere alone broke a long address wherever the
+ * line ended ("runamester@exa" / "mple.com", "…@example." / "com"); now it breaks between the name and the domain first.
+ */
+function EmailText({ email }: { email: string }) {
+  const at = email.indexOf('@')
+  if (at < 0) return email
+  return (
+    <>
+      {email.slice(0, at + 1)}
+      <wbr />
+      {email.slice(at + 1)}
+    </>
+  )
+}
+
 /** The IP beside a date: muted "IP: ", the address in mono; the dash (`None`) when the account has none. */
 function Ip({ ip }: { ip: string | null }) {
   return (
@@ -46,6 +62,16 @@ function Ip({ ip }: { ip: string | null }) {
       IP: {ip ? <span className="font-mono text-[13px] wrap-anywhere">{ip}</span> : <None />}
     </span>
   )
+}
+
+/**
+ * True from the moment the value changes after the first answer (a staff action landed), so its row can light up like
+ * the Rúna tile; the value shown first does not.
+ */
+function useChanged<T>(value: T) {
+  const [last, setLast] = useState({ value, changed: false })
+  if (!Object.is(last.value, value)) setLast({ value, changed: true })
+  return last.changed
 }
 
 /**
@@ -58,6 +84,8 @@ export function PlayerAccountCard({ player }: { player: ManagementPlayer }) {
   const formId = useId()
   const editButton = useRef<HTMLButtonElement>(null)
   const now = new Date(player.answeredAt)
+  const emailChanged = useChanged(player.email)
+  const twoFactorChanged = useChanged(player.two_factor_enabled)
 
   /** Mégse or a saved address: the field goes, and the keyboard goes back to Módosítás (not to the page's top). */
   function closeForm() {
@@ -108,11 +136,20 @@ export function PlayerAccountCard({ player }: { player: ManagementPlayer }) {
           </Button>
         }
       >
-        <Value>{player.email ?? <None />}</Value>
+        {/* Keyed by the address: a new one mounts afresh, so its gold flash plays each time. */}
+        <Value key={player.email} className={cn(emailChanged && 'balance-changed')}>
+          {player.email ? <EmailText email={player.email} /> : <None />}
+        </Value>
       </AccountRow>
       {editing && <PlayerEmailForm id={formId} player={player} onDone={closeForm} />}
       <AccountRow label="2FA" action={player.two_factor_enabled && <TwoFactorOff player={player} />}>
-        {player.two_factor_enabled ? <Value className="text-ok">Bekapcsolva</Value> : <Value quiet>Kikapcsolva</Value>}
+        {player.two_factor_enabled ? (
+          <Value className="text-ok">Bekapcsolva</Value>
+        ) : (
+          <Value quiet className={cn(twoFactorChanged && 'balance-changed')}>
+            Kikapcsolva
+          </Value>
+        )}
       </AccountRow>
       <AccountRow label="Regisztrált">
         <Value>{player.registered_at ? dateOrDash(player.registered_at, budapestDayAndTime) : <None />}</Value>

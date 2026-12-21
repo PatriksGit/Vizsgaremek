@@ -18,7 +18,9 @@ export function AuthTabs({ mode }: { mode: AuthMode }) {
   const fromState = useFromState()
 
   return (
-    <nav aria-label="Fiók" className="relative grid grid-cols-2 rounded-[14px] border border-white/10 bg-black/40 p-1">
+    // A container: with large browser text on a phone (under 12rem) the labels step down to text-sm, so "Regisztráció"
+    // stays one word in its half instead of breaking (the card's wrap-anywhere).
+    <nav aria-label="Fiók" className="@container relative grid grid-cols-2 rounded-[14px] border border-white/10 bg-black/40 p-1">
       <span
         aria-hidden="true"
         className={cn(
@@ -34,7 +36,8 @@ export function AuthTabs({ mode }: { mode: AuthMode }) {
           state={fromState}
           className={({ isActive }) =>
             cn(
-              'relative rounded-[10px] py-2 text-center font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 max-md:py-2.5',
+              'relative rounded-[10px] py-2 text-center font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
+              'max-md:py-2.5 @max-[12rem]:text-sm',
               isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
             )
           }

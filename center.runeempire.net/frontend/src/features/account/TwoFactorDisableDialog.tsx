@@ -39,7 +39,9 @@ export function TwoFactorDisableDialog({ open, onClose }: { open: boolean; onClo
       onOpenChange={(next) => !next && onClose()}
       onOpenChangeComplete={(next) => !next && codeForm.reset({ code: '' })}
     >
-      <AlertDialogContent className="p-6 text-left sm:max-w-109">
+      {/* grid-cols-1 (minmax(0,1fr)), like the setup popup: with large browser text the widest child widened the column past
+          the popup, and the code boxes and Kikapcsolás were cut on the right. */}
+      <AlertDialogContent className="grid-cols-1 p-6 text-left sm:max-w-109">
         <form onSubmit={(event) => void submitCode(event)} noValidate className="flex flex-col gap-7">
           <AlertDialogTitle>Kétlépcsős azonosítás kikapcsolása</AlertDialogTitle>
           <Notice tone="warn">
@@ -55,7 +57,7 @@ export function TwoFactorDisableDialog({ open, onClose }: { open: boolean; onClo
             disabled={isSubmitting}
             onComplete={() => void submitCode()}
           />
-          <div className="flex justify-end gap-2.5">
+          <div className="flex flex-wrap justify-end gap-2.5">
             <AlertDialogCancel variant="outline" size="pill">
               Mégse
             </AlertDialogCancel>

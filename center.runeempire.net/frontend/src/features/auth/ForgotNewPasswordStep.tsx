@@ -1,6 +1,6 @@
 import { faKey, faShieldHalved } from '@fortawesome/free-solid-svg-icons'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -47,14 +47,20 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
   const { errors, isSubmitting } = form.formState
   // Set before a request starts, so a second submit in the same moment sends nothing.
   const saving = useRef(false)
+  // 2FA may be switched on after the mailed code checked out: the server's ask for the code brings the field (B3-1).
+  const [codeAsked, setCodeAsked] = useState(twoFactorRequired)
 
   // The step appears once the code checked out: the keyboard goes to the new password.
   useEffect(() => form.setFocus('password'), [form])
+  // The field the server asked for arrives with its error: the keyboard goes there.
+  useEffect(() => {
+    if (codeAsked && !twoFactorRequired) form.setFocus('twoFactorCode')
+  }, [codeAsked, twoFactorRequired, form])
 
   const onPassword = async (values: NewPasswordValues) => {
     if (saving.current) return
     const twoFactorCode = values.twoFactorCode?.replace(/\s/g, '') ?? ''
-    if (twoFactorRequired && !totpSchema.safeParse({ code: twoFactorCode }).success) {
+    if (codeAsked && !totpSchema.safeParse({ code: twoFactorCode }).success) {
       form.setError('twoFactorCode', { message: `Írd be mind a ${TOTP_LENGTH} számjegyet.` }, { shouldFocus: true })
       return
     }
@@ -64,7 +70,7 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
       const { username } = await resetPassword.mutateAsync({
         password: values.password,
         passwordConfirmation: values.passwordConfirmation,
-        ...(twoFactorRequired ? { twoFactorCode } : {}),
+        ...(codeAsked ? { twoFactorCode } : {}),
       })
       // Read before onDone: starting over unmounts this step, and its cleanup forgets the page.
       const stayed = here.current === from
@@ -82,6 +88,7 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
         return
       }
       if (mayHaveHappened(error)) return toastMessage(UNKNOWN_OUTCOME)
+      if (error instanceof ApiError && error.fieldErrors.two_factor_code) setCodeAsked(true)
       applyApiError(error, form.setError, { password: 'password', two_factor_code: 'twoFactorCode' })
     } finally {
       saving.current = false
@@ -104,7 +111,7 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
           error={errors.passwordConfirmation?.message}
           {...form.register('passwordConfirmation')}
         />
-        {twoFactorRequired && (
+        {codeAsked && (
           <TextField
             label="Kód a hitelesítő alkalmazásból"
             icon={faShieldHalved}

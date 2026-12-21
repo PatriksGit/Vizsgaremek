@@ -77,7 +77,9 @@ export function LoginForm() {
     <form onSubmit={onSubmit} noValidate>
       <FieldGroup>
         <NameField error={errors.username?.message} {...form.register('username')} />
-        <div className="relative">
+        {/* A container: when "Jelszó" and the link no longer fit side by side (large browser text), the link goes under the
+            input, past the error's place. */}
+        <div className="@container relative flex flex-col">
           <PasswordField
             label="Jelszó"
             autoComplete="current-password"
@@ -86,7 +88,15 @@ export function LoginForm() {
           />
           {/* The panel slides in on the same card, so what was typed here stays; the page asked for comes along.
               Beside the label like on Beállítások: under the input is the error's place. After it in the Tab order. */}
-          <Link to="/forgot-password" state={fromState} className={cn('absolute top-0 right-0 max-md:-top-3', quietLinkClass, 'max-md:my-0')}>
+          <Link
+            to="/forgot-password"
+            state={fromState}
+            className={cn(
+              'absolute top-0 right-0 max-md:-top-3',
+              quietLinkClass,
+              'max-md:my-0 @max-[13.5rem]:static @max-[13.5rem]:mt-6 @max-[13.5rem]:self-end',
+            )}
+          >
             Elfelejtetted a jelszavad?
           </Link>
         </div>

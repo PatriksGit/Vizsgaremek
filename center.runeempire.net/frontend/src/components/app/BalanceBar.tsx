@@ -36,15 +36,16 @@ export function BalanceBar({
       style={enterAfter(150)}
       className={cn(
         panelLook,
-        'content-in flex items-center justify-between gap-3 px-4 py-3 md:px-5',
+        // A container, so large text (rem) hides the tile and wraps the button before anything spills out sideways.
+        'content-in @container flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-5',
         sticky && 'sticky top-15 z-20 shadow-[0_10px_20px_rgb(0_0_0/0.5)] md:top-3',
       )}
     >
-      <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-lg bg-raised text-soft">
+      <div className="flex min-w-0 items-center gap-3">
+        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-raised text-soft @max-[15rem]:hidden">
           <FontAwesomeIcon icon={faCoins} className="size-4" />
         </span>
-        <div className="flex flex-col">
+        <div className="flex min-w-0 flex-col">
           <span className="text-xs font-semibold text-faint">Egyenleged</span>
           {balance === undefined ? (
             <>

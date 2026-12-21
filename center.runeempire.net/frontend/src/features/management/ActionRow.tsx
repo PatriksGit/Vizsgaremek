@@ -40,11 +40,14 @@ export function ActionRow({ action, now, look = {} }: { action: ManagementAction
     <div className="flex items-start gap-3 border-t border-border px-5 py-3.5">
       <PlayerHead name={action.manager.name} className="size-7 shrink-0 rounded-[5px]" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.25">
-        <div className="flex items-baseline gap-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5">
+        {/* The time wraps under the rest when the row leaves the name less than 6rem (a large text size on a phone) -- why:
+            beside the time the name and the tag were squeezed to a word's width and broke letter by letter. */}
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <div className="flex min-w-[min(100%,6rem)] flex-1 flex-wrap items-center gap-x-2 gap-y-1.5">
             <span className="font-bold wrap-anywhere text-foreground">{action.manager.name}</span>
-            {/* max-w-full + whitespace-normal: at a large text size a tag wider than the row wraps instead of sticking out. */}
-            <Tag tone={kind.tone} className="max-w-full whitespace-normal">
+            {/* max-w-full + whitespace-normal: at a large text size a tag wider than the row wraps instead of sticking out;
+                wrap-anywhere: so does one long word (an unknown kind's raw name). */}
+            <Tag tone={kind.tone} className="max-w-full whitespace-normal wrap-anywhere">
               {kind.label}
             </Tag>
             {!look.hideTarget && <ActionTarget action={action} />}

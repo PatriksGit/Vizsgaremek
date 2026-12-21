@@ -6,9 +6,10 @@ import { site } from '@/config/site'
  */
 export function Logo() {
   return (
-    <span className="inline-flex items-center gap-3">
+    // Large browser text on a phone: the name goes under the logo, and is never wider than the window (12vw: the name is about 6em wide).
+    <span className="inline-flex flex-wrap items-center gap-3">
       <img src={site.logoUrl} alt="" width={48} height={48} className="size-12 drop-shadow-[0_2px_8px_rgb(0_0_0/0.5)]" />
-      <span className="font-heading text-2xl leading-none tracking-wide text-foreground">{site.name}</span>
+      <span className="font-heading text-[min(1.5rem,12vw)] leading-none tracking-wide text-foreground">{site.name}</span>
     </span>
   )
 }

@@ -13,7 +13,7 @@ type NativeSelectProps = Omit<React.ComponentProps<'select'>, 'size'> & {
 
 /**
  * shadcn's native-select (base-nova; review 2026-12-04 M-K2), in the Management filters' look: the browser's own
- * select (its own picker on phones, arrow keys and type-ahead), 44 px, 16 px text on phones (no zoom on focus), on the
+ * select (its own picker on phones, arrow keys and type-ahead), 44 px, 16 px text on touch screens (no zoom on focus), on the
  * card colour, with a FontAwesome chevron drawn over its right side in place of the browser's arrow. No visible label:
  * pass `aria-label`. Only what the app uses (no OptGroup, no Option wrapper: plain `<option>` children).
  */
@@ -23,7 +23,7 @@ function NativeSelect({ className, size = 'default', ...props }: NativeSelectPro
       <select
         data-slot="native-select"
         className={cn(
-          'min-h-11 w-full min-w-0 cursor-pointer appearance-none rounded-[10px] border border-field-line bg-card pr-9.5 pl-3.5 text-base font-semibold text-foreground transition-colors outline-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/30 disabled:cursor-default disabled:opacity-60 md:text-sm',
+          'min-h-11 w-full min-w-0 cursor-pointer appearance-none rounded-[10px] border border-field-line bg-card pr-9.5 pl-3.5 text-base font-semibold text-foreground transition-colors outline-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/30 disabled:cursor-default disabled:opacity-60 md:pointer-fine:text-sm',
           size === 'sm' && 'max-md:pr-7.5 max-md:pl-3',
           // A filter that is on shows it (an empty value is "mind").
           props.value && 'border-primary/50 text-primary',

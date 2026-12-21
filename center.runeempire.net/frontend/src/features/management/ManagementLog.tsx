@@ -22,11 +22,14 @@ const FAILED = 'A naplót most nem sikerült betölteni.'
 /** The first load's card names what failed, whatever the status (owner, 2026-12-05); the older-rows line keeps FAILED. */
 const LOAD_FAILED = 'Nem sikerült betölteni a naplót.'
 
-/** The Budapest day upper-cased here ("2026. NOVEMBER 26."), "MA · " in front for the server's today. */
+/**
+ * The Budapest day ("2026. november 26."), "Ma · " in front for the server's today. Normal case like every small label
+ * (owner, 2026-12-19) -- why: upper case with wide letter spacing read "DECEMBER 1 9." as two numbers.
+ */
 function dayHeading(date: Date | null, now: Date) {
   if (!date) return NO_DATA
-  const long = budapestLongDay(date).toLocaleUpperCase('hu-HU')
-  return isBudapestToday(date, now) ? `MA · ${long}` : long
+  const long = budapestLongDay(date)
+  return isBudapestToday(date, now) ? `Ma · ${long}` : long
 }
 
 /**
@@ -75,7 +78,7 @@ export function ManagementLog({ filters, onClear }: { filters: ActionsFilters; o
         <div key={day.key}>
           <h2
             className={cn(
-              'flex min-h-10 items-center bg-sidebar px-5 text-[11px] font-bold tracking-widest text-muted-foreground',
+              'flex min-h-10 items-center bg-sidebar px-5 text-xs font-bold text-muted-foreground',
               index > 0 && 'border-t border-border',
             )}
           >
@@ -120,8 +123,11 @@ function Entry({ action }: { action: ManagementAction }) {
         <PlayerHead name={action.manager.name} className="size-7 shrink-0 rounded-[5px]" />
         <span className="font-bold wrap-anywhere text-foreground">{action.manager.name}</span>
       </span>
-      <span className="flex">
-        <Tag tone={kind.tone}>{kind.label}</Tag>
+      <span className="flex min-w-0">
+        {/* Wraps inside its column: an unknown kind shows its raw name ("some_new_kind"), which may be wider than the column. */}
+        <Tag tone={kind.tone} className="max-w-full whitespace-normal wrap-anywhere">
+          {kind.label}
+        </Tag>
       </span>
       <ActionTarget action={action} className="font-bold text-foreground" />
       <Values oldValue={action.old_value} newValue={newValueText(action)} />

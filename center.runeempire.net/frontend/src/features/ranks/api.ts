@@ -10,7 +10,7 @@ import { durationText } from './dates'
 /** One way to buy a rank: how many days (null: for good, then it is the rank's only price), for how many runes. */
 export type RankPrice = { days: number | null; runes: number }
 
-/** A rank the shop sells (GET /api/ranks, from the database; the management section will edit them). */
+/** A rank the shop sells (GET /api/ranks, from the database; Management's Gazdaság edits them). */
 export type Rank = {
   /** The LuckPerms group it gives, as /api/me/stats names it in rank.group. */
   group: string

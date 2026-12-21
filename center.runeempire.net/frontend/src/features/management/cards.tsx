@@ -112,7 +112,12 @@ export function NotFoundCard({ text, to, label }: { text: string; to: string; la
   return (
     <Card className="flex flex-col items-center gap-4 p-8 text-center">
       <p className="text-muted-foreground">{text}</p>
-      <Link to={to} onClick={blurAfterPointerClick} className={secondaryButtonClass}>
+      {/* The label may wrap (a large text size): one nowrap line ran past both edges of a phone's card. */}
+      <Link
+        to={to}
+        onClick={blurAfterPointerClick}
+        className={cn(secondaryButtonClass, 'h-auto min-h-11 max-w-full py-2 whitespace-normal text-balance')}
+      >
         {label}
       </Link>
     </Card>

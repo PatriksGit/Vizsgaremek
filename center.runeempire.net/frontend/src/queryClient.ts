@@ -40,3 +40,10 @@ export const queryClient = new QueryClient({
     },
   },
 })
+
+// TanStack asks again on visibilitychange only, and a window beside another one never turns hidden: coming back to it
+// fires only `focus`. The account is asked then too (useAccount): another account may have logged in in that window.
+// On a tab switch both fire, and the second joins the first's request.
+window.addEventListener('focus', () => {
+  void queryClient.refetchQueries({ queryKey: accountQueryKey, type: 'active' }, { cancelRefetch: false })
+})

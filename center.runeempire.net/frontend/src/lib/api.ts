@@ -27,12 +27,19 @@ export class ApiError extends Error {
   readonly details: Record<string, unknown>
   /** Seconds from the Retry-After header: a duration, so the visitor's clock does not matter. */
   readonly retryAfter: number | null
+  /** No answer within the timeout: the connection worked, the server did not answer (status 0 too). */
+  readonly timedOut: boolean
 
   constructor(
     status: number,
     message: string,
     fieldErrors: Record<string, string> = {},
-    { code = null, details = {}, retryAfter = null }: { code?: string | null; details?: Record<string, unknown>; retryAfter?: number | null } = {},
+    {
+      code = null,
+      details = {},
+      retryAfter = null,
+      timedOut = false,
+    }: { code?: string | null; details?: Record<string, unknown>; retryAfter?: number | null; timedOut?: boolean } = {},
   ) {
     super(message)
     this.status = status
@@ -40,6 +47,17 @@ export class ApiError extends Error {
     this.code = code
     this.details = details
     this.retryAfter = retryAfter
+    this.timedOut = timedOut
+  }
+}
+
+/**
+ * A write the browser never sent: the device was offline when it was pressed, so it surely did not happen and may be sent
+ * again. Not a lost answer: offline later, while the request is on its way, stays a status 0 ApiError (it may have landed).
+ */
+export class NotSentError extends ApiError {
+  constructor() {
+    super(0, 'Nincs internetkapcsolat, így semmi nem ment el. Próbáld újra, ha visszajött.')
   }
 }
 
@@ -82,7 +100,10 @@ function fetchCsrfCookie() {
 
 // State-changing requests need the XSRF cookie; the first one of a visit fetches it.
 http.interceptors.request.use(async (config) => {
-  if (config.method !== 'get' && !hasXsrfCookie()) await fetchCsrfCookie()
+  if (config.method === 'get') return config
+  // Offline nothing can leave: said as such, a lost transfer or purchase would claim that the runes may have gone.
+  if (!navigator.onLine) throw new NotSentError()
+  if (!hasXsrfCookie()) await fetchCsrfCookie()
   return config
 })
 
@@ -107,7 +128,9 @@ type ErrorBody = { message?: unknown; code?: unknown; errors?: Record<string, un
 function toApiError(error: AxiosError): ApiError {
   const response = error.response
   // The request may well have arrived (a registration mails its code before it answers): the answer did not.
-  if (!response && error.code === AxiosError.ETIMEDOUT) return new ApiError(0, 'A szerver nem válaszolt időben, próbáld újra később.')
+  if (!response && error.code === AxiosError.ETIMEDOUT) {
+    return new ApiError(0, 'A szerver nem válaszolt időben, próbáld újra később.', {}, { timedOut: true })
+  }
   if (!response) return new ApiError(0, 'Nem sikerült elérni a szervert. Ellenőrizd az internetkapcsolatod.')
 
   // The dev proxy answers with an empty or HTML body while the backend is down.
@@ -129,6 +152,12 @@ function toApiError(error: AxiosError): ApiError {
     retryAfter: Number.isInteger(retryAfterHeader) && retryAfterHeader >= 0 ? retryAfterHeader : null,
   }
 
+  // Cloudflare's challenge (Under Attack mode, a clearance that ran out) stopped it before the backend: only a page load
+  // can pass that check, so trying again from this page fails the same way.
+  if (response.headers?.['cf-mitigated'] === 'challenge') {
+    return new ApiError(response.status, 'A biztonsági ellenőrzés lejárt. Frissítsd az oldalt, aztán próbáld újra.', {}, extra)
+  }
+
   if (response.status === 419) {
     return new ApiError(419, 'A munkamenet lejárt. Frissítsd az oldalt, és ellenőrizd, hogy a sütik engedélyezve vannak.', {}, extra)
   }
@@ -144,8 +173,18 @@ function toApiError(error: AxiosError): ApiError {
     return new ApiError(response.status, 'A szerver most nem érhető el, próbáld újra később.', {}, extra)
   }
 
+  // A limit in front of the backend (Cloudflare's rate limiting rule) answers without our text: what it is, and the wait.
+  if (!backendMessage && response.status === 429) return new ApiError(429, tooManyRequestsText(extra.retryAfter), {}, extra)
+
   // Without a code only these statuses carry a message meant for players.
   const message = backendMessage && !code && [403, 422, 429, 503].includes(response.status) ? backendMessage : GENERIC_ERROR
 
   return new ApiError(response.status, message, fieldErrors, extra)
+}
+
+/** The wait as the backend's own 429 says it (RateLimitServiceProvider): seconds, minutes or hours, rounded up. */
+function tooManyRequestsText(seconds: number | null): string {
+  if (seconds === null) return 'Túl sok kérés érkezett. Várj egy kicsit, aztán próbáld újra.'
+  const wait = seconds < 60 ? `${seconds} másodperc` : seconds <= 3600 ? `${Math.ceil(seconds / 60)} perc` : `${Math.ceil(seconds / 3600)} óra`
+  return `Túl sok kérés érkezett. Próbáld újra ${wait} múlva.`
 }

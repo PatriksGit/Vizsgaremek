@@ -73,7 +73,7 @@ export function RegisterCodeStep({ pending, onResend, onBack, onDropped }: Regis
           Nézd meg az <span className="whitespace-nowrap">e-mailed</span>
         </h2>
         <p className="mt-2 text-muted-foreground">
-          Küldtünk egy {CODE_LENGTH} jegyű kódot ide:{' '}
+          Küldtünk egy {CODE_LENGTH}&nbsp;jegyű kódot ide:{' '}
           <span className="font-medium wrap-anywhere text-foreground">{pending.email}</span>
         </p>
         <p className="mt-1 text-sm text-pretty text-muted-foreground">
@@ -101,7 +101,8 @@ export function RegisterCodeStep({ pending, onResend, onBack, onDropped }: Regis
             <ButtonLabel text="Új kódot kérek" busyText="Küldés…" busy={resending} />
           </button>
         </p>
-        <p className="text-center text-sm text-muted-foreground">
+        {/* Balanced: at 320 px "adtál" and "meg?" went to two lines. */}
+        <p className="text-center text-sm text-balance text-muted-foreground">
           Rossz e-mail címet adtál meg?{' '}
           <button type="button" onClick={onBack} disabled={busy} className={linkButtonClass}>
             Javítsd ki

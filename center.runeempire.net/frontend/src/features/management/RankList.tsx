@@ -35,15 +35,16 @@ function EditLink({ rank }: { rank: ManagementRank }) {
   )
 }
 
-/** The shop's ranks: a table from lg, one card per rank below it; skeletons while the first answer is on its way. */
-export function RankList({ ranks }: { ranks: ManagementRank[] | undefined }) {
-  return useCompactList() ? <RankCards ranks={ranks} /> : <RanksTable ranks={ranks} />
+/**
+ * The shop's ranks: a table from lg, one card per rank below it; skeletons while the first answer is on its way. `now` is
+ * the server's moment of the list (one for every row, so a season reads the same everywhere).
+ */
+export function RankList({ ranks, now }: { ranks: ManagementRank[] | undefined; now: Date }) {
+  return useCompactList() ? <RankCards ranks={ranks} now={now} /> : <RanksTable ranks={ranks} now={now} />
 }
 
 /** The table (a box of its own scrolls it sideways); skeleton rows while the first answer is on its way. */
-function RanksTable({ ranks }: { ranks: ManagementRank[] | undefined }) {
-  // One moment for every row, so a season ending while the page is open reads the same everywhere.
-  const now = new Date()
+function RanksTable({ ranks, now }: { ranks: ManagementRank[] | undefined; now: Date }) {
 
   return (
     <ScrollX className="relative">
@@ -93,8 +94,7 @@ function Row({ rank, now }: { rank: ManagementRank; now: Date }) {
 }
 
 /** One card per rank, as drawn: the image and group with the pencil, the price lines, then the sale line. */
-function RankCards({ ranks }: { ranks: ManagementRank[] | undefined }) {
-  const now = new Date()
+function RankCards({ ranks, now }: { ranks: ManagementRank[] | undefined; now: Date }) {
 
   if (!ranks) {
     return (

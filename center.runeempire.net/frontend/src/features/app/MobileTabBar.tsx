@@ -12,7 +12,8 @@ import { ACCOUNT_NAV, isActive, TAB_NAV } from './nav'
 const tabBase = 'flex h-full min-h-11 flex-col items-center justify-center gap-1 text-[11px] leading-none'
 
 /** The icon's place; the open page's gold-tinted pill lies under it. */
-const pill = 'grid h-7 w-12 place-items-center rounded-full'
+// max-w-full: with large browser text the 3rem pill was wider than a fifth of a phone and lay over the next tab.
+const pill = 'grid h-7 w-12 max-w-full place-items-center rounded-full'
 
 /**
  * Phones: the pages along the bottom edge, in thumb reach. Rúnák leads to
@@ -28,6 +29,8 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="Főmenü"
+      // index.css keeps a control reached with Tab out from under it (scroll-padding).
+      data-tab-bar
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-sidebar px-2 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden"
     >
       {/* The border, pt-2, h-13 and the bottom padding: AppLayout's spacer under the footer is the same height. */}

@@ -47,11 +47,13 @@ type StreakPanelProps = {
 export function StreakPanel({ streak, text, asOf, className }: StreakPanelProps) {
   const todayIndex = serverTodayIndex(asOf)
   const dates = serverWeek(asOf)
-  const dayText = (status: StreakDayStatus) => (status === 'done' || status === 'pending' ? text[status] : LOOK[status].text)
+  // A day state a later backend sends (unknown here) gets the plain box and no word, never a crash.
+  const dayText = (status: StreakDayStatus) => (status === 'done' || status === 'pending' ? text[status] : LOOK[status]?.text)
 
   return (
     <div className={cn('flex flex-col gap-3', className)}>
-      <div className="flex items-center justify-between gap-3">
+      {/* Wraps: with large browser text the nowrap record no longer fits beside the count and widened the box past the card. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span className="flex items-center gap-2.5 md:gap-3">
           <span aria-hidden="true" className="grid size-9.5 place-items-center rounded-[10px] bg-primary/10 md:size-11 md:rounded-[12px]">
             <Flame className="size-5 text-primary md:size-5.5" />
@@ -81,7 +83,7 @@ export function StreakPanel({ streak, text, asOf, className }: StreakPanelProps)
           const status = streak?.week[index]
           const today = index === todayIndex
           // A streak that could not be read keeps its dated boxes, plain: the same box and date, so one class sizes them.
-          const look = status ? LOOK[status] : streak === null ? PLAIN : null
+          const look = status ? (LOOK[status] ?? PLAIN) : streak === null ? PLAIN : null
 
           return (
             <li key={DAY_SHORT[index]} className="flex flex-col items-center gap-1 md:gap-1.25">
@@ -105,7 +107,7 @@ export function StreakPanel({ streak, text, asOf, className }: StreakPanelProps)
               <span aria-hidden="true" className={cn('text-[11px]', today ? 'font-extrabold text-primary' : 'font-semibold text-faint')}>
                 {today ? 'Ma' : DAY_SHORT[index]}
               </span>
-              {status && <span className="sr-only">{`${DAY_NAMES[index]} (${monthDay(date)}): ${dayText(status)}`}</span>}
+              {status && <span className="sr-only">{`${DAY_NAMES[index]} (${monthDay(date)})${dayText(status) ? `: ${dayText(status)}` : ''}`}</span>}
             </li>
           )
         })}

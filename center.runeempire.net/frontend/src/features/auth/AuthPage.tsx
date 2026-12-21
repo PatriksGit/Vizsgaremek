@@ -44,12 +44,14 @@ export function AuthPage() {
       <title>{`${TITLES[mode]} | ${site.name}`}</title>
       <ServerBackdrop />
 
-      <div className="card-rise glass grid w-full max-w-4xl overflow-hidden md:min-h-193 md:grid-cols-2">
+      {/* grid-cols-1 (minmax(0, 1fr)): the column never grows past the card for a word or a field that does not fit
+          (large browser text); wrap-anywhere breaks such a word instead of letting the card cut it off. */}
+      <div className="card-rise glass grid w-full max-w-4xl grid-cols-1 overflow-hidden wrap-anywhere md:min-h-193 md:grid-cols-2">
         <AuthShowcase className="border-white/10 max-md:border-b md:border-r" />
 
         {/* The three forms share one grid cell, so the column is as tall as the tallest one.
             The entrance plays on this wrapper: the slides' own opacity drives the slide. */}
-        <div className="content-in grid overflow-hidden" style={enterAfter(500)}>
+        <div className="content-in grid grid-cols-1 overflow-hidden" style={enterAfter(500)}>
           <FormSlide mode={mode} active={mode === 'login'} from="left">
             <LoginForm />
           </FormSlide>

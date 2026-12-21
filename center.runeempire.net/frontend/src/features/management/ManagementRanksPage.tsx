@@ -21,7 +21,7 @@ const FAILED = 'Nem sikerült betölteni a rangokat.'
  */
 export function ManagementRanksPage() {
   const ranks = useManagementRanks()
-  const data = ranks.data
+  const data = ranks.data?.ranks
 
   return (
     <>
@@ -50,7 +50,8 @@ export function ManagementRanksPage() {
         ) : (
           <Card aria-busy={!data}>
             {!data && <p className="sr-only">Betöltés…</p>}
-            <RankList ranks={data} />
+            {/* The moment is read only with the list (skeletons before it). */}
+            <RankList ranks={data} now={new Date(ranks.data?.answeredAt ?? 0)} />
             {data && (
               <CardFooter>
                 {/* Too long for one line on a phone, the note wraps under the count instead of squeezing it. */}

@@ -22,7 +22,7 @@ export function RankInfo() {
     <Dialog>
       <DialogTrigger
         className={cn(
-          'inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg text-[13px] font-semibold text-soft transition-colors hover:bg-raised hover:text-foreground sm:px-3',
+          'ms-auto inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg text-[13px] font-semibold text-soft transition-colors hover:bg-raised hover:text-foreground sm:px-3',
           focusRing,
         )}
       >
@@ -34,7 +34,7 @@ export function RankInfo() {
         <ul className="flex flex-col gap-5 p-6">
           {FACTS.map((fact) => (
             <li key={fact.title} className="flex flex-col gap-1">
-              <strong className="text-[15px] font-bold text-foreground">{fact.title}</strong>
+              <strong className="text-[0.9375rem] font-bold text-foreground">{fact.title}</strong>
               {fact.text && <span className="text-sm text-pretty text-muted-foreground">{fact.text}</span>}
             </li>
           ))}

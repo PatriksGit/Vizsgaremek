@@ -127,7 +127,7 @@ export function RankForm({
                         autoComplete="off"
                         autoCapitalize="none"
                         spellCheck={false}
-                        className={cn(inputClass, 'font-mono md:text-[13px]')}
+                        className={cn(inputClass, 'font-mono md:pointer-fine:text-[13px]')}
                         {...form.register('group')}
                       />
                     )}

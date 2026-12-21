@@ -139,7 +139,7 @@
      * No lone short word on a text's last line ("is.", "itt.", "el"): the browser evens out the last lines (review
      * 2026-11-24 VI-8). Firefox ignores it, so a word that must not break at its hyphen also gets a nowrap span.
      */
-    p, li, h1, h2, h3 {
+    p, li, h1, h2, h3, [data-slot='field-error'] {
         text-wrap: pretty;
     }
     /* Selected text in the site's gold, not the browser's blue (2026-12-04 impeccable pass). */
@@ -389,7 +389,8 @@
 
 /* A toast comes in under the rank shop's balance bar (BalanceBar `sticky`), not over the number a purchase just changed. */
 body:has([data-sticky-balance]) [data-sonner-toaster][data-y-position='top'] {
-    top: 13rem;
+    /* 18 px under the bar where it stands before scrolling, as from md (the phone's top bar puts it lower). */
+    top: 14rem;
 
     @media (width >= 48rem) {
         top: 11.5rem;
@@ -406,6 +407,21 @@ body:has([data-sticky-balance]) [data-sonner-toaster][data-y-position='top'] {
  */
 form:has([data-sticky-actions]) :is(input, textarea, label, button, [role='checkbox']):not([data-sticky-actions] *) {
     scroll-margin-block: 5rem 8rem;
+}
+
+/*
+ * Phones: a link or field reached with Tab (a keyboard on the phone, a desktop window zoomed to 400 %) scrolls clear of the
+ * top bar and the tab bar (AppLayout), not under them (review 2026-12-20, B3-2). Only below md: there is no rail there.
+ * The top bar's own controls count as seen where they stand, or Tab onto them would scroll the page, like the rail above.
+ */
+@media (width < 48rem) {
+    html:has([data-tab-bar]) {
+        scroll-padding-block: 3.75rem calc(3.75rem + 1px + max(1rem, env(safe-area-inset-bottom)));
+    }
+
+    [data-top-bar] * {
+        scroll-margin-block-start: -3.75rem;
+    }
 }
 
 /* A changed balance (BalanceBar, the Management Rúna tile) lights up gold and cools down; a colour, no movement, so it stays under reduced motion. */

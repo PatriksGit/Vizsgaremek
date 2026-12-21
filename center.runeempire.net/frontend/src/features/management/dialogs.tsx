@@ -12,7 +12,9 @@ import { dangerButtonClass, goldButtonClass, secondaryButtonClass } from './look
 /**
  * A Management popup (`ui/dialog`; artboards AzonosIp, RangElonezet): no padding or gap of its own; the site's
  * PopupHeader (`description` under the title, or `beside` it, such as a count), then the body. `className` sets the width. No overflow class: the body's own
- * overflow-y-auto keeps a tall popup scrolling on a short phone (and clips the corners).
+ * overflow-y-auto keeps a tall popup scrolling on a short phone (and clips the corners). One column as wide as the popup
+ * (grid-cols-1) -- why: the grid's auto column grew with its widest word or row, so at a large text size the content
+ * stuck out of the popup on both sides.
  */
 export function PopupDialog({
   title,
@@ -33,7 +35,7 @@ export function PopupDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className={cn('gap-0 p-0 shadow-2xl', className)}>
+      <DialogContent showCloseButton={false} className={cn('grid-cols-1 gap-0 p-0 shadow-2xl', className)}>
         <PopupHeader title={title} description={description} beside={beside} />
         {children}
       </DialogContent>
@@ -44,7 +46,8 @@ export function PopupDialog({
 /**
  * A "Biztosan?" confirm (`ui/alert-dialog`): the title, `description` (or `children`, a description of its own),
  * Mégse and the action's button ("<action>…" while pending). It cannot be closed while pending. `onConfirm` gives back
- * the promise of its request: until that ends, another press does nothing.
+ * the promise of its request: until that ends, another press does nothing. One column as wide as the popup, and the
+ * buttons wrap under each other when they do not fit beside (a large text size, PopupDialog's why).
  */
 export function ConfirmDialog({
   open,
@@ -69,10 +72,14 @@ export function ConfirmDialog({
 }) {
   // `pending` updates only after a render: a double click must not send twice.
   const sending = useRef(false)
+  const popup = useRef<HTMLDivElement>(null)
 
   async function confirm() {
     if (sending.current) return
     sending.current = true
+    // The popup holds the focus while it runs: the disabled button would drop it out of the popup, a focusable one
+    // would take a held Enter again after the answer (review 2026-12-20, B3-3).
+    popup.current?.focus()
     try {
       await onConfirm()
     } finally {
@@ -82,11 +89,11 @@ export function ConfirmDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
-      <AlertDialogContent className="gap-4 p-6 text-left sm:max-w-115">
+      <AlertDialogContent ref={popup} className="grid-cols-1 gap-4 p-6 text-left sm:max-w-115">
         <AlertDialogTitle className="wrap-anywhere">{title}</AlertDialogTitle>
         {description && <AlertDialogDescription className="text-soft wrap-anywhere">{description}</AlertDialogDescription>}
         {children}
-        <div className="flex justify-end gap-2.5">
+        <div className="flex flex-wrap justify-end gap-2.5">
           <AlertDialogCancel variant="outline" disabled={pending} className={secondaryButtonClass}>
             Mégse
           </AlertDialogCancel>

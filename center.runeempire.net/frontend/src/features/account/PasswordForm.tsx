@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation } from '@tanstack/react-query'
+import { onlineManager, useMutation } from '@tanstack/react-query'
 import { useEffect, useId, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router'
@@ -12,6 +12,7 @@ import { changePassword } from '@/features/account/api'
 import { PasswordField } from '@/features/auth/fields'
 import { changePasswordSchema, type ChangePasswordValues } from '@/features/auth/schemas'
 import { quietLinkClass } from '@/features/auth/styles'
+import { signInWatchHoldsPause } from '@/features/management/popupSignIn'
 import { useHere } from '@/hooks/useHere'
 import { formMessage } from '@/lib/api'
 import { applyApiError } from '@/lib/applyApiError'
@@ -33,7 +34,21 @@ const empty: ChangePasswordValues = { currentPassword: '', password: '', passwor
 export function PasswordForm({ username, open, onClose }: { username: string; open: boolean; onClose: () => void }) {
   const form = useForm<ChangePasswordValues>({ resolver: zodResolver(changePasswordSchema), defaultValues: empty })
   // A mutation, so a 401 reaches the MutationCache and forgets the account (src/queryClient.ts).
-  const change = useMutation({ mutationFn: changePassword })
+  const change = useMutation({
+    // The change ends this browser's session and goes on under a new one: a request sent meanwhile would carry the old
+    // one and come back as a guest's. The queries wait for it (as during the popup sign-in, popupSignIn.ts).
+    // Only a pause it made itself is ended here, and not while a sign-in popup opened meanwhile holds its own; nor when
+    // the browser is offline.
+    mutationFn: async (values: ChangePasswordValues) => {
+      const pausing = onlineManager.isOnline()
+      if (pausing) onlineManager.setOnline(false)
+      try {
+        await changePassword(values)
+      } finally {
+        if (pausing && !signInWatchHoldsPause()) onlineManager.setOnline(navigator.onLine)
+      }
+    },
+  })
   const newPassword = useWatch({ control: form.control, name: 'password' })
   const rulesId = useId()
   const { errors, isSubmitting } = form.formState
@@ -76,7 +91,9 @@ export function PasswordForm({ username, open, onClose }: { username: string; op
       <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
 
       <FieldGroup className="grid md:grid-cols-2 md:gap-x-5">
-        <div className="relative md:col-span-2 md:max-w-[calc(50%-0.625rem)]">
+        {/* A container: when the label and the link no longer fit side by side (large browser text), the link goes under
+            the input, past the error's place, like on the login card. */}
+        <div className="@container relative flex flex-col md:col-span-2 md:max-w-[calc(50%-0.625rem)]">
           <PasswordField
             label="Jelenlegi jelszó"
             autoComplete="current-password"
@@ -86,7 +103,11 @@ export function PasswordForm({ username, open, onClose }: { username: string; op
           {/* Beside the label, outside it, so the label stays the field's whole name. */}
           <Link
             to="/forgot-password"
-            className={cn('absolute top-0 right-0 max-md:-top-3', quietLinkClass, 'max-md:my-0')}
+            className={cn(
+              'absolute top-0 right-0 max-md:-top-3',
+              quietLinkClass,
+              'max-md:my-0 @max-[13.5rem]:static @max-[13.5rem]:mt-6 @max-[13.5rem]:self-end',
+            )}
           >
             Elfelejtetted?
           </Link>
@@ -112,7 +133,8 @@ export function PasswordForm({ username, open, onClose }: { username: string; op
         />
       </FieldGroup>
 
-      <div className="mt-7 flex justify-end gap-2.5">
+      {/* Wraps: with large browser text the two buttons no longer fit side by side, and Mégse ran off the left edge. */}
+      <div className="mt-7 flex flex-wrap justify-end gap-2.5">
         <Button type="button" variant="outline" size="pill" onClick={close}>
           Mégse
         </Button>

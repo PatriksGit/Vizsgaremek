@@ -37,13 +37,15 @@ export function PlaytimeCard({ week, asOf, emptyText, className }: PlaytimeCardP
       <div className="flex flex-wrap items-center justify-between gap-3">
         <CardTitle id="playtime-title">Játékidő ezen a héten</CardTitle>
         {week ? (
-          <span className="text-[13px] text-muted-foreground">
+          <span className="text-[0.8125rem] text-muted-foreground">
             Összesen: <strong className="text-foreground">{duration(total)}</strong>
           </span>
         ) : week === null ? (
-          <span className="text-[13px] text-muted-foreground">Összesen: {NO_DATA}</span>
+          <span className="text-[0.8125rem] text-muted-foreground">Összesen: {NO_DATA}</span>
         ) : (
-          <Skeleton className="h-4 w-28" />
+          // As tall as the line and about as wide as "Összesen: 17 ó 5 p": a shorter bar stayed beside the title at 390 px
+          // where the text wraps under it, and the card grew 32 px when the stats came.
+          <Skeleton className="h-5 w-29" />
         )}
       </div>
 

@@ -69,21 +69,24 @@ type BoxProps = { id: string; invalid: boolean; describedBy?: string }
 function PickedRecipient({ id, invalid, describedBy, name, onClear }: BoxProps & { name: string; onClear: () => void }) {
   return (
     <div
+      // A container: where large text leaves the name no room beside the head and the X, the name takes its own line under them.
       className={cn(
-        'fade-in flex h-14 items-center gap-3 rounded-[10px] border bg-sunken pr-1.5 pl-3',
+        'fade-in @container flex min-h-14 flex-wrap items-center gap-x-3 rounded-[10px] border bg-sunken pr-1.5 pl-3',
         invalid ? 'border-danger' : 'border-primary/45',
       )}
     >
       <PlayerHead name={name} className="size-9 shrink-0 rounded-md" />
       {/* The whole name, never cut: it says who gets the runes. */}
-      <FitLine className="min-w-0 flex-1 font-bold text-foreground">{name}</FitLine>
+      <FitLine className="min-w-0 flex-1 font-bold text-foreground @max-[13.5rem]:order-last @max-[13.5rem]:basis-full @max-[13.5rem]:pb-2">
+        {name}
+      </FitLine>
       <button
         type="button"
         id={id}
         aria-label={`${name} a címzett. Másik játékos választása`}
         aria-describedby={describedBy}
         onClick={onClear}
-        className={cn('flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground', focusRing)}
+        className={cn('ms-auto flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground', focusRing)}
       >
         <FontAwesomeIcon icon={faXmark} className="size-4" />
       </button>

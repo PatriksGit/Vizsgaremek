@@ -27,7 +27,9 @@ export function RootLayout() {
 
   // Answered, but only with errors (a guest is null, not undefined): the server or its
   // database is down. The page shows the status; coming back to the tab or a refresh asks again.
-  if (check.data === undefined) return <ErrorPage status={failure instanceof ApiError ? failure.status : undefined} />
+  if (check.data === undefined) {
+    return failure instanceof ApiError ? <ErrorPage status={failure.status} timedOut={failure.timedOut} /> : <ErrorPage />
+  }
 
   return <Outlet />
 }

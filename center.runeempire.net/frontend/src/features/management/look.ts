@@ -38,8 +38,8 @@ export const rowLinkClass = cn(
 /** A row's or card's one link, stretched over it (its nearest positioned ancestor) by a pseudo-element, so a click anywhere opens it. */
 export const stretchedLinkClass = "after:absolute after:inset-0 after:content-['']"
 
-/** A form field: the site's text box, 44 px on the page's own dark, 16 px text on phones (no zoom on focus). */
-export const inputClass = cn(textBoxLook, 'min-h-11 bg-background px-3.5 text-base md:text-sm')
+/** A form field: the site's text box, 44 px on the page's own dark, 16 px text on touch screens (iOS zooms in on less). */
+export const inputClass = cn(textBoxLook, 'min-h-11 bg-background px-3.5 text-base md:pointer-fine:text-sm')
 
 /**
  * A field that cannot be changed (the editor's LuckPerms group): the card's own colour and edge, the value in mono,
@@ -55,9 +55,9 @@ export const readOnlyInputClass =
 export const fieldBoxClass =
   'flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-[10px] border border-field-line bg-background px-3.5 transition-colors focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/30 data-invalid:border-danger'
 
-/** The input inside such a box: no look of its own, 16 px text on phones (no zoom on focus). */
+/** The input inside such a box: no look of its own, 16 px text on touch screens (iOS zooms in on less). */
 export const boxedInputClass =
-  'h-10.5 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm'
+  'h-10.5 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:pointer-fine:text-sm'
 
 /** A field's label above it, the same as ui/field's FieldLabel. */
 export const fieldLabelClass = 'text-sm font-semibold text-soft'

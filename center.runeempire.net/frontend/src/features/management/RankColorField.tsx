@@ -74,7 +74,7 @@ export function RankColorField({
               placeholder="#RRGGBB"
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? `${id}-error` : undefined}
-              className={cn(boxedInputClass, 'font-mono md:text-[13px]')}
+              className={cn(boxedInputClass, 'font-mono md:pointer-fine:text-[13px]')}
               {...form.register('color')}
             />
           </div>

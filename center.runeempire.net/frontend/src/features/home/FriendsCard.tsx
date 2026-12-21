@@ -38,7 +38,7 @@ export function FriendsCard({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <CardTitle id="friends-title">{title}</CardTitle>
         {friends ? (
-          <span className="flex items-center gap-2 text-xs text-muted-foreground md:text-[13px]">
+          <span className="flex items-center gap-2 text-xs text-muted-foreground md:text-[0.8125rem]">
             {online > 0 && <span aria-hidden="true" className="ping size-2 rounded-full bg-ok" />}
             <span>
               <strong className="text-foreground">{countFormat.format(online)}</strong> online
@@ -49,7 +49,7 @@ export function FriendsCard({
             </span>
           </span>
         ) : friends === null ? (
-          <span className="text-xs text-muted-foreground md:text-[13px]">{NO_DATA}</span>
+          <span className="text-xs text-muted-foreground md:text-[0.8125rem]">{NO_DATA}</span>
         ) : (
           <Skeleton className="h-4 w-28" />
         )}

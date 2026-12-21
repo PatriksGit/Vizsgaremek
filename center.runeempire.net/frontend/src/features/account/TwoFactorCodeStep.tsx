@@ -28,7 +28,7 @@ export function CodeStep({
   return (
     <div className="flex flex-col gap-6">
       <StepHeading
-        description={`Add meg a jelenlegi jelszavad, majd az app ${TOTP_LENGTH} jegyű kódját a RuneEmpire fióknál, mielőtt új kódra vált.`}
+        description={`Add meg a jelenlegi jelszavad, majd az app ${TOTP_LENGTH}\u00a0jegyű kódját a RuneEmpire fióknál, mielőtt új kódra vált.`}
       >
         Írd be a kódot
       </StepHeading>

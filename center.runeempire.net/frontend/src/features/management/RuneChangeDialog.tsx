@@ -203,7 +203,7 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
 
         </div>
 
-        <div className="flex justify-end gap-2.5 border-t border-border px-6 py-4">
+        <div className="flex flex-wrap justify-end gap-2.5 border-t border-border px-6 py-4">
           <Button type="button" variant="outline" onClick={onDone} className={secondaryButtonClass}>
             Mégse
           </Button>

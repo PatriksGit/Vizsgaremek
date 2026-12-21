@@ -15,7 +15,10 @@ import { ScrollX } from './ScrollX'
 import { Tag } from './Tag'
 import { useCompactList } from './useCompactList'
 
-const KIND_LABEL = { ban: 'Kitiltás', mute: 'Némítás' } as const
+const KIND_LABEL: Record<string, string> = { ban: 'Kitiltás', mute: 'Némítás' }
+
+/** A kind a later backend sends (a warning, a kick) is labelled with its own name, like the Napló's unknown kinds. */
+const kindLabel = (kind: string) => KIND_LABEL[kind] ?? kind
 
 /** LiteBans writes this name for a punishment given from the console: no player, so no head. */
 const CONSOLE = 'Konzol'
@@ -90,7 +93,7 @@ export function PunishmentsCard({ punishments }: { punishments: PlayerPunishment
           {punishments.map((punishment, index) => (
             <li key={keyOf(punishment, index)} className="flex flex-col gap-1 border-t border-border px-5 py-3.5">
               <span className="flex flex-wrap items-center gap-2">
-                <b className="font-bold text-foreground">{KIND_LABEL[punishment.kind]}</b>
+                <b className="font-bold text-foreground">{kindLabel(punishment.kind)}</b>
                 <StateTag active={punishment.active} />
               </span>
               <span className="wrap-anywhere text-soft">{punishment.reason}</span>
@@ -116,7 +119,7 @@ export function PunishmentsCard({ punishments }: { punishments: PlayerPunishment
             <tbody>
               {punishments.map((punishment, index) => (
                 <tr key={keyOf(punishment, index)}>
-                  <td className={cn(tdClass, 'font-bold text-foreground')}>{KIND_LABEL[punishment.kind]}</td>
+                  <td className={cn(tdClass, 'font-bold text-foreground')}>{kindLabel(punishment.kind)}</td>
                   <td className={cn(tdClass, 'wrap-anywhere')}>{punishment.reason}</td>
                   <td className={tdClass}>
                     <span className="flex min-w-0 items-center gap-2">

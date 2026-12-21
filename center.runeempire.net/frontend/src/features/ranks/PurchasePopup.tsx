@@ -1,6 +1,6 @@
 import { faCheck, faQuestion, faXmark } from '@fortawesome/free-solid-svg-icons'
 
-import { Popup, PopupChoice, PopupClose, PopupNote } from '@/components/app/Popup'
+import { Popup, PopupChoice, PopupClose, PopupNote, TitleWithRoom } from '@/components/app/Popup'
 import { budapestDay, countFormat } from '@/lib/budapest'
 
 import type { Rank } from './api'
@@ -28,6 +28,9 @@ export type Attempt = {
   unsure: boolean
 }
 
+/** The title once nobody knows how a sent purchase ended. */
+const UNSURE = 'Nem tudjuk, sikerült-e'
+
 type PurchasePopupProps = {
   rank: Rank
   offer: SentPurchase
@@ -44,6 +47,7 @@ export function PurchasePopup({ rank, offer: { days, price, balance, ownership }
   const sent = attempt !== null && attempt.state !== 'refused'
   const extending = days !== null && isExtending(ownership)
   const missing = typeof balance === 'number' ? price - balance : 0
+  const question = `Biztosan szeretnéd ${extending ? 'meghosszabbítani' : 'megvásárolni'} a rangot?`
 
   if (!sent && isForGood(ownership)) {
     return (
@@ -88,7 +92,7 @@ export function PurchasePopup({ rank, offer: { days, price, balance, ownership }
     <Popup
       icon={faQuestion}
       tone="primary"
-      title={attempt?.unsure ? 'Nem tudjuk, sikerült-e' : `Biztosan szeretnéd ${extending ? 'meghosszabbítani' : 'megvásárolni'} a rangot?`}
+      title={<TitleWithRoom shown={attempt?.unsure ? UNSURE : question} other={attempt?.unsure ? question : UNSURE} />}
       body={
         <>
           <span>{`${rank.name} · ${durationText(days)}`}</span>

@@ -22,6 +22,10 @@ const KIND = {
   lock: { text: 'text-lock', pill: '', title: 'Zárolás', sr: 'A fiók zárolva' },
 } satisfies Record<Punishment['kind'], { text: string; pill: string; title: string; sr: string }>
 
+/** A kind a later backend sends (a LiteBans warning) reads as a plain punishment, never a crash. */
+const OTHER = { text: 'text-danger', pill: 'bg-danger/12 text-danger', title: 'Büntetés', sr: 'Büntetve eddig' }
+const lookOf = (kind: string) => KIND[kind as Punishment['kind']] ?? OTHER
+
 type PunishmentCardProps = {
   /** undefined while it loads (a skeleton), null when the player has none. */
   punishment?: Punishment | null
@@ -52,8 +56,8 @@ export function PunishmentCard({ punishment, unavailable = false, label, delay }
     >
       {given && given.kind !== 'lock' && (
         // For the eye only: the value's own sr-only words say it to a screen reader.
-        <Pill aria-hidden="true" className={cn('min-h-6.5 self-start py-1', KIND[given.kind].pill)}>
-          {given.until ? `${KIND[given.kind].title} vége` : KIND[given.kind].title}
+        <Pill aria-hidden="true" className={cn('min-h-6.5 self-start py-1', lookOf(given.kind).pill)}>
+          {given.until ? `${lookOf(given.kind).title} vége` : lookOf(given.kind).title}
         </Pill>
       )}
     </StatCard>
@@ -62,7 +66,7 @@ export function PunishmentCard({ punishment, unavailable = false, label, delay }
 
 /** The card's value, a button: hovering, focusing or tapping it shows when the punishment was given, by whom and why. */
 function PunishmentDetails({ punishment }: { punishment: Punishment }) {
-  const look = KIND[punishment.kind]
+  const look = lookOf(punishment.kind)
   // Controlled, so a tap opens the details too: Base UI's preview card opens only on a mouse hover or a
   // keyboard focus, which a phone never sends (review 2026-11-17, UI-N1).
   // Open for ONE punishment: a refresh that brings another leaves the new one closed.
@@ -115,7 +119,7 @@ function PunishmentDetails({ punishment }: { punishment: Punishment }) {
         </FitLine>
       </HoverCardTrigger>
       <HoverCardContent side="top" align="start" className={cn('flex max-h-(--available-height) w-72 flex-col gap-2 overflow-y-auto rounded-[10px] px-3.5 py-3 ring-0', popupLook)}>
-        <span className={cn('text-[13px] font-extrabold', look.text)}>{look.title}</span>
+        <span className={cn('text-[0.8125rem] font-extrabold', look.text)}>{look.title}</span>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
           <dt className="text-faint">Kapta</dt>
           {/* On the Budapest clock like its end day and the game (H4). */}

@@ -43,7 +43,7 @@ export function LoginCodeStep({ onBack }: LoginCodeStepProps) {
       <FieldGroup>
         <div>
           <h2 className="font-heading text-2xl leading-tight text-foreground">Kétlépcsős azonosítás</h2>
-          <p className="mt-2 text-pretty text-muted-foreground">Írd be a hitelesítő alkalmazásodban látható {TOTP_LENGTH} jegyű kódot.</p>
+          <p className="mt-2 text-pretty text-muted-foreground">Írd be a hitelesítő alkalmazásodban látható {TOTP_LENGTH}&nbsp;jegyű kódot.</p>
         </div>
         <CodeField
           id="login-two-factor-code"
