@@ -45,8 +45,8 @@ export function useCodeForm({ schema = totpSchema, active, send, onRefused }: Co
   }, [active])
 
   // The code field takes the keyboard only once it is enabled: every caller disables it while a code is checked or a
-  // new one is sent. isSubmitting is still true inside onCode, and a browser refuses focus on a disabled input (final review
-  // 2026-11-23 Minor 6: the caret was gone and a phone's keyboard closed).
+  // new one is sent. isSubmitting is still true inside onCode, and a browser refuses focus on a disabled input
+  // (the caret was gone and a phone's keyboard closed).
   const [refocus, setRefocus] = useState(0)
   const focus = () => setRefocus((count) => count + 1)
   const refocused = useRef(0)

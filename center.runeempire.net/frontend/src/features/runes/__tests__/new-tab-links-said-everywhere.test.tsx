@@ -8,7 +8,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { AppsStep } from '@/features/account/TwoFactorAppsStep'
+import { TwoFactorAppsStep } from '@/features/account/TwoFactorAppsStep'
 import { AppFooter } from '@/features/app/AppFooter'
 import { RuneLogPage } from '@/features/runes/RuneLogPage'
 import { installFakeBackend } from '@/test/fakeBackend'
@@ -41,7 +41,7 @@ it('repro: the failed rank row sends the player to Discord and says it opens a n
 })
 
 it('repro: the store links of the 2FA popup say they open a new tab', () => {
-  render(<AppsStep />)
+  render(<TwoFactorAppsStep />)
   expect(silent()).toHaveLength(0)
 })
 

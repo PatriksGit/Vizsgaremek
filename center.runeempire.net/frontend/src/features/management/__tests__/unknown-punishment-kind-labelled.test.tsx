@@ -6,8 +6,8 @@
 import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
-import { PunishmentsCard } from '@/features/management/PlayerPunishments'
-import type { PlayerPunishment } from '@/features/management/playersApi'
+import { PunishmentsCard } from '@/features/management/players/PlayerPunishments'
+import type { PlayerPunishment } from '@/features/management/players/playersApi'
 
 const row = (kind: string) =>
   ({ kind, active: false, reason: 'AFK', issued_by: 'Runamester', issued_at: '2026-12-01T10:00:00Z', until: null }) as unknown as PlayerPunishment

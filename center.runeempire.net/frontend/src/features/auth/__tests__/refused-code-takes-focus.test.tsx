@@ -35,7 +35,7 @@ async function refuseACode() {
     </QueryClientProvider>,
   )
   fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-  fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
   fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
   fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
   for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)

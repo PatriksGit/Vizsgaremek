@@ -1,7 +1,7 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 
 import { accountQueryKey } from '@/features/auth/queries'
-import { handOffOnSignInRequired } from '@/features/management/api'
+import { handOffOnSignInRequired } from '@/features/management/signIn/api'
 import { hasStatus, retryUnlessRefused } from '@/lib/api'
 import { dismissErrorBefore } from '@/lib/toastError'
 

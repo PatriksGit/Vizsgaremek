@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ManagementRankPage'
+import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 type Toast = { text: string; id?: string; onAutoClose?: () => void; action?: { label: string; onClick: () => void } }

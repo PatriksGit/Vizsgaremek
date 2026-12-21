@@ -1,0 +1,129 @@
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
+import {
+  faClockRotateLeft,
+  faCoins,
+  faGear,
+  faHatWizard,
+  faHouse,
+  faRightLeft,
+  faStore,
+  faTableCellsLarge,
+  faUsers,
+  faUserTie,
+} from '@fortawesome/free-solid-svg-icons'
+import { matchPath } from 'react-router'
+
+export type NavLinkItem = {
+  label: string
+  /** A solid Font Awesome icon: the menu's one icon family (owner, 2026-11-13). */
+  icon: IconDefinition
+  to: string
+  /** The faint line under the label on its group's page (SectionPage). */
+  description?: string
+}
+
+type NavItem = NavLinkItem & {
+  /** A group on the rail that opens a panel of these pages; on the phone tab bar the item links to its own `to`. */
+  children?: NavLinkItem[]
+}
+
+/** A menu item that opens to its pages (today only Rúnák). */
+export type NavGroupItem = NavItem & { children: NavLinkItem[] }
+
+/** Whether the item is a group, so a `NAV.map` can hand it to the group's own piece without a cast. */
+export function isNavGroup(item: NavItem): item is NavGroupItem {
+  return item.children !== undefined
+}
+
+/** The logged-in pages' addresses: App.tsx's routes, the menu and every link to them. */
+export const PAGES = {
+  home: '/',
+  settings: '/beallitasok',
+  runes: '/runak',
+  transfer: '/runak/atutalas',
+  runeLog: '/runak/naplo',
+  ranks: '/rangok',
+  players: '/jatekosok',
+} as const
+
+/**
+ * The account settings: in the account menu under the player's head at the bottom of the rail (the row with the gear),
+ * on phones the tab bar's last tab (with the player's head, not the icon).
+ */
+export const ACCOUNT_NAV: NavLinkItem = { label: 'Fiók', icon: faGear, to: PAGES.settings }
+
+/**
+ * The way into Management (owner, 2026-11-23: faUserTie): only for can_manage, in the rail's account menu
+ * above Beállítások, on phones a row on Beállítások. Both links ask first (management/signIn/useOpenManagement.ts).
+ * Its pages have their own frame (ManagementFrame), not the app's layout.
+ */
+export const MANAGEMENT_NAV: NavLinkItem = { label: 'Management', icon: faUserTie, to: '/management' }
+
+/** The management pages (owner, 2026-11-26; 2026-12-01 the Áttekintés): App.tsx's routes and the frame's menu. */
+export const MANAGEMENT_PAGES = {
+  overview: MANAGEMENT_NAV.to,
+  players: `${MANAGEMENT_NAV.to}/jatekosok`,
+  log: `${MANAGEMENT_NAV.to}/naplo`,
+  economy: `${MANAGEMENT_NAV.to}/gazdasag`,
+  newRank: `${MANAGEMENT_NAV.to}/gazdasag/uj-rang`,
+} as const
+
+/** The path segment under Gazdaság that holds one rank's page: written once, for managementRankPage and the route. */
+export const MANAGEMENT_RANKS_SEGMENT = 'rangok'
+
+/** One player's page in Management; a name is only [A-Za-z0-9_], so it needs no encoding. */
+export function managementPlayerPage(name: string) {
+  return `${MANAGEMENT_PAGES.players}/${name}`
+}
+
+/** One rank's edit page; the group may hold + or ., so it is encoded. */
+export function managementRankPage(group: string) {
+  return `${MANAGEMENT_PAGES.economy}/${MANAGEMENT_RANKS_SEGMENT}/${encodeURIComponent(group)}`
+}
+
+/**
+ * The logged-in pages: the one list the rail and the phone tab bar are
+ * both built from. For now only these: the runes (sending them to
+ * another player, their log), the ranks, and the players. No rune buying for real
+ * money (owner, 2026-11-22): it needs a company, so it is out of the exam and
+ * hidden until then.
+ */
+export const NAV: NavItem[] = [
+  { label: 'Főoldal', icon: faHouse, to: PAGES.home },
+  {
+    label: 'Rúnák',
+    // The coin is the runes' icon everywhere on the site (owner, 2026-11-13).
+    icon: faCoins,
+    to: PAGES.runes,
+    children: [
+      { label: 'Átutalás', icon: faRightLeft, to: PAGES.transfer, description: 'Küldj rúnát egy másik játékosnak' },
+      { label: 'Napló', icon: faClockRotateLeft, to: PAGES.runeLog, description: 'Honnan jöttek és hova mentek a rúnáid' },
+    ],
+  },
+  { label: 'Rangok', icon: faHatWizard, to: PAGES.ranks },
+  { label: 'Játékosok', icon: faUsers, to: PAGES.players },
+]
+
+/**
+ * The Management frame's menu (owner, 2026-12-01, the redesign's canvas order): the desktop rail and the phone
+ * top bar's panel are both built from it.
+ */
+export const MANAGEMENT_FRAME_NAV: NavLinkItem[] = [
+  { label: 'Áttekintés', icon: faTableCellsLarge, to: MANAGEMENT_PAGES.overview },
+  { label: 'Játékosok', icon: faUsers, to: MANAGEMENT_PAGES.players },
+  { label: 'Gazdaság', icon: faStore, to: MANAGEMENT_PAGES.economy },
+  { label: 'Napló', icon: faClockRotateLeft, to: MANAGEMENT_PAGES.log },
+]
+
+/** The phone tab bar, five tabs in thumb reach: every menu item, then the account. */
+export const TAB_NAV: NavItem[] = [...NAV, ACCOUNT_NAV]
+
+/**
+ * Whether the current page is this item or a page under it, such as a player's profile under /jatekosok, matched as the
+ * router does (any case, a trailing slash allowed). The two overviews (Főoldal, Management's Áttekintés) only on their
+ * own page: every other one is under them.
+ */
+export function isActive(item: NavItem, pathname: string) {
+  const overview = item.to === PAGES.home || item.to === MANAGEMENT_PAGES.overview
+  return matchPath({ path: item.to, end: overview }, pathname) !== null
+}

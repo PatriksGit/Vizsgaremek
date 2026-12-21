@@ -8,7 +8,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
+import { ManagementPlayerPage } from '@/features/management/players/ManagementPlayerPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 import { toastMock } from '@/test/toastMock'
 
@@ -50,7 +50,7 @@ async function confirmRunes() {
 
 async function confirmEmail() {
   fireEvent.click(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
-  fireEvent.change(screen.getByLabelText('Új e-mail cím'), { target: { value: 'uj@example.com' } })
+  fireEvent.change(screen.getByLabelText('Új e-mail-cím'), { target: { value: 'uj@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
   fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Átírás' }))
 }

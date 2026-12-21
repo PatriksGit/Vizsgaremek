@@ -1,5 +1,5 @@
+import { PAGES } from '@/config/nav'
 import { site } from '@/config/site'
-import { PAGES } from '@/features/app/nav'
 import type { Account } from '@/features/auth/api'
 import { useAccount } from '@/features/auth/queries'
 import { DAY_MS } from '@/lib/budapest'

@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom'
 import { useForm, useWatch } from 'react-hook-form'
 
 import { FieldGroup } from '@/components/ui/field'
-import { useIsMobile } from '@/hooks/use-mobile'
+import { useIsMobile } from '@/hooks/useMediaQuery'
 import { applyApiError } from '@/lib/applyApiError'
 import { prefersReducedMotion } from '@/lib/motion'
 import { mayHaveHappened } from '@/lib/refusal'
@@ -159,7 +159,7 @@ export function ForgotPasswordForm() {
           Elfelejtett jelszó
         </h2>
         <p className="mt-2 text-pretty text-muted-foreground">
-          Add meg a fiókod e-mail címét: küldünk egy kódot, és utána új jelszót adhatsz meg.
+          Add meg a fiókod e-mail-címét: küldünk egy kódot, és utána új jelszót adhatsz meg.
         </p>
       </div>
 
@@ -183,7 +183,7 @@ export function ForgotPasswordForm() {
             </p>
           ) : (
             <SubmitButton icon={faPaperPlane} disabled={emailForm.formState.isSubmitting}>
-              {emailForm.formState.isSubmitting ? 'Küldés…' : 'Kód küldése'}
+              {emailForm.formState.isSubmitting ? 'Kód küldése…' : 'Kód küldése'}
             </SubmitButton>
           )}
           {codeMayBeOut && (

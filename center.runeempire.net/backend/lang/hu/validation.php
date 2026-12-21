@@ -47,7 +47,7 @@ return [
             'unique' => 'Ezt a játékosnevet már regisztrálták.',
         ],
         'email' => [
-            'unique' => 'Ez az e-mail cím már használatban van.',
+            'unique' => 'Ez az e-mail-cím már használatban van.',
         ],
         'terms' => [
             'accepted' => 'El kell fogadnod az ÁSZF-et.',
@@ -110,7 +110,7 @@ return [
         'days' => 'nap',
         'details' => 'leírás',
         'display_name' => 'játékosnév',
-        'email' => 'e-mail cím',
+        'email' => 'e-mail-cím',
         'gif' => 'GIF',
         'group' => 'csoport',
         'kind' => 'művelet',

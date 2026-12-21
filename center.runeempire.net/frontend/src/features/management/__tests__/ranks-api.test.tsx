@@ -17,7 +17,7 @@ import {
   useManagementRanks,
   useRemoveRankImage,
   useUpdateRank,
-} from '@/features/management/ranksApi'
+} from '@/features/management/ranks/ranksApi'
 import { queryClient } from '@/queryClient'
 import { installFakeBackend } from '@/test/fakeBackend'
 

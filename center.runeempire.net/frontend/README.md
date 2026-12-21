@@ -45,29 +45,39 @@ production. Open the site as **localhost:5173**, not 127.0.0.1: the backend
 src/
   App.tsx              routes, the session check before any page shows
   queryClient.ts       TanStack Query defaults; a 401 forgets the account (the guard sends to /login)
-  config/site.ts       site texts and links
+  config/              site.ts: site texts and links; nav.ts: every page's address and the menus
   lib/                 app-wide helpers without UI: api.ts (the axios client: CSRF cookie, one retry on 419,
                        Hungarian error messages, the server clock), resource.ts (reading and sending its data),
                        budapest.ts (the server's days and formats), applyApiError.ts and toastError.ts (where an
                        error shows), runeAmount.ts, motion.ts, focus.ts, ...
-  hooks/               shared React hooks (useHere, useLastError, useCountUp, use-mobile, ...)
+  hooks/               shared React hooks (useHere, useLastError, useCountUp, useMediaQuery, ...)
   features/
-    auth/              login, two-step registration, forgotten password; the login page's server status
-    app/               the logged-in frame: icon rail, account menu (AccountMenu), phone tab bar, menu (nav.ts)
+    auth/              login, two-step registration, forgotten password; the login page's Discord headcount
+    app/               the logged-in frame: icon rail, account menu (AccountMenu), phone tab bar
     home/              the overview: its cards and their data (api.ts)
     players/           the player search (/jatekosok) and profiles
     ranks/             the rank shop (/rangok): cards, the rank text, the purchase popup
     runes/             sending runes (/runak/atutalas) and the player's rune log (/runak/naplo)
     account/           account settings (Beállítások)
     legal/             the legal page (/jogi) and its texts (texts.ts), also shown in the registration form
-    management/        the management page (/management, Google sign-in)
+    management/        the management page (/management): its entry and frame, and a folder per part:
+      signIn/          the Google sign-in: the popup, the grant, the route guard
+      overview/        Áttekintés: the numbers, the charts, the country map
+      players/         the player list and one player's page
+      log/             Napló: what the managers did
+      ranks/           Gazdaság: the rank list and the rank editor
+      shared/          what several of these use: cards, controls, dialogs, look.ts
   components/
     ui/                shadcn components (generated, lightly customised)
     app/               the site's own shared pieces (Panel, PlayerHead, EmptyState, LoadError, ...)
   test/                test helpers (a fake backend for axios)
 ```
 
-Tests sit next to the code in `__tests__` folders. They render the real
+Imports go one way: `lib`, `config` <- `hooks` <- `components` <- `features` <- `App.tsx`. ESLint
+stops the other direction, a date formatter outside `lib/budapest.ts`, and the player pages' addresses
+(/beallitasok, /runak, /rangok, /jatekosok) written by hand.
+
+Tests sit next to the code in `__tests__` folders, all of management's in `features/management/__tests__`. They render the real
 components and fake only the API, so they read like what a player does:
 `src/features/auth/__tests__/double-submit.test.tsx`, for example, clicks
 "Belépés" twice and checks that only one login request goes out.

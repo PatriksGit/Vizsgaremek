@@ -9,8 +9,8 @@ import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
-import { ManagementLogPage } from '@/features/management/ManagementLogPage'
-import { ManagementPlayersPage } from '@/features/management/ManagementPlayersPage'
+import { ManagementLogPage } from '@/features/management/log/ManagementLogPage'
+import { ManagementPlayersPage } from '@/features/management/players/ManagementPlayersPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const PLAYER = {

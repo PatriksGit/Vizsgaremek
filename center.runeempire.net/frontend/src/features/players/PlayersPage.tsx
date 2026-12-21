@@ -9,7 +9,7 @@ import { useAddressText } from '@/hooks/useAddressText'
 import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
-import { usePlayerSearch } from './api'
+import { NAME_MAX_LENGTH, SEARCH_PLACEHOLDER, usePlayerSearch } from './api'
 import { PlayerResults } from './PlayerResults'
 
 /** The search box arrives after the title and before what is under it (PlayerResults). */
@@ -43,9 +43,9 @@ export function PlayersPage() {
           type="search"
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="Írj be egy játékosnevet"
+          placeholder={SEARCH_PLACEHOLDER}
           aria-label="Játékosnév"
-          maxLength={16}
+          maxLength={NAME_MAX_LENGTH}
           autoComplete="off"
           spellCheck={false}
           // Only an empty search: back from a profile (?q= kept) a phone's keyboard would cover the kept results.

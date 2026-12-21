@@ -12,7 +12,7 @@ import { expect, it } from 'vitest'
 import type { Account } from '@/features/auth/api'
 import { RequireAccount } from '@/features/auth/guards'
 import { ManagementPage } from '@/features/management/ManagementPage'
-import { RequireManager } from '@/features/management/RequireManager'
+import { RequireManager } from '@/features/management/signIn/RequireManager'
 import { installFakeBackend } from '@/test/fakeBackend'
 import { toastMock } from '@/test/toastMock'
 

@@ -13,7 +13,7 @@ import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 
 const RIGHT_CODE = '123456'
-const COOLDOWN = 'Erre az e-mail címre nemrég küldtünk kódot, próbáld újra kicsit később.'
+const COOLDOWN = 'Erre az e-mail-címre nemrég küldtünk kódot, próbáld újra kicsit később.'
 
 function codeSent(email: string, resendInSeconds = 600): Reply {
   const now = Date.now()
@@ -65,7 +65,7 @@ const count = (calls: string[], key: string) => calls.filter((call) => call === 
 const codeInput = () => screen.getByLabelText('Kód az e-mailből') as HTMLInputElement
 
 async function sendEmail(email = 'steve@example.com') {
-  fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: email } })
+  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: email } })
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
   return screen.findByLabelText('Kód az e-mailből')
 }
@@ -98,7 +98,7 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
     await screen.findByText('Megváltozott a jelszavad, most már beléphetsz.')
 
     await waitFor(() => expect(screen.queryByLabelText('Új jelszó')).toBeNull())
-    const email = screen.getByLabelText('E-mail cím') as HTMLInputElement
+    const email = screen.getByLabelText('E-mail-cím') as HTMLInputElement
     expect(email.value).toBe('')
     expect(email.readOnly).toBe(false)
   })
@@ -120,7 +120,7 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
     renderPanel()
     await toPasswordStep()
 
-    fireEvent.submit(screen.getByLabelText('E-mail cím').closest('form')!)
+    fireEvent.submit(screen.getByLabelText('E-mail-cím').closest('form')!)
     // handleSubmit validates asynchronously: give it time to act before looking.
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
 
@@ -131,11 +131,11 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
   it('"Írd be" belongs to the address it was offered for: editing the address takes it away', async () => {
     backend({ 'POST /auth/password/forgot': () => cooldown429(480) })
     renderPanel()
-    fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+    fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
     await screen.findByRole('button', { name: 'Írd be' })
 
-    fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'alex@example.com' } })
+    fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'alex@example.com' } })
 
     expect(screen.queryByRole('button', { name: 'Írd be' })).toBeNull()
   })
@@ -143,7 +143,7 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
   it('"Írd be" clears the cooldown warning', async () => {
     backend({ 'POST /auth/password/forgot': () => cooldown429(480) })
     renderPanel()
-    fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+    fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Írd be' }))
 

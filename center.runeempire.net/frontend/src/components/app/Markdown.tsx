@@ -74,12 +74,12 @@ function inline(text: string): ReactNode[] {
  */
 export function Markdown({ children, className }: { children: string; className?: string }) {
   return (
-    <div className={cn('flex flex-col gap-3 text-sm leading-relaxed text-soft', className)}>
+    <div className={cn('flex flex-col gap-3 text-sm leading-relaxed wrap-anywhere text-soft', className)}>
       {parseMarkdown(children).map((block, index) => {
         if (block.kind === 'heading') {
           const Heading = block.level === 3 ? 'h4' : 'h3'
           return (
-            <Heading key={index} className="mt-2 font-heading text-lg font-bold wrap-anywhere text-foreground first:mt-0">
+            <Heading key={index} className="mt-2 font-heading text-lg font-bold text-foreground first:mt-0">
               {inline(block.text)}
             </Heading>
           )

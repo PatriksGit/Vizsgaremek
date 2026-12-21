@@ -8,8 +8,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { ACCOUNT_NAV, isActive, MANAGEMENT_FRAME_NAV } from '@/config/nav'
 import { site } from '@/config/site'
-import { ACCOUNT_NAV, isActive, isManagementNavActive, MANAGEMENT_FRAME_NAV } from '@/features/app/nav'
 import type { Account } from '@/features/auth/api'
 import type { Handler, Reply } from '@/test/fakeBackend'
 import { leaveManagement, openManagerMenu } from '@/test/managementMenu'
@@ -330,7 +330,7 @@ it("the tool pages are the frame's, not the account area", () => {
   expect(isActive(ACCOUNT_NAV, '/beallitasok')).toBe(true)
 
   const marked = (pathname: string) =>
-    MANAGEMENT_FRAME_NAV.filter((item) => isManagementNavActive(item, pathname)).map((item) => item.label)
+    MANAGEMENT_FRAME_NAV.filter((item) => isActive(item, pathname)).map((item) => item.label)
   expect(marked('/management')).toEqual(['Áttekintés'])
   expect(marked('/management/naplo')).toEqual(['Napló'])
   expect(marked('/management/gazdasag/rangok/caster')).toEqual(['Gazdaság'])

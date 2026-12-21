@@ -31,7 +31,7 @@ export function LoginForm() {
   // This form stays mounted behind the other panels, so the name comes in later, not as a default.
   const location = useLocation()
   const resetUsername = (location.state as ResetState)?.username
-  // One reset fills the form once: coming back to its history entry later (Back, Forward) is not another reset (AU-1).
+  // One reset fills the form once: coming back to its history entry later (Back, Forward) is not another reset.
   const [filled, setFilled] = useState<{ entry: string; username: string } | null>(null)
   if (resetUsername && location.key !== filled?.entry) {
     setFilled({ entry: location.key, username: resetUsername })

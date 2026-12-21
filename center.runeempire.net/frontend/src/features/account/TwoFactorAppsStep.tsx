@@ -21,7 +21,7 @@ function StoreLink({ href, icon, label, appName }: { href: string; icon: IconDef
 }
 
 /** Step 1: the apps, each with its official App Store and Google Play listing. */
-export function AppsStep() {
+export function TwoFactorAppsStep() {
   return (
     <div className="flex flex-col gap-5">
       <StepHeading description="Bármelyik ingyenes hitelesítő app jó. Ha már van ilyen a telefonodon, lépj tovább.">

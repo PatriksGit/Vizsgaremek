@@ -107,10 +107,6 @@ export const useMyBalance = () => statPart(shownData(useMyStats()), 'runes', (st
 /** The player's friends (GET /api/me/friends), online ones first. */
 export const useMyFriends = () => useMyQuery('friends', () => getData<Friend[]>('/me/friends'))
 
-function fetchDiscordWidget(): Promise<DiscordWidget> {
-  return getData<DiscordWidget>('/discord-widget')
-}
-
 /**
  * Who is on the Discord, refreshed every minute: as often as the backend asks
  * Discord. No automatic retry: the backend remembers a failure for 15 s (a 503
@@ -119,7 +115,7 @@ function fetchDiscordWidget(): Promise<DiscordWidget> {
 export function useDiscordWidget() {
   return useQuery({
     queryKey: ['discord-widget'],
-    queryFn: fetchDiscordWidget,
+    queryFn: () => getData<DiscordWidget>('/discord-widget'),
     refetchInterval: 60_000,
     // Without it every return to the tab would ask again.
     staleTime: 60_000,

@@ -42,7 +42,9 @@ export function StatCard({ label, icon, value, unit, children, fit = true, delay
       style={enterAfter(delay)}
     >
       <p className="text-sm font-bold text-soft md:text-base">{label}</p>
-      <div className="col-start-1 min-w-0">
+      {/* As tall as a full-size value, whatever stands in it: a long value shrinks (FitLine), and a lower row put this card's
+          label and icon out of line with the others'. */}
+      <div className="col-start-1 grid min-h-6 min-w-0 grid-cols-1 items-center md:min-h-7.5">
         {value === null ? (
           <p className="text-2xl leading-none font-extrabold text-muted-foreground md:text-3xl">
             <NoData />

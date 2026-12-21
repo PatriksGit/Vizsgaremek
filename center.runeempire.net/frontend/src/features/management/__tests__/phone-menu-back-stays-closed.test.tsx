@@ -9,7 +9,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { MANAGEMENT_FRAME_NAV, MANAGEMENT_PAGES } from '@/features/app/nav'
+import { MANAGEMENT_FRAME_NAV, MANAGEMENT_PAGES } from '@/config/nav'
 import { ManagementFrame } from '@/features/management/ManagementFrame'
 import { installFakeBackend } from '@/test/fakeBackend'
 

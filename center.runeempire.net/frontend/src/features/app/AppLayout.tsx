@@ -2,6 +2,7 @@ import { Link, Outlet } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
 import { SkipLink } from '@/components/app/SkipLink'
+import { PAGES } from '@/config/nav'
 import { site } from '@/config/site'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
@@ -9,7 +10,6 @@ import { cn } from '@/lib/utils'
 import { AppFooter } from './AppFooter'
 import { AppRail } from './AppRail'
 import { MobileTabBar } from './MobileTabBar'
-import { PAGES } from './nav'
 import { useArrival } from './useArrival'
 
 /**

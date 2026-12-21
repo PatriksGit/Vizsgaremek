@@ -9,7 +9,7 @@ export const quietLinkClass =
   'rounded-sm text-sm text-muted-foreground outline-none transition-colors hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50 max-md:-my-2 max-md:inline-flex max-md:min-h-11 max-md:items-center'
 
 /**
- * A text link that is a button: the registration steps' "Új kódot kérek", "Javítsd ki", "Írd be", "Módosítás".
+ * A text link that is a button: the code steps' "Új kódot kérek", "Javítsd ki", "Írd be", "Módosítás".
  * Phones: 44 px tall (padding), the negative margin keeps the line's height.
  */
 export const linkButtonClass =

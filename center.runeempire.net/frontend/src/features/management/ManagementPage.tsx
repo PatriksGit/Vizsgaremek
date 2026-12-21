@@ -3,14 +3,14 @@ import { Outlet, useNavigate, useSearchParams } from 'react-router'
 
 import { BackLink } from '@/components/app/BackLink'
 import { Notice } from '@/components/app/Notice'
+import { PAGES } from '@/config/nav'
 import { site } from '@/config/site'
-import { PAGES } from '@/features/app/nav'
+import { GOOGLE_REDIRECT_URL, useManagementMe } from '@/features/management/signIn/api'
+import { toastSignInError } from '@/features/management/signIn/signInErrors'
 import { formMessage } from '@/lib/api'
 import { enterAfter } from '@/lib/motion'
 
-import { GOOGLE_REDIRECT_URL, useManagementMe } from './api'
 import { ManagementFrame } from './ManagementFrame'
-import { toastSignInError } from './signInErrors'
 
 /**
  * /management (owner, 2026-11-23: no login card, and no full reload like the

@@ -171,7 +171,7 @@ class VerifyPasswordResetCodeControllerTest extends TestCase
 
         $this->verify('654321', 'pátrik@example.com')
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['email' => 'E-mail cím formátuma érvénytelen.']);
+            ->assertJsonValidationErrors(['email' => 'E-mail-cím formátuma érvénytelen.']);
 
         $this->assertSame(0, $this->guesses());
     }

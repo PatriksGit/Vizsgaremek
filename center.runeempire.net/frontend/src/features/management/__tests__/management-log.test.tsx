@@ -8,8 +8,8 @@ import type { InternalAxiosRequestConfig } from 'axios'
 import { Link, MemoryRouter, useLocation } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { ManagementLogPage } from '@/features/management/ManagementLogPage'
-import type { ManagementAction } from '@/features/management/logApi'
+import type { ManagementAction } from '@/features/management/log/logApi'
+import { ManagementLogPage } from '@/features/management/log/ManagementLogPage'
 import { installFakeBackend, type Handler } from '@/test/fakeBackend'
 import { matchOnly, PHONE, TABLET } from '@/test/media'
 

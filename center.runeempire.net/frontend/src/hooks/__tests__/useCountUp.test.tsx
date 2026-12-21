@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ServerStatus } from '@/features/auth/ServerStatus'
+import { DiscordPresence } from '@/features/auth/DiscordPresence'
 
 import { installFakeBackend } from '@/test/fakeBackend'
 
@@ -30,7 +30,7 @@ async function renderStatusAndLetItCount() {
   const queryClient = new QueryClient()
   const { container } = render(
     <QueryClientProvider client={queryClient}>
-      <ServerStatus />
+      <DiscordPresence />
     </QueryClientProvider>,
   )
   await advance(50)

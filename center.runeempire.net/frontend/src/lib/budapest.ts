@@ -14,7 +14,7 @@ export const DAY_MS = 86_400_000
 const dayParts = new Intl.DateTimeFormat('en-CA', { timeZone: SERVER_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' })
 
 const longDay = new Intl.DateTimeFormat('hu-HU', { timeZone: SERVER_ZONE, year: 'numeric', month: 'long', day: 'numeric' })
-const dayAndTime = new Intl.DateTimeFormat('hu-HU', { timeZone: SERVER_ZONE, dateStyle: 'medium', timeStyle: 'short' })
+const dayAndTimeFormat = new Intl.DateTimeFormat('hu-HU', { timeZone: SERVER_ZONE, dateStyle: 'medium', timeStyle: 'short' })
 const clock = new Intl.DateTimeFormat('en-GB', { timeZone: SERVER_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
 /**
@@ -70,9 +70,9 @@ export function groupByBudapestDay<Row>(rows: Row[], isoOf: (row: Row) => string
   return days
 }
 
-/** The Budapest day and time: "2026. nov. 14. 4:30" (a punishment's "Kapta"). */
-export function budapestDayAndTime(date: Date) {
-  return dayAndTime.format(date)
+/** An API date's Budapest day and time, "2026. nov. 14. 4:30" (a punishment's "Kapta"), or the dash. */
+export function dayAndTime(iso: string) {
+  return dateOrDash(iso, (date) => dayAndTimeFormat.format(date))
 }
 
 /** Whether two moments fall on the same Budapest day: `now` is the server's moment (an answer's answeredAt). */
@@ -83,26 +83,26 @@ export function isBudapestToday(date: Date, now: Date) {
 /**
  * A Management list's short time (the 2026-12-03 canvas): "Ma 0:30" on the server's today, else the short day and
  * time, "nov. 26. 10:48", with the year in front only when it is not `now`'s ("2025. nov. 26. 10:48"). Cut from
- * budapestDayAndTime's own parts, so the words and the zone stay the one formatter's. It and shortDayText rely on the
+ * dayAndTime's own parts, so the words and the zone stay the one formatter's. It and shortDayText rely on the
  * hu-HU part order (year, ". ", month, " ", day, ". ", hour, ":", minute): without a month or hour part findIndex is
  * -1 and a fragment prints, with no error (the tests pin today's output).
  */
 export function budapestRecent(date: Date, now: Date) {
-  const parts = dayAndTime.formatToParts(date)
+  const parts = dayAndTimeFormat.formatToParts(date)
   const hour = parts.findIndex((part) => part.type === 'hour')
   if (isBudapestToday(date, now)) return `Ma ${join(parts.slice(hour))}`
   const sameYear = budapestDayKey(date).slice(0, 4) === budapestDayKey(now).slice(0, 4)
   // From the month on (the year and its ". " left out) in the same year.
-  return sameYear ? join(parts.slice(parts.findIndex((part) => part.type === 'month'))) : dayAndTime.format(date)
+  return sameYear ? join(parts.slice(parts.findIndex((part) => part.type === 'month'))) : dayAndTimeFormat.format(date)
 }
 
 function join(parts: Intl.DateTimeFormatPart[]) {
   return parts.map((part) => part.value).join('')
 }
 
-/** budapestDayAndTime's parts from the year (or, with `withYear` false, from the month) to the day's number. */
+/** dayAndTime's parts from the year (or, with `withYear` false, from the month) to the day's number. */
 function shortDayText(date: Date, withYear: boolean) {
-  const parts = dayAndTime.formatToParts(date)
+  const parts = dayAndTimeFormat.formatToParts(date)
   const from = withYear ? 0 : parts.findIndex((part) => part.type === 'month')
   return join(parts.slice(from, parts.findIndex((part) => part.type === 'day') + 1))
 }
@@ -179,3 +179,8 @@ export function calendarMonthLong(month: string) {
 
 /** Every count on the site (runes, players, Discord members): "12 500". */
 export const countFormat = new Intl.NumberFormat('hu-HU')
+
+/** An amount that came or went: "+500", "−12 000", with a true minus. */
+export function signedCount(amount: number) {
+  return `${amount < 0 ? '−' : '+'}${countFormat.format(Math.abs(amount))}`
+}

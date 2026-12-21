@@ -48,7 +48,7 @@ function backend(twoFactorRequired: boolean, reset: Handler = () => ({ status: 2
 const panel = () => within(screen.getByRole('region', { name: 'Elfelejtett jelszó' }))
 
 async function reachPasswordStep() {
-  fireEvent.change(panel().getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+  fireEvent.change(panel().getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
   fireEvent.click(panel().getByRole('button', { name: 'Kód küldése' }))
   fireEvent.change(await panel().findByLabelText('Kód az e-mailből'), { target: { value: '123456' } })
   fireEvent.change(await screen.findByLabelText('Új jelszó'), { target: { value: 'uj-jelszo-2026' } })

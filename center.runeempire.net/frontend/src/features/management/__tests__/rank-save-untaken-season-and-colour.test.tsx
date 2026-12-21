@@ -9,7 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, it } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ManagementRankPage'
+import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend } from '@/test/fakeBackend'
 import { toastMock } from '@/test/toastMock'
 

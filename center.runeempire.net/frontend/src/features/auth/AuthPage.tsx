@@ -3,8 +3,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ReactNode } from 'react'
 import { Link, matchPath, useLocation } from 'react-router'
 
+import { PAGES } from '@/config/nav'
 import { site } from '@/config/site'
-import { PAGES } from '@/features/app/nav'
 import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 

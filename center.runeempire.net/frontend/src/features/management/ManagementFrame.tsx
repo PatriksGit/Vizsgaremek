@@ -7,11 +7,11 @@ import { PlayerHead } from '@/components/app/PlayerHead'
 import { Rail, RailLogo } from '@/components/app/Rail'
 import { RailLink, RailMenu, RailMenuLink } from '@/components/app/railItems'
 import { SkipLink } from '@/components/app/SkipLink'
-import { isManagementNavActive, MANAGEMENT_FRAME_NAV, MANAGEMENT_NAV, PAGES } from '@/features/app/nav'
+import { isActive, MANAGEMENT_FRAME_NAV, MANAGEMENT_NAV, PAGES } from '@/config/nav'
 import { useAccount } from '@/features/auth/queries'
+import { useManagementLogout } from '@/features/management/signIn/api'
+import { ManagementLogoutItem } from '@/features/management/signIn/ManagementLogoutItem'
 
-import { useManagementLogout } from './api'
-import { ManagementLogoutItem } from './ManagementLogoutItem'
 import { PhoneBar } from './PhoneBar'
 
 /**
@@ -60,7 +60,7 @@ export function ManagementFrame({ email, children }: { email: string; children: 
 
       <Rail label={MANAGEMENT_NAV.label} logo={<RailLogo />} footer={<ManagerMenu email={email} logout={logout} />}>
         {MANAGEMENT_FRAME_NAV.map((item) => (
-          <RailLink key={item.to} item={item} current={isManagementNavActive(item, pathname)} />
+          <RailLink key={item.to} item={item} current={isActive(item, pathname)} />
         ))}
       </Rail>
 

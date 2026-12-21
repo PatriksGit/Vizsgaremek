@@ -10,8 +10,8 @@ import type { InternalAxiosRequestConfig } from 'axios'
 import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { ManagementLogPage } from '@/features/management/ManagementLogPage'
-import type { ManagementAction } from '@/features/management/logApi'
+import type { ManagementAction } from '@/features/management/log/logApi'
+import { ManagementLogPage } from '@/features/management/log/ManagementLogPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const action = (id: number): ManagementAction => ({

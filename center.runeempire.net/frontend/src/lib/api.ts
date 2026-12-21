@@ -178,17 +178,14 @@ function toApiError(error: AxiosError): ApiError {
   }
 
   // A proxy (Vite in dev, Cloudflare in production) answering for a backend that is down.
-  if (!backendMessage && SERVER_DOWN_STATUSES.includes(response.status)) {
+  if (!code && SERVER_DOWN_STATUSES.includes(response.status)) {
     return new ApiError(response.status, 'A szerver most nem érhető el, próbáld újra később.', {}, extra)
   }
 
   // A limit in front of the backend (Cloudflare's rate limiting rule) answers without our text: what it is, and the wait.
-  if (!backendMessage && response.status === 429) return new ApiError(429, tooManyRequestsText(extra.retryAfter), {}, extra)
+  if (!code && response.status === 429) return new ApiError(429, tooManyRequestsText(extra.retryAfter), {}, extra)
 
-  // Without a code only these statuses carry a message meant for players.
-  const message = backendMessage && !code && [403, 422, 429, 503].includes(response.status) ? backendMessage : GENERIC_ERROR
-
-  return new ApiError(response.status, message, fieldErrors, extra)
+  return new ApiError(response.status, GENERIC_ERROR, fieldErrors, extra)
 }
 
 /** The wait as the backend's own 429 says it (RateLimitServiceProvider): seconds, minutes or hours, rounded up. */

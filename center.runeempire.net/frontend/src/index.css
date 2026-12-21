@@ -142,6 +142,11 @@
     p, li, h1, h2, h3, [data-slot='field-error'] {
         text-wrap: pretty;
     }
+    /* A hand over everything to press, like the links and the menu: Tailwind leaves the arrow on buttons. */
+    button:not(:disabled, [data-disabled], [aria-disabled='true']),
+    [role='checkbox']:not([data-disabled]) {
+        cursor: pointer;
+    }
     /* Selected text in the site's gold, not the browser's blue (2026-12-04 impeccable pass). */
     ::selection {
         background-color: color-mix(in srgb, var(--primary) 32%, transparent);
@@ -458,7 +463,7 @@ form:has([data-sticky-actions]) :is(input, textarea, label, button, [role='check
 }
 
 /*
- * A sideways scroller on a card (management/ScrollX.tsx): its content fades out over 3rem at an edge with more past
+ * A sideways scroller on a card (management/shared/ScrollX.tsx): its content fades out over 3rem at an edge with more past
  * it (ScrollX sets data-more-left / data-more-right). A mask, not a shade painted under the content: on the dark card a
  * shadow did not read (checked 2026-12-04), a fading row does.
  */

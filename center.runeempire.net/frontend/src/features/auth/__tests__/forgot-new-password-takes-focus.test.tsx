@@ -28,7 +28,7 @@ it('after the code checks out, the focus is in "Új jelszó"', async () => {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
   fireEvent.change(await screen.findByLabelText('Kód az e-mailből'), { target: { value: '123456' } })
 

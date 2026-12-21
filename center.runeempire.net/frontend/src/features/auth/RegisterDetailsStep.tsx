@@ -17,13 +17,13 @@ type RegisterDetailsStepProps = {
   /** Sends the details; resolves once the code is on its way. */
   onSubmit: (values: RegisterValues) => Promise<void>
   /** Back from the code step to fix the address: focus lands on the e-mail field. */
-  focusEmail?: boolean
+  focusEmail: boolean
   /** Opens the code step for a code already mailed to this address (after a reload, within the cooldown). */
   onEnterCode: (email: string) => void
 }
 
 /** The details form; its values live in the parent's form, so they survive the code step. */
-export function RegisterDetailsStep({ onSubmit, focusEmail = false, onEnterCode }: RegisterDetailsStepProps) {
+export function RegisterDetailsStep({ onSubmit, focusEmail, onEnterCode }: RegisterDetailsStepProps) {
   const form = useFormContext<RegisterValues>()
   const { errors, isSubmitting } = form.formState
   const passwordHintId = useId()

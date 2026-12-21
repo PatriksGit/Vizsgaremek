@@ -8,7 +8,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeAll, expect, it } from 'vitest'
 
-import { ManagementNewRankPage } from '@/features/management/ManagementNewRankPage'
+import { ManagementNewRankPage } from '@/features/management/ranks/ManagementNewRankPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 import { toastMock } from '@/test/toastMock'
 

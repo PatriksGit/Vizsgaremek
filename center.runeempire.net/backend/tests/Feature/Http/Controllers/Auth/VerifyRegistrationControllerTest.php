@@ -24,7 +24,7 @@ class VerifyRegistrationControllerTest extends TestCase
 
     private const INVALID_CODE = 'A kód érvénytelen vagy lejárt.';
 
-    private const TAKEN_MEANWHILE = 'Ez a név vagy e-mail cím időközben foglalt lett. Ha most regisztráltál, próbálj belépni, különben regisztrálj újra.';
+    private const TAKEN_MEANWHILE = 'Ez a név vagy e-mail-cím időközben foglalt lett. Ha most regisztráltál, próbálj belépni, különben regisztrálj újra.';
 
     /**
      * @param  array<string, string>  $headers
@@ -168,7 +168,7 @@ class VerifyRegistrationControllerTest extends TestCase
 
         $this->verify('654321', 'pátrik@example.com')
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['email' => 'E-mail cím formátuma érvénytelen.']);
+            ->assertJsonValidationErrors(['email' => 'E-mail-cím formátuma érvénytelen.']);
 
         $this->assertDatabaseHas('pending_registrations', ['id' => $pending->id, 'attempts' => 0]);
         $this->assertSame(0, RateLimiter::attempts('registration-verify-outsider:4dd5b8e61af89a9188746cdc6130a34365ed6008'));

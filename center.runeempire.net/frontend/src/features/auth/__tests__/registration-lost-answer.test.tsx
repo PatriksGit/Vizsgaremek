@@ -45,7 +45,7 @@ async function register() {
     </QueryClientProvider>,
   )
   type('Játékosnév', 'Steve_01')
-  type('E-mail cím', 'steve@example.com')
+  type('E-mail-cím', 'steve@example.com')
   type('Jelszó', 'jelszo-2026')
   type('Jelszó újra', 'jelszo-2026')
   for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)

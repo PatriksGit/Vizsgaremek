@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RegisterForm } from '@/features/auth/RegisterForm'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
-const COOLDOWN = 'Erre az e-mail címre nemrég küldtünk kódot, próbáld újra kicsit később.'
+const COOLDOWN = 'Erre az e-mail-címre nemrég küldtünk kódot, próbáld újra kicsit később.'
 
 /** StartRegistration: one code per address per 600 s (TrimStrings trims the body first), the code works 15 minutes. */
 function registrationBackend() {
@@ -51,7 +51,7 @@ describe('back from the code step after a resend, sent unchanged', () => {
       </QueryClientProvider>,
     )
     fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01 ' } })
-    fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+    fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
     fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
     fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
     for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)

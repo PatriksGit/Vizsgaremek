@@ -21,7 +21,7 @@ vi.mock('@/features/app/AppLayout', async () => {
 vi.mock('@/features/home/HomePage', () => ({ HomePage: () => <p>FŐOLDAL</p> }))
 
 const RIGHT_CODE = '123456'
-const COOLDOWN = 'Erre az e-mail címre nemrég küldtünk kódot, próbáld újra kicsit később.'
+const COOLDOWN = 'Erre az e-mail-címre nemrég küldtünk kódot, próbáld újra kicsit később.'
 const EXPIRED = 'A jelszó-visszaállítás lejárt, kérj új kódot.'
 
 /** A 202 like the backend's, its times on the server clock given by the Date header. */
@@ -66,11 +66,11 @@ function renderPanel() {
 
 const count = (calls: string[], key: string) => calls.filter((call) => call === key).length
 
-/** The panel itself: in the whole app the registration form has an "E-mail cím" too. */
+/** The panel itself: in the whole app the registration form has an "E-mail-cím" too. */
 const panel = () => within(screen.getByRole('region', { name: 'Elfelejtett jelszó' }))
 
 async function sendEmail(email = 'steve@example.com') {
-  fireEvent.change(panel().getByLabelText('E-mail cím'), { target: { value: email } })
+  fireEvent.change(panel().getByLabelText('E-mail-cím'), { target: { value: email } })
   fireEvent.click(panel().getByRole('button', { name: 'Kód küldése' }))
   return panel().findByLabelText('Kód az e-mailből')
 }
@@ -164,7 +164,7 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
       }),
     })
     renderPanel()
-    fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+    fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
     await screen.findByText(COOLDOWN)
 
@@ -180,7 +180,7 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
   ])('%s does not offer the code step', async (code, message) => {
     backend({ 'POST /auth/password/forgot': () => ({ status: 429, headers: { 'retry-after': '60' }, data: { message, code } }) })
     renderPanel()
-    fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+    fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
 
     expect(await screen.findByText(message)).toBeTruthy()
@@ -240,9 +240,9 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
     fireEvent.click(screen.getByRole('button', { name: 'Jelszó mentése' }))
 
     expect(await screen.findByText(EXPIRED)).toBeTruthy()
-    expect((screen.getByLabelText('E-mail cím') as HTMLInputElement).readOnly).toBe(false)
+    expect((screen.getByLabelText('E-mail-cím') as HTMLInputElement).readOnly).toBe(false)
     expect(screen.queryByLabelText('Kód az e-mailből')).toBeNull()
-    expect(document.activeElement).toBe(screen.getByLabelText('E-mail cím'))
+    expect(document.activeElement).toBe(screen.getByLabelText('E-mail-cím'))
   })
 
   it('a double click, or Enter while saving, saves once', async () => {

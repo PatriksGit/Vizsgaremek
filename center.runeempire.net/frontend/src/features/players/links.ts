@@ -1,4 +1,4 @@
-import { PAGES } from '@/features/app/nav'
+import { PAGES } from '@/config/nav'
 import { isSitePath } from '@/lib/sitePath'
 
 /**
@@ -7,8 +7,8 @@ import { isSitePath } from '@/lib/sitePath'
  */
 export type ProfileBack = { to: string; label: string; back?: ProfileBack }
 
-/** A profile opened straight from the address (or a reload) goes back to the search. */
-const TO_SEARCH: ProfileBack = { to: PAGES.players, label: 'Vissza a kereséshez' }
+/** Back to the search: where a profile opened straight from the address (or a reload) leads. */
+export const TO_SEARCH: ProfileBack = { to: PAGES.players, label: 'Vissza a kereséshez' }
 
 /** A player's profile page. */
 export function profilePath(name: string) {

@@ -17,7 +17,7 @@ import { quietTileLook } from '@/components/app/Panel'
 import { Pill } from '@/components/app/Pill'
 import { site } from '@/config/site'
 import { durationText } from '@/features/ranks/dates'
-import { budapestClock, countFormat, dateOrDash } from '@/lib/budapest'
+import { budapestClock, countFormat, dateOrDash, signedCount } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
 import type { RuneMovement } from './api'
@@ -89,8 +89,7 @@ export function MovementRow({ movement: { kind, amount, balance_before: before, 
           ) : (
             <>
               <span className={cn('font-extrabold', amount < 0 ? 'text-danger' : 'text-ok')}>
-                {amount < 0 ? '−' : '+'}
-                {countFormat.format(Math.abs(amount))} rúna
+                {signedCount(amount)} rúna
               </span>
               {before !== null && (
                 <span className="text-[13px] text-muted-foreground">

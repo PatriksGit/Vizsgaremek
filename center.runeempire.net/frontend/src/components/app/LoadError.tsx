@@ -32,7 +32,7 @@ export function LoadError({
         onClick={() => void query.refetch()}
         disabled={query.isFetching}
         focusableWhenDisabled
-        className={cn('mt-1.5 data-disabled:opacity-60', buttonClassName)}
+        className={cn('mt-1.5 aria-disabled:opacity-60', buttonClassName)}
       >
         <FontAwesomeIcon icon={faRotateRight} className={cn('size-3.5', query.isFetching && 'motion-safe:animate-spin')} aria-hidden="true" />
         Újrapróbálás

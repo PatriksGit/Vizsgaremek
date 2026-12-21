@@ -22,7 +22,7 @@ export async function changePassword(request: ChangePasswordValues): Promise<voi
 }
 
 /** A 2FA secret to switch on, kept on the server until a code from the app confirms it. */
-export type TwoFactorSetup = { secret: string; otpauthUrl: string }
+type TwoFactorSetup = { secret: string; otpauthUrl: string }
 
 /** The ask for that secret, as the setup popup hands it to its steps. */
 export type TwoFactorSetupRequest = UseMutationResult<TwoFactorSetup, unknown, void>

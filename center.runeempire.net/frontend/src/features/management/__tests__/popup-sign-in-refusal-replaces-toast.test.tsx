@@ -13,7 +13,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { AccountPage } from '@/features/account/AccountPage'
 import type { Account } from '@/features/auth/api'
 import { accountQueryKey } from '@/features/auth/queries'
-import { stopSignInWatch } from '@/features/management/popupSignIn'
+import { stopSignInWatch } from '@/features/management/signIn/popupSignIn'
 import { dismissError } from '@/lib/toastError'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
@@ -84,7 +84,7 @@ async function clickManagement() {
   return { popupRefused: () => act(async () => channels.forEach((channel) => channel.deliver(refused))) }
 }
 
-const REFUSED = 'Ez az e-mail cím nem jogosult a belépésre.'
+const REFUSED = 'Ez az e-mail-cím nem jogosult a belépésre.'
 const toasts = () => document.querySelectorAll('[data-sonner-toast]')
 const focusTab = () => act(async () => void window.dispatchEvent(new Event('focus')))
 

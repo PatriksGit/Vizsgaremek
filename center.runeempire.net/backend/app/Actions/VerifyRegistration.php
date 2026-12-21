@@ -139,7 +139,7 @@ class VerifyRegistration
     private static function takenMeanwhile(): ValidationException
     {
         return ValidationException::withMessages([
-            'email' => 'Ez a név vagy e-mail cím időközben foglalt lett. Ha most regisztráltál, próbálj belépni, különben regisztrálj újra.',
+            'email' => 'Ez a név vagy e-mail-cím időközben foglalt lett. Ha most regisztráltál, próbálj belépni, különben regisztrálj újra.',
         ]);
     }
 

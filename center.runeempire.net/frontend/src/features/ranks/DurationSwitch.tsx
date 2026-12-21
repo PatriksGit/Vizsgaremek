@@ -13,9 +13,9 @@ import { discountPercent } from './shop'
  * Chrome, 2026-12-04). Whole class names, never built from the number: Tailwind only generates classes written out.
  */
 const SWITCH_COLUMNS: Record<number, string> = {
-  1: 'grid-cols-1 gap-y-1',
-  2: 'grid-cols-2 gap-y-1',
-  3: 'grid-cols-3 gap-y-1',
+  1: 'grid-cols-1',
+  2: 'grid-cols-2',
+  3: 'grid-cols-3',
   4: 'grid-cols-2 gap-y-3',
 }
 
@@ -49,10 +49,7 @@ export function DurationSwitch({
     <fieldset className="min-w-0">
       <legend className="sr-only">Időtartam</legend>
       <div
-        className={cn(
-          'relative grid gap-x-1 rounded-xl border border-line bg-sunken p-1',
-          SWITCH_COLUMNS[options.length] ?? SWITCH_COLUMNS[4],
-        )}
+        className={cn('relative grid gap-x-1 rounded-xl border border-line bg-sunken p-1', SWITCH_COLUMNS[options.length])}
       >
         {/* One highlight that slides to the chosen option, like the login card's tabs. */}
         <span

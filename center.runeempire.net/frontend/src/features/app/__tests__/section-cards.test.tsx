@@ -6,7 +6,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { isNavGroup, NAV } from '@/features/app/nav'
+import { isNavGroup, NAV } from '@/config/nav'
 import { SectionPage } from '@/features/app/SectionPage'
 
 it('lists each page of the group as a card that leads to it', () => {

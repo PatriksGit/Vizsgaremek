@@ -5,9 +5,9 @@
 import { act, render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
-import { countryName } from '@/features/management/countries'
-import { CountriesCard } from '@/features/management/CountriesCard'
-import type { ManagementOverview } from '@/features/management/overviewApi'
+import { countryName } from '@/features/management/overview/countries'
+import { CountriesCard } from '@/features/management/overview/CountriesCard'
+import type { ManagementOverview } from '@/features/management/overview/overviewApi'
 import { matchOnly, PHONE } from '@/test/media'
 
 type Countries = ManagementOverview['countries']

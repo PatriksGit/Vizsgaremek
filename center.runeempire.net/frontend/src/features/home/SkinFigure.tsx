@@ -1,7 +1,7 @@
 import { type ComponentProps, type ComponentType, lazy, Suspense, useEffect, useState } from 'react'
 
 import { skinUrl } from '@/components/app/skin'
-import { useIsMobile } from '@/hooks/use-mobile'
+import { useIsMobile } from '@/hooks/useMediaQuery'
 
 import { CubePlayer } from './CubePlayer'
 import type SkinViewer3DView from './SkinViewer3D'

@@ -25,7 +25,7 @@ export const playerHeadGrow = 'transition-transform duration-200 group-hover/pla
 /**
  * The one look of a text box, on every page (login, the player pages, Management): its corners, edge, focus and refusal.
  * The height, the paddings and a darker ground stay with the caller. Its edge is `field-line`: the cards' own line is about
- * 1.2:1 here, so an empty box could hardly be seen.
+ * 1.2:1 here, so an empty box could hardly be seen. What is too long for it (the e-mail example at 320 px) ends in "…".
  */
 export const textBoxLook =
-  'w-full min-w-0 rounded-[10px] border border-field-line bg-sunken text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:text-muted-foreground aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/40'
+  'w-full min-w-0 rounded-[10px] border border-field-line bg-sunken text-foreground transition-colors outline-none text-ellipsis placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:text-muted-foreground aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/40'

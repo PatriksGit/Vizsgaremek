@@ -4,13 +4,12 @@ import { useRef } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
+import { isActive, MANAGEMENT_FRAME_NAV, MANAGEMENT_NAV, PAGES } from '@/config/nav'
 import { site } from '@/config/site'
-import { isManagementNavActive, MANAGEMENT_FRAME_NAV, MANAGEMENT_NAV, PAGES } from '@/features/app/nav'
+import { MANAGEMENT_LOGOUT_LABEL, type useManagementLogout } from '@/features/management/signIn/api'
 import { useOpenOnThisPage } from '@/hooks/useOpenOnThisPage'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
-
-import { MANAGEMENT_LOGOUT_LABEL, type useManagementLogout } from './api'
 
 /**
  * A row of the frame's menu: the icon and the label, 44 px tall, 15 px; gold and bold on the gold-tinted row while it
@@ -62,7 +61,7 @@ function FrameNav() {
   return (
     <nav aria-label={`${MANAGEMENT_NAV.label} menü`} className="flex flex-col gap-1">
       {MANAGEMENT_FRAME_NAV.map((item) => {
-        const current = isManagementNavActive(item, pathname)
+        const current = isActive(item, pathname)
         return (
           <Link
             key={item.to}

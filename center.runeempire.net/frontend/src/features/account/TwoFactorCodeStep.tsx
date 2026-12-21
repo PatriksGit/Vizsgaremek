@@ -8,7 +8,7 @@ import { TOTP_LENGTH, type CodeValues } from '@/features/auth/schemas'
 import { StepHeading } from './TwoFactorStepper'
 
 /** Step 3: the app's code, sent on the last digit. */
-export function CodeStep({
+export function TwoFactorCodeStep({
   control,
   disabled,
   onComplete,

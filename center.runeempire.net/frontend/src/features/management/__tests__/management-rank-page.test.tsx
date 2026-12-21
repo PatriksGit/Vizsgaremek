@@ -10,8 +10,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { MANAGEMENT_PAGES } from '@/features/app/nav'
-import { ManagementRankPage } from '@/features/management/ManagementRankPage'
+import { MANAGEMENT_PAGES } from '@/config/nav'
+import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import {
   GIF_MAX_BYTES,
   GIF_NOT_GIF,
@@ -21,7 +21,7 @@ import {
   PREFIX_NOT_PNG,
   PREFIX_TOO_BIG,
   PREFIX_UNREADABLE,
-} from '@/features/management/rankImages'
+} from '@/features/management/ranks/rankImages'
 import { countFormat } from '@/lib/budapest'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import { matchOnly, PHONE } from '@/test/media'
@@ -29,8 +29,8 @@ import { toastMock } from '@/test/toastMock'
 
 // jsdom has no canvas: only the canvas half of the trim is faked, the pure trimTransparent stays real.
 const trimMock = vi.hoisted(() => vi.fn())
-vi.mock('../trimTransparent', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../trimTransparent')>()),
+vi.mock('@/features/management/ranks/trimTransparent', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/management/ranks/trimTransparent')>()),
   trimmedPng: trimMock,
 }))
 
@@ -143,6 +143,8 @@ const png = (bytes: number[] = PNG_SIGNATURE, type = 'image/png') =>
 const pick = (label: string, file: File) => fireEvent.change(input(label), { target: { files: [file] } })
 const fieldAlert = (text: string) => screen.findByText(text, { selector: '[role="alert"]' })
 const saveButton = () => screen.getByRole('button', { name: /^Mentés/ })
+/** Mentés and Elvetés stay focusable while they are off, so aria-disabled says it. */
+const isOff = (button: HTMLElement) => button.getAttribute('aria-disabled') === 'true'
 
 it('fills the form with the stored rank', async () => {
   renderPage()
@@ -662,7 +664,7 @@ it('a double click saves once', async () => {
   fireEvent.click(button)
 
   await waitFor(() => expect(button.textContent).toBe('Mentés…'))
-  expect((button as HTMLButtonElement).disabled).toBe(true)
+  expect(isOff(button)).toBe(true)
   fireEvent.click(button)
   await waitFor(() => expect(calls.filter((call) => call === 'PUT /management/ranks/archmage')).toHaveLength(1))
   // Validation is async: give a second submit every chance to get through.
@@ -788,7 +790,7 @@ it('the preview closes and the typed values are still in the form', async () => 
   expect(input('1. időtartam ára rúnában').value).toBe('777')
   // Opening and closing it saves nothing.
   expect(calls.some((call) => call.startsWith('PUT'))).toBe(false)
-  expect((screen.getByRole('button', { name: 'Elvetés' }) as HTMLButtonElement).disabled).toBe(false)
+  expect(isOff(screen.getByRole('button', { name: 'Elvetés' }))).toBe(false)
 })
 
 it('LuckPerms mode previews the LuckPerms colour', async () => {
@@ -930,21 +932,21 @@ it('Elvetés brings the saved values back', async () => {
   const calls = renderPage()
 
   const name = await loaded()
-  const discard = screen.getByRole('button', { name: 'Elvetés' }) as HTMLButtonElement
-  expect(discard.disabled).toBe(true)
+  const discard = screen.getByRole('button', { name: 'Elvetés' })
+  expect(isOff(discard)).toBe(true)
 
   fireEvent.change(name, { target: { value: 'Valami más' } })
   fireEvent.change(input('1. időtartam ára rúnában'), { target: { value: '999' } })
   fireEvent.click(radio('Saját szín'))
   fireEvent.click(radio('Egész évben kapható'))
-  expect(discard.disabled).toBe(false)
+  expect(isOff(discard)).toBe(false)
   fireEvent.click(discard)
 
   expect(input('Név').value).toBe('Archmage')
   expect(input('1. időtartam ára rúnában').value).toBe('500')
   expect(radio('LuckPerms színe #9B7BFF').checked).toBe(true)
   expect(input('Szezon vége').value).toBe('2026-12-26')
-  await waitFor(() => expect(discard.disabled).toBe(true))
+  await waitFor(() => expect(isOff(discard)).toBe(true))
   expect(calls.some((call) => call.startsWith('PUT'))).toBe(false)
 })
 
@@ -1111,7 +1113,7 @@ it('text typed while saving survives the answer', async () => {
   expect(input('Leírás').value).toBe('## Globális\n- Repülés\n- Kit minden nap')
   expect(input('Név').value).toBe('Archmage II')
   // What was typed meanwhile is not saved yet: Elvetés can still take it back.
-  expect((screen.getByRole('button', { name: 'Elvetés' }) as HTMLButtonElement).disabled).toBe(false)
+  expect(isOff(screen.getByRole('button', { name: 'Elvetés' }))).toBe(false)
 })
 
 it('a price typed while saving survives the answer, like the text does', async () => {
@@ -1140,7 +1142,7 @@ it('a price typed while saving survives the answer, like the text does', async (
   // The untouched row keeps the answer's value.
   expect(input('1. időtartam ára rúnában').value).toBe('500')
   // Not saved yet: Elvetés can still take it back.
-  expect((screen.getByRole('button', { name: 'Elvetés' }) as HTMLButtonElement).disabled).toBe(false)
+  expect(isOff(screen.getByRole('button', { name: 'Elvetés' }))).toBe(false)
 })
 
 it('a late not-found answer does not pull the manager back', async () => {
@@ -1216,7 +1218,7 @@ it('an abandoned % edit leaves the stored rank unchanged (Elvetés stays off)', 
 
   expect(input('2. időtartam ára rúnában').value).toBe('1300')
   expect(percent.value).toBe('13')
-  await waitFor(() => expect((screen.getByRole('button', { name: 'Elvetés' }) as HTMLButtonElement).disabled).toBe(true))
+  await waitFor(() => expect(isOff(screen.getByRole('button', { name: 'Elvetés' }))).toBe(true))
 })
 
 describe('image removal undo', () => {

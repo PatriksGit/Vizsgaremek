@@ -1,9 +1,6 @@
-import { faXmark } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ReactNode, Ref } from 'react'
 
-import { focusRing } from '@/components/app/interactive'
-import { DialogClose, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { DialogDescription, DialogTitle, DialogX } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 
 /**
@@ -32,16 +29,7 @@ export function PopupHeader({
         {description && <DialogDescription className="text-[13px] wrap-anywhere">{description}</DialogDescription>}
         {beside}
       </div>
-      <DialogClose
-        aria-label="Bezárás"
-        title="Bezárás"
-        className={cn(
-          'grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-raised hover:text-foreground',
-          focusRing,
-        )}
-      >
-        <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="size-4.5" />
-      </DialogClose>
+      <DialogX />
     </div>
   )
 }

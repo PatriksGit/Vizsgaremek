@@ -14,7 +14,7 @@ import { watchErrorToast } from '@/test/errorToast'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 // VerifyRegistration::takenMeanwhile() and RegisterRequest's unique name.
-const TAKEN_MEANWHILE = 'Ez a név vagy e-mail cím időközben foglalt lett. Ha most regisztráltál, próbálj belépni, különben regisztrálj újra.'
+const TAKEN_MEANWHILE = 'Ez a név vagy e-mail-cím időközben foglalt lett. Ha most regisztráltál, próbálj belépni, különben regisztrálj újra.'
 const NAME_TAKEN = 'Ez a név már foglalt.'
 
 const refusal = (key: string, message: string): Reply => ({
@@ -48,7 +48,7 @@ async function refusedAndBack() {
     </QueryClientProvider>,
   )
   fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-  fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
   fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
   fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
   for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)

@@ -11,13 +11,12 @@ import { Notice } from '@/components/app/Notice'
 import { PageTitle } from '@/components/app/PageTitle'
 import { Panel } from '@/components/app/Panel'
 import { Button } from '@/components/ui/button'
-import { PAGES } from '@/features/app/nav'
+import { PAGES } from '@/config/nav'
 import { useMyBalance } from '@/features/home/api'
 import { useHere } from '@/hooks/useHere'
 import type { ApiError } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
-import { isRefusal } from '@/lib/refusal'
 import { parseRuneAmount } from '@/lib/runeAmount'
 import { toastMessage } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
@@ -47,7 +46,7 @@ const sentText = ({ amount, recipient, unknown }: Asked) =>
   `Elküldtél ${countFormat.format(amount)}\u00a0rúnát neki: ${recipient}.${unknown ? ' Összesen egyszer küldtük el.' : ''}`
 
 /** On a low window the line about a sent transfer would come under the phone's tab bar, unseen. */
-const scrollIntoView = (line: HTMLElement | null) => line?.scrollIntoView?.({ block: 'nearest' })
+const scrollIntoView = (line: HTMLElement | null) => line?.scrollIntoView({ block: 'nearest' })
 
 type Errors = { recipient?: string; amount?: string }
 
@@ -125,30 +124,25 @@ export function TransferPage() {
     if (!asked || !open || sending.current) return
     sending.current = true
     const { id, recipient, amount, unknown } = asked
-    const tries = unanswered.add({ id, recipient, amount })
-    try {
-      await mutateAsync(asked)
-      unanswered.made(id)
+    const outcome = await unanswered.send({ id, recipient, amount }, unknown, () => mutateAsync(asked))
+    sending.current = false
+
+    if (outcome === 'made') {
       if (here.current === null) toast.success(sentText(asked))
       focusNext.current = part('done')
       setDone(asked)
       setOpen(false)
       setRecipient(null)
       setAmountText('')
-    } catch (error) {
-      if (!isRefusal(error, unknown, 'runes.transfer_busy')) {
-        setAsked({ ...asked, unknown: true })
-        if (here.current === null) toastMessage('Nem tudjuk, hogy az átutalás sikerült-e. Nézd meg a Naplót.')
-        return
-      }
-      unanswered.refused(id, tries)
-      const found = errorsOf(error)
+    } else if (outcome === 'unknown') {
+      setAsked({ ...asked, unknown: true })
+      if (here.current === null) toastMessage('Nem tudjuk, hogy az átutalás sikerült-e. Nézd meg a Naplót.')
+    } else {
+      const found = errorsOf(outcome)
       focusNext.current = found.recipient ? part('recipient') : found.amount ? part('amount') : null
       setErrors(found)
-      if (here.current === null || (!found.recipient && !found.amount)) toastMessage(error.fieldErrors.transfer_id || error.message)
+      if (here.current === null || (!found.recipient && !found.amount)) toastMessage(outcome.fieldErrors.transfer_id || outcome.message)
       setOpen(false)
-    } finally {
-      sending.current = false
     }
   }
 

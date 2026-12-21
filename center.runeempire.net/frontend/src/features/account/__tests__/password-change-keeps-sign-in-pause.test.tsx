@@ -13,11 +13,11 @@ import { afterEach, expect, it } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import { RequireAccount } from '@/features/auth/guards'
-import { stopSignInWatch, watchSignInPopup } from '@/features/management/popupSignIn'
+import { stopSignInWatch, watchSignInPopup } from '@/features/management/signIn/popupSignIn'
 import { queryClient } from '@/queryClient'
 import { installFakeBackend } from '@/test/fakeBackend'
-
 import { toastMock } from '@/test/toastMock'
+
 import { ACCOUNT } from './settingsPage'
 
 afterEach(() => {

@@ -7,9 +7,9 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { managementPlayerPage } from '@/features/app/nav'
-import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
-import type { ManagementPlayerResponse } from '@/features/management/playersApi'
+import { managementPlayerPage } from '@/config/nav'
+import { ManagementPlayerPage } from '@/features/management/players/ManagementPlayerPage'
+import type { ManagementPlayerResponse } from '@/features/management/players/playersApi'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import '@/test/toastMock'
 

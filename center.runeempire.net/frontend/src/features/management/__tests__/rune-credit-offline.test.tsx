@@ -10,9 +10,9 @@ import { AxiosError } from 'axios'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { managementPlayerPage } from '@/features/app/nav'
-import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
-import type { ManagementPlayerResponse } from '@/features/management/playersApi'
+import { managementPlayerPage } from '@/config/nav'
+import { ManagementPlayerPage } from '@/features/management/players/ManagementPlayerPage'
+import type { ManagementPlayerResponse } from '@/features/management/players/playersApi'
 import { queryClient } from '@/queryClient'
 import { installFakeBackend } from '@/test/fakeBackend'
 

@@ -5,13 +5,12 @@ import { useLocation } from 'react-router'
 
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { RailMenu, RailMenuLink, railMenuRow } from '@/components/app/railItems'
+import { ACCOUNT_NAV, isActive, MANAGEMENT_NAV } from '@/config/nav'
 import { useAccount, useLogout } from '@/features/auth/queries'
-import { useManagementLogout, useManagementPresence } from '@/features/management/api'
-import { ManagementLogoutItem } from '@/features/management/ManagementLogoutItem'
-import { useOpenManagement } from '@/features/management/useOpenManagement'
+import { useManagementLogout, useManagementPresence } from '@/features/management/signIn/api'
+import { ManagementLogoutItem } from '@/features/management/signIn/ManagementLogoutItem'
+import { useOpenManagement } from '@/features/management/signIn/useOpenManagement'
 import { cn } from '@/lib/utils'
-
-import { ACCOUNT_NAV, isActive, MANAGEMENT_NAV } from './nav'
 
 /**
  * The player's head at the bottom of the rail: it opens the account menu (Management, Management kilépés, Beállítások,
@@ -27,7 +26,7 @@ export function AccountMenu() {
   const managementLogout = useManagementLogout()
 
   return (
-    // The head gets the open-page look on Beállítások (once the gear's gold);
+    // The head gets the open-page look on Beállítások;
     // aria-current stays on the Beállítások row: a menu trigger is not a page link.
     <RailMenu
       label="Fiók menü"

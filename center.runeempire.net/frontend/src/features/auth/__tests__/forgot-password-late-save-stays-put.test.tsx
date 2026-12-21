@@ -73,7 +73,7 @@ const forgotPanel = () => within(screen.getByRole('region', { name: 'Elfelejtett
 async function saveNewPassword() {
   const backend = await renderApp()
   await waitFor(() => expect(screen.getByRole('region', { name: 'Elfelejtett jelszó' }).closest('[inert]')).toBeNull())
-  fireEvent.change(forgotPanel().getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+  fireEvent.change(forgotPanel().getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
   fireEvent.click(forgotPanel().getByRole('button', { name: 'Kód küldése' }))
   fireEvent.change(await forgotPanel().findByLabelText('Kód az e-mailből'), { target: { value: '123456' } })
   fireEvent.change(await forgotPanel().findByLabelText('Új jelszó'), { target: { value: 'uj-jelszo-2026' } })

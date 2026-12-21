@@ -22,7 +22,8 @@ type ForgotCodeStepProps = {
 /** The forgotten password panel's second step: the mailed code, and a new one once the cooldown ran out. */
 export function ForgotCodeStep({ code, verified, resendAt, resending, onResend }: ForgotCodeStepProps) {
   const secondsLeft = useCountdown(resendAt)
-  const busy = code.form.formState.isSubmitting || resending
+  const { isSubmitting } = code.form.formState
+  const busy = isSubmitting || resending
 
   return (
     <form onSubmit={(event) => void code.submit(event)} noValidate>
@@ -38,7 +39,7 @@ export function ForgotCodeStep({ code, verified, resendAt, resending, onResend }
         {!verified && (
           <div className="flex flex-col gap-3">
             <SubmitButton icon={faCircleCheck} disabled={busy}>
-              Kód ellenőrzése
+              {isSubmitting ? 'Kód ellenőrzése…' : 'Kód ellenőrzése'}
             </SubmitButton>
             <Button type="button" variant="ghost" onClick={onResend} disabled={secondsLeft > 0 || busy} className="w-full">
               {secondsLeft > 0 ? `Új kód ${secondsLeft} mp múlva` : resending ? 'Küldés…' : 'Új kódot kérek'}

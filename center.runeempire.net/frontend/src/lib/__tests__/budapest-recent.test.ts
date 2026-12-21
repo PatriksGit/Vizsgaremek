@@ -6,7 +6,7 @@
  */
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { budapestDayAndTime, budapestRecent, budapestShortDay, budapestUntil, isBudapestToday } from '@/lib/budapest'
+import { budapestRecent, budapestShortDay, budapestUntil, dayAndTime, isBudapestToday } from '@/lib/budapest'
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -36,7 +36,7 @@ it('another year shows its year', () => {
 
 it("the list time's clock is the day-and-time formatter's own", () => {
   const halfPastMidnight = new Date('2026-12-02T23:30:00Z')
-  expect(budapestDayAndTime(halfPastMidnight)).toBe('2026. dec. 3. 0:30')
+  expect(dayAndTime(halfPastMidnight.toISOString())).toBe('2026. dec. 3. 0:30')
   expect(budapestRecent(halfPastMidnight, NOW)).toBe('Ma 0:30')
 })
 

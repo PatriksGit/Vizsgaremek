@@ -41,7 +41,7 @@ function renderPanel() {
 
 async function sendThenResend(tickTrap: boolean, bodies: Record<string, unknown>[]) {
   const { container } = renderPanel()
-  fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'victim@example.com' } })
+  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'victim@example.com' } })
   if (tickTrap) fireEvent.click(container.querySelector<HTMLInputElement>('input[name="newsletter"]')!)
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
   await screen.findByLabelText('Kód az e-mailből')

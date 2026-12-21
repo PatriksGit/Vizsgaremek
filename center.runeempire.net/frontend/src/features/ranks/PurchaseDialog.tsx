@@ -4,7 +4,6 @@ import { PopupFrame } from '@/components/app/Popup'
 import { AlertDialog } from '@/components/ui/alert-dialog'
 import { useUnanswered } from '@/features/runes/unanswered'
 import { useHere } from '@/hooks/useHere'
-import { isRefusal } from '@/lib/refusal'
 import { toastMessage } from '@/lib/toastError'
 
 import { type MyRank, useBuyRank } from './api'
@@ -81,26 +80,21 @@ export function PurchaseDialog({ dialog, purchaseId, sentBefore, mine, balance, 
     // Not `shown`: the popup is fading out, after Mégse or an answer, and its Igen can still be pressed.
     if (!rank || !offer || !shown || sending.current) return
     sending.current = true
-    const afterUnknown = attempt?.state === 'unknown'
-    setAttempt({ sent: offer, state: 'sending', unsure: afterUnknown })
-    const tries = unanswered.add(offer)
-    try {
-      await mutateAsync({ rank, days, price: offer.price, purchaseId, again: afterUnknown })
-      unanswered.made(purchaseId)
-      setAttempt({ sent: offer, state: 'done', unsure: afterUnknown })
+    const again = attempt?.state === 'unknown'
+    setAttempt({ sent: offer, state: 'sending', unsure: again })
+    const outcome = await unanswered.send(offer, again, () => mutateAsync({ rank, days, price: offer.price, purchaseId, again }))
+    sending.current = false
+
+    if (outcome === 'made') {
+      setAttempt({ sent: offer, state: 'done', unsure: again })
       dialog.close()
-    } catch (error) {
-      if (!isRefusal(error, afterUnknown, 'ranks.purchase_busy')) {
-        setAttempt({ sent: offer, state: 'unknown', message: UNKNOWN_OUTCOME, unsure: true })
-        if (here.current === null) toastMessage('Nem tudjuk, hogy a vásárlás sikerült-e. Nézd meg a Naplót.')
-        return
-      }
-      unanswered.refused(purchaseId, tries)
-      const message = error.fieldErrors.purchase_id || error.message
+    } else if (outcome === 'unknown') {
+      setAttempt({ sent: offer, state: 'unknown', message: UNKNOWN_OUTCOME, unsure: true })
+      if (here.current === null) toastMessage('Nem tudjuk, hogy a vásárlás sikerült-e. Nézd meg a Naplót.')
+    } else {
+      const message = outcome.fieldErrors.purchase_id || outcome.message
       setAttempt({ sent: offer, state: 'refused', message, unsure: false })
       if (here.current === null) toastMessage(message)
-    } finally {
-      sending.current = false
     }
   }
 

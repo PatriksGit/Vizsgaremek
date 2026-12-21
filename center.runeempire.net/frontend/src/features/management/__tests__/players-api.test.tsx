@@ -8,6 +8,8 @@ import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { accountQueryKey } from '@/features/auth/queries'
+import { useManagementActions } from '@/features/management/log/logApi'
+import { useManagementOverview } from '@/features/management/overview/overviewApi'
 import {
   searchableText,
   useChangePlayerEmail,
@@ -16,9 +18,7 @@ import {
   useManagementPlayer,
   useManagementPlayers,
   type PlayersFilters,
-} from '@/features/management/playersApi'
-import { useManagementActions } from '@/features/management/logApi'
-import { useManagementOverview } from '@/features/management/overviewApi'
+} from '@/features/management/players/playersApi'
 import { queryClient } from '@/queryClient'
 import { installFakeBackend } from '@/test/fakeBackend'
 

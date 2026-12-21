@@ -247,7 +247,7 @@ class StartRegistrationControllerTest extends TestCase
 
         $this->register(['email' => 'Patrik@EXAMPLE.com'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['email' => 'Ez az e-mail cím már használatban van.']);
+            ->assertJsonValidationErrors(['email' => 'Ez az e-mail-cím már használatban van.']);
 
         $this->assertDatabaseCount('pending_registrations', 0);
         Notification::assertNothingSent();
@@ -306,12 +306,12 @@ class StartRegistrationControllerTest extends TestCase
      */
     public static function invalidEmails(): array
     {
-        $format = 'E-mail cím formátuma érvénytelen.';
+        $format = 'E-mail-cím formátuma érvénytelen.';
 
         return [
-            'missing' => [null, 'E-mail cím megadása kötelező.'],
-            'array' => [['patrik@example.com'], 'E-mail cím csak szöveg lehet.'],
-            'too long' => [str_repeat('a', 251).'@x.hu', 'E-mail cím legfeljebb 255 karakter lehet.'],
+            'missing' => [null, 'E-mail-cím megadása kötelező.'],
+            'array' => [['patrik@example.com'], 'E-mail-cím csak szöveg lehet.'],
+            'too long' => [str_repeat('a', 251).'@x.hu', 'E-mail-cím legfeljebb 255 karakter lehet.'],
             'not an email' => ['nem-email', $format],
             'no dot in domain' => ['patrik@localhost', $format],
             'ip literal' => ['patrik@[127.0.0.1]', $format],
@@ -498,7 +498,7 @@ class StartRegistrationControllerTest extends TestCase
 
         $this->registerFromBrowser()
             ->assertTooManyRequests()
-            ->assertJson(['message' => 'Erre az e-mail címre nemrég küldtünk kódot, próbáld újra kicsit később.'])
+            ->assertJson(['message' => 'Erre az e-mail-címre nemrég küldtünk kódot, próbáld újra kicsit később.'])
             ->assertJsonPath('code', 'auth.code_recently_sent')
             ->assertHeader('Retry-After')
             // When a new code may be asked: within the cooldown (60 s in phpunit.xml).
@@ -556,7 +556,7 @@ class StartRegistrationControllerTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.4'])
             ->registerFromBrowser(['display_name' => 'Jatekos9'])
             ->assertTooManyRequests()
-            ->assertJson(['message' => 'Erre az e-mail címre most túl sok kódot kértek, próbáld újra később.', 'code' => 'auth.address_mail_limit'])
+            ->assertJson(['message' => 'Erre az e-mail-címre most túl sok kódot kértek, próbáld újra később.', 'code' => 'auth.address_mail_limit'])
             ->assertHeader('Retry-After');
 
         Notification::assertSentOnDemandTimes(RegistrationCodeNotification::class, 3);

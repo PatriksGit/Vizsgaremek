@@ -8,7 +8,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { ManagementPlayersPage } from '@/features/management/ManagementPlayersPage'
+import { ManagementPlayersPage } from '@/features/management/players/ManagementPlayersPage'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 /** Two pages of players: Player1 on the first, Player2 on the second; gives back the list requests' page numbers. */

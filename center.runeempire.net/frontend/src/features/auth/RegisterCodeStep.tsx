@@ -103,7 +103,7 @@ export function RegisterCodeStep({ pending, onResend, onBack, onDropped }: Regis
         </p>
         {/* Balanced: at 320 px "adtál" and "meg?" went to two lines. */}
         <p className="text-center text-sm text-balance text-muted-foreground">
-          Rossz e-mail címet adtál meg?{' '}
+          Rossz e-mail-címet adtál meg?{' '}
           <button type="button" onClick={onBack} disabled={busy} className={linkButtonClass}>
             Javítsd ki
           </button>

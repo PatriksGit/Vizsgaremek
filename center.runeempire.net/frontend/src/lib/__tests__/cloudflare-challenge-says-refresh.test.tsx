@@ -40,7 +40,7 @@ describe('a request stopped by Cloudflare challenge', () => {
   it('control: a 403 of our backend keeps its own text', async () => {
     const errorToast = watchErrorToast()
     const ONLY_WEB = 'A bejelentkezés csak a weboldalról lehetséges.'
-    installFakeBackend({ 'POST /auth/login': () => ({ status: 403, data: { message: ONLY_WEB } }) })
+    installFakeBackend({ 'POST /auth/login': () => ({ status: 403, data: { message: ONLY_WEB, code: 'auth.website_only' } }) })
     renderLogin()
     expect(await errorToast()).toBe(ONLY_WEB)
   })

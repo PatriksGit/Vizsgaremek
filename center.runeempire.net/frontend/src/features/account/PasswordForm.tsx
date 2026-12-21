@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { onlineManager, useMutation } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useEffect, useId, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -10,10 +10,10 @@ import { FieldDescription, FieldGroup } from '@/components/ui/field'
 import { changePassword } from '@/features/account/api'
 import { CurrentPasswordField, PasswordField } from '@/features/auth/fields'
 import { changePasswordSchema, type ChangePasswordValues } from '@/features/auth/schemas'
-import { signInWatchHoldsPause } from '@/features/management/popupSignIn'
 import { useHere } from '@/hooks/useHere'
 import { formMessage } from '@/lib/api'
 import { applyApiError } from '@/lib/applyApiError'
+import { pauseQueries } from '@/lib/queryPause'
 import { mayHaveHappened } from '@/lib/refusal'
 import { toastMessage } from '@/lib/toastError'
 
@@ -33,16 +33,13 @@ export function PasswordForm({ username, open, onClose }: { username: string; op
   // A mutation, so a 401 reaches the MutationCache and forgets the account (src/queryClient.ts).
   const change = useMutation({
     // The change ends this browser's session and goes on under a new one: a request sent meanwhile would carry the old
-    // one and come back as a guest's. The queries wait for it (as during the popup sign-in, popupSignIn.ts).
-    // Only a pause it made itself is ended here, and not while a sign-in popup opened meanwhile holds its own; nor when
-    // the browser is offline.
+    // one and come back as a guest's.
     mutationFn: async (values: ChangePasswordValues) => {
-      const pausing = onlineManager.isOnline()
-      if (pausing) onlineManager.setOnline(false)
+      const resume = pauseQueries()
       try {
         await changePassword(values)
       } finally {
-        if (pausing && !signInWatchHoldsPause()) onlineManager.setOnline(navigator.onLine)
+        resume()
       }
     },
   })

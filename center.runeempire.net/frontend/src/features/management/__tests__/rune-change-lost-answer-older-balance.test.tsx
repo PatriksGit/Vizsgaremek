@@ -10,8 +10,8 @@ import { AxiosError } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { managementPlayerPage } from '@/features/app/nav'
-import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
+import { managementPlayerPage } from '@/config/nav'
+import { ManagementPlayerPage } from '@/features/management/players/ManagementPlayerPage'
 import { countFormat } from '@/lib/budapest'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 

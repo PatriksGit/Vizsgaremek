@@ -1,0 +1,31 @@
+import { useDiscordWidget } from '@/features/home/api'
+import { useCountUp } from '@/hooks/useCountUp'
+
+/**
+ * How many are online on the Discord right now, the one live number a guest
+ * may see. Nothing shows while it loads or when Discord cannot be reached.
+ * `countAfter`: milliseconds before the count starts spinning up, so it
+ * starts once the line is visible.
+ */
+export function DiscordPresence({ countAfter = 0 }: { countAfter?: number }) {
+  const { data: widget } = useDiscordWidget()
+  const count = widget?.presence_count ?? 0
+  const shownCount = useCountUp(count, { delayMs: countAfter })
+
+  if (!widget) return null
+
+  return (
+    <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+      <span className="size-2 rounded-full bg-xp" aria-hidden="true" />
+      <span>
+        Jelenleg{' '}
+        <strong className="font-semibold text-foreground tabular-nums">
+          {/* Screen readers get the final count, not every step of the spin-up. */}
+          <span aria-hidden="true">{shownCount}</span>
+          <span className="sr-only">{count}</span>
+        </strong>{' '}
+        tag online a Discordon
+      </span>
+    </p>
+  )
+}

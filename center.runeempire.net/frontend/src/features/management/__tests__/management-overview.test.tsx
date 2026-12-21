@@ -8,8 +8,8 @@ import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { ManagementOverviewPage } from '@/features/management/ManagementOverviewPage'
-import type { ManagementOverview } from '@/features/management/overviewApi'
+import { ManagementOverviewPage } from '@/features/management/overview/ManagementOverviewPage'
+import type { ManagementOverview } from '@/features/management/overview/overviewApi'
 import { countFormat } from '@/lib/budapest'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 

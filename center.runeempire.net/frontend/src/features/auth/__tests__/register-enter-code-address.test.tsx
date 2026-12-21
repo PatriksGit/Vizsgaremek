@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest'
 import { RegisterForm } from '@/features/auth/RegisterForm'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
-const COOLDOWN = 'Erre az e-mail címre nemrég küldtünk kódot, próbáld újra kicsit később.'
+const COOLDOWN = 'Erre az e-mail-címre nemrég küldtünk kódot, próbáld újra kicsit később.'
 const INVALID = 'A kód érvénytelen vagy lejárt.'
 const MAILED_TO = 'steve@example.com'
 const RIGHT_CODE = '123456'
@@ -51,7 +51,7 @@ function renderRegisterForm() {
 
 function fillDetails(email: string) {
   fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-  fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: email } })
+  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: email } })
   fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
   fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
   for (const box of screen.getAllByRole('checkbox')) {
@@ -79,7 +79,7 @@ describe('registration "Írd be" after the cooldown', { timeout: 15_000 }, () =>
     await screen.findByRole('button', { name: 'Írd be' })
 
     // The player fixes the address in the field but does not send the form again.
-    fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'alex@example.com' } })
+    fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'alex@example.com' } })
     await enterMailedCode(verified)
 
     // The right code from the mailbox is only ever checked against the address it was mailed to.

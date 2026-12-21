@@ -9,15 +9,15 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
-import { MANAGEMENT_PAGES } from '@/features/app/nav'
-import { ManagementNewRankPage } from '@/features/management/ManagementNewRankPage'
+import { MANAGEMENT_PAGES } from '@/config/nav'
+import { ManagementNewRankPage } from '@/features/management/ranks/ManagementNewRankPage'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import { toastMock } from '@/test/toastMock'
 
 // jsdom has no canvas: only the canvas half of the trim is faked, the pure trimTransparent stays real.
 const trimMock = vi.hoisted(() => vi.fn())
-vi.mock('../trimTransparent', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../trimTransparent')>()),
+vi.mock('@/features/management/ranks/trimTransparent', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/management/ranks/trimTransparent')>()),
   trimmedPng: trimMock,
 }))
 

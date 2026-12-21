@@ -48,7 +48,7 @@ async function scrollOfCodeStep(reducedMotion: boolean) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
   await screen.findByLabelText('Kód az e-mailből')
   return scroll.mock.calls.at(-1)?.[0]

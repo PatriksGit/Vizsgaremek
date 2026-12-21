@@ -7,8 +7,8 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { ManagementLogPage } from '@/features/management/ManagementLogPage'
-import type { ManagementAction } from '@/features/management/logApi'
+import type { ManagementAction } from '@/features/management/log/logApi'
+import { ManagementLogPage } from '@/features/management/log/ManagementLogPage'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 const row = (id: number, created_at: string): ManagementAction => ({

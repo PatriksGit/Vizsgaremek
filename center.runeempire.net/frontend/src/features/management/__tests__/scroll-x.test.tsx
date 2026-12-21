@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react'
 import { beforeAll, expect, it, vi } from 'vitest'
 
-import { ScrollX } from '../ScrollX'
+import { ScrollX } from '@/features/management/shared/ScrollX'
 
 // jsdom has no ResizeObserver; the scroll events drive the marks here.
 beforeAll(() => {

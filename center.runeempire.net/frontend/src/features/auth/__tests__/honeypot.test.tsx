@@ -49,7 +49,7 @@ const trap = (container: HTMLElement) => container.querySelector<HTMLInputElemen
 /** Fills the registration like a person: every checkbox a person can reach gets ticked. */
 function fillDetails() {
   fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-  fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
   fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
   fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
   for (const box of screen.getAllByRole('checkbox')) {
@@ -94,14 +94,14 @@ describe('the hidden bot trap', () => {
   it('the forgotten password form: a person never sends it, a bot ticking it does', async () => {
     const bodies = backend()
     const { container } = renderWith(<ForgotPasswordForm />)
-    fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+    fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
     await screen.findByLabelText('Kód az e-mailből')
     expect(bodies[0]).not.toHaveProperty('newsletter')
 
     cleanup()
     const second = renderWith(<ForgotPasswordForm />)
-    fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+    fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
     fireEvent.click(trap(second.container)!)
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
     await screen.findByLabelText('Kód az e-mailből')

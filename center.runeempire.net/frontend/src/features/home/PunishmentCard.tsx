@@ -6,7 +6,7 @@ import { focusRing } from '@/components/app/interactive'
 import { popupLook } from '@/components/app/Panel'
 import { Pill } from '@/components/app/Pill'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
-import { budapestDayAndTime, dateOrDash, shortDate } from '@/lib/budapest'
+import { dayAndTime, shortDate } from '@/lib/budapest'
 import { NO_DATA } from '@/lib/noData'
 import { cn } from '@/lib/utils'
 
@@ -123,7 +123,7 @@ function PunishmentDetails({ punishment }: { punishment: Punishment }) {
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
           <dt className="text-faint">Kapta</dt>
           {/* On the Budapest clock like its end day and the game. */}
-          <dd className="text-foreground">{dateOrDash(punishment.issued_at, budapestDayAndTime)}</dd>
+          <dd className="text-foreground">{dayAndTime(punishment.issued_at)}</dd>
           <dt className="text-faint">Kiosztotta</dt>
           <dd className="wrap-anywhere text-foreground">{punishment.issued_by}</dd>
           <dt className="text-faint">Indok</dt>

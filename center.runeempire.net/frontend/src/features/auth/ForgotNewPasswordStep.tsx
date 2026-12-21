@@ -36,7 +36,7 @@ type ForgotNewPasswordStepProps = {
  */
 export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: ForgotNewPasswordStepProps) {
   const navigate = useNavigate()
-  // The page the player is on, null once the step is gone: a reset answered after they moved on does not pull them back (AU-2).
+  // The page the player is on, null once the step is gone: a reset answered after they moved on does not pull them back.
   const here = useHere()
   const resetPassword = useResetPassword()
   const fromState = useFromState()
@@ -47,7 +47,7 @@ export function ForgotNewPasswordStep({ twoFactorRequired, onDone, onExpired }: 
   const { errors, isSubmitting } = form.formState
   // Set before a request starts, so a second submit in the same moment sends nothing.
   const saving = useRef(false)
-  // 2FA may be switched on after the mailed code checked out: the server's ask for the code brings the field (B3-1).
+  // 2FA may be switched on after the mailed code checked out: the server's ask for the code brings the field.
   const [codeAsked, setCodeAsked] = useState(twoFactorRequired)
 
   // The step appears once the code checked out: the keyboard goes to the new password.

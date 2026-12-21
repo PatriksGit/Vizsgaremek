@@ -105,7 +105,7 @@ export function NameField(props: PresetFieldProps) {
 export function EmailField(props: PresetFieldProps) {
   return (
     <TextField
-      label="E-mail cím"
+      label="E-mail-cím"
       icon={faEnvelope}
       type="email"
       placeholder="pl. peldaemail@gmail.com"

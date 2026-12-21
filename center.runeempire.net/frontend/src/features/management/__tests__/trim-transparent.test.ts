@@ -5,7 +5,7 @@
  */
 import { expect, it } from 'vitest'
 
-import { trimTransparent } from '@/features/management/trimTransparent'
+import { trimTransparent } from '@/features/management/ranks/trimTransparent'
 
 /** A width x height image, fully transparent, with the given pixels set to this alpha. */
 function image(width: number, height: number, opaque: Array<[number, number]> = [], alpha = 255) {

@@ -26,7 +26,7 @@ async function resend(answer: Reply) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
   const button = (await screen.findByRole('button', { name: 'Új kódot kérek' })) as HTMLButtonElement
   button.focus()

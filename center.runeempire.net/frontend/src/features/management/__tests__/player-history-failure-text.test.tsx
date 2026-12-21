@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { PlayerHistoryCard } from '@/features/management/PlayerHistoryCard'
+import { PlayerHistoryCard } from '@/features/management/players/PlayerHistoryCard'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 function renderHistory(reply: Reply) {

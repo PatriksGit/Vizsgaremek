@@ -8,12 +8,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { expect, it, vi } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ManagementRankPage'
+import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 import { toastMock } from '@/test/toastMock'
 
 // jsdom has no canvas: the prefix needs no trim here.
-vi.mock('../trimTransparent', () => ({ trimmedPng: async (file: File) => file }))
+vi.mock('@/features/management/ranks/trimTransparent', () => ({ trimmedPng: async (file: File) => file }))
 
 const RANK = {
   group: 'archmage',

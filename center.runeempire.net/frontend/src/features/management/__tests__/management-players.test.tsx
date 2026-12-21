@@ -8,8 +8,8 @@ import type { InternalAxiosRequestConfig } from 'axios'
 import { Link, MemoryRouter, useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
-import { ManagementPlayersPage } from '@/features/management/ManagementPlayersPage'
-import type { PlayerRow } from '@/features/management/playersApi'
+import { ManagementPlayersPage } from '@/features/management/players/ManagementPlayersPage'
+import type { PlayerRow } from '@/features/management/players/playersApi'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import { matchOnly, PHONE, TABLET } from '@/test/media'
 
@@ -499,7 +499,7 @@ it('the phone card shows the name, rank, masked e-mail and last login', async ()
     expect(within(patrik).getByText('Zárolva')).toBeTruthy()
     expect(within(patrik).getByText('Online')).toBeTruthy()
     expect(within(patrik).getByText('pa•••••@example.com')).toBeTruthy()
-    expect(within(patrik).getByText('Utolsó belépés: 2026. nov. 26. 10:31')).toBeTruthy()
+    expect(patrik.textContent).toContain('Utolsó belépés: 2026. nov. 26. 10:31')
     expect(within(patrik).queryByText('Be')).toBeNull()
 
     // The default rank is not shown on the card; no login reads "Még nem lépett be".

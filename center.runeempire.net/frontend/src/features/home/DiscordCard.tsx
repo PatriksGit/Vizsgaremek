@@ -11,7 +11,7 @@ import { countFormat } from '@/lib/budapest'
 import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
-import { type DiscordMember, type DiscordWidget, useDiscordWidget } from './api'
+import { type DiscordMember, type DiscordWidget, shownData, useDiscordWidget } from './api'
 
 /** How many online members the card lists before the rest become "+N további". */
 const MEMBERS_SHOWN = 5
@@ -31,10 +31,7 @@ const STATUS: Record<string, { dot: string; label: string }> = {
  */
 export function DiscordCard({ className }: { className?: string }) {
   const discord = useDiscordWidget()
-  const widget = discord.data
-  // Only the first load shows skeletons: TanStack v5 makes a refetch of a failed query without data
-  // pending again, which swapped the clicked "Újrapróbálás" for skeletons.
-  const firstLoad = !discord.isFetched
+  const widget = shownData(discord)
 
   return (
     <Panel
@@ -64,14 +61,14 @@ export function DiscordCard({ className }: { className?: string }) {
             </span>
           </span>
         ) : (
-          firstLoad && <Skeleton className="h-4 w-16" />
+          widget === undefined && <Skeleton className="h-4 w-16" />
         )}
       </div>
 
       {/* A failed refresh keeps showing the last good answer. */}
       {widget ? (
         <Members widget={widget} />
-      ) : firstLoad ? (
+      ) : widget === undefined ? (
         <MembersSkeleton />
       ) : (
         <LoadError message="Most nem sikerült betölteni a Discordot." query={discord} />

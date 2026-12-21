@@ -5,11 +5,10 @@ import { Link } from 'react-router'
 import { IconBadge } from '@/components/app/IconBadge'
 import { PageTitle } from '@/components/app/PageTitle'
 import { panelLook } from '@/components/app/Panel'
+import type { NavGroupItem } from '@/config/nav'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { enterAfter, staggerDelay } from '@/lib/motion'
 import { cn } from '@/lib/utils'
-
-import type { NavGroupItem } from './nav'
 
 /**
  * The landing page of a menu group (Rúnák): its pages as cards. Only the

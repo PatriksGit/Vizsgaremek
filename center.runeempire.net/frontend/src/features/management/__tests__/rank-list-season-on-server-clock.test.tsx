@@ -8,7 +8,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { ManagementRanksPage } from '@/features/management/ManagementRanksPage'
+import { ManagementRanksPage } from '@/features/management/ranks/ManagementRanksPage'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 afterEach(() => {

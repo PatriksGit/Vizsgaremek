@@ -37,7 +37,7 @@ const forms = [
     start: () => {
       open(<RegisterForm />)
       type('Játékosnév', 'Steve_01')
-      type('E-mail cím', 'steve@example.com')
+      type('E-mail-cím', 'steve@example.com')
       for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
     },
   },

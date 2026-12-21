@@ -6,10 +6,10 @@
  */
 import { expect, it } from 'vitest'
 
-import type { PriceRow } from '@/features/management/priceRows'
-import { rankFormValues, rankText } from '@/features/management/rankFormValues'
-import { rankSchema, type RankFormValues } from '@/features/management/rankSchema'
-import type { ManagementRank } from '@/features/management/ranksApi'
+import type { PriceRow } from '@/features/management/ranks/priceRows'
+import { rankFormValues, rankText } from '@/features/management/ranks/rankFormValues'
+import type { ManagementRank } from '@/features/management/ranks/ranksApi'
+import { rankSchema, type RankFormValues } from '@/features/management/ranks/rankSchema'
 
 const valid: RankFormValues = {
   group: 'vip',

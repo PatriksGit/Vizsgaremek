@@ -8,11 +8,11 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { PlayerAccountCard } from '@/features/management/PlayerAccountCard'
-import type { ManagementPlayer } from '@/features/management/playersApi'
+import { PlayerAccountCard } from '@/features/management/players/PlayerAccountCard'
+import type { ManagementPlayer } from '@/features/management/players/playersApi'
 import { installFakeBackend } from '@/test/fakeBackend'
 
-const TAKEN = 'Ez az e-mail cím már foglalt.'
+const TAKEN = 'Ez az e-mail-cím már foglalt.'
 const STEVE = {
   name: 'Steve',
   uuid: '1a2b3c4d-0000-0000-0000-000000000000',
@@ -39,7 +39,7 @@ async function refusedThenTyped(next: string | null) {
     </QueryClientProvider>,
   )
   fireEvent.click(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
-  const field = screen.getByLabelText('Új e-mail cím')
+  const field = screen.getByLabelText('Új e-mail-cím')
   fireEvent.change(field, { target: { value: 'foglalt@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
   fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Átírás' }))

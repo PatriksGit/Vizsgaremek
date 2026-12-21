@@ -10,8 +10,8 @@ import { toast } from 'sonner'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
-import { PlayerAccountCard } from '@/features/management/PlayerAccountCard'
-import type { ManagementPlayer } from '@/features/management/playersApi'
+import { PlayerAccountCard } from '@/features/management/players/PlayerAccountCard'
+import type { ManagementPlayer } from '@/features/management/players/playersApi'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 afterEach(() => {

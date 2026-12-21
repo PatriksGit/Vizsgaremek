@@ -14,7 +14,7 @@ import { watchErrorToast } from '@/test/errorToast'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 // StartRegistration::handle(): one code per address per 600 s, the code itself works 15 minutes.
-const COOLDOWN = 'Erre az e-mail címre nemrég küldtünk kódot, próbáld újra kicsit később.'
+const COOLDOWN = 'Erre az e-mail-címre nemrég küldtünk kódot, próbáld újra kicsit később.'
 
 /** The fake backend: the first code for an address goes out, a second one within the cooldown is a 429. */
 function registrationBackend() {
@@ -47,7 +47,7 @@ function renderRegisterForm() {
 
 function fillDetails(email: string) {
   fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-  fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: email } })
+  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: email } })
   fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
   fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
   for (const box of screen.getAllByRole('checkbox')) {
@@ -87,7 +87,7 @@ describe('a mailed registration code can always be entered', () => {
     fillDetails('steve@example.com')
     await sendDetails()
 
-    // "Rossz e-mail címet adtál meg? Javítsd ki" -- the address was right after all.
+    // "Rossz e-mail-címet adtál meg? Javítsd ki" -- the address was right after all.
     fireEvent.click(screen.getByRole('button', { name: 'Javítsd ki' }))
     await sendDetails()
 
@@ -144,7 +144,7 @@ describe('a mailed registration code can always be entered', () => {
   })
 
   it('the address cap is not the cooldown either: the codes went to other people, none to type in', async () => {
-    const CAP = 'Erre az e-mail címre most túl sok kódot kértek, próbáld újra később.'
+    const CAP = 'Erre az e-mail-címre most túl sok kódot kértek, próbáld újra később.'
     installFakeBackend({
       'POST /auth/register': (): Reply => ({
         status: 429,

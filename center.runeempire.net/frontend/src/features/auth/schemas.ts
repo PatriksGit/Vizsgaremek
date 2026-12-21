@@ -70,8 +70,8 @@ const password = z
 const email = z
   .string()
   .trim()
-  .min(1, { error: 'Add meg az e-mail címed.' })
-  .regex(EMAIL_PATTERN, { error: 'Ez nem tűnik e-mail címnek.' })
+  .min(1, { error: 'Add meg az e-mail-címed.' })
+  .regex(EMAIL_PATTERN, { error: 'Ez nem tűnik e-mail-címnek.' })
 
 export const registerSchema = z
   .object({

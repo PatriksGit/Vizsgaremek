@@ -14,7 +14,7 @@ import { AccountPage } from '@/features/account/AccountPage'
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
-import { RequireManager } from '@/features/management/RequireManager'
+import { RequireManager } from '@/features/management/signIn/RequireManager'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import { leaveManagement } from '@/test/managementMenu'
 import { toastMock } from '@/test/toastMock'
@@ -200,12 +200,12 @@ it('the throttle error uses the backend text', async () => {
 
 it('not_allowed names the address Google returned, but only when it is an address', async () => {
   renderAt('/management?error=management.not_allowed&email=stranger%40example.com', ACCOUNT)
-  await expectToastAndHome('Ez az e-mail cím nem jogosult a belépésre.', 'Ezzel a címmel próbáltad: stranger@example.com')
+  await expectToastAndHome('Ez az e-mail-cím nem jogosult a belépésre.', 'Ezzel a címmel próbáltad: stranger@example.com')
   cleanup()
   vi.clearAllMocks()
 
   renderAt('/management?error=management.not_allowed&email=Hívj%20fel%20a%20%2B36...', ACCOUNT)
-  await expectToastAndHome('Ez az e-mail cím nem jogosult a belépésre.')
+  await expectToastAndHome('Ez az e-mail-cím nem jogosult a belépésre.')
 })
 
 it("signed in shows the Management frame; the frame's Kilépés calls the logout and goes home, not to Google", async () => {

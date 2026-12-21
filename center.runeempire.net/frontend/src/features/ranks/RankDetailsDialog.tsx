@@ -48,7 +48,7 @@ export function RankDetailsDialog({ dialog, mine, balance, now, onBuy }: RankDet
               <RankBanner
                 rank={rank}
                 // On a phone the corner X would lie on the last letter of a wide GIF.
-                className="w-full border-b border-border bg-background p-2 max-sm:px-14 [@media(max-height:50rem)]:max-h-36"
+                className="w-full border-b border-border bg-background p-2 max-sm:px-15 [@media(max-height:50rem)]:max-h-36"
               />
               <div className="flex flex-col gap-4 p-6">
                 <div className="flex flex-col items-center gap-2 text-center">

@@ -45,7 +45,7 @@ class StartPasswordReset
         // an address that is really this one counts, so the owner of a folded
         // twin never gets another account's code.
         if ($account === null || Account::normalizeEmail((string) $account->email) !== $email) {
-            throw ValidationException::withMessages(['email' => 'Ehhez az e-mail címhez nem tartozik fiók.']);
+            throw ValidationException::withMessages(['email' => 'Ehhez az e-mail-címhez nem tartozik fiók.']);
         }
 
         if (PasswordResetGuesses::spent($account->id)) {
@@ -83,7 +83,7 @@ class StartPasswordReset
             // use it with the new one. The account (Auth) and the code (Center) are on two servers, hence a lock.
             $resetCode = self::addressLock($account->id)->block(5, function () use ($account, $email, $code, $expiresInMinutes): PasswordResetCode {
                 if (Account::normalizeEmail((string) Account::query()->whereKey($account->id)->value('email')) !== $email) {
-                    throw ValidationException::withMessages(['email' => 'Ehhez az e-mail címhez nem tartozik fiók.']);
+                    throw ValidationException::withMessages(['email' => 'Ehhez az e-mail-címhez nem tartozik fiók.']);
                 }
 
                 return DB::transaction(function () use ($account, $code, $expiresInMinutes): PasswordResetCode {

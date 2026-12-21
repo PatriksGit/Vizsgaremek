@@ -3,11 +3,10 @@ import { Link, useLocation } from 'react-router'
 
 import { focusRing } from '@/components/app/interactive'
 import { PlayerHead } from '@/components/app/PlayerHead'
+import { ACCOUNT_NAV, isActive, TAB_NAV } from '@/config/nav'
 import { useAccount } from '@/features/auth/queries'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
-
-import { ACCOUNT_NAV, isActive, TAB_NAV } from './nav'
 
 const tabBase = 'flex h-full min-h-11 flex-col items-center justify-center gap-1 text-[11px] leading-none'
 

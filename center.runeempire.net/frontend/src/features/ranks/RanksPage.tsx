@@ -162,7 +162,10 @@ export function RanksPage() {
         mine={mine}
         balance={balance}
         now={now}
-        onBuy={(days) => details.rank && buy(details.rank, days, true)}
+        onBuy={(days) => {
+          // Not while it fades out: its rank may have just gone off sale, and the popup would ask about the one before it.
+          if (details.rank && details.open && details.onSale) buy(details.rank, days, true)
+        }}
       />
       <PurchaseDialog
         dialog={purchase}

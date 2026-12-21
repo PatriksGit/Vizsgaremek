@@ -8,7 +8,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
+import { ManagementPlayerPage } from '@/features/management/players/ManagementPlayerPage'
 import { http } from '@/lib/api'
 import { answer } from '@/test/fakeBackend'
 

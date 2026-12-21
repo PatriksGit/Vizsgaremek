@@ -10,12 +10,12 @@ import { toast } from 'sonner'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
-import { ManagementRankPage } from '@/features/management/ManagementRankPage'
+import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { queryClient } from '@/queryClient'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 // jsdom has no canvas: the prefix needs no trim here.
-vi.mock('../trimTransparent', () => ({ trimmedPng: async (file: File) => file }))
+vi.mock('@/features/management/ranks/trimTransparent', () => ({ trimmedPng: async (file: File) => file }))
 
 afterEach(() => {
   cleanup()

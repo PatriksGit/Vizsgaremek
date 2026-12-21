@@ -12,7 +12,7 @@ import { expect, it } from 'vitest'
 import { focusRing } from '@/components/app/interactive'
 import { Rail, RailLogo } from '@/components/app/Rail'
 import { RailGroup, RailLink, RailMenu, railMenuRow } from '@/components/app/railItems'
-import { isActive, isNavGroup, NAV, type NavGroupItem, type NavLinkItem } from '@/features/app/nav'
+import { isActive, isNavGroup, NAV, type NavGroupItem, type NavLinkItem } from '@/config/nav'
 
 const RANKS: NavLinkItem = { label: 'Rangok', icon: faHatWizard, to: '/rangok' }
 

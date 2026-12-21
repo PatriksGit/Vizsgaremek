@@ -33,7 +33,7 @@ class ChangePlayerEmailRequest extends FormRequest
             $player = $this->route('player');
 
             if ($player instanceof Account && $value === Account::normalizeEmail((string) $player->email)) {
-                $fail('Ez már a játékos jelenlegi e-mail címe.');
+                $fail('Ez már a játékos jelenlegi e-mail-címe.');
             }
         };
     }

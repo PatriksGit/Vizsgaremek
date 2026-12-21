@@ -8,8 +8,8 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import type { ManagementOverview } from '@/features/management/overviewApi'
-import { PlayersCard } from '@/features/management/PlayersCard'
+import type { ManagementOverview } from '@/features/management/overview/overviewApi'
+import { PlayersCard } from '@/features/management/overview/PlayersCard'
 
 afterEach(() => {
   cleanup()

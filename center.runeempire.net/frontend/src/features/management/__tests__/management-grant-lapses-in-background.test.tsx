@@ -11,7 +11,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import type { Account } from '@/features/auth/api'
-import { stopSignInWatch } from '@/features/management/popupSignIn'
+import { stopSignInWatch } from '@/features/management/signIn/popupSignIn'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 const ACCOUNT: Account = {

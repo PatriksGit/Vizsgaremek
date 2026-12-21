@@ -45,11 +45,11 @@ it('repro: after a failed setup the player can ask for the QR code again in the 
   }
 
   await waitFor(() => expect(dialog.queryByText(KEY)?.textContent).toBe(KEY), { timeout: 1000 })
-  expect(dialog.getByRole('button', { name: 'Tovább' }).hasAttribute('disabled')).toBe(false)
+  expect(dialog.getByRole('button', { name: 'Tovább' }).getAttribute('aria-disabled')).not.toBe('true')
 })
 
 it('control: a setup that answers shows the key and lets the player go on', async () => {
   const dialog = await openQrStep(WORKS)
   expect(await dialog.findByText(KEY)).toBeTruthy()
-  expect(dialog.getByRole('button', { name: 'Tovább' }).hasAttribute('disabled')).toBe(false)
+  expect(dialog.getByRole('button', { name: 'Tovább' }).getAttribute('aria-disabled')).not.toBe('true')
 })

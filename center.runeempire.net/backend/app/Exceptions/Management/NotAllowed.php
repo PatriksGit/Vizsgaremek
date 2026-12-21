@@ -17,7 +17,7 @@ final class NotAllowed extends ApiException
 
     public function __construct(private readonly string $email)
     {
-        parent::__construct('Ez az e-mail cím nem jogosult a belépésre.');
+        parent::__construct('Ez az e-mail-cím nem jogosult a belépésre.');
     }
 
     public function details(): array

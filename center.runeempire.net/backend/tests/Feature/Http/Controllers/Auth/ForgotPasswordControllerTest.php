@@ -22,7 +22,7 @@ class ForgotPasswordControllerTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    private const NO_ACCOUNT = 'Ehhez az e-mail címhez nem tartozik fiók.';
+    private const NO_ACCOUNT = 'Ehhez az e-mail-címhez nem tartozik fiók.';
 
     private const BUDGET_SPENT = 'Túl sok hibás kódpróbálkozás volt ezzel a címmel. Próbáld újra holnap, vagy írj nekünk Discordon.';
 
@@ -158,7 +158,7 @@ class ForgotPasswordControllerTest extends TestCase
         Notification::fake();
         $this->account();
 
-        $this->forgot('pátrik@example.com')->assertUnprocessable()->assertJsonValidationErrors(['email' => 'E-mail cím formátuma érvénytelen.']);
+        $this->forgot('pátrik@example.com')->assertUnprocessable()->assertJsonValidationErrors(['email' => 'E-mail-cím formátuma érvénytelen.']);
 
         Notification::assertNothingSent();
     }
@@ -187,7 +187,7 @@ class ForgotPasswordControllerTest extends TestCase
 
         $this->forgot()
             ->assertTooManyRequests()
-            ->assertJson(['message' => 'Erre az e-mail címre nemrég küldtünk kódot, próbáld újra kicsit később.'])
+            ->assertJson(['message' => 'Erre az e-mail-címre nemrég küldtünk kódot, próbáld újra kicsit később.'])
             ->assertJsonPath('code', 'auth.code_recently_sent')
             ->assertHeader('Retry-After')
             // When a new code may be asked: within the cooldown (60 s in phpunit.xml).

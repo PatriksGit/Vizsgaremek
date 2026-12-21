@@ -69,7 +69,7 @@ class ChangePlayerEmailTest extends TestCase
 
         $this->change('alex@example.com')->assertUnprocessable()->assertJsonValidationErrors('email');
         $this->change('nem-email')->assertUnprocessable()->assertJsonValidationErrors('email');
-        $this->change('steve@example.com')->assertUnprocessable()->assertJsonPath('errors.email.0', 'Ez már a játékos jelenlegi e-mail címe.');
+        $this->change('steve@example.com')->assertUnprocessable()->assertJsonPath('errors.email.0', 'Ez már a játékos jelenlegi e-mail-címe.');
 
         $this->assertSame(0, ManagementAction::count());
         $this->assertSame('steve@example.com', $this->player->fresh()->email);
@@ -79,7 +79,7 @@ class ChangePlayerEmailTest extends TestCase
     {
         $this->signInAsManager($this->manager);
 
-        $this->change('Steve@Example.COM')->assertUnprocessable()->assertJsonPath('errors.email.0', 'Ez már a játékos jelenlegi e-mail címe.');
+        $this->change('Steve@Example.COM')->assertUnprocessable()->assertJsonPath('errors.email.0', 'Ez már a játékos jelenlegi e-mail-címe.');
         $this->assertSame(0, ManagementAction::count());
     }
 

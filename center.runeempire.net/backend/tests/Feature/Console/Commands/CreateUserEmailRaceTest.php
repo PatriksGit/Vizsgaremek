@@ -71,7 +71,7 @@ class CreateUserEmailRaceTest extends TestCase
         for ($round = 1; $round <= self::ROUNDS; $round++) {
             $output = $this->round($round, emailClash: true);
             $outputs[] = trim($output);
-            $told += str_contains($output, 'Ez az e-mail cím már használatban van.') ? 1 : 0;
+            $told += str_contains($output, 'Ez az e-mail-cím már használatban van.') ? 1 : 0;
         }
 
         $this->assertSame(self::ROUNDS, $told, "rounds that named the email clash: {$told}/".self::ROUNDS.'; first output: '.$outputs[0]);

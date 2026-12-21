@@ -4,7 +4,7 @@ import { site } from '@/config/site'
 import { enterAfter } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
-import { ServerStatus } from './ServerStatus'
+import { DiscordPresence } from './DiscordPresence'
 
 /** When the intro blocks start arriving, and the gap between them (ms). */
 const STAGGER_START = 520
@@ -50,7 +50,7 @@ export function AuthShowcase({ className }: { className?: string }) {
       </ul>
 
       <div className="content-in mt-auto self-center max-md:hidden" style={enterAfter(statusEntersAt)}>
-        <ServerStatus countAfter={statusEntersAt} />
+        <DiscordPresence countAfter={statusEntersAt} />
       </div>
     </aside>
   )

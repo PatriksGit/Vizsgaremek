@@ -8,7 +8,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, expect, it } from 'vitest'
 
-import { ManagementRanksPage } from '@/features/management/ManagementRanksPage'
+import { ManagementRanksPage } from '@/features/management/ranks/ManagementRanksPage'
 import { countFormat } from '@/lib/budapest'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import { matchOnly, PHONE, TABLET } from '@/test/media'

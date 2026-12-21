@@ -14,10 +14,10 @@ import { cn } from '@/lib/utils'
 
 import { enableTwoFactor, type TwoFactorSetupRequest } from './api'
 import { useFollowTwoFactorConflict, useSetTwoFactorEnabled } from './twoFactor'
-import { AppsStep } from './TwoFactorAppsStep'
-import { CodeStep } from './TwoFactorCodeStep'
-import { QrStep } from './TwoFactorQrStep'
-import { Stepper, type Step } from './TwoFactorStepper'
+import { TwoFactorAppsStep } from './TwoFactorAppsStep'
+import { TwoFactorCodeStep } from './TwoFactorCodeStep'
+import { TwoFactorQrStep } from './TwoFactorQrStep'
+import { TwoFactorStepper, type Step } from './TwoFactorStepper'
 
 /**
  * The three steps of switching 2FA on, and the buttons that lead through them. It lives in the popup's content, so each
@@ -97,7 +97,7 @@ export function TwoFactorSetupForm({
       <PopupHeader titleRef={titleRef} title="Kétlépcsős azonosítás bekapcsolása" />
       <DialogDescription className="sr-only">Három lépés: alkalmazás telepítése, a QR-kód beolvasása, végül a kód beírása.</DialogDescription>
       <div className="flex flex-col gap-7 p-6 max-sm:pb-8">
-        <Stepper current={step} />
+        <TwoFactorStepper current={step} />
 
         <div
           key={step}
@@ -110,12 +110,12 @@ export function TwoFactorSetupForm({
             moved === 'back' && 'slide-in-from-left-3',
           )}
         >
-          {step === 1 && <AppsStep />}
+          {step === 1 && <TwoFactorAppsStep />}
 
-          {step === 2 && <QrStep setup={setup} />}
+          {step === 2 && <TwoFactorQrStep setup={setup} />}
 
           {step === 3 && (
-            <CodeStep
+            <TwoFactorCodeStep
               control={codeForm.control}
               disabled={isSubmitting}
               onComplete={() => submitWithPassword()}
@@ -133,24 +133,29 @@ export function TwoFactorSetupForm({
 
       {/* In sight on a phone too, where the steps are taller than the window. */}
       <div className="sticky bottom-0 z-10 flex flex-wrap justify-between gap-2.5 border-t border-border bg-card px-6 py-4">
-        {step === 1 ? (
-          <Button key="cancel" type="button" variant="outline" size="pill" onClick={onClose}>
-            Mégse
-          </Button>
-        ) : (
-          <Button key="back" type="button" variant="outline" size="pill" onClick={() => setStep((step - 1) as Step)}>
-            <FontAwesomeIcon icon={faArrowLeft} aria-hidden="true" />
-            Vissza
-          </Button>
-        )}
+        {/* One button for both, so going back to step 1 does not drop the keyboard focus with it. */}
+        <Button
+          type="button"
+          variant="outline"
+          size="pill"
+          onClick={() => (step === 1 ? onClose() : setStep((step - 1) as Step))}
+          // Enter held down on "Vissza" would press "Mégse" too, and close the popup.
+          onKeyDown={(event) => event.repeat && event.preventDefault()}
+        >
+          {step > 1 && <FontAwesomeIcon icon={faArrowLeft} aria-hidden="true" />}
+          {step === 1 ? 'Mégse' : 'Vissza'}
+        </Button>
         {/* Own keys: reusing the Tovább button as the submit button made the same click submit the form. */}
         {step < 3 ? (
           <Button
             key="next"
             type="button"
             disabled={step === 2 && !setup.data}
+            // Pressed on step 1 before the secret is here, it keeps the keyboard focus while it waits.
+            focusableWhenDisabled
             onClick={() => setStep((step + 1) as Step)}
             size="pill"
+            className="data-disabled:pointer-events-none"
           >
             Tovább
             <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />

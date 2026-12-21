@@ -93,7 +93,7 @@ describe('the requested page across the login card', { timeout: 15_000 }, () => 
 
     const register = await slide()
     fireEvent.change(register.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-    fireEvent.change(register.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+    fireEvent.change(register.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
     fireEvent.change(register.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
     fireEvent.change(register.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
     for (const box of register.getAllByRole('checkbox')) fireEvent.click(box)
@@ -122,7 +122,7 @@ describe('the requested page across the login card', { timeout: 15_000 }, () => 
     await waitFor(() => expect(window.location.pathname).toBe('/forgot-password'))
 
     const panel = await slide()
-    fireEvent.change(panel.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+    fireEvent.change(panel.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
     fireEvent.click(panel.getByRole('button', { name: 'Kód küldése' }))
     fireEvent.change(await panel.findByLabelText('Kód az e-mailből'), { target: { value: '123456' } })
     fireEvent.change(await panel.findByLabelText('Új jelszó'), { target: { value: 'uj-jelszo-2026' } })

@@ -5,8 +5,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { CountryList } from '@/features/management/CountryList'
-import { countryName, fillStep, topCountries } from '@/features/management/countries'
+import { countryName, fillStep, topCountries } from '@/features/management/overview/countries'
+import { CountryList } from '@/features/management/overview/CountryList'
 
 describe('CountryList', () => {
   it('never reads 0% for a country that has players, and lets a name wrap instead of cutting it', () => {

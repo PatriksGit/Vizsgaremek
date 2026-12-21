@@ -13,7 +13,7 @@ const STEPS: { step: Step; label: string }[] = [
 ]
 
 /** Where the player is in the setup: done steps get a check, the open one is gold. */
-export function Stepper({ current }: { current: Step }) {
+export function TwoFactorStepper({ current }: { current: Step }) {
   return (
     <ol aria-label="Lépések" className="flex items-center gap-2">
       {STEPS.map(({ step, label }, index) => {

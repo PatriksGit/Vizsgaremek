@@ -2,9 +2,9 @@ import { useLocation } from 'react-router'
 
 import { Rail, RailLogo } from '@/components/app/Rail'
 import { RailGroup, RailLink } from '@/components/app/railItems'
+import { isActive, isNavGroup, NAV, PAGES } from '@/config/nav'
 
 import { AccountMenu } from './AccountMenu'
-import { isActive, isNavGroup, NAV, PAGES } from './nav'
 
 /**
  * Wide screens: the player site's menu as the icon rail. The logo leads home, then NAV's pages (Rúnák opens its panel

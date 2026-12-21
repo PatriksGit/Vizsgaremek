@@ -3,7 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
-import { bootPopupWindow } from '@/features/management/popupWindow'
+import { bootPopupWindow } from '@/features/management/signIn/popupWindow'
 
 // Font Awesome's own CSS comes from index.css, in a cascade layer: injected at
 // runtime it is unlayered and beats every Tailwind size-* class on an icon.

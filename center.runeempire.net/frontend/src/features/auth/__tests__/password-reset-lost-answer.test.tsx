@@ -45,7 +45,7 @@ async function resetTo(password: string) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  type('E-mail cím', 'steve@example.com')
+  type('E-mail-cím', 'steve@example.com')
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
   await screen.findByLabelText('Kód az e-mailből')
   type('Kód az e-mailből', '123456')

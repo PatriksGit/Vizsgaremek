@@ -83,7 +83,7 @@ class CreateUserTest extends TestCase
         Account::factory()->create(['email' => 'patrik@example.com']);
 
         $this->artisan('create:user', ['username' => 'PatrikT', 'email' => 'PATRIK@example.com', '--password' => 'titkos-jelszo'])
-            ->expectsOutputToContain('Ez az e-mail cím már használatban van.')
+            ->expectsOutputToContain('Ez az e-mail-cím már használatban van.')
             ->assertFailed();
 
         $this->assertDatabaseCount('accounts', 1, 'global');

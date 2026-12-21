@@ -10,11 +10,11 @@ import { AxiosError } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
-import { MANAGEMENT_PAGES, managementPlayerPage } from '@/features/app/nav'
-import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
-import type { ManagementAction } from '@/features/management/logApi'
-import type { ManagementPlayerResponse } from '@/features/management/playersApi'
-import { budapestDayAndTime, countFormat } from '@/lib/budapest'
+import { MANAGEMENT_PAGES, managementPlayerPage } from '@/config/nav'
+import type { ManagementAction } from '@/features/management/log/logApi'
+import { ManagementPlayerPage } from '@/features/management/players/ManagementPlayerPage'
+import type { ManagementPlayerResponse } from '@/features/management/players/playersApi'
+import { countFormat, dayAndTime } from '@/lib/budapest'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import { matchOnly, PHONE, TABLET } from '@/test/media'
 import { toastMock } from '@/test/toastMock'
@@ -141,7 +141,7 @@ it('shows the header, the account, the rank and the runes', async () => {
   expect(row('Fiók', 'UUID')).toContain(STEVE.uuid)
   expect(row('Fiók', 'E-mail')).toContain('steve@example.com')
   expect(row('Fiók', 'Regisztrált')).toContain('IP: 1.2.3.4')
-  expect(row('Fiók', 'Regisztrált')).toContain(budapestDayAndTime(new Date(STEVE.registered_at!)))
+  expect(row('Fiók', 'Regisztrált')).toContain(dayAndTime(STEVE.registered_at!))
   expect(row('Fiók', 'Regisztrált')).not.toContain('·')
   // Yesterday on the server's day: the short day and time, no year (the same year).
   expect(row('Fiók', 'Utolsó belépés')).toContain('nov. 25. 19:30')
@@ -255,20 +255,20 @@ it('changing the e-mail asks first and then shows the new address', async () => 
   })
 
   await loaded()
-  expect(screen.queryByRole('textbox', { name: 'Új e-mail cím' })).toBeNull()
+  expect(screen.queryByRole('textbox', { name: 'Új e-mail-cím' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'Új e-mail cím' }), { target: { value: ' New@Example.com ' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Új e-mail-cím' }), { target: { value: ' New@Example.com ' } })
   fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
 
   const confirm = await screen.findByRole('alertdialog')
-  expect(within(confirm).getByRole('heading', { name: 'Biztosan átírod az e-mail címet?' })).toBeTruthy()
+  expect(within(confirm).getByRole('heading', { name: 'Biztosan átírod az e-mail-címet?' })).toBeTruthy()
   expect(confirm.textContent).toContain('Steve: steve@example.com → new@example.com')
   fireEvent.click(within(confirm).getByRole('button', { name: 'Átírás' }))
 
-  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('E-mail cím átírva.'))
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('E-mail-cím átírva.'))
   expect(body).toEqual({ email: 'new@example.com' })
   await waitFor(() => expect(row('Fiók', 'E-mail')).toContain('new@example.com'))
-  expect(screen.queryByRole('textbox', { name: 'Új e-mail cím' })).toBeNull()
+  expect(screen.queryByRole('textbox', { name: 'Új e-mail-cím' })).toBeNull()
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'players', 'list'] })
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'overview'] })
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['management', 'actions'] })
@@ -278,7 +278,7 @@ it('a refused e-mail shows under the field', async () => {
   renderPage(STEVE, {
     'PUT /management/players/Steve/email': () => ({
       status: 422,
-      data: { message: 'Ez az e-mail cím már foglalt.', code: 'validation_failed', errors: { email: ['Ez az e-mail cím már foglalt.'] } },
+      data: { message: 'Ez az e-mail-cím már foglalt.', code: 'validation_failed', errors: { email: ['Ez az e-mail-cím már foglalt.'] } },
     }),
   })
 
@@ -286,22 +286,22 @@ it('a refused e-mail shows under the field', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
   // Mentés with nothing typed asks nothing.
   fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
-  expect((await screen.findByRole('alert')).textContent).toBe('Add meg az új e-mail címet.')
+  expect((await screen.findByRole('alert')).textContent).toBe('Add meg az új e-mail-címet.')
   expect(screen.queryByRole('alertdialog')).toBeNull()
 
-  const field = screen.getByRole('textbox', { name: 'Új e-mail cím' })
+  const field = screen.getByRole('textbox', { name: 'Új e-mail-cím' })
   fireEvent.change(field, { target: { value: 'alex@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
   fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Átírás' }))
 
-  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Ez az e-mail cím már foglalt.'))
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Ez az e-mail-cím már foglalt.'))
   expect(field.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id)
   expect(toastMock.success).not.toHaveBeenCalled()
   expect(row('Fiók', 'E-mail')).toContain('steve@example.com')
 
   // Mégse closes the field and gives the keyboard back to Módosítás.
   fireEvent.click(within(card('Fiók')).getByRole('button', { name: 'Mégse' }))
-  expect(screen.queryByRole('textbox', { name: 'Új e-mail cím' })).toBeNull()
+  expect(screen.queryByRole('textbox', { name: 'Új e-mail-cím' })).toBeNull()
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
 })
 
@@ -310,16 +310,16 @@ it('Escape in the e-mail field closes it and focuses Módosítás', async () => 
 
   await loaded()
   fireEvent.click(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
-  const field = screen.getByRole('textbox', { name: 'Új e-mail cím' })
+  const field = screen.getByRole('textbox', { name: 'Új e-mail-cím' })
   fireEvent.change(field, { target: { value: 'typed@example.com' } })
   field.focus()
   fireEvent.keyDown(field, { key: 'Escape' })
 
-  expect(screen.queryByRole('textbox', { name: 'Új e-mail cím' })).toBeNull()
+  expect(screen.queryByRole('textbox', { name: 'Új e-mail-cím' })).toBeNull()
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
   // Opened again, the field is back at the saved (empty) value.
   fireEvent.click(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
-  expect((screen.getByRole('textbox', { name: 'Új e-mail cím' }) as HTMLInputElement).value).toBe('')
+  expect((screen.getByRole('textbox', { name: 'Új e-mail-cím' }) as HTMLInputElement).value).toBe('')
 })
 
 it('opening the e-mail form scrolls it into view', async () => {
@@ -335,7 +335,7 @@ it('opening the e-mail form scrolls it into view', async () => {
 
     expect(scrollIntoView).toHaveBeenCalledTimes(1)
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
-    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('textbox', { name: 'Új e-mail cím' }).closest('form'))
+    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('textbox', { name: 'Új e-mail-cím' }).closest('form'))
   } finally {
     if (original) Object.defineProperty(Element.prototype, 'scrollIntoView', original)
     else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
@@ -347,14 +347,14 @@ it('Escape while the e-mail confirmation is open closes only the dialog', async 
 
   await loaded()
   fireEvent.click(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'Új e-mail cím' }), { target: { value: 'new@example.com' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Új e-mail-cím' }), { target: { value: 'new@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
   const confirm = await screen.findByRole('alertdialog')
 
   fireEvent.keyDown(within(confirm).getByRole('button', { name: 'Átírás' }), { key: 'Escape' })
 
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-  expect((screen.getByRole('textbox', { name: 'Új e-mail cím' }) as HTMLInputElement).value).toBe('new@example.com')
+  expect((screen.getByRole('textbox', { name: 'Új e-mail-cím' }) as HTMLInputElement).value).toBe('new@example.com')
 })
 
 it('the confirm button sends once on a double click', async () => {
@@ -362,7 +362,7 @@ it('the confirm button sends once on a double click', async () => {
 
   await loaded()
   fireEvent.click(screen.getByRole('button', { name: 'Módosítás: e-mail' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'Új e-mail cím' }), { target: { value: 'new@example.com' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Új e-mail-cím' }), { target: { value: 'new@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
   const button = within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Átírás' })
   fireEvent.click(button)
@@ -460,7 +460,7 @@ it('the lock banner shows the reason, who and when', async () => {
   const zarolva = within(header()).getByText('Zárolva')
   expect(zarolva.className).toContain('text-danger')
   expect(within(header()).getByText('Csalás')).toBeTruthy()
-  expect(within(header()).getByText(`Zárolta: Admin · ${budapestDayAndTime(new Date('2026-11-20T10:00:00Z'))}`)).toBeTruthy()
+  expect(within(header()).getByText(`Zárolta: Admin · ${dayAndTime('2026-11-20T10:00:00Z')}`)).toBeTruthy()
   cleanup()
 
   // A lock without a reason: "Zárolva" is the banner's first line.
@@ -503,7 +503,7 @@ describe('Büntetések', () => {
     expect(rows[0].textContent).toContain('Hack kliens')
     expect(rows[0].textContent).toContain('Admin')
     expect(rows[0].textContent).toContain('Végleges')
-    expect(rows[0].textContent).toContain(budapestDayAndTime(new Date('2026-11-20T10:00:00Z')))
+    expect(rows[0].textContent).toContain(dayAndTime('2026-11-20T10:00:00Z'))
     expect(within(rows[0]).getByText('Aktív').className).toContain('text-danger')
     expect(rows[1].textContent).toContain('Némítás')
     expect(rows[1].textContent).not.toContain('Aktív')
@@ -511,7 +511,7 @@ describe('Büntetések', () => {
     expect(rows[1].textContent).toContain('Káromkodás')
     expect(rows[1].textContent).toContain('Konzol')
     expect(rows[1].textContent).not.toContain('Végleges')
-    expect(rows[1].textContent).toContain(budapestDayAndTime(new Date('2026-10-02T10:00:00Z')))
+    expect(rows[1].textContent).toContain(dayAndTime('2026-10-02T10:00:00Z'))
     // The issuer's head before the name; the console has none.
     expect(within(rows[0]).getAllByRole('cell')[2].querySelector('img')).toBeTruthy()
     expect(within(rows[1]).getAllByRole('cell')[2].querySelector('img')).toBeNull()

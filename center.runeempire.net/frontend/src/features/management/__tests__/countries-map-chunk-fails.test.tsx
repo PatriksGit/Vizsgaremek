@@ -11,14 +11,14 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import type { ManagementOverview } from '@/features/management/overviewApi'
+import type { ManagementOverview } from '@/features/management/overview/overviewApi'
 import { matchOnly, PHONE } from '@/test/media'
 
 // A desktop window (jsdom's stub matches no query), so the card asks for the map at all.
 
 afterEach(() => {
   cleanup()
-  vi.doUnmock('@/features/management/CountryMap')
+  vi.doUnmock('@/features/management/overview/CountryMap')
   vi.resetModules()
 })
 
@@ -35,7 +35,7 @@ const NO_COUNTRY: ManagementOverview['countries'] = { known: [], unknown: 14, la
 
 /** The card from fresh modules (lazy() caches per module instance). */
 async function renderCard(countries = COUNTRIES) {
-  const { CountriesCard } = await import('@/features/management/CountriesCard')
+  const { CountriesCard } = await import('@/features/management/overview/CountriesCard')
   render(<CountriesCard countries={countries} />)
 }
 
@@ -46,7 +46,7 @@ const flush = () => act(() => new Promise((resolve) => setTimeout(resolve, 300))
 const SLOW = 15_000
 
 it('a map chunk that fails to load leaves the list, the strip and the highlight, without a map column', { timeout: SLOW }, async () => {
-  vi.doMock('@/features/management/CountryMap', () => {
+  vi.doMock('@/features/management/overview/CountryMap', () => {
     throw new TypeError('Failed to fetch dynamically imported module: /assets/CountryMap-old.js')
   })
 
@@ -63,7 +63,7 @@ it('a map chunk that fails to load leaves the list, the strip and the highlight,
 })
 
 it('control: with the chunk loaded the map column stays', { timeout: SLOW }, async () => {
-  vi.doMock('@/features/management/CountryMap', () => ({ default: () => null }))
+  vi.doMock('@/features/management/overview/CountryMap', () => ({ default: () => null }))
 
   await renderCard()
   await flush()
@@ -74,7 +74,7 @@ it('control: with the chunk loaded the map column stays', { timeout: SLOW }, asy
 
 it('no known country on a phone does not even ask for the map chunk', { timeout: SLOW }, async () => {
   let requested = false
-  vi.doMock('@/features/management/CountryMap', () => {
+  vi.doMock('@/features/management/overview/CountryMap', () => {
     requested = true
     return { default: () => null }
   })
@@ -92,7 +92,7 @@ it('no known country on a phone does not even ask for the map chunk', { timeout:
 
 it('control: no known country on a desktop asks for the map chunk', { timeout: SLOW }, async () => {
   let requested = false
-  vi.doMock('@/features/management/CountryMap', () => {
+  vi.doMock('@/features/management/overview/CountryMap', () => {
     requested = true
     return { default: () => null }
   })
@@ -105,7 +105,7 @@ it('control: no known country on a desktop asks for the map chunk', { timeout: S
 })
 
 it('no known country with a failed map chunk falls back to the plain empty state', { timeout: SLOW }, async () => {
-  vi.doMock('@/features/management/CountryMap', () => {
+  vi.doMock('@/features/management/overview/CountryMap', () => {
     throw new TypeError('Failed to fetch dynamically imported module: /assets/CountryMap-old.js')
   })
 

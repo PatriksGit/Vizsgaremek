@@ -13,9 +13,9 @@ import { AxiosError } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { expect, it, vi } from 'vitest'
 
-import { managementPlayerPage } from '@/features/app/nav'
-import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
-import type { ManagementPlayerResponse } from '@/features/management/playersApi'
+import { managementPlayerPage } from '@/config/nav'
+import { ManagementPlayerPage } from '@/features/management/players/ManagementPlayerPage'
+import type { ManagementPlayerResponse } from '@/features/management/players/playersApi'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 
 vi.mock('sonner', async (importOriginal) => ({

@@ -18,6 +18,6 @@ final class AddressMailLimit extends ApiException
 
     public function __construct(int $retryAfterSeconds)
     {
-        parent::__construct('Erre az e-mail címre most túl sok kódot kértek, próbáld újra később.', ['Retry-After' => $retryAfterSeconds]);
+        parent::__construct('Erre az e-mail-címre most túl sok kódot kértek, próbáld újra később.', ['Retry-After' => $retryAfterSeconds]);
     }
 }

@@ -30,10 +30,10 @@ const alertText = async () => (await screen.findByRole('alert')).textContent
 describe('login failures as the player reads them', () => {
 
   const cases: [string, Reply, string][] = [
-    ['429 throttled', { status: 429, data: { message: 'Túl sok próbálkozás, várj 60 másodpercet.' } }, 'Túl sok próbálkozás, várj 60 másodpercet.'],
-    ['403 no session', { status: 403, data: { message: 'A bejelentkezés csak a weboldalról lehetséges.' } }, 'A bejelentkezés csak a weboldalról lehetséges.'],
+    ['429 throttled', { status: 429, data: { message: 'Túl sok próbálkozás, várj 60 másodpercet.', code: 'too_many_requests' } }, 'Túl sok próbálkozás, várj 60 másodpercet.'],
+    ['403 no session', { status: 403, data: { message: 'A bejelentkezés csak a weboldalról lehetséges.', code: 'auth.website_only' } }, 'A bejelentkezés csak a weboldalról lehetséges.'],
     ['500 debug exception text', { status: 500, data: { message: 'SQLSTATE[HY000] [2002] Connection refused' } }, 'Váratlan hiba történt, próbáld újra később.'],
-    ['503 with a backend message', { status: 503, data: { message: 'A szolgáltatás most nem érhető el.' } }, 'A szolgáltatás most nem érhető el.'],
+    ['503 with a backend message', { status: 503, data: { message: 'A szolgáltatás most nem érhető el.', code: 'service_unavailable' } }, 'A szolgáltatás most nem érhető el.'],
     ['502 proxy HTML page', { status: 502, data: '<html>Bad gateway</html>' }, 'A szerver most nem érhető el, próbáld újra később.'],
     ['504 proxy empty body', { status: 504, data: '' }, 'A szerver most nem érhető el, próbáld újra később.'],
     ['530 Cloudflare origin down', { status: 530, data: '<html>1033</html>' }, 'A szerver most nem érhető el, próbáld újra később.'],

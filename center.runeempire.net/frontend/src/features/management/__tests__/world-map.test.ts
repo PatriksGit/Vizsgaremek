@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 
-import { WORLD_SHAPES } from '@/features/management/worldMap'
+import { WORLD_SHAPES } from '@/features/management/overview/worldMap'
 
 it('has the countries the overview needs', () => {
   for (const code of ['HU', 'RO', 'FR', 'NO', 'US', 'BR']) {

@@ -13,7 +13,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
-import { RequireManager } from '@/features/management/RequireManager'
+import { RequireManager } from '@/features/management/signIn/RequireManager'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 const ACCOUNT: Account = {

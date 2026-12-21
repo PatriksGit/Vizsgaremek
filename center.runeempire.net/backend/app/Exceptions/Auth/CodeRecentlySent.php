@@ -23,7 +23,7 @@ final class CodeRecentlySent extends ApiException
 
     public function __construct(int $retryAfterSeconds)
     {
-        parent::__construct('Erre az e-mail címre nemrég küldtünk kódot, próbáld újra kicsit később.', ['Retry-After' => $retryAfterSeconds]);
+        parent::__construct('Erre az e-mail-címre nemrég küldtünk kódot, próbáld újra kicsit később.', ['Retry-After' => $retryAfterSeconds]);
 
         $this->resendAt = now()->addSeconds($retryAfterSeconds)->toIso8601ZuluString();
     }

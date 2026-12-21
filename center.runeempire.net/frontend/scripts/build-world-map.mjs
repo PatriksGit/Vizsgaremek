@@ -1,4 +1,4 @@
-// Generates src/features/management/worldMap.ts from Natural Earth (public domain).
+// Generates src/features/management/overview/worldMap.ts from Natural Earth (public domain).
 // Run by hand when the map needs regenerating: node scripts/build-world-map.mjs
 import { writeFile } from 'node:fs/promises'
 
@@ -6,7 +6,7 @@ import { writeFile } from 'node:fs/promises'
 // draws the same map.
 const SOURCE =
   'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_admin_0_countries.geojson'
-const OUTPUT = new URL('../src/features/management/worldMap.ts', import.meta.url)
+const OUTPUT = new URL('../src/features/management/overview/worldMap.ts', import.meta.url)
 const WIDTH = 1000
 const HEIGHT = 500
 

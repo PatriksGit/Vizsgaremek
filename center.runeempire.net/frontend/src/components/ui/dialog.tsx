@@ -1,10 +1,11 @@
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { faXmark } from "@fortawesome/free-solid-svg-icons"
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { cn } from "cn"
 
-import { Button } from "@/components/ui/button"
+import { focusRing } from "@/components/app/interactive"
 import { dialogBackdropLook, dialogBoxLook, dialogTitleLook } from "@/components/ui/dialog-look"
-import { XIcon } from "lucide-react"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -20,6 +21,23 @@ function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
 
 function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
+}
+
+/** The 44 px X of every popup: in PopupHeader's row, or in the corner of a popup without one. */
+function DialogX({ className }: { className?: string }) {
+  return (
+    <DialogClose
+      aria-label="Bezárás"
+      title="Bezárás"
+      className={cn(
+        "grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-raised hover:text-foreground",
+        focusRing,
+        className
+      )}
+    >
+      <FontAwesomeIcon icon={faXmark} aria-hidden="true" className="size-4.5" />
+    </DialogClose>
+  )
 }
 
 function DialogOverlay({
@@ -50,22 +68,8 @@ function DialogContent({
         {...props}
       >
         {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            render={
-              <Button
-                variant="ghost"
-                className="absolute top-3 right-3 size-11 rounded-full [&_svg:not([class*='size-'])]:size-5"
-                size="icon-sm"
-              />
-            }
-          >
-            <XIcon
-            />
-            <span className="sr-only">Bezárás</span>
-          </DialogPrimitive.Close>
-        )}
+        {/* Where PopupHeader's X stands, so it does not move when a popup drops its header (the 2FA setup's last screen). */}
+        {showCloseButton && <DialogX className="absolute top-4 right-4" />}
       </DialogPrimitive.Popup>
     </DialogPortal>
   )
@@ -115,4 +119,5 @@ export {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogX,
 }

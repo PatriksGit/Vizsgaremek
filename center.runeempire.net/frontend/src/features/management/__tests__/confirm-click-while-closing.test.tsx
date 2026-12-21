@@ -8,7 +8,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 
-import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
+import { ManagementPlayerPage } from '@/features/management/players/ManagementPlayerPage'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 // jsdom plays no animations; one that never ends keeps the closing popup on screen, as a browser does for a moment.

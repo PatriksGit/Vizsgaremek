@@ -4,7 +4,8 @@ import { cn } from "cn"
 
 const buttonVariants = cva(
   // At least 44x44 px on phones (below md; owner, 2026-11-23); md and up keep their sizes.
-  "inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 max-md:min-h-11 max-md:min-w-11",
+  // aria-disabled: a button with focusableWhenDisabled is not `disabled` for the browser, it fades the same.
+  "inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 max-md:min-h-11 max-md:min-w-11",
   {
     variants: {
       variant: {
@@ -25,8 +26,6 @@ const buttonVariants = cva(
         // The player pages' round button, and the wide one that ends a form or a popup.
         pill: "h-10 gap-2 rounded-full px-5 font-bold",
         "pill-lg": "h-12 w-full gap-2 rounded-full px-5 text-[15px] font-extrabold",
-        "icon-sm":
-          "size-7 rounded-[min(var(--radius-md),12px)]",
       },
     },
     defaultVariants: {

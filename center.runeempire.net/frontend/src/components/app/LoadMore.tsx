@@ -3,7 +3,6 @@ import type { UseInfiniteQueryResult } from '@tanstack/react-query'
 import { ButtonLabel } from '@/components/app/ButtonLabel'
 import { Button } from '@/components/ui/button'
 import { formMessage } from '@/lib/api'
-import { cn } from '@/lib/utils'
 
 /**
  * The foot of a list that comes page by page: the button that asks for the older rows and, when they did not come (a
@@ -32,7 +31,7 @@ export function LoadMore({
         // isFetching: pressed during a refresh, it would cancel that and keep the old first page.
         disabled={list.isFetching || list.isPlaceholderData}
         focusableWhenDisabled
-        className={cn('data-disabled:opacity-50', buttonClassName)}
+        className={buttonClassName}
       >
         <ButtonLabel text={label} busyText="Betöltés…" busy={list.isFetchingNextPage} />
       </Button>

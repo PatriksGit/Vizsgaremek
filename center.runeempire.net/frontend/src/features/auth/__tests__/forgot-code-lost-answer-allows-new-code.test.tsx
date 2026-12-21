@@ -30,7 +30,7 @@ async function typeCode(verify: Reply) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  fireEvent.change(screen.getByLabelText('E-mail cím'), { target: { value: 'steve@example.com' } })
+  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
   fireEvent.change(await screen.findByLabelText('Kód az e-mailből'), { target: { value: '123456' } })
   await waitFor(() => expect(calls).toContain('POST /auth/password/forgot/verify'))

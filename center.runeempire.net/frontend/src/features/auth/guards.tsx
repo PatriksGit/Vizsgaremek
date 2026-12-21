@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import { matchPath, Navigate, useLocation } from 'react-router'
 
-import { PAGES } from '@/features/app/nav'
+import { PAGES } from '@/config/nav'
 import { isSitePath } from '@/lib/sitePath'
 
 import { useFromState, type FromState } from './fromState'

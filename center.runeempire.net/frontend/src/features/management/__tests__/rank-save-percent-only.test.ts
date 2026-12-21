@@ -5,7 +5,7 @@
  */
 import { expect, it } from 'vitest'
 
-import { changedFields, rankFormValues } from '@/features/management/rankFormValues'
+import { changedFields, rankFormValues } from '@/features/management/ranks/rankFormValues'
 
 const row = (runes: string, percent: string) => ({ days: '90', runes, percent })
 const form = (prices: ReturnType<typeof row>[]) => ({ ...rankFormValues(), prices })

@@ -2,9 +2,9 @@ import { faRightFromBracket } from '@fortawesome/free-solid-svg-icons'
 import { Link } from 'react-router'
 
 import { Button, buttonVariants } from '@/components/ui/button'
-import { MANAGEMENT_NAV } from '@/features/app/nav'
-import { MANAGEMENT_LOGOUT_LABEL, useManagementLogout, useManagementPresence } from '@/features/management/api'
-import { useOpenManagement } from '@/features/management/useOpenManagement'
+import { MANAGEMENT_NAV } from '@/config/nav'
+import { MANAGEMENT_LOGOUT_LABEL, useManagementLogout, useManagementPresence } from '@/features/management/signIn/api'
+import { useOpenManagement } from '@/features/management/signIn/useOpenManagement'
 import { cn } from '@/lib/utils'
 
 import { SettingsRow } from './SettingsRow'

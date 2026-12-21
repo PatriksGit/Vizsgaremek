@@ -3,11 +3,19 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { http } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
 
-/** What the search may start with: the characters a name can have, at most a whole name. */
-const NAME_START = /^[A-Za-z0-9_]{1,16}$/
+/** The longest name a player can have. */
+export const NAME_MAX_LENGTH = 16
+
+/** The characters a name can have: anything else in the box can match nobody. */
+const NAME_CHARACTERS = /^[A-Za-z0-9_]+$/
 
 /** The search asks from this many letters on; one letter would list too many players. */
 export const SEARCH_MIN_LENGTH = 2
+
+/** What both search boxes say (Játékosok, Átutalás). */
+export const SEARCH_PLACEHOLDER = 'Írj be egy játékosnevet'
+export const TOO_SHORT = `Írj be legalább ${SEARCH_MIN_LENGTH} betűt a névből.`
+export const SEARCH_FAILED = 'A keresés most nem sikerült, próbáld újra.'
 
 /**
  * GET /api/players?q=: at most 30 players by name, and how many more match
@@ -49,7 +57,7 @@ export function morePlayersText(more: number) {
 
 /** Whether the search box holds something the backend can be asked about. */
 export function searchable(query: string) {
-  return query.length >= SEARCH_MIN_LENGTH && NAME_START.test(query)
+  return query.length >= SEARCH_MIN_LENGTH && query.length <= NAME_MAX_LENGTH && NAME_CHARACTERS.test(query)
 }
 
 /**

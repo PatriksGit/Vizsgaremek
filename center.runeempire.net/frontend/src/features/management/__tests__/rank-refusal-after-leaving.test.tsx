@@ -8,8 +8,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
-import { ManagementNewRankPage } from '@/features/management/ManagementNewRankPage'
-import { ManagementRankPage } from '@/features/management/ManagementRankPage'
+import { ManagementNewRankPage } from '@/features/management/ranks/ManagementNewRankPage'
+import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 import { toastMock } from '@/test/toastMock'
 

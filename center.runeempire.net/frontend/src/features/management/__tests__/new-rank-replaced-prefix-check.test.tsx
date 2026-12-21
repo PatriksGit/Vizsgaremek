@@ -8,13 +8,13 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
-import { ManagementNewRankPage } from '@/features/management/ManagementNewRankPage'
+import { ManagementNewRankPage } from '@/features/management/ranks/ManagementNewRankPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 import '@/test/toastMock'
 
 const trimMock = vi.hoisted(() => vi.fn())
-vi.mock('../trimTransparent', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../trimTransparent')>()),
+vi.mock('@/features/management/ranks/trimTransparent', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/management/ranks/trimTransparent')>()),
   trimmedPng: trimMock,
 }))
 

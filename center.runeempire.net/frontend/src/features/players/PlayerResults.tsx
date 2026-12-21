@@ -7,15 +7,15 @@ import { LoadError } from '@/components/app/LoadError'
 import { panelLook } from '@/components/app/Panel'
 import { PlayerHead } from '@/components/app/PlayerHead'
 import { Skeleton } from '@/components/ui/skeleton'
-import { PAGES } from '@/features/app/nav'
+import { PAGES } from '@/config/nav'
 import { useLastError } from '@/hooks/useLastError'
 import { formMessage } from '@/lib/api'
 import { countFormat } from '@/lib/budapest'
 import { enterAfter, staggerDelay } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
-import { MORE_SHOWN_UP_TO, morePlayersText, resultsFor, searchable, SEARCH_MIN_LENGTH, type usePlayerSearch } from './api'
-import { profilePath } from './links'
+import { MORE_SHOWN_UP_TO, morePlayersText, resultsFor, SEARCH_FAILED, SEARCH_MIN_LENGTH, searchable, TOO_SHORT, type usePlayerSearch } from './api'
+import { profilePath, TO_SEARCH } from './links'
 
 const cardClass = cn(panelLook, 'flex min-h-16.5 items-center gap-3 px-4 py-3')
 
@@ -40,7 +40,7 @@ export function PlayerResults({ query, search }: PlayerResultsProps) {
   if (query.length < SEARCH_MIN_LENGTH) {
     return (
       <p className="content-in text-center text-sm text-muted-foreground" style={enterAfter(BELOW_DELAY)}>
-        Írj be legalább {SEARCH_MIN_LENGTH} betűt a névből.
+        {TOO_SHORT}
       </p>
     )
   }
@@ -63,7 +63,7 @@ export function PlayerResults({ query, search }: PlayerResultsProps) {
   if (failed && (!shown || search.isPlaceholderData)) {
     return (
       <div className="content-in">
-        <LoadError message={formMessage(lastError, 'A keresés most nem sikerült, próbáld újra.')} query={search} />
+        <LoadError message={formMessage(lastError, SEARCH_FAILED)} query={search} />
       </div>
     )
   }
@@ -121,7 +121,7 @@ function ResultCards({ shown, query }: { shown: NonNullable<ReturnType<typeof re
           <li key={player.name} className="content-in" style={enterAfter(staggerDelay(index, CARD_STEP))}>
             <Link
               to={profilePath(player.name)}
-              state={{ back: { to: `${PAGES.players}?q=${encodeURIComponent(query)}`, label: 'Vissza a kereséshez' } }}
+              state={{ back: { ...TO_SEARCH, to: `${PAGES.players}?q=${encodeURIComponent(query)}` } }}
               className={cn(cardClass, playerCardHover)}
             >
               <PlayerHead name={player.name} className={cn('size-10 shrink-0 rounded-md', playerHeadGrow)} />

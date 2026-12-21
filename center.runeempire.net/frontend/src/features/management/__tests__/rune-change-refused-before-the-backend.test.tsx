@@ -8,8 +8,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { ManagementPlayerPage } from '@/features/management/ManagementPlayerPage'
-import { UNKNOWN_OUTCOME } from '@/features/management/runeChange'
+import { ManagementPlayerPage } from '@/features/management/players/ManagementPlayerPage'
+import { UNKNOWN_OUTCOME } from '@/features/management/players/runeChange'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 import { toastMock } from '@/test/toastMock'
 

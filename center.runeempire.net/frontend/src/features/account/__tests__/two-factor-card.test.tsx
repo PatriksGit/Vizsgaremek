@@ -176,7 +176,7 @@ it('without a key on the server the dialog says it is not available', async () =
   next(await screen.findByRole('dialog'))
 
   expect(await screen.findByText('A kétlépcsős azonosítás most nem érhető el, próbáld újra később.')).toBeTruthy()
-  expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Tovább' }).hasAttribute('disabled')).toBe(true)
+  expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Tovább' }).getAttribute('aria-disabled')).toBe('true')
 })
 
 /**

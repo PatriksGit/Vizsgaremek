@@ -16,23 +16,17 @@ import { StepHeading } from './TwoFactorStepper'
 
 /** The QR code of the otpauth:// address, drawn in the browser (the qrcode package, owner 2026-11-22). */
 function QrCode({ url }: { url: string }) {
-  const [image, setImage] = useState<{ url: string; src: string } | null>(null)
+  const [src, setSrc] = useState<string>()
 
   useEffect(() => {
-    let current = true
     // Dark on the light card, as the apps expect; a quiet margin of one module.
-    QRCode.toDataURL(url, { margin: 1, width: 416, color: { dark: '#0C0B09', light: '#F2EDE4' } })
-      .then((src) => current && setImage({ url, src }))
-      .catch(() => current && setImage(null))
-    return () => {
-      current = false
-    }
+    void QRCode.toDataURL(url, { margin: 1, width: 416, color: { dark: '#0C0B09', light: '#F2EDE4' } }).then(setSrc)
   }, [url])
 
   return (
     <span className="block rounded-2xl bg-foreground p-3.5">
-      {image?.url === url ? (
-        <img src={image.src} alt="QR-kód a hitelesítő alkalmazáshoz" className="size-48 [image-rendering:pixelated] md:size-52" />
+      {src ? (
+        <img src={src} alt="QR-kód a hitelesítő alkalmazáshoz" className="size-48 [image-rendering:pixelated] md:size-52" />
       ) : (
         <Skeleton className="size-48 rounded md:size-52" />
       )}
@@ -46,7 +40,7 @@ function groupedKey(secret: string) {
 }
 
 /** Step 2: the QR code and the key to type, or why the server gave none and the button that asks again. */
-export function QrStep({ setup }: { setup: TwoFactorSetupRequest }) {
+export function TwoFactorQrStep({ setup }: { setup: TwoFactorSetupRequest }) {
   const { data } = setup
   const [copied, setCopied] = useState(false)
   // Kept while it is asked again, so the pressed button stays.

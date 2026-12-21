@@ -1,12 +1,17 @@
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useAccount } from '@/features/auth/queries'
+import type { ApiError } from '@/lib/api'
+import { isRefusal } from '@/lib/refusal'
 
 /**
  * The server ends a write within seconds, so after an hour the Napló surely shows whether it was made. The same request
  * is then a new wish: with the old id it would be answered as the old one, and nothing would be sent or bought.
  */
 const KEPT_MS = 60 * 60 * 1000
+
+/** The answer to a write whose balance is held, maybe by an earlier try of the same write (isRefusal). */
+const BUSY_CODE = { purchases: 'ranks.purchase_busy', transfers: 'runes.transfer_busy' }
 
 type Sent = { sentAt: number; tries: number }
 const isRecent = ({ sentAt }: Sent) => Date.now() - sentAt < KEPT_MS
@@ -23,7 +28,7 @@ export function useUnanswered<Write extends { id: string }>(kind: 'purchases' | 
   const { data: account } = useAccount()
   const queryKey = ['unanswered', kind, account?.uuid]
   const storageKey = queryKey.join(':')
-  // Never fetched: only add and remove write it.
+  // Never fetched: only send writes it.
   const { data = [] } = useQuery<(Write & Sent)[]>({
     queryKey,
     queryFn: skipToken,
@@ -40,18 +45,25 @@ export function useUnanswered<Write extends { id: string }>(kind: 'purchases' | 
     save(storageKey, next)
   }
 
-  /** Before each try. Returns which try it is, for `refused`. */
-  const add = (write: Write) => {
+  /**
+   * Sends a write (`request`) and says how it ended: made, unknown (it is kept, to be sent again with its id), or the
+   * server's refusal. `again`: an earlier try of it got no answer.
+   */
+  const send = async (write: Write, again: boolean, request: () => Promise<unknown>): Promise<'made' | 'unknown' | ApiError> => {
     const tries = triesOf(write.id) + 1
     keep([...others(write.id), { ...write, sentAt: Date.now(), tries }])
-    return tries
+    try {
+      await request()
+    } catch (error) {
+      if (!isRefusal(error, again, BUSY_CODE[kind])) return 'unknown'
+      // One sent after it (the player left and came back meanwhile) may have been made, so it stays.
+      if (tries === triesOf(write.id)) keep(others(write.id))
+      return error
+    }
+    keep(others(write.id))
+    return 'made'
   }
-  const made = (id: string) => keep(others(id))
-  /** That try was not made. One sent after it (the player left and came back meanwhile) may have been, so it stays. */
-  const refused = (id: string, tries: number) => {
-    if (tries === triesOf(id)) keep(others(id))
-  }
-  return { writes: data.filter(isRecent), add, made, refused }
+  return { writes: data.filter(isRecent), send }
 }
 
 // Blocked site data makes sessionStorage throw: a refresh then forgets them, and everything else works.

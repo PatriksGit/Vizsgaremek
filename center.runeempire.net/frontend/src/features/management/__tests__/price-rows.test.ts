@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { previewPrices, priceForPercent, rowPercent, shortestRow, typedDays, type PriceRow } from '../priceRows'
+import { previewPrices, priceForPercent, rowPercent, shortestRow, typedDays, type PriceRow } from '@/features/management/ranks/priceRows'
 
 function row(days: string, runes = '', percent = ''): PriceRow {
   return { days, runes, percent }

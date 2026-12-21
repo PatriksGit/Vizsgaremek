@@ -8,7 +8,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { ManagementPlayersPage } from '@/features/management/ManagementPlayersPage'
+import { ManagementPlayersPage } from '@/features/management/players/ManagementPlayersPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const ALEX = {

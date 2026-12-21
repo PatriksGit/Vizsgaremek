@@ -7,8 +7,8 @@
 import { onlineManager } from '@tanstack/react-query'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { MANAGEMENT_NAV } from '@/features/app/nav'
-import { GOOGLE_REDIRECT_URL } from '@/features/management/api'
+import { MANAGEMENT_NAV } from '@/config/nav'
+import { GOOGLE_REDIRECT_URL } from '@/features/management/signIn/api'
 import {
   openSignInPopup,
   POPUP_CHANNEL,
@@ -19,8 +19,8 @@ import {
   stopSignInWatch,
   watchSignInPopup,
   type PopupResult,
-} from '@/features/management/popupSignIn'
-import { bootPopupWindow } from '@/features/management/popupWindow'
+} from '@/features/management/signIn/popupSignIn'
+import { bootPopupWindow } from '@/features/management/signIn/popupWindow'
 
 const ORIGIN = 'http://localhost:5173'
 
