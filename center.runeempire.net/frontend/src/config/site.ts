@@ -31,7 +31,10 @@ const discordInviteUrl = 'https://dc.runeempire.net'
  * Links are '#' until their pages exist.
  */
 export const site = {
-  name: 'RuneEmpire',
+  /** This website, in the page titles. */
+  name: 'RuneCenter',
+  /** The Minecraft server, on the logo, in the footers and on the Discord card. */
+  serverName: 'RuneEmpire',
   tagline: 'Magyar survival szerver, ahol a birodalmadat te építed fel.',
   /** The Discord server's own address: it leads to the current invite, so a new invite needs no change here. */
   discordInviteUrl,

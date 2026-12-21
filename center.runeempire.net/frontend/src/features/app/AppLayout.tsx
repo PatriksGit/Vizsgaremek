@@ -60,7 +60,7 @@ function MobileTopBar() {
       >
         <img src={site.logoUrl} alt="" width={34} height={34} className="size-8.5 object-contain" />
         {/* Never wider than the phone: with large browser text the name ran off the right edge (like the guest Logo). */}
-        <span className="font-heading text-[min(1.125rem,8vw)] leading-7 font-bold text-foreground">{site.name}</span>
+        <span className="font-heading text-[min(1.125rem,8vw)] leading-7 font-bold text-foreground">{site.serverName}</span>
       </Link>
     </header>
   )

@@ -26,7 +26,7 @@ export function AuthShowcase({ className }: { className?: string }) {
       <div className="content-in flex flex-wrap items-center justify-center gap-4 self-center max-[359px]:gap-3" style={enterAfter(450)}>
         <img src={site.logoUrl} alt="" width={64} height={64} className="size-16" />
         <h1 className="font-heading text-[min(1.875rem,16cqi)] leading-none tracking-wide max-[359px]:text-[min(1.5rem,16cqi)] text-foreground">
-          {site.name}
+          {site.serverName}
         </h1>
       </div>
 

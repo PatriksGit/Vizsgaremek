@@ -47,7 +47,7 @@ function Logo() {
     <div className="flex min-w-0 items-center gap-2.5">
       <img src={site.logoUrl} alt="" width={30} height={30} className="size-[min(1.875rem,9.375vw)] shrink-0 object-contain" />
       <div className="flex flex-col items-center gap-0.75">
-        <span className="font-heading text-[min(1.25rem,6.25vw)] leading-[1.1] text-foreground">{site.name}</span>
+        <span className="font-heading text-[min(1.25rem,6.25vw)] leading-[1.1] text-foreground">{site.serverName}</span>
         <span className="text-[10px] leading-none font-bold tracking-[0.18em] text-muted-foreground uppercase">
           {MANAGEMENT_NAV.label}
         </span>

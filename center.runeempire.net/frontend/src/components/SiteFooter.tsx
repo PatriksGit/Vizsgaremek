@@ -58,7 +58,7 @@ export function SiteFooter({ keepsPage = false }: { keepsPage?: boolean }) {
       <div className="border-t border-border">
         <div className="mx-auto flex max-w-300 flex-col gap-2 px-4 py-6 text-xs sm:px-6 md:flex-row md:justify-between md:gap-8">
           {/* shrink-0: at 768 px the long notice beside it squeezed "© 2026 RuneEmpire" onto two lines. */}
-          <p className="shrink-0">© {new Date().getFullYear()} {site.name}</p>
+          <p className="shrink-0">© {new Date().getFullYear()} {site.serverName}</p>
           <p className="max-w-xl text-balance md:text-right">{site.minecraftNotice}</p>
         </div>
       </div>

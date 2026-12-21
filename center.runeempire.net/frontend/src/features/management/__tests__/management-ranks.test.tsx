@@ -282,7 +282,7 @@ it('Új rang leads to the create page', async () => {
 
   expect((await screen.findByRole('link', { name: 'Új rang' })).getAttribute('href')).toBe('/management/gazdasag/uj-rang')
   expect(screen.getByRole('heading', { level: 1, name: 'Gazdaság' })).toBeTruthy()
-  expect(document.title).toBe('Gazdaság | Management | RuneEmpire')
+  expect(document.title).toBe('Gazdaság | Management | RuneCenter')
   expect(screen.getByRole('heading', { name: 'Rangok' })).toBeTruthy()
 })
 

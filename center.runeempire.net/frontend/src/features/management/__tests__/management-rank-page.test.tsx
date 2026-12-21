@@ -455,6 +455,20 @@ it('the empty tile keeps its name while its first image uploads', async () => {
   expect(screen.getByRole('button', { name: 'GIF kiválasztása' })).toBe(button)
 })
 
+it.each([
+  ['GIF', 'gif', 'GIF fájl', gif, 'GIF feltöltve.'],
+  ['prefix', 'prefix', 'Prefix kép fájl', png, 'Prefix kép feltöltve.'],
+])('the first %s is said to be uploaded, not replaced', async (_, part, label, file, text) => {
+  trimMock.mockResolvedValue(png())
+  const empty = { ...ARCHMAGE, gif_url: null, prefix_url: null }
+  renderPage({ [`POST /management/ranks/archmage/${part}`]: () => ok({ ...empty, [`${part}_url`]: '/new' }) }, empty)
+
+  await loaded()
+  pick(label, file())
+
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith(text))
+})
+
 it('an upload keeps the typed text', async () => {
   renderPage({ 'POST /management/ranks/archmage/gif': () => ok({ ...ARCHMAGE, gif_url: '/storage/ranks/archmage-2.gif' }) })
 

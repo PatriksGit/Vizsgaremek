@@ -71,7 +71,7 @@ async function leaveMidUpload(prefixAnswers: boolean) {
   await wait(100)
   if (prefixAnswers) {
     await act(async () => release.prefix({ status: 200, data: { data: { ...RANK, prefix_url: '/new.png' } } }))
-    await screen.findByText('Prefix kép lecserélve.')
+    await screen.findByText('Prefix kép feltöltve.')
   }
   // Far less than the toast's eight seconds.
   await wait(700)

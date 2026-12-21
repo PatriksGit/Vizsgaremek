@@ -9,7 +9,7 @@ import { MANAGEMENT_NAV } from '@/features/app/nav'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 
-/** The page's <title> ("<page> | Management | RuneEmpire") alone: for a page whose visible h1 is its own (the player's name). */
+/** The page's <title> ("<page> | Management | RuneCenter") alone: for a page whose visible h1 is its own (the player's name). */
 export function DocTitle({ title }: { title: string }) {
   return <title>{`${title} | ${MANAGEMENT_NAV.label} | ${site.name}`}</title>
 }

@@ -37,7 +37,7 @@ describe('the forgotten password address', { timeout: 15_000 }, () => {
     await open('/forgot-password')
 
     expect(await forgotPanelIsActive()).toBe(true)
-    expect(document.title).toBe('Elfelejtett jelszó | RuneEmpire')
+    expect(document.title).toBe('Elfelejtett jelszó | RuneCenter')
     expect(screen.getByRole('link', { name: 'Vissza a belépéshez' }).getAttribute('href')).toBe('/login')
   })
 

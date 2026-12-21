@@ -46,7 +46,7 @@ it('shows the player on top: the name and the own e-mail address', () => {
   expect(within(profile).getByText('Steve_01')).toBeTruthy()
   expect(within(profile).getByText('steve@example.com')).toBeTruthy()
   expect(screen.getByRole('heading', { level: 1, name: 'Beállítások' })).toBeTruthy()
-  expect(document.title).toBe('Beállítások | RuneEmpire')
+  expect(document.title).toBe('Beállítások | RuneCenter')
 })
 
 it('keeps the password form closed until "Jelszó módosítása", and Mégse closes it empty', () => {

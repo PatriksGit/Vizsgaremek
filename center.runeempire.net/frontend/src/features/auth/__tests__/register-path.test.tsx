@@ -36,11 +36,11 @@ describe('a registration link opens the registration form', { timeout: 15_000 },
 
   it('control: /register', async () => {
     await openAsGuest('/register')
-    expect(activeForm()).toEqual({ register: true, login: false, title: 'Regisztráció | RuneEmpire' })
+    expect(activeForm()).toEqual({ register: true, login: false, title: 'Regisztráció | RuneCenter' })
   })
 
   it.each(['/register/', '/Register'])('%s (a shared link with a trailing slash or a capital)', async (path) => {
     await openAsGuest(path)
-    expect(activeForm()).toEqual({ register: true, login: false, title: 'Regisztráció | RuneEmpire' })
+    expect(activeForm()).toEqual({ register: true, login: false, title: 'Regisztráció | RuneCenter' })
   })
 })

@@ -66,7 +66,7 @@ async function bothShown(gifAnswersLast: boolean) {
   await waitFor(() => expect(release.prefix).toBeDefined())
   for (const part of gifAnswersLast ? ['prefix', 'gif'] : ['gif', 'prefix']) {
     await act(async () => release[part]())
-    const text = part === 'gif' ? 'GIF lecserélve.' : 'Prefix kép lecserélve.'
+    const text = part === 'gif' ? 'GIF feltöltve.' : 'Prefix kép feltöltve.'
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith(text))
   }
   await act(() => new Promise((resolve) => setTimeout(resolve, 20)))

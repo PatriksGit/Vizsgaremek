@@ -16,7 +16,7 @@ export function AppFooter() {
     <footer className="mt-auto pt-2 text-xs text-faint">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border pt-5">
         <div className="flex flex-col gap-y-3 md:flex-row md:flex-wrap md:items-center md:gap-x-5 md:gap-y-2">
-          <p className="max-md:order-last">© {new Date().getFullYear()} {site.name}</p>
+          <p className="max-md:order-last">© {new Date().getFullYear()} {site.serverName}</p>
           {/* The columns may shrink below their longest label (it wraps) and the gap with the window: with large browser text
               the social column ran off the phone. */}
           <ul className="grid auto-cols-[minmax(0,auto)] grid-flow-col grid-rows-3 justify-start gap-x-[min(2.5rem,12.5vw)] md:flex md:flex-wrap md:items-center md:gap-x-5 md:gap-y-2">

@@ -54,7 +54,7 @@ export function DiscordCard({ className }: { className?: string }) {
         </span>
         <span className="flex min-w-0 flex-[1_1_min-content] flex-col leading-tight">
           <CardTitle id="discord-title">Discord</CardTitle>
-          <span className="text-xs text-muted-foreground">{site.name} közösség</span>
+          <span className="text-xs text-muted-foreground">{site.serverName} közösség</span>
         </span>
         {widget ? (
           <span className="ms-auto flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">

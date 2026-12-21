@@ -163,7 +163,7 @@ it('signed out without an error forwards to the Google redirect at once, with no
   expect(replace).toHaveBeenCalledTimes(1)
   expect(screen.getByRole('status').textContent).toBe('Átirányítás a Google-belépéshez…')
   expect(screen.queryByText('Management belépés')).toBeNull()
-  expect(document.title).toBe('Management | RuneEmpire')
+  expect(document.title).toBe('Management | RuneCenter')
 })
 
 async function expectToastAndHome(text: string, description?: string) {

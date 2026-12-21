@@ -86,7 +86,7 @@ it('the browser Back from the registration tab keeps the open 2FA code step', { 
   // Back to the login: the same history entry the reset made.
   window.history.back()
   await waitFor(() => expect(window.location.pathname).toBe('/login'))
-  await waitFor(() => expect(document.title).toBe('Belépés | RuneEmpire'))
+  await waitFor(() => expect(document.title).toBe('Belépés | RuneCenter'))
 
   expect(codeStepOpen()).toBe(true)
 })
@@ -96,7 +96,7 @@ it('control: the Belépés tab back from the registration keeps the open 2FA cod
 
   fireEvent.click(visibleTab('Belépés'))
   await waitFor(() => expect(window.location.pathname).toBe('/login'))
-  await waitFor(() => expect(document.title).toBe('Belépés | RuneEmpire'))
+  await waitFor(() => expect(document.title).toBe('Belépés | RuneCenter'))
 
   expect(codeStepOpen()).toBe(true)
 })

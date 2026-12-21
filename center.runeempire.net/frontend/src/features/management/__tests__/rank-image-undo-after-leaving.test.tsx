@@ -98,7 +98,7 @@ async function storedGif(leaveDuringRemoval: boolean) {
   fireEvent.change(screen.getByLabelText('GIF fájl'), {
     target: { files: [new File([new Uint8Array(9)], 'new.gif', { type: 'image/gif' })] },
   })
-  await waitFor(() => expect(texts()).toContain('GIF lecserélve.'))
+  await waitFor(() => expect(texts()).toContain('GIF feltöltve.'))
 
   const undo = toasts.up.find(({ action }) => action?.label === 'Visszavonás')
   await act(async () => undo?.action?.onClick())

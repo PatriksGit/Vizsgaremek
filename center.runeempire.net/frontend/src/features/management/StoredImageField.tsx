@@ -106,6 +106,7 @@ function useImageWrites(part: Part) {
 const STORED = {
   gif: {
     check: checkedGif,
+    uploaded: 'GIF feltöltve.',
     changed: 'GIF lecserélve.',
     removed: 'GIF eltávolítva.',
     restored: 'GIF visszaállítva.',
@@ -113,6 +114,7 @@ const STORED = {
   },
   prefix: {
     check: checkedPrefix,
+    uploaded: 'Prefix kép feltöltve.',
     changed: 'Prefix kép lecserélve.',
     removed: 'Prefix kép eltávolítva.',
     restored: 'Prefix kép visszaállítva.',
@@ -144,7 +146,7 @@ export function StoredImageField({ rank, part }: { rank: ManagementRank; part: P
   const change = useChangeRankImage(rank.group, part)
   const removal = useRemoveRankImage(rank.group, part)
   const writes = useImageWrites(part)
-  const { check, changed, removed, restored, file } = STORED[part]
+  const { check, uploaded, changed, removed, restored, file } = STORED[part]
   const url = part === 'gif' ? rank.gifUrl : rank.prefixUrl
 
   const send = (ready: File) => change.mutateAsync(ready)
@@ -161,7 +163,7 @@ export function StoredImageField({ rank, part }: { rank: ManagementRank; part: P
       image={url ? <TileImage part={part} url={url} name={rank.name} /> : null}
       busy={writes.busy}
       error={writes.error}
-      onPick={(picked) => writes.upload(picked, check, send, changed)}
+      onPick={(picked) => writes.upload(picked, check, send, url ? changed : uploaded)}
       onRemove={() => writes.remove(removeWithUndo)}
     />
   )

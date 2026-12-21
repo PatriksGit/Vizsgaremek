@@ -88,7 +88,7 @@ export function RailLogo({ to }: { to?: string }) {
     return <div className="shrink-0">{image}</div>
   }
   return (
-    <Link to={to} aria-label={site.name} onClick={blurAfterPointerClick} className={cn('shrink-0 rounded-full', focusRing)}>
+    <Link to={to} aria-label={site.serverName} onClick={blurAfterPointerClick} className={cn('shrink-0 rounded-full', focusRing)}>
       {image}
     </Link>
   )
