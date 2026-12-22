@@ -182,5 +182,7 @@ class MyRuneLogControllerTest extends TestCase
         config(['database.plugins.runepoints' => 'center_missing_test']);
 
         $this->log()->assertServiceUnavailable()->assertJsonPath('code', 'runes.unavailable');
+
+        Exceptions::assertReportedCount(1);
     }
 }

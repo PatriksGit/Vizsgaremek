@@ -68,11 +68,21 @@ class RunManagementAction
             $change();
         } catch (Throwable $exception) {
             // A lost connection does not tell whether the change landed: the row stays, rather one too many than one missing.
-            if (! $this->causedByLostConnection($exception)) {
+            if (! $this->outcomeUnknown($exception)) {
                 $row->delete();
             }
 
             throw $exception;
         }
+    }
+
+    /**
+     * A lost connection, or a new one that could not be made: Laravel sends a statement again when its answer was
+     * lost, and what comes up here is then the error of the reconnect ("SQLSTATE[HY000] [1040] Too many connections";
+     * a server's answer to a statement reads "SQLSTATE[...]: ...").
+     */
+    private function outcomeUnknown(Throwable $exception): bool
+    {
+        return $this->causedByLostConnection($exception) || preg_match('/\ASQLSTATE\[\w+\] \[\d+\]/', $exception->getMessage()) === 1;
     }
 }

@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Actions\RecordAccountCountry;
+use App\Actions\LogInAccount;
 use App\Actions\VerifyRegistration;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\VerifyRegistrationRequest;
+use App\Http\Requests\VerifyMailedCodeRequest;
 use App\Http\Resources\AccountResource;
-use App\Support\PasswordResetPermission;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
 
 class VerifyRegistrationController extends Controller
 {
@@ -21,7 +19,7 @@ class VerifyRegistrationController extends Controller
      * token is only read here, never created: a browser that has none did not
      * start a registration.
      */
-    public function __invoke(VerifyRegistrationRequest $request, VerifyRegistration $verifyRegistration, RecordAccountCountry $recordCountry): JsonResponse
+    public function __invoke(VerifyMailedCodeRequest $request, VerifyRegistration $verifyRegistration, LogInAccount $logInAccount): JsonResponse
     {
         $ownerToken = $request->hasSession() ? $request->session()->get('registration_owner') : null;
 
@@ -35,13 +33,7 @@ class VerifyRegistrationController extends Controller
         $account->refresh();
 
         if ($request->hasSession()) {
-            // Like the logins: a reset permission open in this browser ends here.
-            PasswordResetPermission::forget($request->session());
-            Auth::guard('web')->login($account);
-            $request->session()->regenerate();
-
-            // Best effort: a failure never breaks a login.
-            rescue(fn () => $recordCountry->handle($account, $request), report: true);
+            $logInAccount->handle($account, $request);
         }
 
         return (new AccountResource($account))->response()->setStatusCode(201);

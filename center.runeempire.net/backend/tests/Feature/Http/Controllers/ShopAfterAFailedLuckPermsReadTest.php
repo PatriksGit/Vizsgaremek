@@ -3,9 +3,9 @@
 namespace Tests\Feature\Http\Controllers;
 
 use App\Models\Rank;
-use App\Support\PluginDatabase;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Exceptions;
+use Tests\Support\MakesLuckPermsGroups;
 use Tests\TestCase;
 
 /**
@@ -14,7 +14,7 @@ use Tests\TestCase;
  */
 class ShopAfterAFailedLuckPermsReadTest extends TestCase
 {
-    use LazilyRefreshDatabase;
+    use LazilyRefreshDatabase, MakesLuckPermsGroups;
 
     /** @return list<array{string, string|null}> each rank's group and colour, after a good read and one that fails or not */
     private function shop(bool $fails): array
@@ -23,11 +23,7 @@ class ShopAfterAFailedLuckPermsReadTest extends TestCase
         Exceptions::fake();
         foreach (['dragon' => 15, 'caster' => 10] as $group => $weight) {
             Rank::factory()->create(['group' => $group, 'sort_order' => 100 - $weight, 'color' => null]);
-            foreach (["weight.{$weight}", 'meta.color.#AABBCC'] as $permission) {
-                PluginDatabase::table('luckperms', 'luckperms_group_permissions')->insert([
-                    'name' => $group, 'permission' => $permission, 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{}',
-                ]);
-            }
+            $this->luckPermsGroup($group, ["weight.{$weight}", 'meta.color.#AABBCC']);
         }
         $this->getJson('/api/ranks')->assertOk();
         $this->travel(2)->minutes();

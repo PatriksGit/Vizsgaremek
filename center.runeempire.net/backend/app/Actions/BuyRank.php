@@ -167,7 +167,7 @@ class BuyRank
                     'currency' => 'rune',
                 ]);
             });
-        } catch (UniqueConstraintViolationException|BalanceTooSmall|RunesBusy|AlreadyPermanent $exception) {
+        } catch (UniqueConstraintViolationException|BalanceTooSmall|RunesBusy $exception) {
             // The same request may have gone through in parallel (a double click): it then took the id, and maybe the
             // runes this one misses. This one changed nothing.
             if ($this->alreadyBought($account, $rank, $days, $purchaseId)) {
@@ -177,7 +177,6 @@ class BuyRank
             throw match (true) {
                 $exception instanceof BalanceTooSmall => new NotEnoughRunes,
                 $exception instanceof RunesBusy => new PurchaseBusy($exception),
-                $exception instanceof AlreadyPermanent => $exception,
                 // The id is some other rune transaction's (a game server's, say).
                 default => self::idTaken(),
             };

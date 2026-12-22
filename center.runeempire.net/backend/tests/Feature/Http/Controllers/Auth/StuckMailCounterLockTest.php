@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
+use Tests\Support\UsesDatabaseCache;
 use Tests\TestCase;
 
 /**
@@ -16,25 +17,14 @@ use Tests\TestCase;
  */
 class StuckMailCounterLockTest extends TestCase
 {
-    use LazilyRefreshDatabase;
-
-    private mixed $saved = null;
+    use LazilyRefreshDatabase, UsesDatabaseCache;
 
     protected function setUp(): void
     {
-        $this->saved = $_SERVER['CACHE_STORE'] ?? null;
-        $_SERVER['CACHE_STORE'] = 'database';
         parent::setUp();
-        $this->assertSame('database', config('cache.default'));
         // Migrates now (the first query does): it takes longer than the lock below lives.
         $this->assertDatabaseCount('cache_locks', 0);
         Notification::fake();
-    }
-
-    protected function tearDown(): void
-    {
-        parent::tearDown();
-        $_SERVER['CACHE_STORE'] = $this->saved;
     }
 
     private function register(): int

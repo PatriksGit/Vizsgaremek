@@ -476,6 +476,21 @@ class GoogleSignInTest extends TestCase
         $this->assertNull($this->grant());
     }
 
+    public function test_callback_when_luckperms_cannot_be_read_is_forbidden(): void
+    {
+        Exceptions::fake();
+        Manager::create(['email' => 'boss@example.com']);
+        $this->logIn();
+        config(['database.plugins.luckperms' => 'center_missing_test']);
+        // Google would vouch for a listed address: only the unreadable permission stands in the way.
+        $this->fakeGoogle()->shouldReceive('user')->andReturn($this->googleUser('boss@example.com'));
+
+        $this->backFromGoogle()->assertRedirect(self::FRONTEND.'/management?error=management.forbidden');
+
+        $this->assertNull($this->grant());
+        Exceptions::assertReported(QueryException::class);
+    }
+
     public function test_callback_for_a_guest_goes_to_login(): void
     {
         $this->fakeGoogle()->shouldNotReceive('user');

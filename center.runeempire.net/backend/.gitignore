@@ -15,10 +15,5 @@
 /.phpunit.cache
 /public/storage
 /storage/*.key
-/storage/pail
 _ide_helper.php
 .phpactor.json
-
-# Homestead
-Homestead.json
-Homestead.yaml

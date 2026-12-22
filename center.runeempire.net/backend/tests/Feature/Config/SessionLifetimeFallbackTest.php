@@ -15,38 +15,6 @@ class SessionLifetimeFallbackTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    /**
-     * The session config Laravel would build with one .env value replaced.
-     *
-     * @return array<string, mixed>
-     */
-    private function sessionConfigWith(string $variable, string $value): array
-    {
-        $saved = [$_SERVER[$variable] ?? null, $_ENV[$variable] ?? null, getenv($variable)];
-        unset($_SERVER[$variable], $_ENV[$variable]);
-        putenv($variable);
-        $_SERVER[$variable] = $value;
-
-        try {
-            return array_merge(
-                require base_path('vendor/laravel/framework/config/session.php'),
-                require config_path('session.php'),
-            );
-        } finally {
-            unset($_SERVER[$variable]);
-            [$server, $env, $put] = $saved;
-            if ($server !== null) {
-                $_SERVER[$variable] = $server;
-            }
-            if ($env !== null) {
-                $_ENV[$variable] = $env;
-            }
-            if ($put !== false) {
-                putenv("{$variable}={$put}");
-            }
-        }
-    }
-
     private function loginThenAskWhoAmI(string $lifetime): mixed
     {
         // Production's redis driver is Laravel's CacheBasedSessionHandler over
@@ -57,7 +25,7 @@ class SessionLifetimeFallbackTest extends TestCase
         config([
             'session.driver' => 'memcached',
             'session.store' => 'array',
-            'session.lifetime' => $this->sessionConfigWith('SESSION_LIFETIME', $lifetime)['lifetime'],
+            'session.lifetime' => $this->configWith('session.php', ['SESSION_LIFETIME' => $lifetime])['lifetime'],
         ]);
         $this->app['session']->forgetDrivers();
 

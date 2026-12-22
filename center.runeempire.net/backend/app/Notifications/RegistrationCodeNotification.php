@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\HtmlString;
 
 /**
  * Mails the registration code. Not queued: the registration request reports
@@ -38,7 +39,8 @@ class RegistrationCodeNotification extends Notification
         return (new MailMessage)
             ->subject('RuneEmpire regisztrációs kód')
             ->greeting('Szia!')
-            ->line('A(z) **'.str_replace('_', '\_', $this->displayName)."** fiók regisztrációs kódja: **{$this->code}**")
+            // An underscore would be Markdown emphasis; as an entity it is right in the plain text part too (a backslash stays visible there).
+            ->line(new HtmlString('A(z) **'.str_replace('_', '&#95;', $this->displayName)."** fiók regisztrációs kódja: **{$this->code}**"))
             ->line("A kód {$this->expiresInMinutes} percig érvényes.")
             ->line('Ha nem te regisztráltál, hagyd figyelmen kívül ezt a levelet.')
             ->salutation('RuneEmpire');

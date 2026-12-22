@@ -29,6 +29,9 @@ class FindShopRanks
      */
     private const LUCKPERMS_FAILURE_CACHE_SECONDS = 15;
 
+    /** The last good answer, whatever ranks it was read for: a rank created or deleted during an outage keeps the others' order and colours. */
+    private const LUCKPERMS_LAST_KEY = 'rank-luckperms:last';
+
     public function __construct(
         private readonly FindRank $findRank,
         private readonly FindGroupHolders $findGroupHolders,
@@ -55,7 +58,7 @@ class FindShopRanks
 
         $details = Cache::get($key);
         if (! is_array($details)) {
-            $details = Cache::get($key.':last', []);
+            $details = Cache::get(self::LUCKPERMS_LAST_KEY, []);
 
             // add() lets one visitor through, like the Discord widget: whoever comes while LuckPerms has not answered
             // it yet (up to 5 s) gets the last good answer instead of waiting for LuckPerms too.
@@ -66,7 +69,7 @@ class FindShopRanks
                 if ($read !== null) {
                     $details = $read;
                     Cache::put($key, $details, self::LUCKPERMS_CACHE_SECONDS);
-                    Cache::put($key.':last', $details, now()->addDay());
+                    Cache::put(self::LUCKPERMS_LAST_KEY, $details, now()->addDay());
                 }
             }
         }

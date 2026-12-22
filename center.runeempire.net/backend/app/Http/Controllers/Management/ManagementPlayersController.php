@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ListManagementPlayersRequest;
 use App\Http\Resources\ManagementPlayerRowResource;
 use App\Models\Account;
+use App\Support\LikePattern;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -106,7 +107,7 @@ class ManagementPlayersController extends Controller
                 'email' => Account::normalizeEmail($q),
                 default => $q,
             };
-            $match->orWhere(self::COLUMNS[$kind], 'like', str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $start).'%');
+            $match->orWhere(self::COLUMNS[$kind], 'like', LikePattern::escape($start).'%');
         }
     }
 

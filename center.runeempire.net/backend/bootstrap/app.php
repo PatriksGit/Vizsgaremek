@@ -14,6 +14,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Session\SessionManager;
 use Laravel\Sanctum\Http\Middleware\AuthenticateSession;
@@ -46,6 +47,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // The guard of every management route (the permission and a live, listed Google grant).
         $middleware->alias(['management' => EnsureManagementAccess::class]);
+        // ...and before the {player} / {rank} bindings: otherwise a player without the permission got their 404.
+        $middleware->prependToPriorityList(SubstituteBindings::class, EnsureManagementAccess::class);
 
         // An API has no login page: guests get a JSON 401, never a redirect.
         $middleware->redirectGuestsTo(fn () => null);
@@ -60,7 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
         Integration::handles($exceptions);
 
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api', 'api/*') || $request->expectsJson(),
+            fn (Request $request) => ApiErrorResponse::covers($request) || $request->expectsJson(),
         );
 
         // A wait for a lock ran out: mostly the session's (config/session.php `block`), held by another request

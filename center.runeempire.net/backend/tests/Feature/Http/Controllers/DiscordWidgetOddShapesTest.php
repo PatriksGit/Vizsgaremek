@@ -53,4 +53,19 @@ class DiscordWidgetOddShapesTest extends TestCase
         $this->getJson('/api/discord-widget')->assertOk();
         Http::assertSentCount(1);
     }
+
+    public function test_odd_fields_from_discord_become_empty_ones(): void
+    {
+        Http::fake([self::WIDGET_URL => Http::response([
+            'presence_count' => '7', 'instant_invite' => ['x'],
+            'channels' => ['x', ['id' => 5, 'name' => null]],
+            'members' => [3, ['username' => ['x'], 'avatar_url' => 12, 'status' => [], 'channel_id' => []]],
+        ])]);
+
+        $this->getJson('/api/discord-widget')->assertOk()->assertExactJson(['data' => [
+            'presence_count' => 7, 'instant_invite' => null,
+            'channels' => [['id' => '5', 'name' => '']],
+            'members' => [['username' => '', 'avatar_url' => null, 'status' => 'online', 'channel_id' => null]],
+        ]]);
+    }
 }

@@ -263,4 +263,13 @@ class ManagementPlayerDetailsTest extends TestCase
         $this->actingAs($this->manager, 'web')->getJson('/api/players?q=ste', self::FROM_WEBSITE)
             ->assertOk()->assertExactJson(['data' => [['name' => 'Steve']], 'meta' => ['more' => 0]]);
     }
+
+    public function test_at_most_20_same_ip_accounts_are_listed(): void
+    {
+        Account::factory()->create(['display_name' => 'Steve', 'last_ip' => '9.9.9.9']);
+        Account::factory()->count(21)->create(['last_ip' => '9.9.9.9']);
+        $this->signInAsManager($this->manager);
+
+        $this->details('Steve')->assertOk()->assertJsonCount(20, 'data.same_ip_accounts');
+    }
 }

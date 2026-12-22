@@ -70,20 +70,12 @@ class FindRank
      */
     public function groupsFor(array $uuids): array
     {
-        $now = now()->getTimestamp();
-
         /** @var array<string, array<string, int|null>> $groups uuid => group => when it runs out (null: for good) */
         $groups = array_fill_keys($uuids, []);
 
-        $given = PluginDatabase::table('luckperms', 'luckperms_user_permissions')
+        $given = PluginDatabase::liveNodes(PluginDatabase::table('luckperms', 'luckperms_user_permissions'))
             ->whereIn('uuid', $uuids)
             ->where('permission', 'like', 'group.%')
-            ->where('value', 1)
-            ->where('server', 'global')
-            ->where('world', 'global')
-            // Other contexts (gamemode=..., a second server) are in this column; a node bound to one applies only there.
-            ->where('contexts', '{}')
-            ->where(fn (Builder $query) => $query->where('expiry', 0)->orWhere('expiry', '>', $now))
             ->get(['uuid', 'permission', 'expiry']);
 
         // A deleted group's nodes stay on its players (/lp deletegroup keeps them), but LuckPerms skips them.
@@ -136,13 +128,7 @@ class FindRank
             ->whereIn('name', $groups)
             ->where(fn (Builder $query) => $query
                 ->where('permission', 'like', 'weight.%')
-                ->orWhere(fn (Builder $meta) => $meta
-                    ->where('permission', 'like', 'meta.color.%')
-                    ->where('value', 1)
-                    ->where('server', 'global')
-                    ->where('world', 'global')
-                    ->where('contexts', '{}')
-                    ->where(fn (Builder $expiry) => $expiry->where('expiry', 0)->orWhere('expiry', '>', now()->getTimestamp()))))
+                ->orWhere(fn (Builder $meta) => PluginDatabase::liveNodes($meta)->where('permission', 'like', 'meta.color.%')))
             ->get(['name', 'permission']);
 
         $weights = [];

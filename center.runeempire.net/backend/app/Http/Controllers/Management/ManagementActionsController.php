@@ -7,6 +7,7 @@ use App\Http\Requests\ListManagementActionsRequest;
 use App\Http\Resources\ManagementActionResource;
 use App\Models\Account;
 use App\Models\ManagementAction;
+use App\Support\LikePattern;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Pagination\CursorPaginator;
@@ -38,7 +39,7 @@ class ManagementActionsController extends Controller
         $q = $request->string('q')->value();
         if ($q !== '') {
             // The four columns are one group, so the kind and player filters still apply to every match.
-            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';
+            $like = '%'.LikePattern::escape($q).'%';
             $actions->where(fn (Builder $match) => $match
                 ->where('target_name', 'like', $like)
                 ->orWhere('manager_name', 'like', $like)

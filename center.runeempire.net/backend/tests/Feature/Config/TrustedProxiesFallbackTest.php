@@ -17,34 +17,6 @@ class TrustedProxiesFallbackTest extends TestCase
     use LazilyRefreshDatabase;
 
     /**
-     * config/trustedproxy.php evaluated the way Laravel loads it, with one .env value.
-     */
-    private function trustedProxiesWith(string $value): mixed
-    {
-        $variable = 'TRUSTED_PROXIES';
-        $saved = [$_SERVER[$variable] ?? null, $_ENV[$variable] ?? null, getenv($variable)];
-        unset($_SERVER[$variable], $_ENV[$variable]);
-        putenv($variable);
-        $_SERVER[$variable] = $value;
-
-        try {
-            return (require config_path('trustedproxy.php'))['proxies'];
-        } finally {
-            unset($_SERVER[$variable]);
-            [$server, $env, $put] = $saved;
-            if ($server !== null) {
-                $_SERVER[$variable] = $server;
-            }
-            if ($env !== null) {
-                $_ENV[$variable] = $env;
-            }
-            if ($put !== false) {
-                putenv("{$variable}={$put}");
-            }
-        }
-    }
-
-    /**
      * A wrong login as forwarded by Cloudflare Tunnel (REMOTE_ADDR 127.0.0.1).
      */
     private function loginFrom(string $client): TestResponse
@@ -59,7 +31,7 @@ class TrustedProxiesFallbackTest extends TestCase
     private function twoVisitorsWith(string $trustedProxies): TestResponse
     {
         config([
-            'trustedproxy.proxies' => $this->trustedProxiesWith($trustedProxies),
+            'trustedproxy.proxies' => $this->configWith('trustedproxy.php', ['TRUSTED_PROXIES' => $trustedProxies])['proxies'],
             'rate_limits.login.per_minute_per_ip' => 1,
         ]);
 

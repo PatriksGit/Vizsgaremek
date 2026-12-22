@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\Mailer\Exception\TransportException;
+use Tests\Support\UsesDatabaseCache;
 use Tests\TestCase;
 
 /**
@@ -16,25 +17,14 @@ use Tests\TestCase;
  */
 class RegistrationWaitAfterAFailedMailTest extends TestCase
 {
-    use LazilyRefreshDatabase;
-
-    private mixed $saved = null;
+    use LazilyRefreshDatabase, UsesDatabaseCache;
 
     protected function setUp(): void
     {
-        $this->saved = $_SERVER['CACHE_STORE'] ?? null;
-        $_SERVER['CACHE_STORE'] = 'database';
         parent::setUp();
-        $this->assertSame('database', config('cache.default'));
         config(['rate_limits.registration_mail.cooldown_seconds' => 600]);
         $this->assertDatabaseCount('cache_locks', 0);
         Exceptions::fake();
-    }
-
-    protected function tearDown(): void
-    {
-        parent::tearDown();
-        $_SERVER['CACHE_STORE'] = $this->saved;
     }
 
     private function register(string $name = 'PatrikT'): TestResponse

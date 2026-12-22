@@ -34,7 +34,7 @@ class GameRedis
         $this->publish(self::ORDERS, '1');
     }
 
-    public function publish(string $channel, string $message): void
+    private function publish(string $channel, string $message): void
     {
         rescue(fn () => $this->send($channel, $message), report: true);
     }

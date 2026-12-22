@@ -8,8 +8,8 @@ use Illuminate\Contracts\Session\Session;
 /**
  * The management grant: this browser session's account signed in with Google
  * as a manager's address. It lives only in the server-side session, so it
- * ends with the website login (logout, password change or reset, a lock),
- * and lasts management.session_minutes after the last management request.
+ * ends with the website login (logout, a reset, a lock, a password change in
+ * another browser: the one that changed it stays signed in), and lasts management.session_minutes after the last management request.
  */
 class ManagementSession
 {

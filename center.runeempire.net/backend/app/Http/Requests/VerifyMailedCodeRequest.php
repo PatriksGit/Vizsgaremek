@@ -6,14 +6,17 @@ use App\Models\Account;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class VerifyPasswordResetCodeRequest extends FormRequest
+class VerifyMailedCodeRequest extends FormRequest
 {
     use NormalizesEmail;
 
     /**
      * Get the validation rules that apply to the request.
      *
-     * The code must be a string: a JSON number would lose leading zeros.
+     * The code must be a string: a JSON number would lose leading zeros. The
+     * email follows the registration's ASCII format, so an accented variant
+     * of an address (which MySQL matches to the same row)
+     * cannot get a rate limit counter of its own.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */

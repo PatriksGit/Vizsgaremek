@@ -7,12 +7,13 @@ use App\Models\Rank;
 use App\Support\PluginDatabase;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\MakesLuckPermsGroups;
 use Tests\TestCase;
 
 /** A purchase id that is used already, sent again with a huge number of days. */
 class BuyRankHugeDaysTest extends TestCase
 {
-    use LazilyRefreshDatabase;
+    use LazilyRefreshDatabase, MakesLuckPermsGroups;
 
     private Account $player;
 
@@ -22,10 +23,7 @@ class BuyRankHugeDaysTest extends TestCase
 
         $this->player = Account::factory()->create(['display_name' => 'Steve']);
         Rank::factory()->withPrices([30 => 1000])->create(['group' => 'dragon']);
-        PluginDatabase::table('luckperms', 'luckperms_groups')->insert(['name' => 'dragon']);
-        PluginDatabase::table('luckperms', 'luckperms_group_permissions')->insert([
-            'name' => 'dragon', 'permission' => 'weight.20', 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{}',
-        ]);
+        $this->luckPermsGroup('dragon', ['weight.20']);
         PluginDatabase::table('runepoints', 'balances')->insert(['uuid' => $this->player->uuid, 'name' => 'Steve', 'points' => 1500]);
         $this->buy(30)->assertCreated();
     }

@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\HtmlString;
 
 /**
  * Mails the password reset code. Not queued: the request reports a sending
@@ -38,7 +39,8 @@ class PasswordResetCodeNotification extends Notification
         return (new MailMessage)
             ->subject('RuneEmpire jelszó-visszaállító kód')
             ->greeting('Szia!')
-            ->line('A(z) **'.str_replace('_', '\_', $this->displayName)."** fiók jelszó-visszaállító kódja: **{$this->code}**")
+            // An underscore would be Markdown emphasis; as an entity it is right in the plain text part too (a backslash stays visible there).
+            ->line(new HtmlString('A(z) **'.str_replace('_', '&#95;', $this->displayName)."** fiók jelszó-visszaállító kódja: **{$this->code}**"))
             ->line("A kód {$this->expiresInMinutes} percig érvényes.")
             ->line('Ha nem te kérted, hagyd figyelmen kívül ezt a levelet, a jelszavad nem változik.')
             ->salutation('RuneEmpire');

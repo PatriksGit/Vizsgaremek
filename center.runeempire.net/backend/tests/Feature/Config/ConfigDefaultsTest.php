@@ -15,45 +15,6 @@ use Tests\TestCase;
  */
 class ConfigDefaultsTest extends TestCase
 {
-    /**
-     * Load a config file with environment variables replaced (null removes one).
-     *
-     * @param  array<string, string|null>  $variables
-     * @return array<string, mixed>
-     */
-    private function configWith(string $file, array $variables): array
-    {
-        $saved = [];
-
-        foreach ($variables as $variable => $value) {
-            $saved[$variable] = [$_SERVER[$variable] ?? null, $_ENV[$variable] ?? null, getenv($variable)];
-            unset($_SERVER[$variable], $_ENV[$variable]);
-            putenv($variable);
-
-            if ($value !== null) {
-                $_SERVER[$variable] = $value;
-            }
-        }
-
-        try {
-            return require config_path($file);
-        } finally {
-            foreach ($saved as $variable => [$server, $env, $put]) {
-                unset($_SERVER[$variable]);
-
-                if ($server !== null) {
-                    $_SERVER[$variable] = $server;
-                }
-                if ($env !== null) {
-                    $_ENV[$variable] = $env;
-                }
-                if ($put !== false) {
-                    putenv("{$variable}={$put}");
-                }
-            }
-        }
-    }
-
     public function test_cloudflare_tunnel_is_trusted_by_default(): void
     {
         $config = $this->configWith('trustedproxy.php', ['TRUSTED_PROXIES' => null]);
@@ -329,5 +290,16 @@ class ConfigDefaultsTest extends TestCase
         }
 
         return $cases;
+    }
+
+    public function test_a_hanging_mail_server_holds_a_worker_for_ten_seconds_at_most(): void
+    {
+        $this->assertSame(10, config('mail.mailers.smtp.timeout'));
+    }
+
+    /** A cache key can hold a player's name or address hash. */
+    public function test_no_trace_carries_cache_keys(): void
+    {
+        $this->assertFalse(config('sentry.tracing.cache'));
     }
 }

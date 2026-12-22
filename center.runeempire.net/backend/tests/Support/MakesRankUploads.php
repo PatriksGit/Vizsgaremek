@@ -2,7 +2,6 @@
 
 namespace Tests\Support;
 
-use App\Support\PluginDatabase;
 use Illuminate\Http\UploadedFile;
 
 /**
@@ -11,10 +10,12 @@ use Illuminate\Http\UploadedFile;
  * file size), in a real UploadedFile. A real UploadedFile reads its type from
  * the bytes, the fake one from the name, and UploadedFile::fake()->image()
  * needs GD, which this project does not use. Plus a LuckPerms group to sell
- * and the text fields of a valid new rank.
+ * (MakesLuckPermsGroups) and the text fields of a valid new rank.
  */
 trait MakesRankUploads
 {
+    use MakesLuckPermsGroups;
+
     /**
      * A GIF that claims to be $width x $height.
      */
@@ -33,23 +34,6 @@ trait MakesRankUploads
         $bytes = (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', true);
 
         return $this->uploadOf(substr_replace($bytes, pack('NN', $width, $height), 16, 8), $padBytes, $name);
-    }
-
-    /**
-     * A LuckPerms group with the given permission nodes, each value 1,
-     * global and permanent (by default a sellable weight of 10).
-     *
-     * @param  list<string>  $permissions
-     */
-    protected function luckPermsGroup(string $name, array $permissions = ['weight.10']): void
-    {
-        PluginDatabase::table('luckperms', 'luckperms_groups')->insert(['name' => $name]);
-
-        foreach ($permissions as $permission) {
-            PluginDatabase::table('luckperms', 'luckperms_group_permissions')->insert([
-                'name' => $name, 'permission' => $permission, 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{}',
-            ]);
-        }
     }
 
     /**

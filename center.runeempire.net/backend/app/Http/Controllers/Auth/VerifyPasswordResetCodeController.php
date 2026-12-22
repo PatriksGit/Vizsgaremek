@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\VerifyPasswordReset;
 use App\Exceptions\Auth\WebsiteOnly;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\VerifyPasswordResetCodeRequest;
+use App\Http\Requests\VerifyMailedCodeRequest;
 use App\Support\PasswordResetPermission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +19,7 @@ class VerifyPasswordResetCodeController extends Controller
      * code, so the e-mail alone never gets past 2FA (owner, 2026-11-22).
      * A visitor who was logged in, as any account, is a guest afterwards.
      */
-    public function __invoke(VerifyPasswordResetCodeRequest $request, VerifyPasswordReset $verifyPasswordReset): JsonResponse
+    public function __invoke(VerifyMailedCodeRequest $request, VerifyPasswordReset $verifyPasswordReset): JsonResponse
     {
         if (! $request->hasSession()) {
             throw WebsiteOnly::passwordReset();

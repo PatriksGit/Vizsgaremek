@@ -119,7 +119,7 @@ class StartRegistrationControllerTest extends TestCase
             'attempts' => 0,
         ]);
         $pending = PendingRegistration::query()->sole();
-        $this->assertStringStartsWith('$argon2id$v=19$m=1024,t=1,p=1$', $pending->password_hash);
+        $this->assertStringStartsWith('$argon2id$v=19$m=8192,t=1,p=1$', $pending->password_hash);
         $this->assertTrue(Hash::check('titkos-jelszo', $pending->password_hash));
         Notification::assertSentOnDemand(
             RegistrationCodeNotification::class,

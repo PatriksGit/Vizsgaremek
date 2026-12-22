@@ -87,9 +87,7 @@ class FindGroupHolders
      */
     private function nodes(): Builder
     {
-        $now = now()->getTimestamp();
-
-        return PluginDatabase::table('luckperms', 'luckperms_user_permissions as held')
+        return PluginDatabase::liveNodes(PluginDatabase::table('luckperms', 'luckperms_user_permissions as held'), 'held.')
             // The global connection's own database is Auth, so this is Auth.accounts.
             ->join('accounts as held_account', 'held_account.uuid', '=', 'held.uuid')
             // A deleted group's nodes stay on its players (/lp deletegroup keeps them), but LuckPerms skips them.
@@ -97,12 +95,6 @@ class FindGroupHolders
                 PluginDatabase::table('luckperms', 'luckperms_groups')->select('name'),
                 'held_group',
                 fn (JoinClause $join) => $join->on('held.permission', '=', DB::raw("CONCAT('group.', held_group.name)")),
-            )
-            ->where('held.value', 1)
-            ->where('held.server', 'global')
-            ->where('held.world', 'global')
-            // Other contexts (gamemode=..., a second server) are in this column; a node bound to one applies only there.
-            ->where('held.contexts', '{}')
-            ->where(fn (Builder $query) => $query->where('held.expiry', 0)->orWhere('held.expiry', '>', $now));
+            );
     }
 }

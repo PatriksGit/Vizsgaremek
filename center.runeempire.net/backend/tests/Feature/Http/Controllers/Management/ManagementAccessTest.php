@@ -248,4 +248,14 @@ class ManagementAccessTest extends TestCase
         $this->getJson('/api/management/me', self::FROM_WEBSITE)->assertUnauthorized();
         $this->assertNull($this->storedGrant());
     }
+
+    public function test_the_management_tools_share_one_limit_per_account(): void
+    {
+        config(['rate_limits.management_actions.per_minute' => 2]);
+        $this->readyManager();
+
+        $this->getJson('/api/management/actions', self::FROM_WEBSITE)->assertOk();
+        $this->getJson('/api/management/players/PatrikT', self::FROM_WEBSITE)->assertOk();
+        $this->postJson('/api/management/players/PatrikT/runes', [], self::FROM_WEBSITE)->assertTooManyRequests();
+    }
 }

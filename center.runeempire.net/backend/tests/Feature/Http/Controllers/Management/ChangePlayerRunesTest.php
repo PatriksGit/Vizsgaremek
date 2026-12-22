@@ -305,7 +305,7 @@ class ChangePlayerRunesTest extends TestCase
         $this->balance(100);
         $this->app->instance(RunePointsWriter::class, new class extends RunePointsWriter
         {
-            public function credit(string $uuid, int $amount, string $actor): int
+            public function credit(string $uuid, int $amount, string $actor): void
             {
                 throw new RuntimeException('RunePoints database down');
             }

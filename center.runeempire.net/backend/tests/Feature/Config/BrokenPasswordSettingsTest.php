@@ -18,36 +18,6 @@ class BrokenPasswordSettingsTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    /**
-     * Load a config file with one environment variable replaced, the way
-     * Laravel would read it from the operator's .env.
-     *
-     * @return array<string, mixed>
-     */
-    private function configWith(string $file, string $variable, string $value): array
-    {
-        $saved = [$_SERVER[$variable] ?? null, $_ENV[$variable] ?? null, getenv($variable)];
-        unset($_SERVER[$variable], $_ENV[$variable]);
-        putenv($variable);
-        $_SERVER[$variable] = $value;
-
-        try {
-            return require config_path($file);
-        } finally {
-            unset($_SERVER[$variable]);
-            [$server, $env, $put] = $saved;
-            if ($server !== null) {
-                $_SERVER[$variable] = $server;
-            }
-            if ($env !== null) {
-                $_ENV[$variable] = $env;
-            }
-            if ($put !== false) {
-                putenv("{$variable}={$put}");
-            }
-        }
-    }
-
     private function register(string $password = 'titkos-jelszo'): TestResponse
     {
         Notification::fake();
@@ -64,12 +34,12 @@ class BrokenPasswordSettingsTest extends TestCase
 
     private function useAuthConfig(string $variable, string $value): void
     {
-        config(['auth.password_length' => $this->configWith('auth.php', $variable, $value)['password_length']]);
+        config(['auth.password_length' => $this->configWith('auth.php', [$variable => $value])['password_length']]);
     }
 
     private function useHashingConfig(string $variable, string $value): void
     {
-        config(['hashing.argon' => $this->configWith('hashing.php', $variable, $value)['argon']]);
+        config(['hashing.argon' => $this->configWith('hashing.php', [$variable => $value])['argon']]);
         app('hash')->forgetDrivers();
     }
 

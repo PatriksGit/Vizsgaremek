@@ -21,8 +21,8 @@ trait RankRules
      * them in its form's order, so prices.N errors land on row N, and the
      * server sorts them by days before storing. The
      * details cap keeps 4-byte characters under the text column's 65,535
-     * bytes. The season's last day must fit the TIMESTAMP column
-     * (1970..2038): a date field lets a year like 0202 or 2099 be typed, and
+     * bytes. The season's last day is between 2000 and 2037 only to catch a
+     * typo: a date field lets a year like 0202 or 20266 be typed. And
      * an impossible day (2027-02-30) fails date_format, so Rank::seasonEnd
      * only ever gets a real day.
      *

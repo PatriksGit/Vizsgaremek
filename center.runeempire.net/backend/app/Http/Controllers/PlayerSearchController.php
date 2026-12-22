@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SearchPlayersRequest;
 use App\Http\Resources\PlayerResource;
 use App\Models\Account;
+use App\Support\LikePattern;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
@@ -30,7 +31,7 @@ class PlayerSearchController extends Controller
      */
     public function __invoke(SearchPlayersRequest $request): AnonymousResourceCollection
     {
-        $prefix = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], Account::usernameFor($request->string('q')->value())).'%';
+        $prefix = LikePattern::escape(Account::usernameFor($request->string('q')->value())).'%';
         $matching = Account::query()->where('username', 'like', $prefix);
 
         $players = (clone $matching)->orderBy('username')->limit(self::SHOWN)->get(['display_name']);

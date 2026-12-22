@@ -4,7 +4,9 @@ namespace Tests\Feature\Http\Controllers;
 
 use App\Models\Account;
 use App\Support\PluginDatabase;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -78,5 +80,58 @@ class SkinOutageTest extends TestCase
         }
 
         $this->assertSame(1, $this->timeoutsForPage($names));
+    }
+
+    /** A browser asks for a whole page of heads together: each request starts while the earlier ones still wait, and each holds a PHP worker. */
+    public function test_heads_asked_at_once_leave_workers_for_the_other_requests(): void
+    {
+        config(['cache.default' => 'database']);
+        $names = [];
+        foreach (range(10, 39) as $i) {
+            $this->playerWithSkin($names[] = "Friend{$i}", $i.str_repeat('0', 62));
+        }
+        $waiting = $mostWaiting = 0;
+        Http::fake(function () use (&$names, &$waiting, &$mostWaiting) {
+            $mostWaiting = max($mostWaiting, ++$waiting);
+            while ($names !== []) {
+                $this->getJson('/api/players/'.array_shift($names).'/skin');
+            }
+            $waiting--;
+
+            throw new ConnectionException('timed out');
+        });
+
+        $this->getJson('/api/players/'.array_shift($names).'/skin')->assertServiceUnavailable();
+
+        $this->assertSame(8, $mostWaiting, 'PHP workers waiting for Mojang at once, of the 16 the server has');
+    }
+
+    public function test_mojang_is_left_alone_for_a_minute_after_an_outage_then_a_texture_is_kept_for_good(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-11-13 12:00:00', 'UTC'));
+        Account::factory()->create(['display_name' => 'PatrikT']);
+        $asked = 0;
+        $down = true;
+        Http::fake(function () use (&$asked, &$down) {
+            $asked++;
+
+            if ($down) {
+                throw new ConnectionException('timed out');
+            }
+
+            return Http::response("\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x00\x40\x00\x00\x00\x40\x08\x06\x00\x00\x00");
+        });
+
+        $this->getJson('/api/players/PatrikT/skin')->assertServiceUnavailable();
+        $down = false;
+        $this->travel(59)->seconds();
+        $this->getJson('/api/players/PatrikT/skin')->assertServiceUnavailable();
+        $this->assertSame(1, $asked, 'asked again within the minute');
+
+        $this->travel(2)->seconds();
+        $this->get('/api/players/PatrikT/skin')->assertOk();
+        $this->travel(30)->days();
+        $this->get('/api/players/PatrikT/skin')->assertOk();
+        $this->assertSame(2, $asked, 'a stored texture was downloaded again');
     }
 }

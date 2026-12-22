@@ -9,12 +9,13 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\MakesLuckPermsGroups;
 use Tests\TestCase;
 
 /** What an order already in RuneWeb's queue means for a purchase, and a held balance row is a 409. */
 class BuyRankOtherOrdersTest extends TestCase
 {
-    use LazilyRefreshDatabase;
+    use LazilyRefreshDatabase, MakesLuckPermsGroups;
 
     private Account $player;
 
@@ -24,10 +25,7 @@ class BuyRankOtherOrdersTest extends TestCase
 
         $this->player = Account::factory()->create(['display_name' => 'Steve']);
         Rank::factory()->withPrices([30 => 1000])->create(['group' => 'dragon']);
-        PluginDatabase::table('luckperms', 'luckperms_groups')->insert(['name' => 'dragon']);
-        PluginDatabase::table('luckperms', 'luckperms_group_permissions')->insert([
-            'name' => 'dragon', 'permission' => 'weight.20', 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{}',
-        ]);
+        $this->luckPermsGroup('dragon', ['weight.20']);
     }
 
     private function buy(?string $purchaseId = null): TestResponse

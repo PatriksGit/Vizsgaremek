@@ -12,7 +12,6 @@ use App\Models\PasswordResetCode;
 use App\Support\LoginFailures;
 use App\Support\PasswordResetPermission;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class ResetPasswordController extends Controller
@@ -51,7 +50,11 @@ class ResetPasswordController extends Controller
 
         // A code mailed since this one was verified must not undo the reset.
         PasswordResetCode::query()->where('account_id', $account->id)->delete();
-        $account->update(['password_hash' => Hash::make($request->validated('password'))]);
+
+        if (! $account->replacePassword($request->validated('password'))) {
+            throw new ResetExpired;
+        }
+
         PasswordResetPermission::forget($request->session());
         // The way back in when someone used up the name's failed logins: the new password works at once.
         LoginFailures::clear($account->username);

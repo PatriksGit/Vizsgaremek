@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\MakesLuckPermsGroups;
 use Tests\TestCase;
 
 /**
@@ -21,7 +22,7 @@ use Tests\TestCase;
  */
 class RuneWriteLostConnectionTest extends TestCase
 {
-    use LazilyRefreshDatabase;
+    use LazilyRefreshDatabase, MakesLuckPermsGroups;
 
     private const string ID = '3f0c1f5e-6a57-4b4c-9a5e-0d9f0e6f7a11';
 
@@ -41,10 +42,7 @@ class RuneWriteLostConnectionTest extends TestCase
         $this->steve = Account::factory()->create(['display_name' => 'Steve', 'email' => 'a5steve@example.com']);
         $this->alex = Account::factory()->create(['display_name' => 'Alex', 'email' => 'a5alex@example.com']);
         Rank::factory()->withPrices([30 => 1000])->create(['group' => 'dragon', 'name' => 'Dragon']);
-        PluginDatabase::table('luckperms', 'luckperms_groups')->insert(['name' => 'dragon']);
-        PluginDatabase::table('luckperms', 'luckperms_group_permissions')->insert([
-            'name' => 'dragon', 'permission' => 'weight.20', 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{}',
-        ]);
+        $this->luckPermsGroup('dragon', ['weight.20']);
         PluginDatabase::table('runepoints', 'balances')->insert(['uuid' => $this->steve->uuid, 'name' => 'Steve', 'points' => 5000]);
         config(['database.connections.killer' => config('database.connections.global')]);
     }

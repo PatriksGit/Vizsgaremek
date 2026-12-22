@@ -8,6 +8,7 @@ use App\Support\PluginDatabase;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\MakesLuckPermsGroups;
 use Tests\TestCase;
 
 /**
@@ -17,19 +18,14 @@ use Tests\TestCase;
  */
 class StaffPermissionSpellingsTest extends TestCase
 {
-    use LazilyRefreshDatabase;
+    use LazilyRefreshDatabase, MakesLuckPermsGroups;
 
     /** @param  list<string>  $nodes */
     private function buyGroupWith(array $nodes): TestResponse
     {
         $player = Account::factory()->create(['display_name' => 'Steve']);
         Rank::factory()->withPrices([30 => 1000])->create(['group' => 'dragon', 'name' => 'Dragon']);
-        PluginDatabase::table('luckperms', 'luckperms_groups')->insert(['name' => 'dragon']);
-        foreach (['weight.20', ...$nodes] as $permission) {
-            PluginDatabase::table('luckperms', 'luckperms_group_permissions')->insert([
-                'name' => 'dragon', 'permission' => $permission, 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{}',
-            ]);
-        }
+        $this->luckPermsGroup('dragon', ['weight.20', ...$nodes]);
         PluginDatabase::table('runepoints', 'balances')->insert(['uuid' => $player->uuid, 'name' => 'Steve', 'points' => 1500]);
 
         return $this->actingAs($player)->postJson('/api/ranks/dragon/purchase', [

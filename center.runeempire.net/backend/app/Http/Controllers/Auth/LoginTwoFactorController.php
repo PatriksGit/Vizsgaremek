@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\CheckTwoFactorCode;
-use App\Actions\RecordAccountCountry;
+use App\Actions\LogInAccount;
 use App\Exceptions\Auth\AccountLocked;
 use App\Exceptions\Auth\TwoFactorExpired;
 use App\Exceptions\Auth\WebsiteOnly;
@@ -11,10 +11,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\TwoFactorCodeRequest;
 use App\Http\Resources\AccountResource;
 use App\Models\Account;
-use App\Support\PasswordResetPermission;
 use App\Support\TwoFactorLogin;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
 
 class LoginTwoFactorController extends Controller
 {
@@ -24,7 +22,7 @@ class LoginTwoFactorController extends Controller
      * A wrong code may be tried again within the five minutes, until the
      * account's hourly budget of wrong codes runs out.
      */
-    public function __invoke(TwoFactorCodeRequest $request, CheckTwoFactorCode $checkTwoFactorCode, RecordAccountCountry $recordCountry): JsonResponse
+    public function __invoke(TwoFactorCodeRequest $request, CheckTwoFactorCode $checkTwoFactorCode, LogInAccount $logInAccount): JsonResponse
     {
         if (! $request->hasSession()) {
             throw WebsiteOnly::login();
@@ -48,12 +46,7 @@ class LoginTwoFactorController extends Controller
         $checkTwoFactorCode->handle($account, $request->validated('code'));
 
         TwoFactorLogin::forget($request->session());
-        PasswordResetPermission::forget($request->session());
-        Auth::guard('web')->login($account);
-        $request->session()->regenerate();
-
-        // Best effort: a failure never breaks a login.
-        rescue(fn () => $recordCountry->handle($account, $request), report: true);
+        $logInAccount->handle($account, $request);
 
         return (new AccountResource($account))->response();
     }

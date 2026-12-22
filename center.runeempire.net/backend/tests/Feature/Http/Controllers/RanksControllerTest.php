@@ -9,6 +9,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\MakesLuckPermsGroups;
 use Tests\TestCase;
 
 /**
@@ -17,7 +18,7 @@ use Tests\TestCase;
  */
 class RanksControllerTest extends TestCase
 {
-    use LazilyRefreshDatabase;
+    use LazilyRefreshDatabase, MakesLuckPermsGroups;
 
     public function test_lists_the_ranks_in_shop_order_for_anyone(): void
     {
@@ -107,17 +108,10 @@ class RanksControllerTest extends TestCase
             ->assertJsonPath('data.1.color', null);
     }
 
-    private function luckPermsColour(string $group, string $value): void
-    {
-        PluginDatabase::table('luckperms', 'luckperms_group_permissions')->insert([
-            'name' => $group, 'permission' => 'meta.color.'.$value, 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{}',
-        ]);
-    }
-
     public function test_an_own_colour_wins_over_luckperms(): void
     {
         Rank::factory()->create(['group' => 'caster', 'color' => '#112233']);
-        $this->luckPermsColour('caster', '#aabbcc');
+        $this->luckPermsGroup('caster', ['meta.color.#aabbcc']);
 
         $this->getJson('/api/ranks')->assertOk()
             ->assertJsonPath('data.0.color', '#112233')
@@ -129,7 +123,7 @@ class RanksControllerTest extends TestCase
     public function test_without_an_own_colour_the_luckperms_colour_shows(): void
     {
         Rank::factory()->create(['group' => 'caster']);
-        $this->luckPermsColour('caster', '#aabbcc');
+        $this->luckPermsGroup('caster', ['meta.color.#aabbcc']);
 
         $this->getJson('/api/ranks')->assertOk()->assertJsonPath('data.0.color', '#AABBCC');
     }
@@ -144,7 +138,7 @@ class RanksControllerTest extends TestCase
     public function test_a_saved_own_colour_shows_at_once(): void
     {
         $rank = Rank::factory()->create(['group' => 'caster']);
-        $this->luckPermsColour('caster', '#aabbcc');
+        $this->luckPermsGroup('caster', ['meta.color.#aabbcc']);
         $this->getJson('/api/ranks')->assertJsonPath('data.0.color', '#AABBCC');
 
         $rank->forceFill(['color' => '#112233'])->save();
@@ -207,9 +201,7 @@ class RanksControllerTest extends TestCase
         $this->getJson('/api/ranks')->assertOk()->assertJsonPath('data.0.color', null);
 
         config(['database.plugins.luckperms' => $database]);
-        PluginDatabase::table('luckperms', 'luckperms_group_permissions')->insert([
-            'name' => 'dragon', 'permission' => 'meta.color.#E5675A', 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{}',
-        ]);
+        $this->luckPermsGroup('dragon', ['meta.color.#E5675A']);
         $this->getJson('/api/ranks')->assertJsonPath('data.0.color', null);
 
         $this->travel(16)->seconds();
@@ -238,11 +230,9 @@ class RanksControllerTest extends TestCase
         Rank::factory()->create(['group' => 'caster', 'sort_order' => 2]);
         Rank::factory()->create(['group' => 'noweight', 'sort_order' => 0]);
         Rank::factory()->create(['group' => 'sage', 'sort_order' => 3]);
-        PluginDatabase::table('luckperms', 'luckperms_group_permissions')->insert([
-            ['name' => 'dragon', 'permission' => 'weight.15', 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{}'],
-            ['name' => 'caster', 'permission' => 'weight.10', 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{}'],
-            ['name' => 'sage', 'permission' => 'weight.12', 'value' => 1, 'server' => 'global', 'world' => 'global', 'expiry' => 0, 'contexts' => '{}'],
-        ]);
+        foreach (['dragon' => 15, 'caster' => 10, 'sage' => 12] as $group => $weight) {
+            $this->luckPermsGroup($group, ["weight.{$weight}"]);
+        }
 
         $this->getJson('/api/ranks')
             ->assertOk()

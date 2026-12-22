@@ -11,7 +11,7 @@ class TwoFactorKeyTest extends TestCase
     {
         $key = base64_encode(str_repeat("\7", 32));
 
-        $this->assertSame($key, $this->keyFrom($key));
+        $this->assertSame($key, $this->configWith('auth.php', ['TWOFA_SECRET_KEY' => $key])['two_factor']['key']);
     }
 
     /**
@@ -32,23 +32,6 @@ class TwoFactorKeyTest extends TestCase
     #[DataProvider('unusableKeys')]
     public function test_an_unusable_key_is_null(string $value): void
     {
-        $this->assertNull($this->keyFrom($value));
-    }
-
-    /** Read config/auth.php with this TWOFA_SECRET_KEY, like Argon2MemoryTypoTest reads hashing.php. */
-    private function keyFrom(string $value): ?string
-    {
-        $saved = $_SERVER['TWOFA_SECRET_KEY'] ?? null;
-        $_SERVER['TWOFA_SECRET_KEY'] = $value;
-
-        try {
-            return (require config_path('auth.php'))['two_factor']['key'];
-        } finally {
-            if ($saved === null) {
-                unset($_SERVER['TWOFA_SECRET_KEY']);
-            } else {
-                $_SERVER['TWOFA_SECRET_KEY'] = $saved;
-            }
-        }
+        $this->assertNull($this->configWith('auth.php', ['TWOFA_SECRET_KEY' => $value])['two_factor']['key']);
     }
 }

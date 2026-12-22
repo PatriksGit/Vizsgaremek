@@ -12,8 +12,7 @@ return new class extends Migration
      * Registrations waiting for their emailed code, in the website's own
      * database (Center). owner_hash ties a pending registration to the browser
      * session that started it, so only that session can replace it before it
-     * expires. The unique index names are what StartRegistration reads to tell
-     * whether the name or the email was taken at the same moment.
+     * expires.
      */
     public function up(): void
     {

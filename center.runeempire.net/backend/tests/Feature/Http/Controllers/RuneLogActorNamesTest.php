@@ -24,7 +24,7 @@ class RuneLogActorNamesTest extends TestCase
 
         $this->victim = Account::factory()->create(['display_name' => 'Steve']);
         foreach ([['TAKE', 200, '10:00'], ['GIVE', 500, '09:00']] as [$kind, $amount, $time]) {
-            foreach (['CONSOLE' => '01', 'AxAuctions' => '02'] as $actor => $second) {
+            foreach (['CONSOLE' => '01', 'AxAuctions' => '02', 'API' => '03', 'Rcon' => '04'] as $actor => $second) {
                 PluginDatabase::table('runepoints', 'transactions')->insert([
                     'id' => fake()->uuid(), 'uuid' => $this->victim->uuid, 'kind' => $kind, 'amount' => $amount, 'balance_after' => 1000,
                     'actor' => $actor, 'source' => 'lobby', 'created_at' => "2026-12-10 {$time}:{$second}",
@@ -53,7 +53,10 @@ class RuneLogActorNamesTest extends TestCase
         return array_map(fn (array $row): array => [$row['kind'], $row['by']], $rows);
     }
 
-    private const array HONEST = [['purchase', null], ['purchase', null], ['credit', null], ['credit', null]];
+    private const array HONEST = [
+        ['purchase', null], ['purchase', null], ['purchase', null], ['purchase', null],
+        ['credit', null], ['credit', null], ['credit', null], ['credit', null],
+    ];
 
     #[DataProvider('actorNames')]
     public function test_an_account_named_like_a_system_actor_is_not_shown_as_the_giver_or_taker(string $name): void
@@ -68,7 +71,7 @@ class RuneLogActorNamesTest extends TestCase
      */
     public static function actorNames(): array
     {
-        return ['the console' => ['CONSOLE'], 'the console in another case' => ['console'], 'a plugin' => ['AxAuctions']];
+        return ['the console' => ['CONSOLE'], 'the console in another case' => ['console'], 'a plugin' => ['AxAuctions'], 'an unknown plugin' => ['API'], 'RCON' => ['Rcon']];
     }
 
     public function test_another_account_changes_nothing_in_the_log(): void

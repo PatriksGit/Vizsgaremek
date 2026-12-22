@@ -65,6 +65,15 @@ final class ApiErrorResponse
     }
 
     /**
+     * Whether the request is the API's. Not is('api/*'): that matches nothing
+     * when the path holds bytes that are no UTF-8 (Laravel answers it with a 400).
+     */
+    public static function covers(Request $request): bool
+    {
+        return preg_match('#\Aapi(/|\z)#', $request->decodedPath()) === 1;
+    }
+
+    /**
      * The exception handler's last step (bootstrap/app.php, respond()): an
      * api/* JSON error without a code of its own gets its status's generic
      * code and Hungarian text. Only a ValidationException keeps its message
@@ -73,7 +82,7 @@ final class ApiErrorResponse
      */
     public static function finalize(Response $response, Throwable $exception, Request $request): Response
     {
-        if (! $request->is('api', 'api/*') || ! $response instanceof JsonResponse || $response->getStatusCode() < 400) {
+        if (! self::covers($request) || ! $response instanceof JsonResponse || $response->getStatusCode() < 400) {
             return $response;
         }
 

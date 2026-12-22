@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Rank;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The rank shop (owner, 2026-11-17): the network's five buyable LuckPerms
@@ -47,18 +48,21 @@ class RankSeeder extends Seeder
             'dragon' => ['Dragon', 3000, 7800],
         ];
 
-        $order = 0;
-        foreach ($ranks as $group => [$name, $price30, $price90]) {
-            $rank = Rank::query()->create([
-                'group' => $group,
-                'name' => $name,
-                'details' => self::DETAILS,
-                'gif_url' => '/ranks/'.$group.'.gif',
-                'prefix_url' => '/rank_icons/'.$group.'.png',
-                'season_ends_at' => null,
-                'sort_order' => ++$order,
-            ]);
-            $rank->prices()->createMany([['days' => 30, 'runes' => $price30], ['days' => 90, 'runes' => $price90]]);
-        }
+        // All or nothing: a run that broke off half way would leave a shop that is not empty, so no later run could finish it.
+        DB::transaction(function () use ($ranks): void {
+            $order = 0;
+            foreach ($ranks as $group => [$name, $price30, $price90]) {
+                $rank = Rank::query()->create([
+                    'group' => $group,
+                    'name' => $name,
+                    'details' => self::DETAILS,
+                    'gif_url' => '/ranks/'.$group.'.gif',
+                    'prefix_url' => '/rank_icons/'.$group.'.png',
+                    'season_ends_at' => null,
+                    'sort_order' => ++$order,
+                ]);
+                $rank->prices()->createMany([['days' => 30, 'runes' => $price30], ['days' => 90, 'runes' => $price90]]);
+            }
+        });
     }
 }

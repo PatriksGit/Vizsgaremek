@@ -17,42 +17,11 @@ class GlobalClockTimezoneFallbackTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    /**
-     * The global connection's clock_timezone as config/database.php reads it
-     * from .env holding the given value (the operator's line).
-     */
-    private function clockTimezoneFromEnv(string $value): mixed
-    {
-        $variable = 'DB_GLOBAL_CLOCK_TIMEZONE';
-        $saved = [$_SERVER[$variable] ?? null, $_ENV[$variable] ?? null, getenv($variable)];
-        unset($_SERVER[$variable], $_ENV[$variable]);
-        putenv($variable);
-        $_SERVER[$variable] = $value;
-
-        try {
-            $config = require config_path('database.php');
-        } finally {
-            unset($_SERVER[$variable]);
-            [$server, $env, $put] = $saved;
-            if ($server !== null) {
-                $_SERVER[$variable] = $server;
-            }
-            if ($env !== null) {
-                $_ENV[$variable] = $env;
-            }
-            if ($put !== false) {
-                putenv("{$variable}={$put}");
-            }
-        }
-
-        return $config['connections']['global']['clock_timezone'];
-    }
-
     private function loginWithClockTimezoneLine(string $value): TestResponse
     {
         Exceptions::fake();
         config(['app.debug' => false]);
-        config(['database.connections.global.clock_timezone' => $this->clockTimezoneFromEnv($value)]);
+        config(['database.connections.global.clock_timezone' => $this->configWith('database.php', ['DB_GLOBAL_CLOCK_TIMEZONE' => $value])['connections']['global']['clock_timezone']]);
         Account::factory()->withPassword('titkos-jelszo')->create(['display_name' => 'PatrikT']);
 
         return $this->postJson('/api/auth/login', ['username' => 'PatrikT', 'password' => 'titkos-jelszo'], self::FROM_WEBSITE);

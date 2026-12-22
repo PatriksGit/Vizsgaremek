@@ -36,8 +36,9 @@ return [
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#profiles_sample_rate
     'profiles_sample_rate' => env('SENTRY_PROFILES_SAMPLE_RATE') === null ? null : (float) env('SENTRY_PROFILES_SAMPLE_RATE'),
 
-    // Only continue incoming traces when the organization IDs are compatible with this SDK instance.
-    'strict_trace_continuation' => env('SENTRY_STRICT_TRACE_CONTINUATION', false),
+    // Fixed, not .env: otherwise a visitor's own sentry-trace header decides that its request is traced (and uses up
+    // the project's quota). An incoming trace is continued only when it names our Sentry organization.
+    'strict_trace_continuation' => true,
 
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#enable_logs
     'enable_logs' => env('SENTRY_ENABLE_LOGS', false),

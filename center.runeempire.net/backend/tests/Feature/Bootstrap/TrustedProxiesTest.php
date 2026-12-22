@@ -50,4 +50,12 @@ class TrustedProxiesTest extends TestCase
 
         $this->get('/api/test-host', ['X-Forwarded-Host' => 'evil.example'])->assertSeeText('localhost');
     }
+
+    public function test_the_scheme_comes_from_the_tunnel(): void
+    {
+        Route::get('/api/test-scheme', fn (Request $request) => $request->getScheme());
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])->get('/api/test-scheme', ['X-Forwarded-Proto' => 'https'])->assertDontSeeText('https');
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->get('/api/test-scheme', ['X-Forwarded-Proto' => 'https'])->assertSeeText('https');
+    }
 }

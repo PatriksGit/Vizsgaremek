@@ -9,9 +9,10 @@ return [
     /*
      * Sessions live in Redis and expire on their own after the lifetime of
      * inactivity. There is no sessions table, so the framework's "database"
-     * default would fail.
+     * default would fail. An empty line would be no driver at all (every
+     * request a 500): fall back.
      */
-    'driver' => env('SESSION_DRIVER', 'redis'),
+    'driver' => env('SESSION_DRIVER') ?: 'redis',
 
     /*
      * Minutes of inactivity before the login expires. (int) turns an empty
@@ -33,7 +34,7 @@ return [
      * needs only the session, /api/auth/me first. Without Redis sessions
      * (SESSION_DRIVER=file) it stays in the cache store.
      */
-    'block_store' => env('SESSION_DRIVER', 'redis') === 'redis' ? 'redis' : null,
+    'block_store' => (env('SESSION_DRIVER') ?: 'redis') === 'redis' ? 'redis' : null,
 
     /*
      * The session cookie's name (owner, 2026-11-30: a simple one). Laravel's

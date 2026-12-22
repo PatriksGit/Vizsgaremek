@@ -19,43 +19,11 @@ class SwappedPasswordLengthsTest extends TestCase
     use LazilyRefreshDatabase;
 
     /**
-     * @param  array<string, string>  $values
-     * @return array<string, mixed>
-     */
-    private function authConfigWith(array $values): array
-    {
-        $saved = [];
-        foreach ($values as $variable => $value) {
-            $saved[$variable] = [$_SERVER[$variable] ?? null, $_ENV[$variable] ?? null, getenv($variable)];
-            unset($_SERVER[$variable], $_ENV[$variable]);
-            putenv($variable);
-            $_SERVER[$variable] = $value;
-        }
-
-        try {
-            return require config_path('auth.php');
-        } finally {
-            foreach ($saved as $variable => [$server, $env, $put]) {
-                unset($_SERVER[$variable]);
-                if ($server !== null) {
-                    $_SERVER[$variable] = $server;
-                }
-                if ($env !== null) {
-                    $_ENV[$variable] = $env;
-                }
-                if ($put !== false) {
-                    putenv("{$variable}={$put}");
-                }
-            }
-        }
-    }
-
-    /**
      * @param  array<string, string>  $settings
      */
     private function registerWith(array $settings): TestResponse
     {
-        config(['auth.password_length' => $this->authConfigWith($settings)['password_length']]);
+        config(['auth.password_length' => $this->configWith('auth.php', $settings)['password_length']]);
         Notification::fake();
 
         return $this->postJson('/api/auth/register', [

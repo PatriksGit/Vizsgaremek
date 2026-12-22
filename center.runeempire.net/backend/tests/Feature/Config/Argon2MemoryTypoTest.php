@@ -26,26 +26,7 @@ class Argon2MemoryTypoTest extends TestCase
      */
     private function useHashingEnv(array $values): void
     {
-        $saved = [];
-
-        foreach ($values as $variable => $value) {
-            $saved[$variable] = $_SERVER[$variable] ?? null;
-            $_SERVER[$variable] = $value;
-        }
-
-        try {
-            $argon = (require config_path('hashing.php'))['argon'];
-        } finally {
-            foreach ($saved as $variable => $value) {
-                if ($value === null) {
-                    unset($_SERVER[$variable]);
-                } else {
-                    $_SERVER[$variable] = $value;
-                }
-            }
-        }
-
-        config(['hashing.argon' => $argon]);
+        config(['hashing.argon' => $this->configWith('hashing.php', $values)['argon']]);
         app('hash')->forgetDrivers();
     }
 

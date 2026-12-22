@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Actions\RecordAccountCountry;
+use App\Actions\LogInAccount;
 use App\Exceptions\Auth\AccountLocked;
 use App\Exceptions\Auth\InvalidCredentials;
 use App\Exceptions\Auth\WebsiteOnly;
@@ -11,7 +11,6 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Resources\AccountResource;
 use App\Models\Account;
 use App\Support\LoginFailures;
-use App\Support\PasswordResetPermission;
 use App\Support\TwoFactorLogin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -30,7 +29,7 @@ class LoginController extends Controller
      * logged in by its password: 202 asks for the authenticator code, which
      * this browser session gives to LoginTwoFactorController.
      */
-    public function __invoke(LoginRequest $request, RecordAccountCountry $recordCountry): JsonResponse
+    public function __invoke(LoginRequest $request, LogInAccount $logInAccount): JsonResponse
     {
         if (! $request->hasSession()) {
             throw WebsiteOnly::login();
@@ -45,43 +44,27 @@ class LoginController extends Controller
             'password' => $request->validated('password'),
         ];
 
-        $refusal = null;
-        $needsCode = null;
-        $loggedIn = Auth::guard('web')->attemptWhen($credentials, function (Account $account) use (&$refusal, &$needsCode): bool {
-            if (! $account->canUseWebsite()) {
-                $refusal = new AccountLocked;
-            } elseif ($account->twofa_enabled) {
-                $needsCode = $account;
-            }
-
-            return $refusal === null && $needsCode === null;
-        });
-
-        // Only a wrong password (or an unknown name) is a failed login; a locked
-        // account or a 2FA account gave the right one.
-        if (! $loggedIn && $refusal === null && $needsCode === null) {
+        $guard = Auth::guard('web');
+        if (! $guard->validate($credentials)) {
             throw new InvalidCredentials;
         }
 
+        // The right password, so no failed login, whatever comes below.
         LoginFailures::clear($username);
+        /** @var Account $account */
+        $account = $guard->getLastAttempted();
 
-        if ($needsCode !== null) {
-            TwoFactorLogin::start($request->session(), $needsCode);
+        if (! $account->canUseWebsite()) {
+            throw new AccountLocked;
+        }
+
+        if ($account->twofa_enabled) {
+            TwoFactorLogin::start($request->session(), $account);
 
             return response()->json(['data' => ['two_factor_required' => true]], 202);
         }
 
-        if ($refusal !== null) {
-            throw $refusal;
-        }
-
-        // Whoever remembered the password after all: the reset's permission ends here.
-        PasswordResetPermission::forget($request->session());
-        $request->session()->regenerate();
-
-        $account = Auth::guard('web')->user();
-        // Best effort: a failure never breaks a login.
-        rescue(fn () => $recordCountry->handle($account, $request), report: true);
+        $logInAccount->handle($account, $request);
 
         return (new AccountResource($account))->response();
     }

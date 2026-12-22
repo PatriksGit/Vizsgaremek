@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * A player account in the Auth database's accounts table (global connection).
@@ -125,6 +126,29 @@ class Account extends Model implements AuthenticatableContract
     public function lock(): HasOne
     {
         return $this->hasOne(AccountLock::class, 'uuid', 'uuid');
+    }
+
+    /**
+     * Set a new password, only while the password and the e-mail are the ones this model was loaded with: false when
+     * either changed meanwhile (a reset, another session or staff was faster), and then nothing is written.
+     *
+     * Hashed here, not by the cast, which keeps anything that looks like a hash: a password shaped like one would
+     * be stored verbatim. The model carries the new hash too, since Sanctum copies it into the session.
+     */
+    public function replacePassword(string $password): bool
+    {
+        $hash = Hash::make($password);
+        $current = self::query()->whereKey($this->id)
+            ->where('email', $this->email)
+            ->where('password_hash', $this->password_hash);
+
+        if ($current->update(['password_hash' => $hash]) === 0) {
+            return false;
+        }
+
+        $this->setRawAttributes(['password_hash' => $hash] + $this->getAttributes(), sync: true);
+
+        return true;
     }
 
     /**

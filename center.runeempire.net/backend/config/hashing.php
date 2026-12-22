@@ -10,19 +10,19 @@ return [
 
     'driver' => 'argon2id',
 
-    // A typo or an empty value would read as 0 or another number argon2
-    // refuses (below 1, or less memory than 8 KiB per thread): every
-    // registration and password change would fail. It falls back to the default.
+    // RuneAuth takes a hash outside these ranges as a wrong password (its Argon2Policy), so the player could log in
+    // here but not in game. A typo or an empty value falls back to the default.
     'argon' => (static function (): array {
-        $threads = (int) env('PASSWORD_ARGON2_PARALLELISM', 4);
-        $threads = $threads >= 1 ? $threads : 4;
-        $memory = (int) env('PASSWORD_ARGON2_MEMORY_KIB', 131072);
-        $time = (int) env('PASSWORD_ARGON2_ITERATIONS', 3);
+        $setting = static function (string $name, int $default, int $min, int $max): int {
+            $value = (int) env($name, $default);
+
+            return $value >= $min && $value <= $max ? $value : $default;
+        };
 
         return [
-            'memory' => $memory >= 8 * $threads ? $memory : max(131072, 8 * $threads),
-            'threads' => $threads,
-            'time' => $time >= 1 ? $time : 3,
+            'memory' => $setting('PASSWORD_ARGON2_MEMORY_KIB', 131072, 8192, 262144),
+            'threads' => $setting('PASSWORD_ARGON2_PARALLELISM', 4, 1, 16),
+            'time' => $setting('PASSWORD_ARGON2_ITERATIONS', 3, 1, 10),
             'verify' => true,
         ];
     })(),

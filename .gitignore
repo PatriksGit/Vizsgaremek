@@ -50,3 +50,5 @@ Thumbs.db
 # --- Impeccable (the design skill) ---------------------------------------------
 # Its hook's cache changes on every edit
 **/.impeccable/hook.cache.json
+# Each developer's own answer to its hook
+**/.impeccable/config.local.json

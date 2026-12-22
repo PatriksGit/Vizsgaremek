@@ -51,14 +51,14 @@ class RunePointsWriterTest extends TestCase
     {
         $this->balance(100);
 
-        $this->assertSame(150, $this->writer()->credit(self::UUID, 50, 'Boss'));
+        $this->writer()->credit(self::UUID, 50, 'Boss');
 
         $this->assertSame(150, $this->points());
     }
 
     public function test_a_credit_to_a_never_joined_account_creates_the_row_without_a_name(): void
     {
-        $this->assertSame(500, $this->writer()->credit(self::UUID, 500, 'Boss'));
+        $this->writer()->credit(self::UUID, 500, 'Boss');
 
         $row = PluginDatabase::table('runepoints', 'balances')->where('uuid', self::UUID)->first();
         $this->assertNotNull($row);
@@ -70,7 +70,7 @@ class RunePointsWriterTest extends TestCase
     {
         $this->balance(100);
 
-        $this->assertSame(70, $this->writer()->debit(self::UUID, 30, 'Boss'));
+        $this->writer()->debit(self::UUID, 30, 'Boss');
 
         $this->assertSame(70, $this->points());
     }
@@ -79,7 +79,7 @@ class RunePointsWriterTest extends TestCase
     {
         $this->balance(100);
 
-        $this->assertSame(0, $this->writer()->debit(self::UUID, 100, 'Boss'));
+        $this->writer()->debit(self::UUID, 100, 'Boss');
 
         $this->assertSame(0, $this->points());
     }
@@ -191,8 +191,12 @@ class RunePointsWriterTest extends TestCase
 
         $this->writer()->credit(self::UUID, 50, 'Boss');
         $this->writer()->debit(self::UUID, 30, 'Boss');
-
         $this->assertSame(['set', 'balances', 'set', 'balances'], $statements);
+
+        // A transfer is two transactions (the receiver's row, then the move): the connection may be a new one in each.
+        $statements = [];
+        $this->writer()->transfer(self::UUID, '00000000-0000-0000-0000-000000000001', 30, 'Steve', '11111111-2222-3333-4444-555555555555');
+        $this->assertSame(['set', 'balances', 'set', 'balances', 'balances'], $statements);
     }
 
     /**

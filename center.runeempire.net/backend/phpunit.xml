@@ -17,6 +17,9 @@
     <php>
         <!-- force: the tests always use these, never a value from .env (the real databases, the mailer). -->
         <env name="APP_ENV" value="testing" force="true"/>
+        <env name="APP_URL" value="http://localhost:8000" force="true"/>
+        <env name="APP_LOCALE" value="hu" force="true"/>
+        <env name="APP_DEBUG" value="false" force="true"/>
         <!-- Off as in production: otherwise an APP_DEBUG=true in .env registers one more route (RouteAccessTest). -->
         <env name="SCRAMBLE_DEV_TOOLS" value="false" force="true"/>
         <env name="APP_KEY" value="base64:V7ByWubBKyHn3x1cKFkJ5SwTfHzHpwM1CJt+wN13fmc=" force="true"/>
@@ -84,8 +87,10 @@
         <env name="RATE_LIMITS_PLAYER_SEARCH_PER_MINUTE" value="60" force="true"/>
         <env name="RATE_LIMITS_PLAYER_PROFILE_PER_MINUTE" value="120" force="true"/>
         <env name="RATE_LIMITS_RANK_PURCHASE_PER_MINUTE" value="10" force="true"/>
+        <env name="RATE_LIMITS_REGISTRATION_MAIL_PER_ADDRESS_PER_HOUR" value="10" force="true"/>
+        <env name="RATE_LIMITS_RUNE_TRANSFER_PER_MINUTE" value="10" force="true"/>
         <env name="RATE_LIMITS_RUNE_LOG_PER_MINUTE" value="60" force="true"/>
-        <env name="PASSWORD_ARGON2_MEMORY_KIB" value="1024" force="true"/>
+        <env name="PASSWORD_ARGON2_MEMORY_KIB" value="8192" force="true"/>
         <env name="PASSWORD_ARGON2_ITERATIONS" value="1" force="true"/>
         <env name="PASSWORD_ARGON2_PARALLELISM" value="1" force="true"/>
         <env name="PASSWORD_MIN_LENGTH" value="8" force="true"/>
@@ -118,6 +123,7 @@
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
+        <env name="SESSION_LIFETIME" value="120" force="true"/>
         <!-- The management area's Google sign-in: fake client values (Google is faked in the tests). -->
         <env name="GOOGLE_CLIENT_ID" value="test-client-id.apps.googleusercontent.com" force="true"/>
         <env name="GOOGLE_CLIENT_SECRET" value="test-client-secret" force="true"/>

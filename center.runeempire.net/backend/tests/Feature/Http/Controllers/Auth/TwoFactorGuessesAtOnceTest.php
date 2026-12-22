@@ -6,6 +6,7 @@ use App\Models\Account;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\UsesDatabaseCache;
 use Tests\TestCase;
 
 /**
@@ -15,26 +16,16 @@ use Tests\TestCase;
  */
 class TwoFactorGuessesAtOnceTest extends TestCase
 {
-    use LazilyRefreshDatabase;
+    use LazilyRefreshDatabase, UsesDatabaseCache;
 
     private const BUDGET = 3;
 
     private const GUESSES = 8;
 
-    private mixed $savedStore;
-
     protected function setUp(): void
     {
-        $this->savedStore = $_SERVER['CACHE_STORE'] ?? null;
-        $_SERVER['CACHE_STORE'] = 'database';
         parent::setUp();
         config(['rate_limits.two_factor_guesses.per_hour' => self::BUDGET]);
-    }
-
-    protected function tearDown(): void
-    {
-        parent::tearDown();
-        $_SERVER['CACHE_STORE'] = $this->savedStore;
     }
 
     /** One wrong code on the session whose password checked out; returns whether the code was checked. */
@@ -48,7 +39,6 @@ class TwoFactorGuessesAtOnceTest extends TestCase
 
     private function passwordStep(): Account
     {
-        $this->assertSame('database', config('cache.default'));
         $account = Account::factory()->withPassword('titkos-jelszo')->create(['display_name' => 'PatrikT']);
         $this->enableTwoFactor($account);
         $this->postJson('/api/auth/login', ['username' => 'PatrikT', 'password' => 'titkos-jelszo'], self::FROM_WEBSITE)->assertAccepted();

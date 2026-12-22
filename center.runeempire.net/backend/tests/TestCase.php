@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Exceptions\ApiErrorResponse;
 use App\Models\Account;
 use App\Support\GameRedis;
 use App\Support\Totp;
@@ -471,6 +472,45 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * Load a config file as Laravel would with these .env values (null: the variable is not set).
+     *
+     * @param  array<string, string|null>  $variables
+     * @return array<string, mixed>
+     */
+    protected function configWith(string $file, array $variables): array
+    {
+        $saved = [];
+
+        foreach ($variables as $variable => $value) {
+            $saved[$variable] = [$_SERVER[$variable] ?? null, $_ENV[$variable] ?? null, getenv($variable)];
+            unset($_SERVER[$variable], $_ENV[$variable]);
+            putenv($variable);
+
+            if ($value !== null) {
+                $_SERVER[$variable] = $value;
+            }
+        }
+
+        try {
+            return require config_path($file);
+        } finally {
+            foreach ($saved as $variable => [$server, $env, $put]) {
+                unset($_SERVER[$variable]);
+
+                if ($server !== null) {
+                    $_SERVER[$variable] = $server;
+                }
+                if ($env !== null) {
+                    $_ENV[$variable] = $env;
+                }
+                if ($put !== false) {
+                    putenv("{$variable}={$put}");
+                }
+            }
+        }
+    }
+
+    /**
      * Assert that no query logged on the connection mentioned the column.
      * The connection's query log must have been enabled by the test.
      */
@@ -496,7 +536,7 @@ abstract class TestCase extends BaseTestCase
     {
         $testResponse = parent::createTestResponse($response, $request);
 
-        if ($request->is('api', 'api/*') && $response->getStatusCode() >= 400 && str_contains((string) $response->headers->get('Content-Type'), 'json')) {
+        if (ApiErrorResponse::covers($request) && $response->getStatusCode() >= 400 && str_contains((string) $response->headers->get('Content-Type'), 'json')) {
             $body = json_decode((string) $response->getContent(), true);
             $where = "{$request->method()} {$request->path()} answered {$response->getStatusCode()}: ".$response->getContent();
 

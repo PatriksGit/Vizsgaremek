@@ -5,6 +5,7 @@ namespace Tests\Feature\Http\Controllers\Auth;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\UsesDatabaseCache;
 use Tests\TestCase;
 
 /**
@@ -13,20 +14,13 @@ use Tests\TestCase;
  */
 class LongestWaitIsToldTest extends TestCase
 {
-    use LazilyRefreshDatabase;
+    use LazilyRefreshDatabase, UsesDatabaseCache;
 
     protected function setUp(): void
     {
-        $_SERVER['CACHE_STORE'] = 'database';
         parent::setUp();
         $this->freezeSecond();
         Notification::fake();
-    }
-
-    protected function tearDown(): void
-    {
-        parent::tearDown();
-        $_SERVER['CACHE_STORE'] = 'array';
     }
 
     /** @return array<string, array{string, array<string, string>}> */

@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Exceptions\Management\ProtectedAccount;
+use App\Http\Requests\ChangePlayerEmailRequest;
 use App\Models\Account;
 use App\Models\ManagementAction;
 use App\Models\PasswordResetCode;
@@ -24,7 +25,7 @@ class ChangeAccountEmail
      * @param  string  $email  already normalised (Account::normalizeEmail)
      *
      * @throws ProtectedAccount
-     * @throws ValidationException when the address got an account meanwhile
+     * @throws ValidationException when the address got an account meanwhile, or another manager has just set the same one
      */
     public function handle(Account $manager, string $managerEmail, Account $target, string $email): void
     {
@@ -36,6 +37,9 @@ class ChangeAccountEmail
 
         try {
             $target->refresh();
+            if ($target->email === $email) {
+                throw ValidationException::withMessages(['email' => ChangePlayerEmailRequest::ALREADY_CURRENT]);
+            }
 
             $this->runManagementAction->handle($manager, $managerEmail, $target, ManagementAction::EMAIL_CHANGED, $target->email, $email, function () use ($target, $email): void {
                 // The cleanup comes first and the save last: if anything after the save threw, the log row of a

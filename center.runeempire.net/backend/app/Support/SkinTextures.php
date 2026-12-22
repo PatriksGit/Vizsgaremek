@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Cache\Limiters\LimiterTimeoutException;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -18,6 +19,13 @@ class SkinTextures
      * A skin file is a small PNG; anything bigger is not one.
      */
     private const int MAX_BYTES = 64 * 1024;
+
+    /**
+     * How many requests may wait for Mojang at once: a browser asks for a whole page of heads together, and in an
+     * outage each would hold a PHP worker for 5 seconds. The rest get no image now (the website draws Steve). Half of
+     * the server's 16 workers.
+     */
+    private const int DOWNLOADS_AT_ONCE = 8;
 
     /**
      * Set while textures.minecraft.net could not be reached.
@@ -37,12 +45,20 @@ class SkinTextures
         $cached = Cache::get($key);
 
         if ($cached === null) {
-            // Mojang unreachable a moment ago: no new wait for this head either.
-            if (Cache::has(self::OUTAGE_KEY)) {
+            try {
+                $png = Cache::funnel('skin-texture-downloads')
+                    ->limit(self::DOWNLOADS_AT_ONCE)
+                    ->releaseAfter(10)
+                    ->block(0)
+                    // Mojang unreachable a moment ago: no new wait for this head either.
+                    ->then(fn (): string|false|null => Cache::has(self::OUTAGE_KEY) ? false : $this->download($hash));
+            } catch (LimiterTimeoutException) {
                 return null;
             }
 
-            $png = $this->download($hash);
+            if ($png === false) {
+                return null;
+            }
 
             if ($png === null) {
                 Cache::put($key, false, self::FAILURE_CACHE_SECONDS);

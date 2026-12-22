@@ -56,15 +56,4 @@ class RankFactory extends Factory
             ));
         });
     }
-
-    /**
-     * A permanent rank: sold for good, at one price, in place of the default two durations.
-     */
-    public function permanent(int $runes): static
-    {
-        return $this->afterCreating(function (Rank $rank) use ($runes): void {
-            $rank->prices()->delete();
-            $rank->prices()->create(['days' => null, 'runes' => $runes]);
-        });
-    }
 }

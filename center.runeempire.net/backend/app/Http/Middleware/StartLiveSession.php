@@ -32,4 +32,10 @@ class StartLiveSession extends StartSession
 
         return $response;
     }
+
+    /**
+     * The framework keeps every GET's whole address in the session, for redirects back that an API never makes: a
+     * long one made a guest's session 20-40 times bigger, for two hours, in the Redis the game uses too.
+     */
+    protected function storeCurrentUrl(Request $request, $session): void {}
 }

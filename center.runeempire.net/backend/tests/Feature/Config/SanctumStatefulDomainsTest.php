@@ -16,36 +16,9 @@ class SanctumStatefulDomainsTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function sanctumConfigWith(string $variable, string $value): array
-    {
-        $saved = [$_SERVER[$variable] ?? null, $_ENV[$variable] ?? null, getenv($variable)];
-        unset($_SERVER[$variable], $_ENV[$variable]);
-        putenv($variable);
-        $_SERVER[$variable] = $value;
-
-        try {
-            return require config_path('sanctum.php');
-        } finally {
-            unset($_SERVER[$variable]);
-            [$server, $env, $put] = $saved;
-            if ($server !== null) {
-                $_SERVER[$variable] = $server;
-            }
-            if ($env !== null) {
-                $_ENV[$variable] = $env;
-            }
-            if ($put !== false) {
-                putenv("{$variable}={$put}");
-            }
-        }
-    }
-
     private function loginStatusWith(string $statefulDomains): int
     {
-        config(['sanctum.stateful' => $this->sanctumConfigWith('SANCTUM_STATEFUL_DOMAINS', $statefulDomains)['stateful']]);
+        config(['sanctum.stateful' => $this->configWith('sanctum.php', ['SANCTUM_STATEFUL_DOMAINS' => $statefulDomains])['stateful']]);
         Account::factory()->withPassword('titkos-jelszo')->create(['display_name' => 'PatrikT']);
 
         return $this->postJson('/api/auth/login', ['username' => 'PatrikT', 'password' => 'titkos-jelszo'], self::FROM_WEBSITE)->status();

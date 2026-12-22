@@ -13,45 +13,9 @@ use Tests\TestCase;
  */
 class ManagementConfigTest extends TestCase
 {
-    /**
-     * The management settings config/management.php builds with these .env values replaced.
-     *
-     * @param  array<string, string|null>  $variables  null: the variable is not set at all
-     * @return array<string, mixed>
-     */
-    private function managementConfigWith(array $variables): array
-    {
-        $saved = [];
-        foreach ($variables as $variable => $value) {
-            $saved[$variable] = [$_SERVER[$variable] ?? null, $_ENV[$variable] ?? null, getenv($variable)];
-            unset($_SERVER[$variable], $_ENV[$variable]);
-            putenv($variable);
-            if ($value !== null) {
-                $_SERVER[$variable] = $value;
-            }
-        }
-
-        try {
-            return require config_path('management.php');
-        } finally {
-            foreach ($saved as $variable => [$server, $env, $put]) {
-                unset($_SERVER[$variable]);
-                if ($server !== null) {
-                    $_SERVER[$variable] = $server;
-                }
-                if ($env !== null) {
-                    $_ENV[$variable] = $env;
-                }
-                if ($put !== false) {
-                    putenv("{$variable}={$put}");
-                }
-            }
-        }
-    }
-
     private function sessionMinutes(string $value, string $sessionLifetime = '120'): mixed
     {
-        return $this->managementConfigWith(['MANAGEMENT_SESSION_MINUTES' => $value, 'SESSION_LIFETIME' => $sessionLifetime])['session_minutes'];
+        return $this->configWith('management.php', ['MANAGEMENT_SESSION_MINUTES' => $value, 'SESSION_LIFETIME' => $sessionLifetime])['session_minutes'];
     }
 
     public function test_an_empty_zero_or_mistyped_session_length_is_the_default_30_minutes(): void
@@ -77,26 +41,26 @@ class ManagementConfigTest extends TestCase
 
     public function test_the_frontend_url_defaults_to_the_app_url(): void
     {
-        $this->assertSame('https://center.runeempire.net', $this->managementConfigWith(['FRONTEND_URL' => null, 'APP_URL' => 'https://center.runeempire.net'])['frontend_url']);
-        $this->assertSame('https://center.runeempire.net', $this->managementConfigWith(['FRONTEND_URL' => '', 'APP_URL' => 'https://center.runeempire.net'])['frontend_url']);
+        $this->assertSame('https://center.runeempire.net', $this->configWith('management.php', ['FRONTEND_URL' => null, 'APP_URL' => 'https://center.runeempire.net'])['frontend_url']);
+        $this->assertSame('https://center.runeempire.net', $this->configWith('management.php', ['FRONTEND_URL' => '', 'APP_URL' => 'https://center.runeempire.net'])['frontend_url']);
     }
 
     public function test_a_set_frontend_url_wins_without_its_trailing_slash(): void
     {
-        $this->assertSame('http://localhost:5173', $this->managementConfigWith(['FRONTEND_URL' => 'http://localhost:5173/', 'APP_URL' => 'http://localhost:8000'])['frontend_url']);
+        $this->assertSame('http://localhost:5173', $this->configWith('management.php', ['FRONTEND_URL' => 'http://localhost:5173/', 'APP_URL' => 'http://localhost:8000'])['frontend_url']);
     }
 
     public function test_an_empty_zero_negative_or_mistyped_max_sellable_weight_is_the_default_50(): void
     {
         foreach (['', '0', '-3', 'abc'] as $value) {
-            $this->assertSame(50, $this->managementConfigWith(['RANKS_MAX_SELLABLE_WEIGHT' => $value])['ranks']['max_weight'], "value '{$value}'");
+            $this->assertSame(50, $this->configWith('management.php', ['RANKS_MAX_SELLABLE_WEIGHT' => $value])['ranks']['max_weight'], "value '{$value}'");
         }
-        $this->assertSame(50, $this->managementConfigWith(['RANKS_MAX_SELLABLE_WEIGHT' => null])['ranks']['max_weight']);
+        $this->assertSame(50, $this->configWith('management.php', ['RANKS_MAX_SELLABLE_WEIGHT' => null])['ranks']['max_weight']);
     }
 
     public function test_a_set_max_sellable_weight_is_kept(): void
     {
-        $this->assertSame(20, $this->managementConfigWith(['RANKS_MAX_SELLABLE_WEIGHT' => '20'])['ranks']['max_weight']);
-        $this->assertSame(1, $this->managementConfigWith(['RANKS_MAX_SELLABLE_WEIGHT' => '1'])['ranks']['max_weight']);
+        $this->assertSame(20, $this->configWith('management.php', ['RANKS_MAX_SELLABLE_WEIGHT' => '20'])['ranks']['max_weight']);
+        $this->assertSame(1, $this->configWith('management.php', ['RANKS_MAX_SELLABLE_WEIGHT' => '1'])['ranks']['max_weight']);
     }
 }

@@ -20,25 +20,6 @@ class RuneActivityTimezoneAliasTest extends TestCase
     use LazilyRefreshDatabase;
 
     /**
-     * config/runeactivity.php read with RUNEACTIVITY_TIMEZONE set to $zone, as at boot.
-     */
-    private function zoneFromConfig(string $zone): string
-    {
-        $saved = [$_SERVER['RUNEACTIVITY_TIMEZONE'] ?? null, $_ENV['RUNEACTIVITY_TIMEZONE'] ?? null, getenv('RUNEACTIVITY_TIMEZONE')];
-        $_SERVER['RUNEACTIVITY_TIMEZONE'] = $_ENV['RUNEACTIVITY_TIMEZONE'] = $zone;
-        putenv("RUNEACTIVITY_TIMEZONE={$zone}");
-
-        try {
-            return (require config_path('runeactivity.php'))['timezone'];
-        } finally {
-            [$server, $env, $put] = $saved;
-            $_SERVER['RUNEACTIVITY_TIMEZONE'] = $server;
-            $_ENV['RUNEACTIVITY_TIMEZONE'] = $env;
-            putenv($put === false ? 'RUNEACTIVITY_TIMEZONE' : "RUNEACTIVITY_TIMEZONE={$put}");
-        }
-    }
-
-    /**
      * The streak's week as the website shows it on Friday 2026-11-13 at 23:30
      * UTC (already Saturday 00:30 in Budapest), for a player RuneActivity saw
      * on that Friday, with the zone the operator wrote.
@@ -47,7 +28,7 @@ class RuneActivityTimezoneAliasTest extends TestCase
      */
     private function weekShownWith(string $operatorZone): array
     {
-        config(['runeactivity.timezone' => $this->zoneFromConfig($operatorZone)]);
+        config(['runeactivity.timezone' => $this->configWith('runeactivity.php', ['RUNEACTIVITY_TIMEZONE' => $operatorZone])['timezone']]);
         $this->travelTo(CarbonImmutable::parse('2026-11-13 23:30:00', 'UTC'));
 
         $account = Account::factory()->create(['display_name' => 'PatrikT']);

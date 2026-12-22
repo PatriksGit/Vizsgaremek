@@ -13,47 +13,18 @@ use Tests\TestCase;
  */
 class RegistrationCodeFallbackTest extends TestCase
 {
-    /**
-     * The registration code settings config/auth.php builds with one .env value replaced.
-     *
-     * @return array<string, int>
-     */
-    private function codeConfigWith(string $variable, string $value): array
-    {
-        $saved = [$_SERVER[$variable] ?? null, $_ENV[$variable] ?? null, getenv($variable)];
-        unset($_SERVER[$variable], $_ENV[$variable]);
-        putenv($variable);
-        $_SERVER[$variable] = $value;
-
-        try {
-            return (require config_path('auth.php'))['registration_code'];
-        } finally {
-            unset($_SERVER[$variable]);
-            [$server, $env, $put] = $saved;
-            if ($server !== null) {
-                $_SERVER[$variable] = $server;
-            }
-            if ($env !== null) {
-                $_ENV[$variable] = $env;
-            }
-            if ($put !== false) {
-                putenv("{$variable}={$put}");
-            }
-        }
-    }
-
     public function test_an_empty_or_mistyped_expiry_is_the_default_15_minutes(): void
     {
-        $this->assertSame(15, $this->codeConfigWith('REGISTRATION_CODE_EXPIRES_MINUTES', '')['expires_minutes']);
-        $this->assertSame(15, $this->codeConfigWith('REGISTRATION_CODE_EXPIRES_MINUTES', 'tizenöt')['expires_minutes']);
-        $this->assertSame(30, $this->codeConfigWith('REGISTRATION_CODE_EXPIRES_MINUTES', '30')['expires_minutes']);
+        $this->assertSame(15, $this->configWith('auth.php', ['REGISTRATION_CODE_EXPIRES_MINUTES' => ''])['registration_code']['expires_minutes']);
+        $this->assertSame(15, $this->configWith('auth.php', ['REGISTRATION_CODE_EXPIRES_MINUTES' => 'tizenöt'])['registration_code']['expires_minutes']);
+        $this->assertSame(30, $this->configWith('auth.php', ['REGISTRATION_CODE_EXPIRES_MINUTES' => '30'])['registration_code']['expires_minutes']);
     }
 
     public function test_an_empty_or_mistyped_attempt_limit_is_the_default_5(): void
     {
-        $this->assertSame(5, $this->codeConfigWith('REGISTRATION_CODE_MAX_ATTEMPTS', '')['max_attempts']);
-        $this->assertSame(5, $this->codeConfigWith('REGISTRATION_CODE_MAX_ATTEMPTS', 'öt')['max_attempts']);
-        $this->assertSame(3, $this->codeConfigWith('REGISTRATION_CODE_MAX_ATTEMPTS', '3')['max_attempts']);
-        $this->assertSame(255, $this->codeConfigWith('REGISTRATION_CODE_MAX_ATTEMPTS', '9999')['max_attempts']);
+        $this->assertSame(5, $this->configWith('auth.php', ['REGISTRATION_CODE_MAX_ATTEMPTS' => ''])['registration_code']['max_attempts']);
+        $this->assertSame(5, $this->configWith('auth.php', ['REGISTRATION_CODE_MAX_ATTEMPTS' => 'öt'])['registration_code']['max_attempts']);
+        $this->assertSame(3, $this->configWith('auth.php', ['REGISTRATION_CODE_MAX_ATTEMPTS' => '3'])['registration_code']['max_attempts']);
+        $this->assertSame(255, $this->configWith('auth.php', ['REGISTRATION_CODE_MAX_ATTEMPTS' => '9999'])['registration_code']['max_attempts']);
     }
 }

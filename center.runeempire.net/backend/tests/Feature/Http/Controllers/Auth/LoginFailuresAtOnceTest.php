@@ -6,6 +6,7 @@ use App\Models\Account;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\UsesDatabaseCache;
 use Tests\TestCase;
 
 /**
@@ -14,28 +15,18 @@ use Tests\TestCase;
  */
 class LoginFailuresAtOnceTest extends TestCase
 {
-    use LazilyRefreshDatabase;
+    use LazilyRefreshDatabase, UsesDatabaseCache;
 
     private const BUDGET = 3;
 
     private const GUESSES = 8;
 
-    private mixed $savedStore;
-
     private int $ip = 0;
 
     protected function setUp(): void
     {
-        $this->savedStore = $_SERVER['CACHE_STORE'] ?? null;
-        $_SERVER['CACHE_STORE'] = 'database';
         parent::setUp();
         config(['rate_limits.login_failures.per_hour' => self::BUDGET]);
-    }
-
-    protected function tearDown(): void
-    {
-        parent::tearDown();
-        $_SERVER['CACHE_STORE'] = $this->savedStore;
     }
 
     /** One wrong password; returns whether it was checked. */

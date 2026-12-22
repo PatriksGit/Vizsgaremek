@@ -51,13 +51,12 @@ class RunePointsWriter
      * (RunePoints fills it at the first join).
      *
      * @param  int  $amount  at least 1
-     * @return int the balance after
      *
      * @throws RunesBusy when the row stayed held by another transaction past 1 s, or in a deadlock
      */
-    public function credit(string $uuid, int $amount, string $actor): int
+    public function credit(string $uuid, int $amount, string $actor): void
     {
-        return $this->write($uuid, self::KIND_CREDIT, $amount, $actor, function (Connection $db, string $balances) use ($uuid, $amount): void {
+        $this->write($uuid, self::KIND_CREDIT, $amount, $actor, function (Connection $db, string $balances) use ($uuid, $amount): void {
             $db->insert("INSERT INTO {$balances} (uuid, name, points) VALUES (?, NULL, ?) ON DUPLICATE KEY UPDATE points = points + ?", [$uuid, $amount, $amount]);
         });
     }
@@ -66,14 +65,13 @@ class RunePointsWriter
      * Takes runes, only when the balance holds them.
      *
      * @param  int  $amount  at least 1
-     * @return int the balance after
      *
      * @throws NotEnoughRunes when the balance is smaller, or the player has no balance row
      * @throws RunesBusy when the row stayed held by another transaction past 1 s, or in a deadlock
      */
-    public function debit(string $uuid, int $amount, string $actor): int
+    public function debit(string $uuid, int $amount, string $actor): void
     {
-        return $this->write($uuid, self::KIND_DEBIT, $amount, $actor, $this->take($uuid, $amount));
+        $this->write($uuid, self::KIND_DEBIT, $amount, $actor, $this->take($uuid, $amount));
     }
 
     /**
@@ -82,16 +80,15 @@ class RunePointsWriter
      *
      * @param  string  $purchaseId  the `transactions` id; a repeated one is refused by the primary key
      * @param  Closure(Connection): void  $order
-     * @return int the balance after
      *
      * @throws NotEnoughRunes when the balance is smaller, or the player has no balance row
      * @throws RunesBusy when the row stayed held by another transaction past 1 s, or in a deadlock
      * @throws UniqueConstraintViolationException when the purchase id is taken; nothing changed
      * @throws ApiException a refusal $order throws; nothing changed
      */
-    public function purchase(string $uuid, int $amount, string $actor, string $purchaseId, Closure $order): int
+    public function purchase(string $uuid, int $amount, string $actor, string $purchaseId, Closure $order): void
     {
-        return $this->write($uuid, self::KIND_RANK, $amount, $actor, $this->take($uuid, $amount), $purchaseId, $order);
+        $this->write($uuid, self::KIND_RANK, $amount, $actor, $this->take($uuid, $amount), $purchaseId, $order);
     }
 
     /**
@@ -198,22 +195,20 @@ class RunePointsWriter
      *
      * @throws RunesBusy
      */
-    private function write(string $uuid, string $kind, int $amount, string $actor, Closure $change, ?string $id = null, ?Closure $alongside = null): int
+    private function write(string $uuid, string $kind, int $amount, string $actor, Closure $change, ?string $id = null, ?Closure $alongside = null): void
     {
         self::checkAmount($amount);
 
-        return $this->orBusy(fn (Connection $db, string $database): int => $db->transaction(function () use ($db, $database, $uuid, $kind, $amount, $actor, $change, $id, $alongside): int {
+        $this->orBusy(fn (Connection $db, string $database) => $db->transaction(function () use ($db, $database, $uuid, $kind, $amount, $actor, $change, $id, $alongside): void {
             self::limitLockWait($db);
 
             $change($db, "`{$database}`.`balances`");
 
-            $balanceAfter = self::log($db, $database, $id ?? $this->transactionId(), $uuid, $kind, $amount, $actor);
+            self::log($db, $database, $id ?? $this->transactionId(), $uuid, $kind, $amount, $actor);
 
             if ($alongside !== null) {
                 $alongside($db);
             }
-
-            return $balanceAfter;
         }));
     }
 
@@ -228,17 +223,14 @@ class RunePointsWriter
     /**
      * Runs a write on the `global` connection; a row held elsewhere is RunesBusy.
      *
-     * @template TResult
-     *
-     * @param  Closure(Connection, string): TResult  $write  given the connection and RunePoints' database name
-     * @return TResult
+     * @param  Closure(Connection, string): void  $write  given the connection and RunePoints' database name
      *
      * @throws RunesBusy
      */
-    private function orBusy(Closure $write): mixed
+    private function orBusy(Closure $write): void
     {
         try {
-            return $write(DB::connection('global'), (string) config('database.plugins.runepoints'));
+            $write(DB::connection('global'), (string) config('database.plugins.runepoints'));
         } catch (Throwable $exception) {
             throw self::isBusy($exception) ? new RunesBusy($exception) : $exception;
         }
@@ -272,12 +264,8 @@ class RunePointsWriter
         $db->statement('SET SESSION innodb_lock_wait_timeout = 1');
     }
 
-    /**
-     * Writes the `transactions` row of a change just made.
-     *
-     * @return int the balance after the change
-     */
-    private static function log(Connection $db, string $database, string $id, string $uuid, string $kind, int $amount, string $actor): int
+    /** Writes the `transactions` row of a change just made. */
+    private static function log(Connection $db, string $database, string $id, string $uuid, string $kind, int $amount, string $actor): void
     {
         $balanceAfter = (int) $db->table("{$database}.balances")->where('uuid', $uuid)->value('points');
 
@@ -290,7 +278,5 @@ class RunePointsWriter
             'actor' => $actor,
             'source' => self::SOURCE,
         ]);
-
-        return $balanceAfter;
     }
 }

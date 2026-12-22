@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\FakeGameRedis;
 use Tests\TestCase;
 
@@ -181,14 +182,14 @@ class BuyRankControllerTest extends TestCase
         {
             private bool $raced = false;
 
-            public function purchase(string $uuid, int $amount, string $actor, string $purchaseId, Closure $order): int
+            public function purchase(string $uuid, int $amount, string $actor, string $purchaseId, Closure $order): void
             {
                 if (! $this->raced) {
                     $this->raced = true;
                     parent::purchase($uuid, $amount, $actor, $purchaseId, $order);
                 }
 
-                return parent::purchase($uuid, $amount, $actor, $purchaseId, $order);
+                parent::purchase($uuid, $amount, $actor, $purchaseId, $order);
             }
         });
 
@@ -240,6 +241,16 @@ class BuyRankControllerTest extends TestCase
 
         $this->assertSame(500, $this->points());
         $this->assertSame(1, PluginDatabase::table('runeweb', 'orders')->count());
+    }
+
+    /** 106751991167301 days in seconds would not fit an int; the rank does not have 31 days at all. */
+    #[TestWith([106751991167301])]
+    #[TestWith([31])]
+    public function test_a_used_id_with_a_duration_that_is_not_sold_is_refused(int $days): void
+    {
+        $this->buy()->assertCreated();
+
+        $this->buy(['days' => $days])->assertUnprocessable();
     }
 
     public function test_another_players_purchase_id_is_refused(): void
@@ -428,11 +439,11 @@ class BuyRankControllerTest extends TestCase
         {
             public function __construct(private readonly Closure $otherTab) {}
 
-            public function purchase(string $uuid, int $amount, string $actor, string $purchaseId, Closure $order): int
+            public function purchase(string $uuid, int $amount, string $actor, string $purchaseId, Closure $order): void
             {
                 ($this->otherTab)();
 
-                return parent::purchase($uuid, $amount, $actor, $purchaseId, $order);
+                parent::purchase($uuid, $amount, $actor, $purchaseId, $order);
             }
         });
 
@@ -509,9 +520,9 @@ class BuyRankControllerTest extends TestCase
         Exceptions::fake();
         $this->app->instance(RunePointsWriter::class, new class extends RunePointsWriter
         {
-            public function purchase(string $uuid, int $amount, string $actor, string $purchaseId, Closure $order): int
+            public function purchase(string $uuid, int $amount, string $actor, string $purchaseId, Closure $order): void
             {
-                return parent::purchase($uuid, $amount, $actor, $purchaseId, fn ($db) => $db->table('center_missing_test.orders')->insert(['line' => 1]));
+                parent::purchase($uuid, $amount, $actor, $purchaseId, fn ($db) => $db->table('center_missing_test.orders')->insert(['line' => 1]));
             }
         });
 

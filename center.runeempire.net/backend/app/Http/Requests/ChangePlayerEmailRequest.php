@@ -12,6 +12,9 @@ class ChangePlayerEmailRequest extends FormRequest
 {
     use NormalizesEmail;
 
+    /** Also said by ChangeAccountEmail, when another manager has just set the same address. */
+    public const string ALREADY_CURRENT = 'Ez már a játékos jelenlegi e-mail-címe.';
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -33,7 +36,7 @@ class ChangePlayerEmailRequest extends FormRequest
             $player = $this->route('player');
 
             if ($player instanceof Account && $value === Account::normalizeEmail((string) $player->email)) {
-                $fail('Ez már a játékos jelenlegi e-mail-címe.');
+                $fail(self::ALREADY_CURRENT);
             }
         };
     }

@@ -241,6 +241,20 @@ class SendRunesControllerTest extends TestCase
         $this->assertSame([1500, 40], [$this->points($this->steve), $this->points($this->alex)]);
     }
 
+    /** The same receiver and amount: another player's transfer is not answered as their own. */
+    public function test_the_id_of_another_senders_transfer_is_refused(): void
+    {
+        $this->send()->assertCreated();
+        $third = Account::factory()->create(['display_name' => 'Third']);
+        $this->balance($third, 1500);
+
+        $this->actingAs($third)->postJson('/api/me/rune-transfers', ['recipient' => 'Alex', 'amount' => 500, 'transfer_id' => self::ID], self::FROM_WEBSITE)
+            ->assertUnprocessable()->assertJsonValidationErrors('transfer_id');
+
+        $this->assertSame(1500, $this->points($third));
+        $this->assertSentOnce();
+    }
+
     public function test_too_few_runes(): void
     {
         $this->send(['amount' => 1501])->assertConflict()->assertJsonPath('code', 'runes.not_enough');
