@@ -10,11 +10,12 @@ import { expect, it } from 'vitest'
 
 import { RuneLogPage } from '@/features/runes/RuneLogPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { statsWith } from '@/test/shopper'
 
 const ACCOUNT = { uuid: 'u', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const STATS: Reply = {
   status: 200,
-  data: { data: { runes: 1000, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] } },
+  data: { data: statsWith(1000) },
 }
 const EMPTY_LOG: Reply = { status: 200, data: { data: [], meta: { next_cursor: null } } }
 

@@ -2,14 +2,12 @@
  * "Örök rang" in the rank editor (owner, 2026-12-19): ticked, there are no days to type, only one price; unticked, the
  * typed durations are back. The create form is multipart, where a null is an empty value.
  */
-import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { focusManager } from '@tanstack/react-query'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { ManagementNewRankPage } from '@/features/management/ranks/ManagementNewRankPage'
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend, type Handler } from '@/test/fakeBackend'
+import { RANK, renderRankPages } from '@/test/managementRankPages'
 import { toastMock } from '@/test/toastMock'
 
 afterEach(() => {
@@ -18,24 +16,11 @@ afterEach(() => {
 })
 
 type Price = { days: number | null; runes: number }
-const RANK = {
-  group: 'archmage', name: 'Archmage', details: 'Repülés', gif_url: null, prefix_url: null, prices: [{ days: 30, runes: 500 }] as Price[],
-  season_ends_at: null, color: null, weight: 20, season_ends_on: null, own_color: null, luckperms_color: null, holders: 3,
-}
 const PRICE = 'Az örök rang ára rúnában'
 
 function renderAt(path: string, routes: Record<string, Handler>) {
   installFakeBackend(routes)
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="management/gazdasag/uj-rang" element={<ManagementNewRankPage />} />
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages({ at: [path] })
 }
 
 const renderNew = (post: Handler) =>

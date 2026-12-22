@@ -1,14 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
+import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
 import { LoginForm } from '@/features/auth/LoginForm'
 import { RegisterForm } from '@/features/auth/RegisterForm'
 
+import { fillRegistration, registrationSent, resetCodeSent } from '@/test/authForms'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
 
-/** Evidence, expected green: a double click sends one request while the first is on its way. */
+/** Holds the answer back, so the second click comes while the first request is on its way. */
 function slow(reply: Reply) {
   return () => new Promise<Reply>((resolve) => setTimeout(() => resolve(reply), 100))
 }
@@ -21,8 +24,6 @@ function wrap(children: React.ReactNode) {
   )
 }
 
-const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)))
-
 describe('double submits', () => {
 
   it('login: two clicks, one POST', async () => {
@@ -32,23 +33,44 @@ describe('double submits', () => {
     fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
     const button = screen.getByRole('button', { name: 'Belépés' })
     fireEvent.click(button)
-    await wait(10)
+    await settle(10)
     fireEvent.click(button)
-    await wait(300)
+    await settle(300)
     expect(calls.filter((call) => call === 'POST /auth/login')).toHaveLength(1)
+  })
+
+  // A second request would be refused by the address's own wait, and the player would read that instead of the code step.
+  it('registration details: two clicks, one POST', async () => {
+    const calls = installFakeBackend({ 'POST /auth/register': slow(registrationSent()) })
+    render(wrap(<RegisterForm />))
+    fillRegistration()
+    const button = screen.getByRole('button', { name: 'Kód küldése' })
+    fireEvent.click(button)
+    await settle(10)
+    fireEvent.click(button)
+    await screen.findByLabelText('Megerősítő kód')
+    expect(calls.filter((call) => call === 'POST /auth/register')).toHaveLength(1)
+  })
+
+  it('forgotten password address: two clicks, one POST', async () => {
+    const calls = installFakeBackend({ 'POST /auth/password/forgot': slow(resetCodeSent()) })
+    render(wrap(<ForgotPasswordForm />))
+    fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
+    const button = screen.getByRole('button', { name: 'Kód küldése' })
+    fireEvent.click(button)
+    await settle(10)
+    fireEvent.click(button)
+    await screen.findByLabelText('Kód az e-mailből')
+    expect(calls.filter((call) => call === 'POST /auth/password/forgot')).toHaveLength(1)
   })
 
   it('registration code: the last digit sends it, two clicks on "Fiók létrehozása" add nothing: one verify', async () => {
     const calls = installFakeBackend({
-      'POST /auth/register': () => ({ status: 202, data: { data: { email: 'steve@example.com', expires_at: new Date(Date.now() + 900_000).toISOString() } } }),
+      'POST /auth/register': () => registrationSent(),
       'POST /auth/register/verify': slow({ status: 422, data: { message: 'A kód érvénytelen vagy lejárt.', errors: { code: ['A kód érvénytelen vagy lejárt.'] } } }),
     })
     render(wrap(<RegisterForm />))
-    fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-    fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-    fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
-    fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
-    for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
+    fillRegistration()
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
     await screen.findByRole('heading', { name: 'Nézd meg az e-mailed' })
 
@@ -58,12 +80,12 @@ describe('double submits', () => {
     await waitFor(() => expect(verifies()).toHaveLength(1))
     const create = screen.getByRole('button', { name: /^Fiók létrehozása/ })
     fireEvent.click(create)
-    await wait(10)
+    await settle(10)
     // The code field waits too while the code is checked.
     expect((screen.getByLabelText('Megerősítő kód') as HTMLInputElement).disabled).toBe(true)
     fireEvent.click(create)
     fireEvent.click(screen.getByRole('button', { name: 'Új kódot kérek' }))
-    await wait(300)
+    await settle(300)
     expect(verifies()).toHaveLength(1)
     expect(calls.filter((call) => call === 'POST /auth/register')).toHaveLength(1)
     expect(await screen.findByText('A kód érvénytelen vagy lejárt.')).toBeTruthy()

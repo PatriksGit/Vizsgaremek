@@ -3,14 +3,12 @@
  * a rune change that Cloudflare refused in front of the backend (its rate limit, its check that ran out: a 4xx without
  * the backend's code) was said to have maybe happened, and the text that tells what to do was lost.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { ManagementPlayerPage } from '@/features/management/players/ManagementPlayerPage'
 import { UNKNOWN_OUTCOME } from '@/features/management/players/runeChange'
-import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import type { Reply } from '@/test/fakeBackend'
+import { askRuneChange, confirmButton, renderPlayerPage, STEVE } from '@/test/managementPlayer'
 import { toastMock } from '@/test/toastMock'
 
 afterEach(() => {
@@ -18,49 +16,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const STEVE = {
-  name: 'Steve',
-  uuid: '1a2b3c4d-0000-0000-0000-000000000000',
-  email: null,
-  registered_at: null,
-  registered_ip: null,
-  last_login_at: null,
-  last_ip: null,
-  two_factor_enabled: false,
-  locked: false,
-  lock: null,
-  protected: false,
-  online: false,
-  rank: null,
-  shop_rank: null,
-  runes: 1000,
-  punishments: [],
-  same_ip_accounts: [],
-  unavailable: [],
-}
-
 /** Credits 500 runes, answered with `reply` (`offline`: the network is gone by then); gives back what the popup and the error toast say. */
 async function creditAnsweredWith(reply: Reply, offline = false) {
-  installFakeBackend({
-    'GET /management/players/Steve': () => ({ status: 200, data: { data: STEVE } }),
-    'GET /management/actions': () => ({ status: 200, data: { data: [], meta: { next_cursor: null } } }),
+  renderPlayerPage({
     'POST /management/players/Steve/runes': () => reply,
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/jatekosok/Steve']}>
-        <Routes>
-          <Route path="management/jatekosok/:name" element={<ManagementPlayerPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
-  fireEvent.click(await screen.findByRole('button', { name: 'Rúna módosítása' }))
-  const popup = await screen.findByRole('dialog', { name: 'Rúna módosítása' })
-  fireEvent.change(within(popup).getByRole('textbox', { name: 'Összeg' }), { target: { value: '500' } })
-  fireEvent.change(within(popup).getByRole('textbox', { name: 'Indok' }), { target: { value: 'Event' } })
-  fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
-  const confirm = within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Jóváírás' })
+  const popup = await askRuneChange()
+  const confirm = await confirmButton('Jóváírás')
   if (offline) vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
   fireEvent.click(confirm)
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())

@@ -2,31 +2,14 @@
  * Regression test. The bug it guards against:
  * a /management/me answer that was on its way during "Management kilépés" brings the ended grant back into the menu.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { AccountPage } from '@/features/account/AccountPage'
-import type { Account } from '@/features/auth/api'
-import { ManagementPage } from '@/features/management/ManagementPage'
-import { RequireManager } from '@/features/management/signIn/RequireManager'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { MANAGER, SIGNED_OUT, signedIn } from '@/test/manager'
+import { settle } from '@/test/settle'
 
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'boss',
-  display_name: 'Boss',
-  email: 'boss@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
-const SIGNED_OUT: Reply = { status: 200, data: { data: { signed_in: false } } }
-const signedIn = (): Reply => ({
-  status: 200,
-  data: { data: { signed_in: true, email: 'boss@example.com', expires_at: new Date(Date.now() + 30 * 60_000).toISOString() } },
-})
+import { renderSettings } from './signInPages'
 
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace: vi.fn(), assign: vi.fn() })
@@ -40,7 +23,7 @@ afterEach(() => {
 function setup(grantAtLoad: boolean) {
   const server = { grant: grantAtLoad, slow: false, arrive: [] as (() => void)[] }
   const calls = installFakeBackend({
-    'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }),
+    'GET /auth/me': () => ({ status: 200, data: { data: MANAGER } }),
     'GET /management/me': () => {
       const reply = server.grant ? signedIn() : SIGNED_OUT
       return server.slow ? new Promise<Reply>((resolve) => server.arrive.push(() => resolve(reply))) : reply
@@ -51,33 +34,13 @@ function setup(grantAtLoad: boolean) {
       return { status: 204 }
     },
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
-  const router = createMemoryRouter(
-    [
-      {
-        element: <Outlet />,
-        children: [
-          { path: 'beallitasok', element: <AccountPage /> },
-          { path: '/', element: <AccountPage /> },
-          { path: 'management', element: <RequireManager><ManagementPage /></RequireManager>, children: [{ index: true, element: <p>Áttekintés oldal</p> }] },
-        ],
-      },
-    ],
-    { initialEntries: ['/beallitasok'] },
-  )
-  render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  )
+  const { router } = renderSettings()
   const meCalls = () => calls.filter((call) => call === 'GET /management/me').length
   return { server, router, calls, meCalls, arrive: () => act(async () => server.arrive.splice(0).forEach((let_) => let_())) }
 }
 
 const openRow = async () => fireEvent.click(await screen.findByRole('link', { name: 'Megnyitás' }))
 const logoutRow = () => screen.queryByRole('button', { name: 'Management kilépés' })
-const settle = () => act(async () => void (await new Promise((resolve) => setTimeout(resolve, 50))))
 
 async function logoutWith(checkOnItsWay: boolean) {
   const { server, router, meCalls, arrive } = setup(true)
@@ -91,7 +54,7 @@ async function logoutWith(checkOnItsWay: boolean) {
   await waitFor(() => expect(router.state.location.pathname).toBe('/'))
   await waitFor(() => expect(logoutRow()).toBeNull())
   await arrive()
-  await settle()
+  await settle(50)
   expect(server.grant).toBe(false)
   return logoutRow()
 }

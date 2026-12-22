@@ -6,6 +6,8 @@ import { overviewKey } from '@/features/management/overview/overviewApi'
 import { http, type Envelope } from '@/lib/api'
 import { answered } from '@/lib/resource'
 
+import { outcomeUnknown } from './runeChange'
+
 /**
  * The players table's search and filters, as the address holds them (?q=&rang=&2fa=&allapot=&oldal=): an empty
  * value is no filter; rang is a LuckPerms group or `default` (Játékos); oldal counts from 1.
@@ -79,10 +81,15 @@ export type ManagementPlayer = {
    * visitor's clock only without the header), epoch ms, so the page says "Ma" on the server's day.
    */
   answeredAt: number
+  /**
+   * Not from the body: a rune change failed that may have landed, and no answer has come since, so `runes` may be the
+   * balance from before it. Kept with the answer, so a reopened popup knows it too; the next answer comes without it.
+   */
+  runesOutdated?: true
 }
 
-/** The player's details as the body holds them (without answeredAt). */
-export type ManagementPlayerResponse = Omit<ManagementPlayer, 'answeredAt'>
+/** The player's details as the body holds them. */
+export type ManagementPlayerResponse = Omit<ManagementPlayer, 'answeredAt' | 'runesOutdated'>
 
 /**
  * Whether the backend takes the text as a search: 2-255 printable ASCII characters (ListManagementPlayersRequest's
@@ -153,7 +160,12 @@ type PlayerReply = Promise<AxiosResponse<Envelope<ManagementPlayerResponse>>>
  * too: a refusal may come from something that changed since the page loaded, and after a lost answer (a timeout, a
  * dropped connection) the change may have landed, so the page shows what happened before anyone sends it again.
  */
-function usePlayerAction<Variables = void>(name: string, send: (path: string, variables: Variables) => PlayerReply) {
+function usePlayerAction<Variables = void>(
+  name: string,
+  send: (path: string, variables: Variables) => PlayerReply,
+  /** What a failure says about the details on the page, before they are asked again. */
+  afterFailure: (player: ManagementPlayer, failure: Error) => ManagementPlayer = (player) => player,
+) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: async (variables: Variables) => answered(await send(playerUrl(name), variables)),
@@ -165,7 +177,8 @@ function usePlayerAction<Variables = void>(name: string, send: (path: string, va
       void client.invalidateQueries({ queryKey: overviewKey })
       void client.invalidateQueries({ queryKey: actionsKey })
     },
-    onError: () => {
+    onError: (failure) => {
+      client.setQueryData<ManagementPlayer>(playerKey(name), (player) => player && afterFailure(player, failure))
       void client.invalidateQueries({ queryKey: playerKey(name) })
       void client.invalidateQueries({ queryKey: actionsKey })
     },
@@ -184,7 +197,11 @@ export type RuneChange = { change: 'credit' | 'debit'; amount: number; reason: s
 
 /** POST /api/management/players/{name}/runes: the answer's `runes` is the new balance; each send is a new change. */
 export const useChangePlayerRunes = (name: string) =>
-  usePlayerAction(name, (path, change: RuneChange) => http.post(`${path}/runes`, change))
+  usePlayerAction(
+    name,
+    (path, change: RuneChange) => http.post(`${path}/runes`, change),
+    (player, failure) => (outcomeUnknown(failure) ? { ...player, runesOutdated: true } : player),
+  )
 
 /** DELETE /api/management/players/{name}/two-factor. */
 export const useDisablePlayerTwoFactor = (name: string) => usePlayerAction(name, (path) => http.delete(`${path}/two-factor`))

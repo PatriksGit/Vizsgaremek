@@ -1,29 +1,16 @@
 /**
- * HomePage rounds each day's seconds to whole minutes
- * (HomePage.tsx:80, Math.round(seconds / 60)), so a week whose only play is
- * under half a minute adds up to 0 and the card says "Még nincs játékidőd
- * ezen a héten", while the streak beside it marks that day "beléptél".
+ * The overview rounded each day's seconds to whole minutes (Math.round(seconds / 60)), so a week whose only play is
+ * under half a minute added up to 0 and the card said "Még nincs játékidőd
+ * ezen a héten", while the streak beside it marked that day "beléptél".
  *
  * Happens when: the player was on the server for 20 seconds this week.
- *
- * Harness only: stubs for matchMedia and ResizeObserver (jsdom has neither),
- * the 3D skin viewer mocked to nothing (no WebGL).
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { HomePage } from '@/features/home/HomePage'
-import { getMock } from '@/test/getMock'
+import { quietStats, renderAt, serve } from '@/test/overview'
 
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
-
-const account = {
-  uuid: '00000000-0000-0000-0000-000000000002',
-  username: 'reprouser',
-  display_name: 'ReproUser',
-  registered_at: '2026-01-01T10:00:00Z',
-}
 
 beforeEach(() => {
   vi.stubEnv('TZ', 'Europe/Budapest')
@@ -39,32 +26,13 @@ afterEach(() => {
 
 it('a week with a short session does not read as no playtime', async () => {
   const mondaySeconds = 20
-  getMock.mockImplementation(async (url: string) => {
-    if (url === '/auth/me') return { data: { data: account } }
-    if (url === '/me/friends') return { data: { data: [] } }
-    if (url === '/me/stats') {
-      return {
-        data: {
-          data: {
-            runes: 0,
-            playtime: { total_seconds: mondaySeconds, week: [mondaySeconds, 0, 0, 0, 0, 0, 0] },
-            streak: { current: 0, best: 1, week: ['done', 'missed', 'pending', 'future', 'future', 'future', 'future'] },
-            rank: { group: 'default', name: 'Játékos', expires_at: null },
-            punishment: null,
-            unavailable: [],
-          },
-        },
-      }
-    }
-    throw new Error(`unexpected GET ${url}`)
+  serve({
+    '/me/stats': quietStats({
+      playtime: { total_seconds: mondaySeconds, week: [mondaySeconds, 0, 0, 0, 0, 0, 0] },
+      streak: { current: 0, best: 1, week: ['done', 'missed', 'pending', 'future', 'future', 'future', 'future'] },
+    }),
   })
-
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
-    <QueryClientProvider client={client}>
-      <HomePage />
-    </QueryClientProvider>,
-  )
+  renderAt('/')
 
   const playtime = await screen.findByRole('region', { name: 'Játékidő ezen a héten' })
   const total = await waitFor(() => within(playtime).getByText(/^Összesen:/))

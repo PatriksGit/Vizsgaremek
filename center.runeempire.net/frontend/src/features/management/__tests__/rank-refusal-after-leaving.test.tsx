@@ -3,31 +3,15 @@
  * a rank write that the server refuses after the manager has left its page says nothing: the refusal goes
  * into the state of a page that is gone. Three writes: an image, the new rank, the save.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import { Link, MemoryRouter, Route, Routes } from 'react-router'
+import { act, fireEvent, screen } from '@testing-library/react'
+import { Link } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
-import { ManagementNewRankPage } from '@/features/management/ranks/ManagementNewRankPage'
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { RANK, renderRankPages } from '@/test/managementRankPages'
+import { settle } from '@/test/settle'
 import { toastMock } from '@/test/toastMock'
 
-const RANK = {
-  group: 'archmage',
-  name: 'Archmage',
-  details: 'Repülés',
-  gif_url: null,
-  prefix_url: null,
-  prices: [{ days: 30, runes: 500 }],
-  season_ends_at: null,
-  color: null,
-  weight: 20,
-  season_ends_on: null,
-  own_color: null,
-  luckperms_color: null,
-  holders: 3,
-}
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
 /** Each write: its page, what starts it, its request, and the server's own refusal (a 422 the browser cannot foresee). */
@@ -76,18 +60,7 @@ async function refusalSaid(write: keyof typeof WRITES, leave: boolean) {
         refuse = () => resolve({ status: 422, data: { message: line, code: 'validation_failed', errors: { [field]: [line] } } })
       }),
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={[page]}>
-        <Link to="/management/gazdasag">Vissza a listára</Link>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-          <Route path="management/gazdasag/uj-rang" element={<ManagementNewRankPage />} />
-          <Route path="management/gazdasag" element={<h1>Rangok listája</h1>} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages({ at: [page], beside: <Link to="/management/gazdasag">Vissza a listára</Link> })
   await screen.findByLabelText('Név')
   start()
   await vi.waitFor(() => expect(refuse).toBeDefined())
@@ -96,7 +69,7 @@ async function refusalSaid(write: keyof typeof WRITES, leave: boolean) {
     await screen.findByRole('heading', { name: 'Rangok listája' })
   }
   await act(async () => refuse!())
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+  await settle(20)
   expect(toastMock.success).not.toHaveBeenCalled()
   return screen.queryByText(line) !== null || toastMock.error.mock.calls.some(([text]) => String(text).includes(line))
 }

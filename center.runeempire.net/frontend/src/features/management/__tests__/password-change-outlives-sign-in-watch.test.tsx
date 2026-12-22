@@ -9,13 +9,14 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { ACCOUNT } from '@/features/account/__tests__/settingsPage'
 import { AccountPage } from '@/features/account/AccountPage'
 import { RequireAccount } from '@/features/auth/guards'
 import { stopSignInWatch } from '@/features/management/signIn/popupSignIn'
 import { signInWithPopup } from '@/features/management/signIn/signInWithPopup'
 import { queryClient } from '@/queryClient'
+import { ACCOUNT } from '@/test/account'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
 import { toastMock } from '@/test/toastMock'
 
 afterEach(() => {
@@ -31,11 +32,13 @@ const windowEvent = (name: string) => act(async () => void window.dispatchEvent(
 /** Changes the password; while it is on its way the player leaves the window and comes back. */
 async function changePasswordWithLookAway({ popupBefore }: { popupBefore: boolean }) {
   let changing = false
+  let sentMeanwhile = 0
   let finish = () => {}
   const finished = new Promise<Reply>((resolve) => (finish = () => resolve({ status: 204 })))
   // A request sent while the change is on its way carries the session the change ends.
   const behindLogin = (reply: Reply) => async () => {
     if (!changing) return reply
+    sentMeanwhile += 1
     await finished
     return { status: 401, data: { message: 'Ehhez be kell jelentkezned.', code: 'auth.unauthenticated' } }
   }
@@ -77,17 +80,19 @@ async function changePasswordWithLookAway({ popupBefore }: { popupBefore: boolea
   await windowEvent('focus')
   await act(async () => finish())
   await waitFor(() => expect(toastMock.success).toHaveBeenCalled())
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  await settle(50)
+  return sentMeanwhile
 }
 
 it('a look away during the password change does not log the player out, with a sign-in popup closed before it', async () => {
-  await changePasswordWithLookAway({ popupBefore: true })
+  // Counted too: a 401 that reaches the page together with the account's next answer leaves no trace on it.
+  expect(await changePasswordWithLookAway({ popupBefore: true })).toBe(0)
   expect(screen.queryByText('Bejelentkezés')).toBeNull()
   expect(onlineManager.isOnline()).toBe(true)
 })
 
 it('nor without a popup', async () => {
-  await changePasswordWithLookAway({ popupBefore: false })
+  expect(await changePasswordWithLookAway({ popupBefore: false })).toBe(0)
   expect(screen.queryByText('Bejelentkezés')).toBeNull()
   expect(onlineManager.isOnline()).toBe(true)
 })

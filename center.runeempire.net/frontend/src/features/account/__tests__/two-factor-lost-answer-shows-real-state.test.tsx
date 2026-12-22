@@ -3,10 +3,12 @@
  * the server switched 2FA on (or off), but its answer is lost. The player closes the popup and the card keeps the old
  * state: "Kikapcsolva" while every login already asks a code, or "Bekapcsolva" while only the password guards the account.
  */
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 
+import { openApp } from '@/test/app'
 import type { Handler, Reply } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
 import '@/test/toastMock'
 
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `data:image/png;base64,${btoa(url)}`) } }))
@@ -14,13 +16,9 @@ vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `d
 const LOST: Reply = { status: 504, data: '' }
 const DONE: Reply = { status: 204 }
 const card = () => within(screen.getByRole('region', { name: 'Kétlépcsős azonosítás', hidden: true }))
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 200)))
 
 /** Beállítások over a server that keeps the account's real 2FA state; `reply` is what reaches the browser of a switch. */
 async function openSettings(enabled: boolean, reply: Reply) {
-  // App holds the query client and the router as module singletons: a fresh copy per test.
-  vi.resetModules()
-  const { installFakeBackend } = await import('@/test/fakeBackend')
   const server = { enabled }
   const me: Handler = () => ({
     status: 200,
@@ -30,15 +28,12 @@ async function openSettings(enabled: boolean, reply: Reply) {
     server.enabled = next
     return reply
   }
-  installFakeBackend({
+  await openApp({
     'GET /auth/me': me,
     'POST /auth/two-factor/setup': () => ({ status: 200, data: { data: { secret: 'JBSWY3DPEHPK3PXP', otpauth_url: 'otpauth://totp/x' } } }),
     'POST /auth/two-factor/enable': switchTo(true),
     'POST /auth/two-factor/disable': switchTo(false),
-  })
-  window.history.pushState({}, '', '/beallitasok')
-  const { default: App } = await import('@/App')
-  render(<App />)
+  }, '/beallitasok')
   await screen.findByRole('region', { name: 'Kétlépcsős azonosítás' })
   return server
 }
@@ -51,7 +46,7 @@ async function switchOnAndClose() {
   fireEvent.click(within(dialog).getByRole('button', { name: 'Tovább' }))
   fireEvent.change(within(dialog).getByLabelText('Jelenlegi jelszó'), { target: { value: 'titkos-jelszo' } })
   fireEvent.change(within(dialog).getByLabelText('Kód az alkalmazásból'), { target: { value: '123456' } })
-  await settle()
+  await settle(200)
   fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 }
@@ -60,7 +55,7 @@ async function switchOff() {
   fireEvent.click(card().getByRole('button', { name: 'Kikapcsolás' }))
   const dialog = await screen.findByRole('alertdialog')
   fireEvent.change(within(dialog).getByLabelText('6 jegyű kód'), { target: { value: '123456' } })
-  await settle()
+  await settle(200)
   const open = screen.queryByRole('alertdialog')
   if (open) fireEvent.keyDown(open, { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())

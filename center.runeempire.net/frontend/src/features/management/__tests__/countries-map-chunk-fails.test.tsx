@@ -8,11 +8,12 @@
  *
  * Kiváltó test: the CountryMap module fails to load. Control test: it loads (a component that draws nothing).
  */
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import type { ManagementOverview } from '@/features/management/overview/overviewApi'
 import { matchOnly, PHONE } from '@/test/media'
+import { settle } from '@/test/settle'
 
 // A desktop window (jsdom's stub matches no query), so the card asks for the map at all.
 
@@ -39,9 +40,6 @@ async function renderCard(countries = COUNTRIES) {
   render(<CountriesCard countries={countries} />)
 }
 
-/** Lets the lazy import settle. */
-const flush = () => act(() => new Promise((resolve) => setTimeout(resolve, 300)))
-
 // Every case reloads the modules: under the full parallel suite that can pass 5 s.
 const SLOW = 15_000
 
@@ -53,7 +51,7 @@ it('a map chunk that fails to load leaves the list, the strip and the highlight,
   await renderCard()
 
   await waitFor(() => expect(document.querySelector('[data-map]')).toBeNull())
-  await flush()
+  await settle(300)
   expect(document.querySelector('[data-map]')).toBeNull()
   expect(screen.getAllByTestId('country-name').map((name) => name.textContent)).toEqual(['Magyarország', 'Románia'])
   expect(screen.getByText('12 fiók ismert országgal')).toBeTruthy()
@@ -66,7 +64,7 @@ it('control: with the chunk loaded the map column stays', { timeout: SLOW }, asy
   vi.doMock('@/features/management/overview/CountryMap', () => ({ default: () => null }))
 
   await renderCard()
-  await flush()
+  await settle(300)
 
   expect(document.querySelector('[data-map]')).not.toBeNull()
   expect(screen.getAllByTestId('country-name').map((name) => name.textContent)).toEqual(['Magyarország', 'Románia'])
@@ -81,7 +79,7 @@ it('no known country on a phone does not even ask for the map chunk', { timeout:
   const restore = matchOnly(PHONE)
   try {
     await renderCard(NO_COUNTRY)
-    await flush()
+    await settle(300)
 
     expect(requested).toBe(false)
     expect(screen.getByText('Még nincs ismert ország')).toBeTruthy()
@@ -98,7 +96,7 @@ it('control: no known country on a desktop asks for the map chunk', { timeout: S
   })
 
   await renderCard(NO_COUNTRY)
-  await flush()
+  await settle(300)
 
   expect(requested).toBe(true)
   expect(document.querySelector('[data-map]')).not.toBeNull()
@@ -112,7 +110,7 @@ it('no known country with a failed map chunk falls back to the plain empty state
   await renderCard(NO_COUNTRY)
 
   await waitFor(() => expect(document.querySelector('[data-map]')).toBeNull())
-  await flush()
+  await settle(300)
   expect(screen.getByText('Még nincs ismert ország')).toBeTruthy()
   expect(screen.getByText('Ismeretlen: 14 fiók')).toBeTruthy()
 })

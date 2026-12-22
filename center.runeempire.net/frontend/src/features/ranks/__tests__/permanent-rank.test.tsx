@@ -11,8 +11,8 @@ import { Toaster } from '@/components/ui/sonner'
 import type { MyRank } from '@/features/ranks/api'
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { account, statsWith } from '@/test/shopper'
 
-const account = { uuid: '00000000-0000-0000-0000-000000000011', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const held: MyRank = { group: 'dragon', expires_at: null, permanent: false, pending: false, pending_permanent: false }
 
 let mine: MyRank[]
@@ -36,7 +36,7 @@ beforeEach(() => {
     }),
     'GET /me/stats': () => ({
       status: 200,
-      data: { data: { runes: 6000, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] } },
+      data: { data: statsWith(6000) },
     }),
     'GET /me/ranks': () => ({ status: 200, data: { data: mine } }),
     'POST /ranks/dragon/purchase': (config) => {

@@ -64,7 +64,7 @@ function SetupDone({ onClose }: { onClose: () => void }) {
       <span aria-hidden="true" className="popup-icon flex size-18 items-center justify-center rounded-full bg-ok/15 ring-1 ring-ok/40 ring-inset">
         <FontAwesomeIcon icon={faCheck} className="size-8 text-ok" />
       </span>
-      <DialogTitle ref={title} tabIndex={-1} className="px-6 text-2xl leading-tight outline-none">
+      <DialogTitle ref={title} tabIndex={-1} className="px-[min(1.5rem,7.5vw)] text-2xl leading-tight wrap-anywhere outline-none">
         Kétlépcsős azonosítás bekapcsolva
       </DialogTitle>
       <DialogDescription className="max-w-100 text-sm leading-relaxed text-muted-foreground">

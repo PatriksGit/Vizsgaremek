@@ -25,6 +25,7 @@ import {
 import { countFormat } from '@/lib/budapest'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import { matchOnly, PHONE } from '@/test/media'
+import { settle } from '@/test/settle'
 import { toastMock } from '@/test/toastMock'
 
 // jsdom has no canvas: only the canvas half of the trim is faked, the pure trimTransparent stays real.
@@ -526,7 +527,7 @@ it('an existing rank\'s GIF can be removed and then the tile offers GIF kiválas
     fireEvent.click(remove)
     fireEvent.click(remove)
   })
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  await settle(50)
   expect(calls.filter((call) => call === 'DELETE /management/ranks/archmage/gif')).toHaveLength(1)
 
   await act(async () => release())
@@ -1030,7 +1031,7 @@ it('the form waits for this visit\'s answer', async () => {
     undefined,
     client,
   )
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+  await settle(20)
   expect(screen.queryByLabelText('Név')).toBeNull()
 
   await act(async () => release())
@@ -1043,7 +1044,7 @@ async function visitEarlier(client: QueryClient) {
   renderPage({}, ARCHMAGE, undefined, client)
   await loaded()
   cleanup()
-  await act(() => new Promise((resolve) => setTimeout(resolve, 5)))
+  await settle(5)
 }
 
 it('a failed answer on this visit does not fill the form from an earlier visit', async () => {
@@ -1083,7 +1084,7 @@ it('a later failed refetch keeps the open form and its typed text', async () => 
     focusManager.setFocused(true)
   })
   await waitFor(() => expect(gets).toBe(2))
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  await settle(50)
   focusManager.setFocused(undefined)
 
   expect(input('Név').value).toBe('Gépelt név')
@@ -1154,7 +1155,7 @@ it('a late not-found answer does not pull the manager back', async () => {
     expect(await screen.findByRole('heading', { name: 'Napló oldal' })).toBeTruthy()
     // Another manager deleted the rank meanwhile: the late write answers ranks.not_found.
     await act(async () => release(gone))
-    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    await settle(50)
   }
 
   // Mentés.

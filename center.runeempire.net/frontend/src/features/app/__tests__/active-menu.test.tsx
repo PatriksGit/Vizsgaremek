@@ -7,7 +7,6 @@
  *
  * Happens when: the player opens /rangok/ (a link pasted with a trailing slash).
  *
- * Harness only: stubBrowserApis (jsdom has no matchMedia or ResizeObserver).
  * The routes are App.tsx's: the layout route with a
  * menu page as its child.
  */

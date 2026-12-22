@@ -83,13 +83,18 @@ function Loading() {
   )
 }
 
-/** The header's h1 for a loaded rank: its prefix image (when it has one) before its name. */
+/**
+ * The header's h1 for a loaded rank: its prefix image (when it has one) before its name, or above it where both do not
+ * fit in one line (a large text size on a phone left the name one letter wide).
+ */
 function RankHeading({ rank }: { rank: ManagementRank }) {
   return (
-    <>
-      {rank.prefixUrl && <img src={rank.prefixUrl} alt="" className="h-6.5 w-auto shrink-0 [image-rendering:pixelated]" />}
+    <span className="flex min-w-0 flex-wrap items-center gap-x-3">
+      {rank.prefixUrl && (
+        <img src={rank.prefixUrl} alt="" className="h-6.5 w-auto max-w-full object-contain [image-rendering:pixelated]" />
+      )}
       <span className="min-w-0">{rank.name}</span>
-    </>
+    </span>
   )
 }
 

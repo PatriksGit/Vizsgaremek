@@ -4,10 +4,12 @@
  * arrives. The answer, read before the switch, then overwrites the new 2FA state in the cached account: the card says
  * "Kikapcsolva" right after the success screen said it is on (useSetTwoFactorEnabled leaves the running check alone).
  */
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
+import { openApp } from '@/test/app'
 import type { Reply } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
 
 vi.mock('@/features/app/AppLayout', async () => {
   const { Outlet } = await import('react-router')
@@ -32,14 +34,10 @@ afterEach(() => {
 })
 
 const card = () => within(screen.getByRole('region', { name: 'Kétlépcsős azonosítás', hidden: true }))
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
 
 async function openCodeStep() {
-  // App holds the query client and the router as module singletons: a fresh copy per test.
-  vi.resetModules()
-  const { installFakeBackend } = await import('@/test/fakeBackend')
   const checks: ((reply: Reply) => void)[] = []
-  installFakeBackend({
+  await openApp({
     // The page's first check answers at once, the later ones when the test says.
     'GET /auth/me': () =>
       screen.queryByRole('region', { name: 'Kétlépcsős azonosítás', hidden: true })
@@ -47,10 +45,7 @@ async function openCodeStep() {
         : { status: 200, data: { data: OFF } },
     'POST /auth/two-factor/setup': () => ({ status: 200, data: { data: { secret: SECRET, otpauth_url: 'otpauth://totp/x' } } }),
     'POST /auth/two-factor/enable': () => ({ status: 204 }),
-  })
-  window.history.pushState({}, '', '/beallitasok')
-  const { default: App } = await import('@/App')
-  render(<App />)
+  }, '/beallitasok')
   fireEvent.click(await screen.findByRole('button', { name: 'Bekapcsolás' }))
   const dialog = await screen.findByRole('dialog')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Tovább' }))
@@ -79,7 +74,7 @@ it('a session check asked before the switch does not turn the card back off', { 
   await typeCodeAndFinish(dialog)
 
   checks[0]({ status: 200, data: { data: OFF } })
-  await settle()
+  await settle(50)
 
   expect(card().queryByText('Bekapcsolva')).not.toBeNull()
 })
@@ -88,9 +83,9 @@ it('the same check answered before the code leaves the card on', { timeout: 15_0
   const { dialog, checks } = await openCodeStep()
   await comeBackFromTheApp(checks)
   checks[0]({ status: 200, data: { data: OFF } })
-  await settle()
+  await settle(50)
   await typeCodeAndFinish(dialog)
-  await settle()
+  await settle(50)
 
   expect(card().queryByText('Bekapcsolva')).not.toBeNull()
 })

@@ -143,20 +143,7 @@ describe('the hand-off to the Google sign-in', () => {
 })
 
 it('after a staff action the players table, the Áttekintés and the Napló are asked again', async () => {
-  const player = {
-    name: 'Steve',
-    uuid: 'u-steve',
-    email: 'new@example.com',
-    registered_at: null,
-    registered_ip: null,
-    last_login_at: null,
-    last_ip: null,
-    two_factor_enabled: false,
-    locked: false,
-    lock: null,
-    protected: false,
-    recent_actions: [],
-  }
+  const player = { name: 'Steve', uuid: 'u-steve', email: 'new@example.com', protected: false }
   installFakeBackend({ 'PUT /management/players/Steve/email': () => ({ status: 200, data: { data: player } }) })
   const { invalidate, wrapper } = setup(queryClient)
   const { result } = renderHook(() => useChangePlayerEmail('Steve'), { wrapper })

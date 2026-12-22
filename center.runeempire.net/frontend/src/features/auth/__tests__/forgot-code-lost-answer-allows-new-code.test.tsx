@@ -9,18 +9,15 @@ import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
+import { askResetCode, resetCodeSent } from '@/test/authForms'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const WRONG = 'A kód érvénytelen vagy lejárt.'
-const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString()
 
 /** Sends the e-mail step, then types a code the server answers with `verify`. */
 async function typeCode(verify: Reply) {
   const calls = installFakeBackend({
-    'POST /auth/password/forgot': () => ({
-      status: 202,
-      data: { data: { email: 'steve@example.com', expires_at: inMinutes(15), resend_at: inMinutes(10) } },
-    }),
+    'POST /auth/password/forgot': () => resetCodeSent(),
     'POST /auth/password/forgot/verify': () => verify,
   })
   render(
@@ -30,9 +27,7 @@ async function typeCode(verify: Reply) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
-  fireEvent.change(await screen.findByLabelText('Kód az e-mailből'), { target: { value: '123456' } })
+  fireEvent.change(await askResetCode(), { target: { value: '123456' } })
   await waitFor(() => expect(calls).toContain('POST /auth/password/forgot/verify'))
   await waitFor(() => expect((screen.getByLabelText('Kód az e-mailből') as HTMLInputElement).disabled).toBe(false))
   return calls

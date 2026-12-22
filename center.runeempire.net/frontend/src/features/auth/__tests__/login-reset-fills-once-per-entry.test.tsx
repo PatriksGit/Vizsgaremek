@@ -3,11 +3,13 @@
  * (/login with router state {username}) as a fresh reset: Back to it closed the 2FA code step the
  * player had open and emptied the password, though no reset happened.
  */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import type { Handler, Reply } from '@/test/fakeBackend'
+import { openApp } from '@/test/app'
+import { fillNewPassword, reachNewPassword, resetCodeSent } from '@/test/authForms'
+import type { Handler } from '@/test/fakeBackend'
 
 vi.mock('@/features/app/AppLayout', async () => {
   const { Outlet } = await import('react-router')
@@ -20,31 +22,15 @@ afterEach(() => {
   cleanup()
 })
 
-function codeSent(email: string): Reply {
-  const now = Date.now()
-  return {
-    status: 202,
-    headers: { date: new Date(now).toUTCString() },
-    data: {
-      data: { email, expires_at: new Date(now + 15 * 60_000).toISOString(), resend_at: new Date(now + 600_000).toISOString() },
-    },
-  }
-}
-
 async function renderApp() {
-  vi.resetModules()
-  const { installFakeBackend } = await import('@/test/fakeBackend')
   const routes: Record<string, Handler> = {
     'GET /auth/me': () => ({ status: 200, data: { data: null } }),
     'POST /auth/login': () => ({ status: 202, data: { data: { two_factor_required: true } } }),
-    'POST /auth/password/forgot': (config) => codeSent((JSON.parse(config.data as string) as { email: string }).email),
+    'POST /auth/password/forgot': (config) => resetCodeSent((JSON.parse(config.data as string) as { email: string }).email),
     'POST /auth/password/forgot/verify': () => ({ status: 200, data: { data: { two_factor_required: false } } }),
     'POST /auth/password/reset': () => ({ status: 200, data: { data: { username: 'Steve_01' } } }),
   }
-  installFakeBackend(routes)
-  window.history.pushState({}, '', '/forgot-password')
-  const { default: App } = await import('@/App')
-  render(<App />)
+  await openApp(routes, '/forgot-password')
 }
 
 const notInert = (elements: HTMLElement[]) => elements.find((element) => element.closest('[inert]') === null)
@@ -58,11 +44,8 @@ const visibleTab = (label: string) => notInert(screen.getAllByRole('link', { nam
 async function resetThenOpenCodeStep() {
   await renderApp()
   await waitFor(() => expect(screen.getByRole('region', { name: 'Elfelejtett jelszó' }).closest('[inert]')).toBeNull())
-  fireEvent.change(forgotPanel().getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.click(forgotPanel().getByRole('button', { name: 'Kód küldése' }))
-  fireEvent.change(await forgotPanel().findByLabelText('Kód az e-mailből'), { target: { value: '123456' } })
-  fireEvent.change(await forgotPanel().findByLabelText('Új jelszó'), { target: { value: 'uj-jelszo-2026' } })
-  fireEvent.change(forgotPanel().getByLabelText('Új jelszó újra'), { target: { value: 'uj-jelszo-2026' } })
+  await reachNewPassword(forgotPanel())
+  fillNewPassword(forgotPanel())
   fireEvent.click(forgotPanel().getByRole('button', { name: 'Jelszó mentése' }))
   // The reset's own entry: /login with the name filled in.
   await waitFor(() => expect((loginSlide()?.getByLabelText('Játékosnév') as HTMLInputElement | undefined)?.value).toBe('Steve_01'))

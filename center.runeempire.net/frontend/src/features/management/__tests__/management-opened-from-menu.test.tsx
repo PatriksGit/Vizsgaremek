@@ -5,35 +5,13 @@
  * when the data turns stale TanStack's stale timer re-renders the observer and the page
  * falls back to the sr-only "Betöltés…" with nothing to refetch it.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { AppLayout } from '@/features/app/AppLayout'
-import type { Account } from '@/features/auth/api'
-import { ManagementPage } from '@/features/management/ManagementPage'
-import { RequireManager } from '@/features/management/signIn/RequireManager'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { MANAGER, signedIn } from '@/test/manager'
 
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
-const SIGNED_IN = { status: 200, data: { data: { signed_in: true, email: 'admin@example.com', expires_at: '2026-11-23T12:30:00Z' } } }
-
-/** Signed in: the Management frame with its own menu. */
-async function frameShown() {
-  const nav = await screen.findByRole('navigation', { name: 'Management' })
-  expect(within(nav).getByRole('link', { name: 'Áttekintés' })).toBeTruthy()
-}
-
-const frame = () => screen.queryByRole('navigation', { name: 'Management' })
+import { frame, frameShown, renderWebsite } from './signInPages'
 
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace: vi.fn(), assign: vi.fn() })
@@ -45,35 +23,12 @@ afterEach(() => {
 
 function renderAt(path: string) {
   installFakeBackend({
-    'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }),
-    'GET /management/me': () => SIGNED_IN,
+    'GET /auth/me': () => ({ status: 200, data: { data: MANAGER } }),
+    'GET /management/me': signedIn,
     // The account menu's peek stays unanswered: these tests are about the frame's and the menu's own asks.
     'GET /management/me?peek=1': () => new Promise<never>(() => {}),
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route element={<AppLayout />}>
-            <Route index element={<h1>Főoldal</h1>} />
-          </Route>
-          {/* Management beside the app's layout, as in App.tsx: its own frame. */}
-          <Route
-            path="management"
-            element={
-              <RequireManager>
-                <ManagementPage />
-              </RequireManager>
-            }
-          >
-            <Route index element={<p>Áttekintés oldal</p>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderWebsite(path)
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))

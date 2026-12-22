@@ -35,8 +35,7 @@ export function ManagementRows({ canManage }: { canManage: boolean }) {
               <Link
                 to={MANAGEMENT_NAV.to}
                 onClick={openManagement}
-                // Shaped like the other rows' actions (PasswordRow, TwoFactorRow): full width under the text on phones.
-                className={cn(buttonVariants({ variant: 'outline', size: 'pill' }), 'max-sm:w-full')}
+                className={cn(buttonVariants({ variant: 'outline', size: 'pill' }))}
               >
                 Megnyitás
               </Link>
@@ -58,7 +57,7 @@ export function ManagementRows({ canManage }: { canManage: boolean }) {
                 size="pill"
                 onClick={() => managementLogout.mutate()}
                 disabled={managementLogout.isPending}
-                className="max-sm:w-full"
+                focusableWhenDisabled
               >
                 {MANAGEMENT_LOGOUT_LABEL}
               </Button>

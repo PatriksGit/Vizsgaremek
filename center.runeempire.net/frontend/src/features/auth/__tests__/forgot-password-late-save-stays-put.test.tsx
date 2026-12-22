@@ -4,11 +4,14 @@
  * registration was pulled back to the login when the slow answer came. (The right code ends a login in this
  * browser, 2026-12-19, so whoever saves a new password is a guest.)
  */
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
 import { afterEach, expect, it, vi } from 'vitest'
 
+import { openApp } from '@/test/app'
+import { fillNewPassword, reachNewPassword, resetCodeSent } from '@/test/authForms'
 import type { Handler, Reply } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
 
 vi.mock('@/features/app/AppLayout', async () => {
   const { Outlet } = await import('react-router')
@@ -31,25 +34,12 @@ const ME = {
   registered_at: '2026-01-01T00:00:00Z',
 }
 
-function codeSent(email: string): Reply {
-  const now = Date.now()
-  return {
-    status: 202,
-    headers: { date: new Date(now).toUTCString() },
-    data: {
-      data: { email, expires_at: new Date(now + 15 * 60_000).toISOString(), resend_at: new Date(now + 600_000).toISOString() },
-    },
-  }
-}
-
 async function renderApp() {
-  vi.resetModules()
-  const { installFakeBackend } = await import('@/test/fakeBackend')
   let answerReset: ((reply: Reply) => void) | null = null
   let loggedIn: typeof ME | null = ME
   const routes: Record<string, Handler> = {
     'GET /auth/me': () => ({ status: 200, data: { data: loggedIn } }),
-    'POST /auth/password/forgot': (config) => codeSent((JSON.parse(config.data as string) as { email: string }).email),
+    'POST /auth/password/forgot': (config) => resetCodeSent((JSON.parse(config.data as string) as { email: string }).email),
     'POST /auth/password/forgot/verify': () => {
       loggedIn = null
       return { status: 200, data: { data: { two_factor_required: false } } }
@@ -57,10 +47,7 @@ async function renderApp() {
     // A slow backend: the answer comes when the test says so.
     'POST /auth/password/reset': () => new Promise<Reply>((resolve) => (answerReset = resolve)),
   }
-  installFakeBackend(routes)
-  window.history.pushState({}, '', '/forgot-password')
-  const { default: App } = await import('@/App')
-  render(<App />)
+  await openApp(routes, '/forgot-password')
   return {
     resetSent: () => waitFor(() => expect(answerReset).not.toBeNull()),
     answerReset: () => act(async () => answerReset?.({ status: 200, data: { data: { username: 'Steve_01' } } })),
@@ -73,11 +60,8 @@ const forgotPanel = () => within(screen.getByRole('region', { name: 'Elfelejtett
 async function saveNewPassword() {
   const backend = await renderApp()
   await waitFor(() => expect(screen.getByRole('region', { name: 'Elfelejtett jelszó' }).closest('[inert]')).toBeNull())
-  fireEvent.change(forgotPanel().getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.click(forgotPanel().getByRole('button', { name: 'Kód küldése' }))
-  fireEvent.change(await forgotPanel().findByLabelText('Kód az e-mailből'), { target: { value: '123456' } })
-  fireEvent.change(await forgotPanel().findByLabelText('Új jelszó'), { target: { value: 'uj-jelszo-2026' } })
-  fireEvent.change(forgotPanel().getByLabelText('Új jelszó újra'), { target: { value: 'uj-jelszo-2026' } })
+  await reachNewPassword(forgotPanel())
+  fillNewPassword(forgotPanel())
   fireEvent.click(forgotPanel().getByRole('button', { name: 'Jelszó mentése' }))
   await backend.resetSent()
   return backend
@@ -91,7 +75,7 @@ it('left for the registration while the new password was saved, the late answer 
   fireEvent.click((await screen.findAllByRole('link', { name: 'Regisztráció' }))[0])
   await waitFor(() => expect(window.location.pathname).toBe('/register'))
   await backend.answerReset()
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  await settle(50)
 
   expect(window.location.pathname).toBe('/register')
 })

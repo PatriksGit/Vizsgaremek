@@ -8,7 +8,7 @@
 /** RGBA pixel rows, as a canvas's ImageData holds them. */
 type Pixels = { width: number; height: number; data: Uint8ClampedArray }
 
-export type Box = { x: number; y: number; width: number; height: number }
+type Box = { x: number; y: number; width: number; height: number }
 
 /** The smallest box holding every pixel whose alpha is above 0; null when the whole image is transparent. */
 export function trimTransparent({ width, height, data }: Pixels): Box | null {

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
 
+import { fillRegistration } from '@/test/authForms'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 // REGISTRATION_CODE_EXPIRES_MINUTES default; the e-mail says the same number.
@@ -34,11 +35,7 @@ async function startRegistrationWithClientClockOff(offsetMs: number) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
-  fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
-  for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
+  fillRegistration()
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
   await screen.findByRole('heading', { name: 'Nézd meg az e-mailed' })
 }

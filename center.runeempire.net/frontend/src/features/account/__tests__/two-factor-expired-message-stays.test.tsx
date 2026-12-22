@@ -13,9 +13,9 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { Toaster } from '@/components/ui/sonner'
 import { AccountPage } from '@/features/account/AccountPage'
 import { queryClient } from '@/queryClient'
+import { ACCOUNT } from '@/test/account'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
-
-import { ACCOUNT } from './settingsPage'
+import { settle } from '@/test/settle'
 
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `data:image/png;base64,${btoa(url)}`) } }))
 
@@ -31,7 +31,7 @@ afterEach(() => {
 
 /** In short steps: React shows nothing new inside one act(). */
 async function wait(ms: number) {
-  for (let passed = 0; passed < ms; passed += 50) await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  for (let passed = 0; passed < ms; passed += 50) await settle(50)
 }
 
 /** The code is refused as expired; the new secret answers only when `releaseSecret` is called. */

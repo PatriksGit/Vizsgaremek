@@ -10,6 +10,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
+import { fillRegistration, registrationSent } from '@/test/authForms'
 import { watchErrorToast } from '@/test/errorToast'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
@@ -29,7 +30,7 @@ function registrationBackend() {
         return { status: 429, data: { message: COOLDOWN, code: 'auth.code_recently_sent', details: { resend_at: resendAt } } }
       }
       mailed.add(email)
-      return { status: 202, data: { data: { email, expires_at: new Date(Date.now() + 15 * 60_000).toISOString() } } }
+      return registrationSent(email)
     },
   })
   return requests
@@ -43,16 +44,6 @@ function renderRegisterForm() {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-}
-
-function fillDetails(email: string) {
-  fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: email } })
-  fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
-  fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
-  for (const box of screen.getAllByRole('checkbox')) {
-    if (box.getAttribute('aria-checked') !== 'true') fireEvent.click(box)
-  }
 }
 
 async function sendDetails() {
@@ -71,11 +62,11 @@ describe('a mailed registration code can always be entered', () => {
   it('back to the details, a different address gets its own code step', async () => {
     registrationBackend()
     renderRegisterForm()
-    fillDetails('steve@example.com')
+    fillRegistration({ email: 'steve@example.com' })
     await sendDetails()
     fireEvent.click(screen.getByRole('button', { name: 'Javítsd ki' }))
 
-    fillDetails('steve2@example.com')
+    fillRegistration({ email: 'steve2@example.com' })
     await sendDetails()
 
     expect(codeField()).not.toBeNull()
@@ -84,7 +75,7 @@ describe('a mailed registration code can always be entered', () => {
   it('back to the details and sent again unchanged: straight back to the code step, no new request', async () => {
     const requests = registrationBackend()
     renderRegisterForm()
-    fillDetails('steve@example.com')
+    fillRegistration({ email: 'steve@example.com' })
     await sendDetails()
 
     // "Rossz e-mail-címet adtál meg? Javítsd ki" -- the address was right after all.
@@ -99,7 +90,7 @@ describe('a mailed registration code can always be entered', () => {
   it('"Új kódot kérek" still asks the backend for a fresh code', async () => {
     const requests = registrationBackend()
     renderRegisterForm()
-    fillDetails('steve@example.com')
+    fillRegistration({ email: 'steve@example.com' })
     await sendDetails()
 
     const errorToast = watchErrorToast()
@@ -112,14 +103,14 @@ describe('a mailed registration code can always be entered', () => {
   it('page reloaded on the code step (the code is in the mailbox): the cooldown offers to type it in', async () => {
     registrationBackend()
     renderRegisterForm()
-    fillDetails('steve@example.com')
+    fillRegistration({ email: 'steve@example.com' })
     await sendDetails()
 
     // A reload, or a phone discarding the tab while the player reads the mail: the in-memory step is gone.
     cleanup()
     const errorToast = watchErrorToast()
     renderRegisterForm()
-    fillDetails('steve@example.com')
+    fillRegistration({ email: 'steve@example.com' })
     await sendDetails()
     expect(await errorToast()).toBe(COOLDOWN)
 
@@ -135,7 +126,7 @@ describe('a mailed registration code can always be entered', () => {
       'POST /auth/register': (): Reply => ({ status: 429, data: { message: THROTTLED, code: 'too_many_requests' } }),
     })
     renderRegisterForm()
-    fillDetails('steve@example.com')
+    fillRegistration({ email: 'steve@example.com' })
     const errorToast = watchErrorToast()
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
     expect(await errorToast()).toBe(THROTTLED)
@@ -153,7 +144,7 @@ describe('a mailed registration code can always be entered', () => {
       }),
     })
     renderRegisterForm()
-    fillDetails('steve@example.com')
+    fillRegistration({ email: 'steve@example.com' })
     const errorToast = watchErrorToast()
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
     expect(await errorToast()).toBe(CAP)

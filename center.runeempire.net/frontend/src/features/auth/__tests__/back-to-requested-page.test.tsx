@@ -5,8 +5,11 @@
  * to that page, not to the home page. Opening the login page itself still
  * leads home.
  */
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+
+import { ACCOUNT } from '@/test/account'
+import { openApp } from '@/test/app'
 
 // The logged-in frame and the overview are not on this path: stand-ins keep jsdom away from charts and WebGL.
 vi.mock('@/features/app/AppLayout', async () => {
@@ -15,19 +18,11 @@ vi.mock('@/features/app/AppLayout', async () => {
 })
 vi.mock('@/features/home/HomePage', () => ({ HomePage: () => <p>FŐOLDAL</p> }))
 
-const ACCOUNT = { uuid: 'u-1', username: 'steve_01', display_name: 'Steve_01', registered_at: '2026-01-01T00:00:00Z' }
-
 async function openAsGuest(path: string) {
-  // App keeps the router, the query client and the axios client as module singletons.
-  vi.resetModules()
-  const { installFakeBackend } = await import('@/test/fakeBackend')
-  installFakeBackend({
+  await openApp({
     'GET /auth/me': () => ({ status: 200, data: { data: null } }),
     'POST /auth/login': () => ({ status: 200, data: { data: ACCOUNT } }),
-  })
-  window.history.pushState({}, '', path)
-  const { default: App } = await import('@/App')
-  render(<App />)
+  }, path)
 }
 
 async function logIn() {
@@ -50,10 +45,8 @@ describe('where the player lands after logging in', { timeout: 15_000 }, () => {
   })
 
   it('logging out on a page and in again leads home, not back to that page', async () => {
-    vi.resetModules()
-    const { installFakeBackend } = await import('@/test/fakeBackend')
     let loggedIn = true
-    installFakeBackend({
+    await openApp({
       'GET /auth/me': () => ({ status: 200, data: { data: loggedIn ? ACCOUNT : null } }),
       'POST /auth/logout': () => {
         loggedIn = false
@@ -63,10 +56,7 @@ describe('where the player lands after logging in', { timeout: 15_000 }, () => {
         loggedIn = true
         return { status: 200, data: { data: ACCOUNT } }
       },
-    })
-    window.history.pushState({}, '', '/beallitasok')
-    const { default: App } = await import('@/App')
-    render(<App />)
+    }, '/beallitasok')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Kijelentkezés' }))
     await logIn()

@@ -13,6 +13,8 @@ import { Toaster } from '@/components/ui/sonner'
 import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { queryClient } from '@/queryClient'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { RANK } from '@/test/managementRankPages'
+import { settle } from '@/test/settle'
 
 // jsdom has no canvas: the prefix needs no trim here.
 vi.mock('@/features/management/ranks/trimTransparent', () => ({ trimmedPng: async (file: File) => file }))
@@ -23,16 +25,12 @@ afterEach(() => {
   queryClient.clear()
 })
 
-const RANK = {
-  group: 'archmage', name: 'Archmage', details: 'Repülés', gif_url: null, prefix_url: null, prices: [{ days: 30, runes: 500 }],
-  season_ends_at: null, color: null, weight: 20, season_ends_on: null, own_color: null, luckperms_color: null, holders: 3,
-}
 const REFUSED = 'A GIF nem olvasható.'
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 
 /** In short steps: React shows nothing new inside one act(). */
 async function wait(ms: number) {
-  for (let passed = 0; passed < ms; passed += 50) await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  for (let passed = 0; passed < ms; passed += 50) await settle(50)
 }
 
 /** Both uploads leave, then the page; the GIF is refused, then the prefix answers when `prefixAnswers`. */

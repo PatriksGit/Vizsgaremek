@@ -4,21 +4,17 @@
  * effect. No test pinned that focus move, so this one does: a verified code gives "Új jelszó" the keyboard.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
+import { reachNewPassword, resetCodeSent } from '@/test/authForms'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 it('after the code checks out, the focus is in "Új jelszó"', async () => {
-  const now = Date.now()
   installFakeBackend({
-    'POST /auth/password/forgot': () => ({
-      status: 202,
-      headers: { date: new Date(now).toUTCString() },
-      data: { data: { email: 'steve@example.com', expires_at: new Date(now + 900_000).toISOString(), resend_at: new Date(now + 600_000).toISOString() } },
-    }),
+    'POST /auth/password/forgot': () => resetCodeSent(),
     'POST /auth/password/forgot/verify': () => ({ status: 200, data: { data: { two_factor_required: false } } }),
   })
   render(
@@ -28,10 +24,6 @@ it('after the code checks out, the focus is in "Új jelszó"', async () => {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
-  fireEvent.change(await screen.findByLabelText('Kód az e-mailből'), { target: { value: '123456' } })
-
-  const password = await screen.findByLabelText('Új jelszó')
+  const password = await reachNewPassword()
   await waitFor(() => expect(document.activeElement).toBe(password))
 })

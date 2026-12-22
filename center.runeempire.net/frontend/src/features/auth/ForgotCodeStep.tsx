@@ -41,7 +41,13 @@ export function ForgotCodeStep({ code, verified, resendAt, resending, onResend }
             <SubmitButton icon={faCircleCheck} disabled={busy}>
               {isSubmitting ? 'Kód ellenőrzése…' : 'Kód ellenőrzése'}
             </SubmitButton>
-            <Button type="button" variant="ghost" onClick={onResend} disabled={secondsLeft > 0 || busy} className="w-full">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={onResend}
+              disabled={secondsLeft > 0 || busy}
+              className="h-auto min-h-8 w-full py-1 whitespace-normal"
+            >
               {secondsLeft > 0 ? `Új kód ${secondsLeft} mp múlva` : resending ? 'Küldés…' : 'Új kódot kérek'}
             </Button>
           </div>

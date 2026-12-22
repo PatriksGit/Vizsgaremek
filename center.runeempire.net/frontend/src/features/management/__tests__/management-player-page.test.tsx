@@ -399,7 +399,7 @@ it('switching 2FA off asks first', async () => {
   expect(screen.queryByRole('button', { name: 'Kikapcsolás' })).toBeNull()
 })
 
-it('the 2FA row keeps Kikapcsolás when 2FA is on', async () => {
+it('a 2FA switch-off is sent once on a double click', async () => {
   const { calls } = renderPage(STEVE, { 'DELETE /management/players/Steve/two-factor': pending })
 
   await loaded()

@@ -8,12 +8,14 @@
  * unchanged details go out again and the 10-minute cooldown refuses them.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
+import { fillRegistration, registrationSent } from '@/test/authForms'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
 
 const COOLDOWN = 'Erre az e-mail-címre nemrég küldtünk kódot, próbáld újra kicsit később.'
 
@@ -28,7 +30,7 @@ function registrationBackend() {
       const last = lastMailAt.get(email)
       if (last !== undefined && Date.now() - last < 600_000) return { status: 429, data: { message: COOLDOWN } }
       lastMailAt.set(email, Date.now())
-      return { status: 202, data: { data: { email, expires_at: new Date(Date.now() + 15 * 60_000).toISOString() } } }
+      return registrationSent(email)
     },
   })
   return requests
@@ -50,11 +52,7 @@ describe('back from the code step after a resend, sent unchanged', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     )
-    fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01 ' } })
-    fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-    fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
-    fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
-    for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
+    fillRegistration({ name: 'Steve_01 ' })
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
     await screen.findByRole('heading', { name: 'Nézd meg az e-mailed' })
 
@@ -62,13 +60,13 @@ describe('back from the code step after a resend, sent unchanged', () => {
     vi.setSystemTime(Date.now() + 11 * 60_000)
     fireEvent.click(screen.getByRole('button', { name: 'Új kódot kérek' }))
     await screen.findByRole('button', { name: 'Új kódot kérek' })
-    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    await settle(100)
     expect(requests).toHaveLength(2)
 
     // ...then goes back to check the address, sees it is right, and sends it unchanged.
     fireEvent.click(screen.getByRole('button', { name: 'Javítsd ki' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Kód küldése' }))
-    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    await settle(100)
 
     expect({ codeStep: screen.queryByLabelText('Megerősítő kód') !== null, cooldownShown: screen.queryByText(COOLDOWN) !== null, requests: requests.length })
       .toEqual({ codeStep: true, cooldownShown: false, requests: 2 })

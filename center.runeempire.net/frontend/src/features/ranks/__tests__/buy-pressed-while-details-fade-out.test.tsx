@@ -10,9 +10,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { account, statsWith } from '@/test/shopper'
 import '@/test/toastMock'
 
-const account = { uuid: '00000000-0000-0000-0000-000000000012', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const rank = (group: string, name: string) => ({
   group,
   name,
@@ -36,7 +36,7 @@ beforeEach(() => {
   runes = 5000
   calls = installFakeBackend({
     'GET /auth/me': () => ({ status: 200, data: { data: account } }),
-    'GET /me/stats': () => ({ status: 200, data: { data: { runes, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] } } }),
+    'GET /me/stats': () => ({ status: 200, data: { data: statsWith(runes) } }),
     'GET /me/ranks': () => ({ status: 200, data: { data: [] } }),
     'GET /ranks': () => ({ status: 200, data: { data: ranks } }),
     // Its answer is lost on the way back.

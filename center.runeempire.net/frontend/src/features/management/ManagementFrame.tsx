@@ -9,7 +9,7 @@ import { RailLink, RailMenu, RailMenuLink } from '@/components/app/railItems'
 import { SkipLink } from '@/components/app/SkipLink'
 import { isActive, MANAGEMENT_FRAME_NAV, MANAGEMENT_NAV, PAGES } from '@/config/nav'
 import { useAccount } from '@/features/auth/queries'
-import { useManagementLogout } from '@/features/management/signIn/api'
+import { BACK_TO_CENTER_LABEL, useManagementLogout } from '@/features/management/signIn/api'
 import { ManagementLogoutItem } from '@/features/management/signIn/ManagementLogoutItem'
 
 import { PhoneBar } from './PhoneBar'
@@ -32,7 +32,7 @@ function ManagerMenu({ email, logout }: { email: string; logout: ReturnType<type
             {email}
           </span>
         </MenuPrimitive.GroupLabel>
-        <RailMenuLink item={{ to: PAGES.home, label: 'Vissza a Centerbe', icon: faArrowLeft }} />
+        <RailMenuLink item={{ to: PAGES.home, label: BACK_TO_CENTER_LABEL, icon: faArrowLeft }} />
         <ManagementLogoutItem logout={logout} />
       </MenuPrimitive.Group>
     </RailMenu>

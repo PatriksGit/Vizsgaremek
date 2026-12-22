@@ -4,83 +4,36 @@
  * the "Rangod" card, and each friend's name and rank label. A rank without a
  * colour keeps the neutral text colour; a friend whose rank could not be read
  * gets no label.
- *
- * Harness only: stubs for matchMedia and ResizeObserver (jsdom has neither),
- * the 3D skin viewer mocked to nothing (no WebGL).
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 
-import { HomePage } from '@/features/home/HomePage'
-import { getMock } from '@/test/getMock'
+import { quietStats, renderAt, serve } from '@/test/overview'
 
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
-
-const account = {
-  uuid: '00000000-0000-0000-0000-000000000003',
-  username: 'rankuser',
-  display_name: 'RankUser',
-  registered_at: '2026-01-01T10:00:00Z',
-}
 
 /** #E5675A as the browser reads it back. */
 const MANAGER_RED = 'rgb(229, 103, 90)'
 
 beforeEach(() => {
-
-  getMock.mockImplementation(async (url: string) => {
-    if (url === '/auth/me') return { data: { data: account } }
-    if (url === '/me/friends') {
-      return {
-        data: {
-          data: [
-            { name: 'Anna', online: true, has_profile: true, rank: { name: 'Manager', color: '#E5675A' } },
-            { name: 'Bela', online: false, has_profile: true, rank: { name: 'Játékos', color: null } },
-            { name: 'Cili', online: false, has_profile: true, rank: null },
-          ],
-        },
-      }
-    }
-    if (url === '/me/stats') {
-      return {
-        data: {
-          data: {
-            runes: 0,
-            playtime: { total_seconds: 0, week: [0, 0, 0, 0, 0, 0, 0] },
-            streak: { current: 0, best: 0, week: ['missed', 'missed', 'pending', 'future', 'future', 'future', 'future'] },
-            rank: { group: 'manager', name: 'Manager', expires_at: null, color: '#E5675A' },
-            punishment: null,
-            unavailable: [],
-          },
-        },
-      }
-    }
-    throw new Error(`unexpected GET ${url}`)
+  serve({
+    '/me/stats': quietStats({ rank: { group: 'manager', name: 'Manager', expires_at: null, color: '#E5675A' } }),
+    '/me/friends': [
+      { name: 'Anna', online: true, has_profile: true, rank: { name: 'Manager', color: '#E5675A' } },
+      { name: 'Bela', online: false, has_profile: true, rank: { name: 'Játékos', color: null } },
+      { name: 'Cili', online: false, has_profile: true, rank: null },
+    ],
   })
+  renderAt('/')
 })
 
-function renderHome() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <HomePage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
-}
-
 it('the player\'s own rank is shown in its colour', async () => {
-  renderHome()
   const card = (await screen.findByText('Rangod')).closest('li')!
 
   expect((await within(card).findByText('Manager')).style.color).toBe(MANAGER_RED)
 })
 
 it('each friend\'s name and rank label take the rank\'s colour; no colour stays neutral', async () => {
-  renderHome()
   const friends = await screen.findByRole('region', { name: 'Barátaid' })
   const anna = (await within(friends).findByText('Anna')).closest('li')!
   const bela = within(friends).getByText('Bela').closest('li')!
@@ -102,14 +55,12 @@ it('each friend\'s name and rank label take the rank\'s colour; no colour stays 
 })
 
 it('the runes card has the coin icon, like the menu', async () => {
-  renderHome()
   const card = (await screen.findByText('Rúnáid')).closest('li')!
 
   expect(card.querySelector('svg[data-icon]')?.getAttribute('data-icon')).toBe('coins')
 })
 
 it('the rank card has the wizard hat icon, like the menu', async () => {
-  renderHome()
   const card = (await screen.findByText('Rangod')).closest('li')!
 
   expect(card.querySelector('svg[data-icon]')?.getAttribute('data-icon')).toBe('hat-wizard')

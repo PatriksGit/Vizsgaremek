@@ -3,45 +3,21 @@
  * the tab's focus asked /management/me before Google finished; the popup's message then shares that older request,
  * so its "no" ends the watch and the finished sign-in opens nothing.
  */
-import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
+import { onlineManager } from '@tanstack/react-query'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { AccountPage } from '@/features/account/AccountPage'
-import type { Account } from '@/features/auth/api'
-import { ManagementPage } from '@/features/management/ManagementPage'
 import { stopSignInWatch } from '@/features/management/signIn/popupSignIn'
-import { RequireManager } from '@/features/management/signIn/RequireManager'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { MANAGER, SIGNED_OUT, signedIn } from '@/test/manager'
+import { settle } from '@/test/settle'
 
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'boss',
-  display_name: 'Boss',
-  email: 'boss@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
-const SIGNED_OUT: Reply = { status: 200, data: { data: { signed_in: false } } }
-const signedIn = (): Reply => ({
-  status: 200,
-  data: { data: { signed_in: true, email: 'boss@example.com', expires_at: new Date(Date.now() + 30 * 60_000).toISOString() } },
-})
-
-let listeners: ((event: MessageEvent) => void)[] = []
-class FakeChannel {
-  addEventListener(_type: string, listener: (event: MessageEvent) => void) {
-    listeners.push(listener)
-  }
-  postMessage() {}
-  close() {}
-}
+import { FakeChannel } from './fakeChannel'
+import { renderSettings } from './signInPages'
 
 const open = vi.fn()
 beforeEach(() => {
-  listeners = []
+  FakeChannel.all = []
   vi.stubGlobal('BroadcastChannel', FakeChannel)
   vi.stubGlobal('open', open)
   vi.stubGlobal('location', { ...window.location, replace: vi.fn(), assign: vi.fn() })
@@ -58,7 +34,7 @@ afterEach(() => {
 function setup(grantAtLoad: boolean) {
   const server = { grant: grantAtLoad, slow: false, arrive: [] as (() => void)[] }
   const calls = installFakeBackend({
-    'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }),
+    'GET /auth/me': () => ({ status: 200, data: { data: MANAGER } }),
     'GET /management/me': () => {
       const reply = server.grant ? signedIn() : SIGNED_OUT
       return server.slow ? new Promise<Reply>((resolve) => server.arrive.push(() => resolve(reply))) : reply
@@ -69,32 +45,12 @@ function setup(grantAtLoad: boolean) {
       return { status: 204 }
     },
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
-  const router = createMemoryRouter(
-    [
-      {
-        element: <Outlet />,
-        children: [
-          { path: 'beallitasok', element: <AccountPage /> },
-          { path: '/', element: <AccountPage /> },
-          { path: 'management', element: <RequireManager><ManagementPage /></RequireManager>, children: [{ index: true, element: <p>Áttekintés oldal</p> }] },
-        ],
-      },
-    ],
-    { initialEntries: ['/beallitasok'] },
-  )
-  render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  )
+  const { router } = renderSettings()
   const meCalls = () => calls.filter((call) => call === 'GET /management/me').length
   return { server, router, calls, meCalls, arrive: () => act(async () => server.arrive.splice(0).forEach((let_) => let_())) }
 }
 
 const openRow = async () => fireEvent.click(await screen.findByRole('link', { name: 'Megnyitás' }))
-const settle = () => act(async () => void (await new Promise((resolve) => setTimeout(resolve, 50))))
 
 async function popupSignIn(focusDuringGoogle: boolean) {
   const { server, router, calls, meCalls, arrive } = setup(false)
@@ -111,9 +67,9 @@ async function popupSignIn(focusDuringGoogle: boolean) {
   // Google is done; the popup reports and closes.
   server.grant = true
   const id = String(open.mock.calls[0][0]).split('#')[1]
-  await act(async () => listeners.forEach((listener) => listener({ data: { id, path: '/management', error: null, email: null } } as MessageEvent)))
+  await act(async () => FakeChannel.deliver({ id, path: '/management', error: null, email: null }))
   await arrive()
-  await settle()
+  await settle(50)
   return router.state.location.pathname
 }
 
@@ -124,7 +80,7 @@ it('the popup\'s success opens Management while an older check is on its way', a
     cleanup()
     stopSignInWatch()
     open.mockClear()
-    listeners = []
+    FakeChannel.all = []
   }
   expect(landed).toEqual(Array(10).fill('/management'))
 })

@@ -4,10 +4,12 @@
  * session's queries, but nothing drops its mutations, and queryClient.ts forgets the account on any mutation's 401: the
  * new, valid login is thrown back to the login page. The query side of this is late-401-after-account-switch.test.tsx.
  */
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 
+import { openApp } from '@/test/app'
 import type { Reply } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
 
 vi.mock('@/features/app/AppLayout', async () => {
   const { Outlet } = await import('react-router')
@@ -25,25 +27,17 @@ const account = (name: string) => ({
   registered_at: '2026-01-01T00:00:00Z',
 })
 
-beforeEach(() => void vi.resetModules())
-
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 300)))
-
 /** A saves a new password on a slow backend, logs out meanwhile, and B logs in; the save's 401 comes before or after that. */
 async function switchAccounts(answered: 'before the login' | 'after the login') {
-  const { installFakeBackend } = await import('@/test/fakeBackend')
   let answerSave!: (reply: Reply) => void
-  installFakeBackend({
+  await openApp({
     'GET /auth/me': () => ({ status: 200, data: { data: account('Steve_01') } }),
     'GET /discord-widget': () => ({ status: 503, data: { message: 'A Discord most nem elérhető.' } }),
     'PUT /auth/password': () => new Promise<Reply>((resolve) => (answerSave = resolve)),
     'POST /auth/logout': () => ({ status: 204 }),
     'POST /auth/login': () => ({ status: 200, data: { data: account('Alex_02') } }),
-  })
+  }, '/beallitasok')
   const refuse = () => act(async () => answerSave({ status: 401, data: { message: 'Ehhez be kell jelentkezned.' } }))
-  window.history.pushState({}, '', '/beallitasok')
-  const { default: App } = await import('@/App')
-  render(<App />)
 
   fireEvent.click(await screen.findByRole('button', { name: 'Jelszó módosítása' }))
   fireEvent.change(screen.getByLabelText('Jelenlegi jelszó'), { target: { value: 'regi-jelszo-1' } })
@@ -60,7 +54,7 @@ async function switchAccounts(answered: 'before the login' | 'after the login') 
   fireEvent.click(within(loginForm).getByRole('button', { name: 'Belépés' }))
   await screen.findByText('ÁTTEKINTÉS')
   if (answered === 'after the login') await refuse()
-  await settle()
+  await settle(300)
 }
 
 it("the old session's late 401 leaves the new login alone", async () => {

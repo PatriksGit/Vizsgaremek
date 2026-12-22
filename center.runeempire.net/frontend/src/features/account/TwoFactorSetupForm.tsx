@@ -96,7 +96,8 @@ export function TwoFactorSetupForm({
     <form onSubmit={submitWithPassword} noValidate>
       <PopupHeader titleRef={titleRef} title="Kétlépcsős azonosítás bekapcsolása" />
       <DialogDescription className="sr-only">Három lépés: alkalmazás telepítése, a QR-kód beolvasása, végül a kód beírása.</DialogDescription>
-      <div className="flex flex-col gap-7 p-6 max-sm:pb-8">
+      {/* The vw caps on the side paddings: with large browser text they took the room of the words. */}
+      <div className="flex flex-col gap-7 px-[min(1.5rem,7.5vw)] py-6 max-sm:pb-8">
         <TwoFactorStepper current={step} />
 
         <div
@@ -132,15 +133,13 @@ export function TwoFactorSetupForm({
       </div>
 
       {/* In sight on a phone too, where the steps are taller than the window. */}
-      <div className="sticky bottom-0 z-10 flex flex-wrap justify-between gap-2.5 border-t border-border bg-card px-6 py-4">
+      <div className="sticky bottom-0 z-10 flex flex-wrap justify-between gap-2.5 border-t border-border bg-card px-[min(1.5rem,7.5vw)] py-4">
         {/* One button for both, so going back to step 1 does not drop the keyboard focus with it. */}
         <Button
           type="button"
           variant="outline"
           size="pill"
           onClick={() => (step === 1 ? onClose() : setStep((step - 1) as Step))}
-          // Enter held down on "Vissza" would press "Mégse" too, and close the popup.
-          onKeyDown={(event) => event.repeat && event.preventDefault()}
         >
           {step > 1 && <FontAwesomeIcon icon={faArrowLeft} aria-hidden="true" />}
           {step === 1 ? 'Mégse' : 'Vissza'}
@@ -155,13 +154,12 @@ export function TwoFactorSetupForm({
             focusableWhenDisabled
             onClick={() => setStep((step + 1) as Step)}
             size="pill"
-            className="data-disabled:pointer-events-none"
           >
             Tovább
             <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
           </Button>
         ) : (
-          <Button key="submit" type="submit" size="pill" disabled={isSubmitting} className="ml-auto">
+          <Button key="submit" type="submit" size="pill" disabled={isSubmitting} className="ml-auto px-[min(1.25rem,6.25vw)]">
             <FontAwesomeIcon icon={faShieldHalved} aria-hidden="true" />
             <ButtonLabel text="Bekapcsolás" busyText="Bekapcsolás…" busy={isSubmitting} />
           </Button>

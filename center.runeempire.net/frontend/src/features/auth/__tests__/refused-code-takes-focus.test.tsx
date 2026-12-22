@@ -11,17 +11,14 @@ import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
+import { fillRegistration, registrationSent } from '@/test/authForms'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 const WRONG = 'A kód érvénytelen vagy lejárt.'
 
 async function refuseACode() {
   installFakeBackend({
-    'POST /auth/register': () => ({
-      status: 202,
-      headers: { date: new Date().toUTCString() },
-      data: { data: { email: 'steve@example.com', expires_at: new Date(Date.now() + 15 * 60_000).toISOString() } },
-    }),
+    'POST /auth/register': () => registrationSent(),
     'POST /auth/register/verify': () => ({
       status: 422,
       data: { message: WRONG, errors: { code: [WRONG] }, code: 'validation_failed' },
@@ -34,11 +31,7 @@ async function refuseACode() {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
-  fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
-  for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
+  fillRegistration()
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
   const code = (await screen.findByLabelText('Megerősítő kód')) as HTMLInputElement
   // The whole code at once: the field sends itself on the last digit.

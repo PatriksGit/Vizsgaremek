@@ -3,13 +3,12 @@
  * after a GIF is removed, a picked file the browser refuses (no request at all) takes the "Visszavonás" away, so
  * the removed GIF cannot be put back any more.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { RANK as STORED, renderRankPages } from '@/test/managementRankPages'
+import { settle } from '@/test/settle'
 
 type Toast = { text: string; id?: string; action?: { label: string; onClick: () => void } }
 /** The toasts on the screen, as sonner keeps them: an id shows once, dismiss takes it away. */
@@ -33,21 +32,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const RANK = {
-  group: 'archmage',
-  name: 'Archmage',
-  details: 'Repülés',
-  gif_url: '/old.gif' as string | null,
-  prefix_url: null,
-  prices: [{ days: 30, runes: 500 }],
-  season_ends_at: null,
-  color: null,
-  weight: 20,
-  season_ends_on: null,
-  own_color: null,
-  luckperms_color: null,
-  holders: 3,
-}
+const RANK: typeof STORED = { ...STORED, gif_url: '/old.gif' }
 
 /** Removes the GIF, maybe picks a PNG by mistake, then presses "Visszavonás" if it is up; answers the stored address. */
 async function storedGif(wrongPick: boolean) {
@@ -68,15 +53,7 @@ async function storedGif(wrongPick: boolean) {
       return { status: 200, data: { data: stored } }
     },
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/gazdasag/rangok/archmage']}>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages()
   fireEvent.click(await screen.findByRole('button', { name: 'Eltávolítás: GIF' }))
   await screen.findByRole('button', { name: 'GIF kiválasztása' })
   await waitFor(() => expect(toasts.up.map(({ text }) => text)).toContain('GIF eltávolítva.'))
@@ -89,7 +66,7 @@ async function storedGif(wrongPick: boolean) {
   }
   const undo = toasts.up.find(({ action }) => action?.label === 'Visszavonás')
   await act(async () => undo?.action?.onClick())
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+  await settle(20)
   return stored.gif_url
 }
 

@@ -19,7 +19,7 @@ const gridClass = cn(playerGridColumns, 'gap-x-3 gap-y-0.5 sm:gap-y-3')
 
 /** A friend's row: a plain row on phones, a card from sm. */
 const rowClass =
-  'flex min-h-13 items-center gap-3 rounded-lg max-sm:-mx-2 max-sm:px-2 sm:min-h-0 sm:rounded-xl sm:border sm:border-border sm:bg-sunken sm:px-3 sm:py-2.5'
+  'flex min-h-13 items-center gap-3 rounded-lg @max-[14rem]:flex-wrap @max-[14rem]:gap-y-0 @max-[14rem]:py-1 max-sm:-mx-2 max-sm:px-2 sm:min-h-0 sm:rounded-xl sm:border sm:border-border sm:bg-sunken sm:px-3 sm:py-2.5'
 
 /**
  * The player's friends from the game, with how many are online. While the list loads, shimmering rows; a dash when it could
@@ -91,7 +91,8 @@ function FriendList({ friends, back }: { friends: Friend[]; back: ProfileBack })
   return (
     <ul className={gridClass}>
       {friends.map((friend) => (
-        <li key={friend.name}>
+        // A container: in a row narrowed by large browser text the rank goes under the name instead of over it (FriendRow).
+        <li key={friend.name} className="@container">
           {friend.has_profile ? (
             <Link to={profilePath(friend.name)} state={{ back }} className={cn(rowClass, playerCardHover, 'max-sm:active:bg-raised')}>
               <FriendRow friend={friend} />
@@ -123,7 +124,12 @@ function FriendRow({ friend }: { friend: Friend }) {
         />
       </span>
       {/* The titles: a long name or rank is cut on a narrow card. */}
-      <span title={friend.name} className="min-w-0 truncate font-bold text-foreground" style={rankColor(friend.rank?.color ?? null)}>
+      <span
+        title={friend.name}
+        // On a narrow row it fills the line beside the head, so the rank goes to the next one.
+        className="min-w-0 truncate font-bold text-foreground @max-[14rem]:basis-[calc(100%-2.75rem)]"
+        style={rankColor(friend.rank?.color ?? null)}
+      >
         {friend.name}
       </span>
       {friend.rank && (
@@ -131,7 +137,7 @@ function FriendRow({ friend }: { friend: Friend }) {
           title={friend.rank.name}
           tone={friend.rank.color ? undefined : 'neutral'}
           // Gives way long before the name does, but never to nothing.
-          className={cn('ml-auto block min-w-14 shrink-99 truncate px-2 py-0.5 text-center', !friend.rank.color && 'bg-foreground/8')}
+          className={cn('ml-auto block min-w-14 shrink-99 truncate px-2 py-0.5 text-center @max-[14rem]:ml-11', !friend.rank.color && 'bg-foreground/8')}
           style={
             friend.rank.color
               ? { color: friend.rank.color, backgroundColor: `color-mix(in srgb, ${friend.rank.color} 14%, transparent)` }

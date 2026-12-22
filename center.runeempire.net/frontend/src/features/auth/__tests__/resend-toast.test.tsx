@@ -7,17 +7,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Toaster } from '@/components/ui/sonner'
 import { RegisterForm } from '@/features/auth/RegisterForm'
 
-import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { fillRegistration, registrationSent } from '@/test/authForms'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 const NAME_HELD = 'Ez a név már regisztráció alatt áll.'
 const RESENT = 'Új kódot küldtünk. A korábbi kód már nem érvényes.'
-
-function pending(): Reply {
-  return {
-    status: 202,
-    data: { data: { email: 'steve@example.com', expires_at: new Date(Date.now() + 15 * 60_000).toISOString() } },
-  }
-}
 
 function renderRegisterForm() {
   render(
@@ -31,11 +25,7 @@ function renderRegisterForm() {
 }
 
 async function sendDetails() {
-  fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
-  fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
-  for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
+  fillRegistration()
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
   await screen.findByRole('heading', { name: 'Nézd meg az e-mailed' })
 }
@@ -51,7 +41,7 @@ describe('resend a registration code', () => {
 
   it('a resend the backend accepts says a new code was sent', async () => {
     let registerCalls = 0
-    installFakeBackend({ 'POST /auth/register': () => (registerCalls++, pending()) })
+    installFakeBackend({ 'POST /auth/register': () => (registerCalls++, registrationSent()) })
     renderRegisterForm()
     await sendDetails()
 
@@ -66,7 +56,7 @@ describe('resend a registration code', () => {
     installFakeBackend({
       'POST /auth/register': () =>
         registerCalls++ === 0
-          ? pending()
+          ? registrationSent()
           : // StartRegistration::nameHeld(): the name was taken while the first code waited.
             { status: 422, data: { message: NAME_HELD, errors: { display_name: [NAME_HELD] } } },
     })

@@ -1,3 +1,4 @@
+import { Button } from '@base-ui/react/button'
 import { faArrowLeft, faBars, faRightFromBracket, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useRef } from 'react'
@@ -6,7 +7,7 @@ import { Link, useLocation } from 'react-router'
 import { focusRing } from '@/components/app/interactive'
 import { isActive, MANAGEMENT_FRAME_NAV, MANAGEMENT_NAV, PAGES } from '@/config/nav'
 import { site } from '@/config/site'
-import { MANAGEMENT_LOGOUT_LABEL, type useManagementLogout } from '@/features/management/signIn/api'
+import { BACK_TO_CENTER_LABEL, MANAGEMENT_LOGOUT_LABEL, type useManagementLogout } from '@/features/management/signIn/api'
 import { useOpenOnThisPage } from '@/hooks/useOpenOnThisPage'
 import { blurAfterPointerClick } from '@/lib/focus'
 import { cn } from '@/lib/utils'
@@ -31,7 +32,7 @@ const backClass = cn(
 
 /** The phone panel's way out of Management, a quiet full-width text button (the rail has it in the manager's menu). */
 const logoutClass = cn(
-  'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[10px] px-3 text-[15px] font-semibold text-soft transition-colors hover:bg-sunken hover:text-foreground disabled:cursor-default disabled:opacity-60',
+  'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[10px] px-3 text-[15px] font-semibold text-soft transition-colors hover:bg-sunken hover:text-foreground aria-disabled:cursor-default aria-disabled:opacity-60',
   focusRing,
 )
 
@@ -83,18 +84,18 @@ function BackToCenter() {
   return (
     <Link to={PAGES.home} onClick={blurAfterPointerClick} className={backClass}>
       <FontAwesomeIcon icon={faArrowLeft} className="size-4 shrink-0" aria-hidden="true" />
-      Vissza a Centerbe
+      {BACK_TO_CENTER_LABEL}
     </Link>
   )
 }
 
-/** The phone panel's logout, with its text. */
+/** The phone panel's logout, with its text. It keeps the keyboard focus while it is off: a failed logout stays here. */
 function LogoutButton({ logout }: { logout: ReturnType<typeof useManagementLogout> }) {
   return (
-    <button type="button" onClick={() => logout.mutate()} disabled={logout.isPending} className={logoutClass}>
+    <Button onClick={() => logout.mutate()} disabled={logout.isPending} focusableWhenDisabled className={logoutClass}>
       <FontAwesomeIcon icon={faRightFromBracket} className="size-4.5 shrink-0" aria-hidden="true" />
       {MANAGEMENT_LOGOUT_LABEL}
-    </button>
+    </Button>
   )
 }
 

@@ -13,8 +13,8 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { Toaster } from '@/components/ui/sonner'
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { account, statsWith } from '@/test/shopper'
 
-const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const MADE: Reply = { status: 201, data: { data: {} } }
 
 let ids: string[]
@@ -27,7 +27,7 @@ beforeEach(() => {
   ids = []
   installFakeBackend({
     'GET /auth/me': () => ({ status: 200, data: { data: account } }),
-    'GET /me/stats': () => ({ status: 200, data: { data: { runes: 5000, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] } } }),
+    'GET /me/stats': () => ({ status: 200, data: { data: statsWith(5000) } }),
     'GET /me/ranks': () => ({ status: 200, data: { data: [] } }),
     'GET /ranks': () => ({
       status: 200,

@@ -1,5 +1,6 @@
 import { faRightFromBracket } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import type { KeyboardEvent } from 'react'
 
 import { ButtonLabel } from '@/components/app/ButtonLabel'
 import { FitLine } from '@/components/app/FitLine'
@@ -15,6 +16,11 @@ import { NO_DATA } from '@/lib/noData'
 import { ManagementRows } from './ManagementRows'
 import { PasswordRow } from './PasswordRow'
 import { TwoFactorRow } from './TwoFactorRow'
+
+/** Enter held down is one press -- why: it went on to what took the focus next, past the QR step or into an empty form. */
+function refuseHeldEnter(event: KeyboardEvent) {
+  if (event.repeat && event.key === 'Enter') event.preventDefault()
+}
 
 /**
  * Beállítások (owner, 2026-11-22: the modern account page pattern): the
@@ -32,7 +38,8 @@ export function AccountPage() {
 
       <section aria-labelledby="security-title" style={enterAfter(200)} className="content-in flex flex-col gap-3">
         <CardTitle id="security-title">Biztonság</CardTitle>
-        <Panel className="p-0 *:border-border *:not-first:border-t">
+        {/* The rows' popups too: React's events rise from them to here. */}
+        <Panel onKeyDown={refuseHeldEnter} className="p-0 *:border-border *:not-first:border-t">
           <PasswordRow username={account.username} />
           <TwoFactorRow enabled={account.two_factor_enabled} />
           <ManagementRows canManage={account.can_manage} />
@@ -73,6 +80,7 @@ function LogoutButton() {
       // Logged out: the guard sends the player to the login page.
       onClick={() => logout.mutate()}
       disabled={logout.isPending}
+      focusableWhenDisabled
       style={enterAfter(300)}
       className="content-in self-start max-sm:w-full hover:border-redstone/40 hover:bg-redstone/10 hover:text-redstone md:hidden"
     >

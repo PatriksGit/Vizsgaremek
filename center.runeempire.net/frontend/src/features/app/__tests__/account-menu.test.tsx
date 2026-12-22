@@ -1,8 +1,6 @@
 /**
  * The player's head at the bottom of the rail opens the account menu (Beállítások, Kijelentkezés). The rail shows no
  * name, so the menu is headed by the player's name (spec 2026-12-03-icon-rail-design.md).
- *
- * Harness only: stubBrowserApis (jsdom has no matchMedia or ResizeObserver).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'

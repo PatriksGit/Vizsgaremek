@@ -8,20 +8,10 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { expect, it } from 'vitest'
 
 import { AppLayout } from '@/features/app/AppLayout'
-import type { Account } from '@/features/auth/api'
 import { AuthPage } from '@/features/auth/AuthPage'
 import { GuestOnly, RequireAccount } from '@/features/auth/guards'
 import { installFakeBackend } from '@/test/fakeBackend'
-
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'boss',
-  display_name: 'Boss',
-  email: 'boss@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
+import { MANAGER } from '@/test/manager'
 
 const openMenu = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Fiók menü' }))
@@ -32,10 +22,10 @@ it('a logout and a login later the menu has no Management kilépés', async () =
   let loggedIn = true
   let granted = true
   const calls = installFakeBackend({
-    'GET /auth/me': () => ({ status: 200, data: { data: loggedIn ? ACCOUNT : null } }),
+    'GET /auth/me': () => ({ status: 200, data: { data: loggedIn ? MANAGER : null } }),
     'GET /management/me?peek=1': () => ({
       status: 200,
-      data: { data: granted ? { signed_in: true, email: ACCOUNT.email, expires_at: new Date(Date.now() + 30 * 60_000).toISOString() } : { signed_in: false } },
+      data: { data: granted ? { signed_in: true, email: MANAGER.email, expires_at: new Date(Date.now() + 30 * 60_000).toISOString() } : { signed_in: false } },
     }),
     'POST /auth/logout': () => {
       loggedIn = granted = false
@@ -43,7 +33,7 @@ it('a logout and a login later the menu has no Management kilépés', async () =
     },
     'POST /auth/login': () => {
       loggedIn = true
-      return { status: 200, data: { data: ACCOUNT } }
+      return { status: 200, data: { data: MANAGER } }
     },
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

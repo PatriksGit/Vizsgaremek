@@ -2,140 +2,75 @@
  * Regression test. The bug it guards against:
  * a staff rune change pressed while the connection is down is held by TanStack Query (networkMode 'online',
  * the default) with no word on the screen, and goes out by itself when the connection returns -- also after the manager
- * has left the page. Only the rank purchase and the rune transfer asked for networkMode 'always'.
+ * has left the page and asked for it again.
  */
-import { QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { AxiosError } from 'axios'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { managementPlayerPage } from '@/config/nav'
-import { ManagementPlayerPage } from '@/features/management/players/ManagementPlayerPage'
-import type { ManagementPlayerResponse } from '@/features/management/players/playersApi'
 import { queryClient } from '@/queryClient'
-import { installFakeBackend } from '@/test/fakeBackend'
+import { creditRunes, ok, renderPlayerPage, STEVE } from '@/test/managementPlayer'
+import { settle } from '@/test/settle'
+import { toastMock } from '@/test/toastMock'
 
-vi.mock('sonner', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('sonner')>()),
-  toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
-}))
-
-let connected = true
-
+/** The device's connection: what the app asks (navigator.onLine) and what TanStack listens to (the events). */
 function setConnection(up: boolean) {
-  connected = up
-  window.dispatchEvent(new Event(up ? 'online' : 'offline'))
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(up)
+  act(() => void window.dispatchEvent(new Event(up ? 'online' : 'offline')))
 }
 
 afterEach(() => {
-  act(() => setConnection(true))
+  setConnection(true)
+  vi.restoreAllMocks()
   cleanup()
   queryClient.clear()
 })
 
-const STEVE: ManagementPlayerResponse = {
-  name: 'Steve',
-  uuid: '1a2b3c4d-0000-0000-0000-000000000000',
-  email: 'steve@example.com',
-  registered_at: '2026-10-11T08:00:00Z',
-  registered_ip: '1.2.3.4',
-  last_login_at: '2026-11-25T18:30:00Z',
-  last_ip: '5.6.7.8',
-  two_factor_enabled: true,
-  locked: false,
-  lock: null,
-  protected: false,
-  online: true,
-  rank: null,
-  shop_rank: null,
-  runes: 12500,
-  punishments: [],
-  same_ip_accounts: [],
-  unavailable: [],
-}
-
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 100)))
-
-/** Jóváírás of 500 runes on the open player page; `beforeConfirm` runs with the confirm on screen. */
-async function credit(beforeConfirm: () => void = () => {}) {
-  await screen.findByRole('heading', { level: 2, name: 'Fiók' })
-  fireEvent.click(screen.getByRole('button', { name: 'Rúna módosítása' }))
-  const popup = await screen.findByRole('dialog', { name: 'Rúna módosítása' })
-  fireEvent.change(within(popup).getByRole('textbox', { name: 'Összeg' }), { target: { value: '500' } })
-  fireEvent.change(within(popup).getByRole('textbox', { name: 'Indok' }), { target: { value: 'Event' } })
-  fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
-  const confirm = await screen.findByRole('alertdialog')
-  beforeConfirm()
-  fireEvent.click(within(confirm).getByRole('button', { name: 'Jóváírás' }))
-  await settle()
-}
-
-/** The manager credits 500 runes; returns what reached the server and the router. */
-async function pressCredit({ offline }: { offline: boolean }) {
+/** Steve's page with the app's own query client (its networkMode is what this guards); `credits`: those that arrived. */
+function openPage() {
   const credits: unknown[] = []
-  installFakeBackend({
-    'GET /management/players/Steve': () => ({ status: 200, data: { data: STEVE } }),
-    'GET /management/actions': () => ({ status: 200, data: { data: [], meta: { next_cursor: null } } }),
-    'GET /ranks': () => ({ status: 200, data: { data: [] } }),
-    'POST /management/players/Steve/runes': (config) => {
-      if (!connected) throw new AxiosError('Network Error', AxiosError.ERR_NETWORK, config)
-      credits.push(JSON.parse(config.data as string))
-      return { status: 200, data: { data: { ...STEVE, runes: 13000 } } }
+  const { router } = renderPlayerPage(
+    {
+      'POST /management/players/Steve/runes': (config) => {
+        credits.push(JSON.parse(config.data as string))
+        return ok({ ...STEVE, runes: 13000 })
+      },
     },
-  })
-  const router = createMemoryRouter(
-    [
-      { path: '/', element: <p>MÁSIK OLDAL</p> },
-      { path: 'management/jatekosok/:name', element: <ManagementPlayerPage /> },
-    ],
-    { initialEntries: ['/', managementPlayerPage('Steve')] },
+    { client: queryClient },
   )
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  )
-
-  await credit(() => offline && act(() => setConnection(false)))
-  return { credits, router }
+  return { credits, go: (delta: number) => act(() => router.navigate(delta)) }
 }
 
-it('a credit pressed offline is not sent by itself once the connection returns', async () => {
-  const { credits, router } = await pressCredit({ offline: true })
-  expect(credits).toEqual([])
+it('a credit pressed offline, also twice, is not sent by itself once the connection returns', async () => {
+  const { credits, go } = openPage()
+  await screen.findByRole('button', { name: 'Rúna módosítása' })
+  setConnection(false)
+  await creditRunes()
+  await settle(50)
 
-  // The manager gives up and goes back (the browser's Back); later the connection returns.
-  await act(() => router.navigate(-1))
-  await screen.findByText('MÁSIK OLDAL')
-  act(() => setConnection(true))
-  await settle()
-
+  // The manager gives up, goes back, returns and asks for it again.
+  await go(-1)
+  await go(1)
+  await creditRunes()
+  await settle(50)
+  setConnection(true)
+  await settle(50)
   expect(credits).toEqual([])
 })
 
-it('a credit given up offline and asked again is not sent twice', async () => {
-  const { credits, router } = await pressCredit({ offline: true })
-  await act(() => router.navigate(-1))
-  await screen.findByText('MÁSIK OLDAL')
-  await act(() => router.navigate(1))
-  await credit()
-
-  act(() => setConnection(true))
-  await settle()
-  expect(credits.length).toBeLessThan(2)
-})
-
-it('a credit pressed offline says at once that it may not have happened', async () => {
-  await pressCredit({ offline: true })
-  expect(screen.queryByText(/Nem biztos, hogy a módosítás megtörtént/)).not.toBeNull()
+it('it says at once that nothing was sent', async () => {
+  openPage()
+  await screen.findByRole('button', { name: 'Rúna módosítása' })
+  setConnection(false)
+  await creditRunes()
+  await waitFor(() => expect(toastMock.error).toHaveBeenCalled())
+  expect(toastMock.error.mock.calls[0][0]).toContain('Nincs internetkapcsolat, így semmi nem ment el.')
 })
 
 it('a credit pressed online is sent once, at the press', async () => {
-  const { credits, router } = await pressCredit({ offline: false })
+  const { credits, go } = openPage()
+  await creditRunes()
+  await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Rúnák módosítva.'))
+  await go(-1)
+  await settle(50)
   expect(credits).toEqual([{ change: 'credit', amount: 500, reason: 'Event' }])
-
-  await act(() => router.navigate(-1))
-  await settle()
-  expect(credits).toHaveLength(1)
 })

@@ -13,6 +13,7 @@ import { site } from '@/config/site'
 import type { Account } from '@/features/auth/api'
 import type { Handler, Reply } from '@/test/fakeBackend'
 import { leaveManagement, openManagerMenu } from '@/test/managementMenu'
+import { MANAGER, SIGNED_OUT, signedIn } from '@/test/manager'
 import { toastMock } from '@/test/toastMock'
 
 // The overview is not on this path: a stand-in keeps jsdom away from its charts and WebGL. The app's layout stays real.
@@ -21,23 +22,15 @@ vi.mock('@/features/home/HomePage', () => ({ HomePage: () => <p>FŐOLDAL</p> }))
 const GOOGLE = '/api/management/google/redirect'
 
 const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'boss',
-  display_name: 'Boss',
+  ...MANAGER,
   // Not the Google address: the frame must show the one the grant was given to.
   email: 'boss.player@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
 }
-
-const SIGNED_IN: Reply = { status: 200, data: { data: { signed_in: true, email: 'boss@example.com', expires_at: '2099-01-01T00:00:00Z' } } }
-const SIGNED_OUT: Reply = { status: 200, data: { data: { signed_in: false } } }
 
 const replace = vi.fn()
 const assign = vi.fn()
 
-async function openApp(path: string, me: Handler = () => SIGNED_IN, logout: Handler = () => ({ status: 204 })) {
+async function openApp(path: string, me: Handler = signedIn, logout: Handler = () => ({ status: 204 })) {
   // App keeps the router, the query client and the axios client as module singletons.
   vi.resetModules()
   const { installFakeBackend } = await import('@/test/fakeBackend')
@@ -67,7 +60,7 @@ const frameNav = () => screen.findByRole('navigation', { name: 'Management' })
 describe('the Management frame', { timeout: 15_000 }, () => {
   afterEach(() => {
     cleanup()
-      vi.unstubAllGlobals()
+    vi.unstubAllGlobals()
     window.history.pushState({}, '', '/')
   })
 

@@ -6,11 +6,12 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
 import { PASSWORD_EXAMPLE } from '@/features/auth/schemas'
+import { ACCOUNT } from '@/test/account'
 import { watchErrorToast } from '@/test/errorToast'
 import { installFakeBackend, type Handler } from '@/test/fakeBackend'
 
 import { toastMock } from '@/test/toastMock'
-import { ACCOUNT, renderSettings } from './settingsPage'
+import { renderSettings } from './settingsPage'
 
 function renderPage(changePassword: Handler = () => ({ status: 204 })) {
   const bodies: unknown[] = []

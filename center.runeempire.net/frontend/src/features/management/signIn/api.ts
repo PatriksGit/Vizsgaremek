@@ -1,4 +1,4 @@
-import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { onlineManager, queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { matchPath, useLocation, useNavigate } from 'react-router'
 
 import { MANAGEMENT_NAV, PAGES } from '@/config/nav'
@@ -21,6 +21,20 @@ export const GOOGLE_REDIRECT_URL = '/api/management/google/redirect'
 const managementPresenceKey = (uuid: string | undefined) => ['management', 'presence', uuid] as const
 
 /**
+ * Waits while the queries are paused (lib/queryPause.ts): `networkMode: 'always'` below does not, and asked during a
+ * password change /management/me would carry the ending session and log the manager out. Offline is no pause.
+ */
+function queriesResumed(): Promise<void> {
+  if (onlineManager.isOnline() || !navigator.onLine) return Promise.resolve()
+  return new Promise((resolve) => {
+    const stop = onlineManager.subscribe(() => {
+      stop()
+      resolve()
+    })
+  })
+}
+
+/**
  * One key and fetcher for the page's query and the menu's check, so the check's answer lands in the page's cache.
  * No retry and no focus/reconnect refetch HERE, for every caller.
  * Its answer is the presence's newest word too, so the menu's Kilépés shows at once after the Google sign-in, and the
@@ -30,6 +44,7 @@ export function managementMeQuery(uuid: string | undefined) {
   return queryOptions({
     queryKey: ['management', 'me', uuid],
     queryFn: async (context) => {
+      await queriesResumed()
       const me = await getData<ManagementMe>('/management/me')
       // Read only after the answer, like useAccount's: an ask that a login or a logout cancelled has no say any more.
       if (!context.signal.aborted) context.client.setQueryData(managementPresenceKey(uuid), me)
@@ -122,6 +137,9 @@ export function handOffOnSignInRequired(client: QueryClient, error: unknown) {
     forgetManagementPresence(client)
   }
 }
+
+/** The way back to the website, the grant kept: its name wherever it is offered (the frame's two menus, the failed check). */
+export const BACK_TO_CENTER_LABEL = 'Vissza a Centerbe'
 
 /** The way out's name, wherever it is offered (the rail menus' row, the Management phone panel's button). */
 export const MANAGEMENT_LOGOUT_LABEL = 'Management kilépés'

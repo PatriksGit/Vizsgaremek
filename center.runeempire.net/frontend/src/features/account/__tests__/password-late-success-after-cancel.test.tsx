@@ -1,16 +1,17 @@
 /**
  * Regression test. The bug it guards against:
  * a password change answered after Mégse closes the NEXT opening of the form and empties what the
- * player typed there. The refusal branch of PasswordRow.onSubmit is gated by the `opening` counter, the success
- * branch (close()) is not.
+ * player typed there. PasswordForm's `opening` counter guards both answers: the refusal's branch and the
+ * success's.
  */
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
+import { ACCOUNT } from '@/test/account'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 import { toastMock } from '@/test/toastMock'
-import { ACCOUNT, renderSettings } from './settingsPage'
+import { openAndSavePassword, renderSettings, type } from './settingsPage'
 
 function renderPage() {
   let release: ((reply: Reply) => void) | null = null
@@ -27,21 +28,11 @@ function renderPage() {
   }
 }
 
-const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } })
 const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement
-
-async function fillAndSave() {
-  fireEvent.click(screen.getByRole('button', { name: 'Jelszó módosítása' }))
-  type('Jelenlegi jelszó', 'regi-jelszo')
-  type('Új jelszó', 'uj-jelszo-1')
-  type('Új jelszó újra', 'uj-jelszo-1')
-  fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
-  await screen.findByRole('button', { name: 'Mentés…' })
-}
 
 it('repro: a change answered after Mégse leaves the next opening of the form open and filled', async () => {
   const { answer } = renderPage()
-  await fillAndSave()
+  await openAndSavePassword()
   // Changed their mind: Mégse, then the form again, typing a different new password.
   fireEvent.click(screen.getByRole('button', { name: 'Mégse' }))
   fireEvent.click(screen.getByRole('button', { name: 'Jelszó módosítása' }))
@@ -61,7 +52,7 @@ it('repro: a change answered after Mégse leaves the next opening of the form op
 
 it('control: the same path without the trigger', async () => {
   const { answer } = renderPage()
-  await fillAndSave()
+  await openAndSavePassword()
 
   await answer({ status: 204 })
   await waitFor(() => expect(toastMock.success).toHaveBeenCalled())

@@ -1,16 +1,17 @@
 /**
  * Mégse or Mentés closed the password form, which turned inert with the focused button (or field)
  * inside it; nothing gave the keyboard back to "Jelszó módosítása". In Chrome the focus fell to <body>
- * (Playwright, see the report); jsdom has no inert focus fix-up, so here the focus simply stayed on the
+ * (seen in a browser); jsdom has no inert focus fix-up, so here the focus simply stayed on the
  * closed form's element instead of the toggle.
  */
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
+import { ACCOUNT } from '@/test/account'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 import { toastMock } from '@/test/toastMock'
-import { ACCOUNT, renderSettings } from './settingsPage'
+import { renderSettings } from './settingsPage'
 
 function renderPage() {
   installFakeBackend({
@@ -26,6 +27,17 @@ async function openForm() {
   fireEvent.click(toggle)
   await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Jelenlegi jelszó')))
 }
+
+it('Mégse gives the keyboard back to "Jelszó módosítása"', async () => {
+  renderPage()
+  await openForm()
+  const cancel = screen.getByRole('button', { name: 'Mégse' })
+  cancel.focus()
+  fireEvent.click(cancel)
+
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Jelszó módosítása' })).not.toBeNull())
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Jelszó módosítása' }))
+})
 
 it('a saved password gives the keyboard back to "Jelszó módosítása"', async () => {
   renderPage()

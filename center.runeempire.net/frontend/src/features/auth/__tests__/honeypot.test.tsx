@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
 import { RegisterForm } from '@/features/auth/RegisterForm'
+import { fillRegistration, registrationSent, resetCodeSent } from '@/test/authForms'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 /** The bodies the forms sent, by route. */
@@ -20,16 +21,12 @@ function backend() {
     'POST /auth/register': (config) => {
       const body = JSON.parse(config.data as string) as Record<string, unknown>
       bodies.push(body)
-      return { status: 202, data: { data: { email: body.email, expires_at: new Date(Date.now() + 15 * 60_000).toISOString() } } }
+      return registrationSent()
     },
     'POST /auth/password/forgot': (config) => {
       const body = JSON.parse(config.data as string) as Record<string, unknown>
       bodies.push(body)
-      const now = Date.now()
-      return {
-        status: 202,
-        data: { data: { email: body.email, expires_at: new Date(now + 15 * 60_000).toISOString(), resend_at: new Date(now + 600_000).toISOString() } },
-      }
+      return resetCodeSent()
     },
   })
   return bodies
@@ -46,17 +43,6 @@ function renderWith(page: React.ReactNode) {
 /** The trap's native input, the way a form-filling bot finds it. */
 const trap = (container: HTMLElement) => container.querySelector<HTMLInputElement>('input[name="newsletter"]')
 
-/** Fills the registration like a person: every checkbox a person can reach gets ticked. */
-function fillDetails() {
-  fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
-  fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
-  for (const box of screen.getAllByRole('checkbox')) {
-    if (box.getAttribute('aria-checked') !== 'true') fireEvent.click(box)
-  }
-}
-
 describe('the hidden bot trap', () => {
 
   it('is hidden from people, screen readers and the Tab key', () => {
@@ -72,7 +58,7 @@ describe('the hidden bot trap', () => {
   it('a person registering never sends it', async () => {
     const bodies = backend()
     renderWith(<RegisterForm />)
-    fillDetails()
+    fillRegistration()
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
     await screen.findByRole('heading', { name: 'Nézd meg az e-mailed' })
 
@@ -83,7 +69,7 @@ describe('the hidden bot trap', () => {
   it('a bot ticking it on the registration sends it', async () => {
     const bodies = backend()
     const { container } = renderWith(<RegisterForm />)
-    fillDetails()
+    fillRegistration()
     fireEvent.click(trap(container)!)
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
     await screen.findByRole('heading', { name: 'Nézd meg az e-mailed' })

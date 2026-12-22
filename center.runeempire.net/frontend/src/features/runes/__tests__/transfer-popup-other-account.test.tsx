@@ -13,8 +13,9 @@ import { RequireAccount } from '@/features/auth/guards'
 import { useAccount } from '@/features/auth/queries'
 import { TransferPage } from '@/features/runes/TransferPage'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
+import { account as shopper, statsWith } from '@/test/shopper'
 
-const shopper = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const alex = { uuid: '00000000-0000-0000-0000-000000000010', username: 'alex', display_name: 'Alex', registered_at: '2026-01-01T10:00:00Z' }
 
 /** Whose session the browser's cookie holds. */
@@ -32,7 +33,7 @@ beforeEach(() => {
     'GET /auth/me': () => ({ status: 200, data: { data: session } }),
     'GET /me/stats': () => ({
       status: 200,
-      data: { data: { runes: runes[session.display_name], playtime: null, streak: null, rank: null, punishment: null, unavailable: [] } },
+      data: { data: statsWith(runes[session.display_name]) },
     }),
     'GET /players': () => ({ status: 200, data: { data: [{ name: 'Steve' }], meta: { more: 0 } } }),
     'POST /me/rune-transfers': (config) => {
@@ -69,14 +70,14 @@ async function comeBackToTheTab(name: string) {
     window.dispatchEvent(new Event('visibilitychange'))
   })
   await waitFor(() => expect(screen.getByText(/^Belépve:/).textContent).toBe(`Belépve: ${name}`))
-  await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+  await settle(100)
 }
 
 /** Presses Igen if the popup is still there. */
 async function pressYes() {
   const popup = screen.queryByRole('alertdialog')
   if (popup) fireEvent.click(within(popup).getByRole('button', { name: 'Igen' }))
-  await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+  await settle(100)
 }
 
 it("the popup Shopper opened does not take Alex's runes", async () => {

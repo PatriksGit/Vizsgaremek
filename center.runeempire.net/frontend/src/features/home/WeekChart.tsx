@@ -58,7 +58,7 @@ export function WeekChart({ played, total, todayIndex, emptyText }: WeekChartPro
                   y={y}
                   dy={8}
                   textAnchor="middle"
-                  className={cn('text-xs', today ? 'fill-primary font-extrabold' : 'fill-faint font-semibold')}
+                  className={cn('text-[12px]', today ? 'fill-primary font-extrabold' : 'fill-faint font-semibold')}
                 >
                   {today ? 'Ma' : DAY_SHORT[payload.value]}
                 </text>

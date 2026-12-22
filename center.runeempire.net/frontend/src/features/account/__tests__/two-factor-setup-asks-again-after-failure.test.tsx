@@ -7,9 +7,10 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 
+import { ACCOUNT } from '@/test/account'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
-import { ACCOUNT, renderSettings, SECRET, twoFactorCard } from './settingsPage'
+import { renderSettings, SECRET, twoFactorCard } from './settingsPage'
 
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async () => 'data:image/png;base64,AA==') } }))
 

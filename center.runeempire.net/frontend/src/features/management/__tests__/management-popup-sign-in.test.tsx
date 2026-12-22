@@ -4,55 +4,24 @@
  * opens Management. window.open returns a fake window or null; BroadcastChannel is a fake that delivers
  * the popup's message with the id the click put in the popup's address.
  */
-import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
+import { onlineManager } from '@tanstack/react-query'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { AccountPage } from '@/features/account/AccountPage'
-import type { Account } from '@/features/auth/api'
 import { accountQueryKey } from '@/features/auth/queries'
-import { ManagementPage } from '@/features/management/ManagementPage'
 import { POPUP_START_PATH, stopSignInWatch, type PopupResult } from '@/features/management/signIn/popupSignIn'
-import { RequireManager } from '@/features/management/signIn/RequireManager'
 import { errorText } from '@/features/management/signIn/signInErrors'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { MANAGER, SIGNED_OUT, signedIn } from '@/test/manager'
+import { matchOnly, PHONE } from '@/test/media'
 import { toastMock } from '@/test/toastMock'
 
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
-const SIGNED_IN: Reply = { status: 200, data: { data: { signed_in: true, email: 'admin@example.com', expires_at: '2026-11-23T12:30:00Z' } } }
-const SIGNED_OUT: Reply = { status: 200, data: { data: { signed_in: false } } }
+import { FakeChannel } from './fakeChannel'
+import { frameShown, renderSettings } from './signInPages'
+
 const FAILED: Reply = { status: 500, data: { message: 'Szerverhiba' } }
 
-class FakeChannel {
-  static all: FakeChannel[] = []
-  private listeners = new Set<(event: MessageEvent) => void>()
-  constructor() {
-    FakeChannel.all.push(this)
-  }
-  postMessage() {}
-  addEventListener(_type: string, listener: (event: MessageEvent) => void) {
-    this.listeners.add(listener)
-  }
-  removeEventListener(_type: string, listener: (event: MessageEvent) => void) {
-    this.listeners.delete(listener)
-  }
-  close() {
-    this.listeners.clear()
-  }
-  deliver(data: unknown) {
-    for (const listener of [...this.listeners]) listener({ data } as MessageEvent)
-  }
-}
-const deliver = (data: unknown) => act(async () => FakeChannel.all.forEach((channel) => channel.deliver(data)))
+const deliver = (data: unknown) => act(async () => FakeChannel.deliver(data))
 const message = (id: string, extra: Partial<PopupResult> = {}): PopupResult => ({ id, path: '/management', error: null, email: null, ...extra })
 const focusTab = () => act(async () => void window.dispatchEvent(new Event('focus')))
 
@@ -82,40 +51,19 @@ type Setup = { me?: Reply; presence?: Reply; hold?: boolean }
 function setup({ me = SIGNED_OUT, presence = SIGNED_OUT, hold = false }: Setup = {}) {
   const state = { me, hold, release: [] as Array<() => void> }
   const calls = installFakeBackend({
-    'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }),
+    'GET /auth/me': () => ({ status: 200, data: { data: MANAGER } }),
     'GET /management/me': () =>
       state.hold ? new Promise<Reply>((resolve) => state.release.push(() => resolve(state.me))) : state.me,
     'GET /management/me?peek=1': () => presence,
     'POST /management/logout': () => ({ status: 204 }),
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(accountQueryKey, ACCOUNT)
-  const settings = { path: 'beallitasok', element: <AccountPage /> }
-  const router = createMemoryRouter(
-    [
-      {
-        element: <Outlet />,
-        children: [
-          settings,
-          // Where the Kilépés leaves to.
-          { path: '/', element: <AccountPage /> },
-          { path: 'management', element: <RequireManager><ManagementPage /></RequireManager>, children: [{ index: true, element: <p>Áttekintés oldal</p> }] },
-        ],
-      },
-    ],
-    { initialEntries: ['/beallitasok'] },
-  )
-  render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  )
+  const { client, router } = renderSettings()
   return { router, client, calls, state, releaseAll: () => act(async () => state.release.splice(0).forEach((release) => release())) }
 }
 
 const meCalls = (calls: string[]) => calls.filter((call) => call === 'GET /management/me').length
 const click = async () => fireEvent.click(await screen.findByRole('link', { name: 'Megnyitás' }))
-const frameShown = () => screen.findByRole('navigation', { name: 'Management' })
+const frameNav = () => screen.findByRole('navigation', { name: 'Management' })
 
 it('the click opens the popup at once, before any check', async () => {
   const { router, calls } = setup()
@@ -141,22 +89,41 @@ it('a blocked popup falls back to today\'s check and redirect', async () => {
 })
 
 it('on a phone the click keeps today\'s path', async () => {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query === '(width < 48rem)',
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }))
-  setup()
+  const restore = matchOnly(PHONE)
+  try {
+    setup()
 
-  await click()
+    await click()
 
-  await waitFor(() => expect(assign).toHaveBeenCalledWith('/api/management/google/redirect'))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/api/management/google/redirect'))
+    expect(open).not.toHaveBeenCalled()
+  } finally {
+    restore()
+  }
+})
+
+it('a click for a new tab (Ctrl, Cmd, Shift, Alt) is left to the browser', async () => {
+  const { calls } = setup()
+  const link = await screen.findByRole('link', { name: 'Megnyitás' })
+  // Past the page's own handlers: whether they kept the browser from following the link (jsdom cannot follow it).
+  const kept: boolean[] = []
+  const follow = (event: Event) => {
+    kept.push(event.defaultPrevented)
+    event.preventDefault()
+  }
+  window.addEventListener('click', follow)
+
+  for (const key of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey']) fireEvent.click(link, { [key]: true })
+  await act(async () => {})
+  window.removeEventListener('click', follow)
+
+  expect(kept).toEqual([false, false, false, false])
   expect(open).not.toHaveBeenCalled()
+  expect(meCalls(calls)).toBe(0)
 })
 
 it('already signed in by the presence: no popup', async () => {
-  const { router } = setup({ me: SIGNED_IN, presence: SIGNED_IN })
+  const { router } = setup({ me: signedIn(), presence: signedIn() })
   await screen.findByRole('button', { name: 'Management kilépés' })
 
   await click()
@@ -167,12 +134,12 @@ it('already signed in by the presence: no popup', async () => {
 })
 
 it('after Management kilépés the next click opens the popup', async () => {
-  const { client, router } = setup({ me: SIGNED_IN, presence: SIGNED_IN })
+  const { client, router } = setup({ me: signedIn(), presence: signedIn() })
   // The sign-in landed earlier: a signed-in frame answer sits in the cache.
-  client.setQueryData(['management', 'me', ACCOUNT.uuid], SIGNED_IN.data && (SIGNED_IN.data as { data: unknown }).data)
+  client.setQueryData(['management', 'me', MANAGER.uuid], signedIn().data && (signedIn().data as { data: unknown }).data)
   fireEvent.click(await screen.findByRole('button', { name: 'Management kilépés' }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/'))
-  await waitFor(() => expect(client.getQueryState(['management', 'me', ACCOUNT.uuid])?.isInvalidated).toBe(true))
+  await waitFor(() => expect(client.getQueryState(['management', 'me', MANAGER.uuid])?.isInvalidated).toBe(true))
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Management kilépés' })).toBeNull())
 
   await click()
@@ -184,7 +151,7 @@ it('after Management kilépés the next click opens the popup', async () => {
 it('the popup\'s success opens Management only after /management/me says so', async () => {
   const { router, state } = setup()
   await click()
-  state.me = SIGNED_IN
+  state.me = signedIn()
 
   await deliver(message(idOf(0)))
 
@@ -204,7 +171,7 @@ it('no request is sent while paused; the message resumes and refetches', async (
   expect(accountCalls()).toBe(before)
   expect(meCalls(calls)).toBe(0)
 
-  state.me = SIGNED_IN
+  state.me = signedIn()
   await deliver(message(idOf(0)))
 
   await waitFor(() => expect(accountCalls()).toBe(before + 1))
@@ -256,7 +223,7 @@ it('a second click while pending keeps one watch', async () => {
   await click()
   expect(open).toHaveBeenCalledTimes(2)
   expect(idOf(0)).not.toBe(idOf(1))
-  state.me = SIGNED_IN
+  state.me = signedIn()
 
   await deliver(message(idOf(0)))
   await act(async () => {})
@@ -268,13 +235,28 @@ it('a second click while pending keeps one watch', async () => {
 })
 
 it('focus and the message finish the sign-in once', async () => {
-  const { router, state, releaseAll } = setup({ me: SIGNED_IN, hold: true })
+  const { router, state, releaseAll } = setup({ me: signedIn(), hold: true })
   await click()
 
   await focusTab()
   await deliver(message(idOf(0)))
   await waitFor(() => expect(state.release).not.toHaveLength(0))
   await releaseAll()
+
+  await frameShown()
+  await act(() => router.navigate(-1))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/beallitasok'))
+})
+
+it('coming back to the tab (focus and visibilitychange together) finishes the sign-in once', async () => {
+  const { router, state } = setup()
+  await click()
+  state.me = signedIn()
+
+  await act(async () => {
+    window.dispatchEvent(new Event('focus'))
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
 
   await frameShown()
   await act(() => router.navigate(-1))
@@ -300,7 +282,7 @@ it('a logout while the popup is open drops the watch', async () => {
   await click()
 
   // Another login (the settings page cannot render without an account, so not null): the click's account is gone.
-  await act(async () => client.setQueryData(accountQueryKey, { ...ACCOUNT, uuid: 'u-2' }))
+  await act(async () => client.setQueryData(accountQueryKey, { ...MANAGER, uuid: 'u-2' }))
   await deliver(message(idOf(0)))
   await act(async () => {})
 
@@ -320,10 +302,10 @@ it('a logout while the popup is open drops the watch', async () => {
 it('focus with a signed-in /me finishes the sign-in (the lost marker\'s backstop)', async () => {
   const { state } = setup()
   await click()
-  state.me = SIGNED_IN
+  state.me = signedIn()
 
   await focusTab()
 
-  const nav = await frameShown()
+  const nav = await frameNav()
   expect(within(nav).getByRole('link', { name: 'Áttekintés' })).toBeTruthy()
 })

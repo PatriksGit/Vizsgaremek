@@ -49,7 +49,7 @@ describe('Beállítások on a narrow phone', () => {
     renderPage()
     const open = screen.getByRole('link', { name: 'Megnyitás' })
 
-    expect(open.className).toContain('max-sm:w-full')
+    expect(open.parentElement?.className).toContain('max-sm:*:w-full')
     expect(open.className).toContain('rounded-full')
   })
 

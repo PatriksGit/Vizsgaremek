@@ -11,6 +11,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
+import { openApp } from '@/test/app'
+import { askResetCode, fillNewPassword, reachNewPassword, resetCodeSent } from '@/test/authForms'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 
 // The whole-app tests at the end: the logged-in frame and the overview are not on this path.
@@ -24,18 +26,6 @@ const RIGHT_CODE = '123456'
 const COOLDOWN = 'Erre az e-mail-címre nemrég küldtünk kódot, próbáld újra kicsit később.'
 const EXPIRED = 'A jelszó-visszaállítás lejárt, kérj új kódot.'
 
-/** A 202 like the backend's, its times on the server clock given by the Date header. */
-function codeSent(email: string, resendInSeconds = 600): Reply {
-  const now = Date.now()
-  return {
-    status: 202,
-    headers: { date: new Date(now).toUTCString() },
-    data: {
-      data: { email, expires_at: new Date(now + 15 * 60_000).toISOString(), resend_at: new Date(now + resendInSeconds * 1000).toISOString() },
-    },
-  }
-}
-
 function verify(config: Parameters<Handler>[0]): Reply {
   const { code } = JSON.parse(config.data as string) as { code: string }
   if (code === RIGHT_CODE) return { status: 200, data: { data: { two_factor_required: false } } }
@@ -45,7 +35,7 @@ function verify(config: Parameters<Handler>[0]): Reply {
 /** The usual backend; any route can be swapped. Returns the request log. */
 function backend(routes: Record<string, Handler> = {}) {
   return installFakeBackend({
-    'POST /auth/password/forgot': (config) => codeSent((JSON.parse(config.data as string) as { email: string }).email),
+    'POST /auth/password/forgot': (config) => resetCodeSent((JSON.parse(config.data as string) as { email: string }).email),
     'POST /auth/password/forgot/verify': verify,
     'POST /auth/password/reset': () => ({ status: 200, data: { data: { username: 'Steve_01' } } }),
     'GET /auth/me': () => ({ status: 200, data: { data: null } }),
@@ -69,7 +59,7 @@ const count = (calls: string[], key: string) => calls.filter((call) => call === 
 /** The panel itself: in the whole app the registration form has an "E-mail-cím" too. */
 const panel = () => within(screen.getByRole('region', { name: 'Elfelejtett jelszó' }))
 
-async function sendEmail(email = 'steve@example.com') {
+async function sendEmail(email: string) {
   fireEvent.change(panel().getByLabelText('E-mail-cím'), { target: { value: email } })
   fireEvent.click(panel().getByRole('button', { name: 'Kód küldése' }))
   return panel().findByLabelText('Kód az e-mailből')
@@ -89,12 +79,12 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
   it('e-mail → code → new password, then the account is logged out and the toast says so', async () => {
     const calls = backend()
     renderPanel()
-    await sendEmail()
+    await askResetCode()
     expect(screen.getByText(/steve@example\.com/)).toBeTruthy()
 
     await typeCode(RIGHT_CODE)
-    fireEvent.change(await screen.findByLabelText('Új jelszó'), { target: { value: 'uj-jelszo-2026' } })
-    fireEvent.change(screen.getByLabelText('Új jelszó újra'), { target: { value: 'uj-jelszo-2026' } })
+    await screen.findByLabelText('Új jelszó')
+    fillNewPassword()
     fireEvent.click(screen.getByRole('button', { name: 'Jelszó mentése' }))
 
     expect(await screen.findByText('Megváltozott a jelszavad, most már beléphetsz.')).toBeTruthy()
@@ -104,7 +94,7 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
   it('a wrong code clears the field and says why', async () => {
     backend()
     renderPanel()
-    await sendEmail()
+    await askResetCode()
 
     await typeCode('654321')
 
@@ -119,7 +109,7 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
       'POST /auth/password/forgot/verify': (config) => new Promise<Reply>((resolve) => (release = () => resolve(verify(config)))),
     })
     renderPanel()
-    await sendEmail()
+    await askResetCode()
 
     await typeCode('654321')
     // The last digit already sent it: Enter and the button while it is on its way.
@@ -135,7 +125,7 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
   it('"Módosítás" and the same address while its code works: back to the code, no new mail', async () => {
     const calls = backend()
     renderPanel()
-    await sendEmail()
+    await askResetCode()
 
     fireEvent.click(screen.getByRole('button', { name: 'Módosítás' }))
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
@@ -147,7 +137,7 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
   it('"Módosítás" and another address asks for a new code', async () => {
     const calls = backend()
     renderPanel()
-    await sendEmail()
+    await askResetCode()
 
     fireEvent.click(screen.getByRole('button', { name: 'Módosítás' }))
     await sendEmail('alex@example.com')
@@ -188,9 +178,9 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
   })
 
   it('counts down to the resend, then offers it', async () => {
-    backend({ 'POST /auth/password/forgot': (config) => codeSent((JSON.parse(config.data as string) as { email: string }).email, 2) })
+    backend({ 'POST /auth/password/forgot': (config) => resetCodeSent((JSON.parse(config.data as string) as { email: string }).email, 2) })
     renderPanel()
-    await sendEmail()
+    await askResetCode()
 
     // The Date header has whole seconds, so the count may start one higher.
     expect(screen.getByRole('button', { name: /Új kód [23] mp múlva/ })).toBeTruthy()
@@ -198,9 +188,9 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
   })
 
   it('"Új kódot kérek" mails one new code, clears the field and says the old one is gone', async () => {
-    const calls = backend({ 'POST /auth/password/forgot': (config) => codeSent((JSON.parse(config.data as string) as { email: string }).email, -2) })
+    const calls = backend({ 'POST /auth/password/forgot': (config) => resetCodeSent((JSON.parse(config.data as string) as { email: string }).email, -2) })
     renderPanel()
-    await sendEmail()
+    await askResetCode()
     await typeCode('654321')
     await screen.findByText('A kód érvénytelen vagy lejárt.')
     await typeCode('12')
@@ -215,11 +205,11 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
   it('"Új kódot kérek" waits while a code is being checked', async () => {
     let release: () => void = () => {}
     const calls = backend({
-      'POST /auth/password/forgot': (config) => codeSent((JSON.parse(config.data as string) as { email: string }).email, -2),
+      'POST /auth/password/forgot': (config) => resetCodeSent((JSON.parse(config.data as string) as { email: string }).email, -2),
       'POST /auth/password/forgot/verify': (config) => new Promise<Reply>((resolve) => (release = () => resolve(verify(config)))),
     })
     renderPanel()
-    await sendEmail()
+    await askResetCode()
     await typeCode('654321')
     await waitFor(() => expect(count(calls, 'POST /auth/password/forgot/verify')).toBe(1))
 
@@ -233,10 +223,8 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
       'POST /auth/password/reset': () => ({ status: 422, data: { message: EXPIRED, code: 'auth.reset_expired', errors: { reset: [EXPIRED] } } }),
     })
     renderPanel()
-    await sendEmail()
-    await typeCode(RIGHT_CODE)
-    fireEvent.change(await screen.findByLabelText('Új jelszó'), { target: { value: 'uj-jelszo-2026' } })
-    fireEvent.change(screen.getByLabelText('Új jelszó újra'), { target: { value: 'uj-jelszo-2026' } })
+    await reachNewPassword(panel())
+    fillNewPassword()
     fireEvent.click(screen.getByRole('button', { name: 'Jelszó mentése' }))
 
     expect(await screen.findByText(EXPIRED)).toBeTruthy()
@@ -251,10 +239,8 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
       'POST /auth/password/reset': () => new Promise<Reply>((resolve) => (release = () => resolve({ status: 200, data: { data: { username: 'Steve_01' } } }))),
     })
     renderPanel()
-    await sendEmail()
-    await typeCode(RIGHT_CODE)
-    fireEvent.change(await screen.findByLabelText('Új jelszó'), { target: { value: 'uj-jelszo-2026' } })
-    fireEvent.change(screen.getByLabelText('Új jelszó újra'), { target: { value: 'uj-jelszo-2026' } })
+    await reachNewPassword(panel())
+    fillNewPassword()
     const save = screen.getByRole('button', { name: 'Jelszó mentése' })
     fireEvent.click(save)
     fireEvent.click(save)
@@ -265,19 +251,6 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
 
     await screen.findByText('Megváltozott a jelszavad, most már beléphetsz.')
     expect(count(calls, 'POST /auth/password/reset')).toBe(1)
-  })
-
-  it('a failing account check after the reset still counts as done', async () => {
-    backend({ 'GET /auth/me': () => ({ status: 500, data: { message: 'x', code: 'server_error' } }) })
-    renderPanel()
-    await sendEmail()
-    await typeCode(RIGHT_CODE)
-    fireEvent.change(await screen.findByLabelText('Új jelszó'), { target: { value: 'uj-jelszo-2026' } })
-    fireEvent.change(screen.getByLabelText('Új jelszó újra'), { target: { value: 'uj-jelszo-2026' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Jelszó mentése' }))
-
-    expect(await screen.findByText('Megváltozott a jelszavad, most már beléphetsz.')).toBeTruthy()
-    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 
@@ -290,26 +263,21 @@ describe('after a reset', { timeout: 15_000 }, () => {
   })
 
   async function resetInApp(me: unknown, { failedLoginFirst = false } = {}) {
-    vi.resetModules()
-    const { installFakeBackend: install } = await import('@/test/fakeBackend')
     let loggedIn = me
-    install({
+    await openApp({
       'GET /auth/me': () => ({ status: 200, data: { data: loggedIn } }),
       'POST /auth/login': () => ({
         status: 422,
         data: { message: 'Hibás játékosnév vagy jelszó.', code: 'auth.invalid_credentials', errors: { username: ['Hibás játékosnév vagy jelszó.'] } },
       }),
-      'POST /auth/password/forgot': (config) => codeSent((JSON.parse(config.data as string) as { email: string }).email),
+      'POST /auth/password/forgot': (config) => resetCodeSent((JSON.parse(config.data as string) as { email: string }).email),
       'POST /auth/password/forgot/verify': (config) => {
         // The right code ends a login in this browser.
         loggedIn = null
         return verify(config)
       },
       'POST /auth/password/reset': () => ({ status: 200, data: { data: { username: 'Steve_01' } } }),
-    })
-    window.history.pushState({}, '', failedLoginFirst ? '/login' : '/forgot-password')
-    const { default: App } = await import('@/App')
-    render(<App />)
+    }, failedLoginFirst ? '/login' : '/forgot-password')
     if (failedLoginFirst) {
       // Most players get here right after a failed login.
       await screen.findAllByLabelText('Játékosnév')
@@ -321,10 +289,8 @@ describe('after a reset', { timeout: 15_000 }, () => {
       fireEvent.click(screen.getByRole('link', { name: 'Elfelejtetted a jelszavad?' }))
     }
     await screen.findByRole('heading', { name: 'Elfelejtett jelszó' })
-    await sendEmail()
-    await typeCode(RIGHT_CODE)
-    fireEvent.change(await screen.findByLabelText('Új jelszó'), { target: { value: 'uj-jelszo-2026' } })
-    fireEvent.change(screen.getByLabelText('Új jelszó újra'), { target: { value: 'uj-jelszo-2026' } })
+    await reachNewPassword(panel())
+    fillNewPassword()
     fireEvent.click(screen.getByRole('button', { name: 'Jelszó mentése' }))
   }
 

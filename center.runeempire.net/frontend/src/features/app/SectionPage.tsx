@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Link } from 'react-router'
 
 import { IconBadge } from '@/components/app/IconBadge'
+import { focusRing } from '@/components/app/interactive'
 import { PageTitle } from '@/components/app/PageTitle'
 import { panelLook } from '@/components/app/Panel'
 import type { NavGroupItem } from '@/config/nav'
@@ -31,7 +32,7 @@ export function SectionPage({ item }: { item: NavGroupItem }) {
                 panelLook,
                 'group flex h-full items-center gap-4 transition-colors hover:border-primary/30 active:bg-sunken max-md:p-5 md:gap-5 md:px-7 md:py-9',
                 '@max-[17rem]:flex-wrap',
-                'outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                focusRing,
               )}
             >
               <IconBadge icon={child.icon} />

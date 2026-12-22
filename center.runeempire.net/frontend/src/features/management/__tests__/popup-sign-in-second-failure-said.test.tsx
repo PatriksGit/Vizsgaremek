@@ -11,44 +11,20 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { AccountPage } from '@/features/account/AccountPage'
-import type { Account } from '@/features/auth/api'
 import { accountQueryKey } from '@/features/auth/queries'
 import { stopSignInWatch } from '@/features/management/signIn/popupSignIn'
 import { dismissError } from '@/lib/toastError'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { MANAGER } from '@/test/manager'
 
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
+import { FakeChannel } from './fakeChannel'
+
 const DOWN: Reply = { status: 503, data: {} }
 const DOWN_TEXT = 'A szerver most nem érhető el, próbáld újra később.'
 
-let channels: FakeChannel[] = []
-class FakeChannel {
-  private listeners = new Set<(event: MessageEvent) => void>()
-  constructor() {
-    channels.push(this)
-  }
-  addEventListener(_type: string, listener: (event: MessageEvent) => void) {
-    this.listeners.add(listener)
-  }
-  close() {
-    this.listeners.clear()
-  }
-  deliver(data: unknown) {
-    for (const listener of [...this.listeners]) listener({ data } as MessageEvent)
-  }
-}
-
 const open = vi.fn()
 beforeEach(() => {
-  channels = []
+  FakeChannel.all = []
   vi.stubGlobal('BroadcastChannel', FakeChannel)
   vi.stubGlobal('open', open)
   open.mockReturnValue({ focus: vi.fn() })
@@ -63,12 +39,12 @@ afterEach(() => {
 
 async function clickManagement() {
   const calls = installFakeBackend({
-    'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }),
+    'GET /auth/me': () => ({ status: 200, data: { data: MANAGER } }),
     'GET /management/me': () => DOWN,
     'GET /management/me?peek=1': () => ({ status: 200, data: { data: { signed_in: false } } }),
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(accountQueryKey, ACCOUNT)
+  client.setQueryData(accountQueryKey, MANAGER)
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/beallitasok']}>
@@ -83,7 +59,7 @@ async function clickManagement() {
   return {
     asked,
     popupEnds: () =>
-      act(async () => channels.forEach((channel) => channel.deliver({ id, path: '/management', error: null, email: null }))),
+      act(async () => FakeChannel.deliver({ id, path: '/management', error: null, email: null })),
   }
 }
 

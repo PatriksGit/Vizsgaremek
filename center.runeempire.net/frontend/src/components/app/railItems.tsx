@@ -44,7 +44,7 @@ function RailItem({
         aria-label={label}
         data-current={current || undefined}
         className={cn(
-          'relative grid size-14.5 shrink-0 cursor-pointer place-items-center rounded-[18px] [@media(max-height:30rem)]:h-11 transition-colors data-popup-open:bg-raised',
+          'relative grid size-14.5 shrink-0 place-items-center rounded-[18px] [@media(max-height:30rem)]:h-11 transition-colors data-popup-open:bg-raised',
           current ? 'bg-raised text-primary inset-ring inset-ring-popup-border' : 'text-soft hover:bg-raised hover:text-foreground',
           focusRing,
         )}

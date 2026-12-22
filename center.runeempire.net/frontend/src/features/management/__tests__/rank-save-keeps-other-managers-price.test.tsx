@@ -3,35 +3,18 @@
  * another manager's new price reaches the open editor (a refetch on focus), but the form keeps the old one
  * without a word, and the next save of another field writes the old price back over it.
  */
-import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { focusManager } from '@tanstack/react-query'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { RANK, renderRankPages } from '@/test/managementRankPages'
 import { toastMock } from '@/test/toastMock'
 
 afterEach(() => {
   cleanup()
   focusManager.setFocused(undefined)
 })
-
-const RANK = {
-  group: 'archmage',
-  name: 'Archmage',
-  details: 'Repülés',
-  gif_url: null,
-  prefix_url: null,
-  prices: [{ days: 30, runes: 500 }],
-  season_ends_at: null,
-  color: null,
-  weight: 20,
-  season_ends_on: null,
-  own_color: null,
-  luckperms_color: null,
-  holders: 3,
-}
 
 /** The other manager sets 900 runes before or after this page opened; here only the description is saved. */
 async function priceAfterSavingTheDescription(changedWhileOpen: boolean) {
@@ -45,15 +28,7 @@ async function priceAfterSavingTheDescription(changedWhileOpen: boolean) {
       return { status: 200, data: { data: stored } }
     },
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/gazdasag/rangok/archmage']}>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages()
   await screen.findByLabelText('Név')
   if (changedWhileOpen) {
     stored = changed

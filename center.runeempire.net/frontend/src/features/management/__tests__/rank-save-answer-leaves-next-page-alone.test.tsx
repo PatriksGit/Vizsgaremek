@@ -3,29 +3,20 @@
  * a rank is saved, another rank's page is opened before the answer: the late answer takes the focus of the page now open
  * (it goes to another duration's price, where the next digits land), or says that the save failed.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { Link, MemoryRouter, Route, Routes } from 'react-router'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { Link } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { RANK, renderRankPages } from '@/test/managementRankPages'
+import { settle } from '@/test/settle'
 import { toastMock } from '@/test/toastMock'
 
 const rank = (group: string, days: number[]) => ({
+  ...RANK,
   group,
   name: group,
-  details: 'Repülés',
-  gif_url: null,
-  prefix_url: null,
   prices: days.map((count) => ({ days: count, runes: count * 10 })),
-  season_ends_at: null,
-  color: null,
-  weight: 20,
-  season_ends_on: null,
-  own_color: null,
-  luckperms_color: null,
-  holders: 3,
 })
 
 /**
@@ -43,16 +34,7 @@ async function focusAfterLateAnswer(field: string) {
       return new Promise<Reply>((resolve) => (release = () => resolve({ status: 200, data: { data: saved } })))
     },
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/gazdasag/rangok/sage']}>
-        <Link to="/management/gazdasag/rangok/rune">Másik rang</Link>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages({ at: ['/management/gazdasag/rangok/sage'], beside: <Link to="/management/gazdasag/rangok/rune">Másik rang</Link> })
   await screen.findByRole('heading', { name: 'sage' })
   await screen.findByLabelText('Név')
   fireEvent.click(screen.getByRole('button', { name: 'Időtartam' }))
@@ -67,7 +49,7 @@ async function focusAfterLateAnswer(field: string) {
   act(() => typing.focus())
   await act(async () => release())
   await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Rang elmentve.'))
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+  await settle(20)
   return document.activeElement?.getAttribute('aria-label')
 }
 

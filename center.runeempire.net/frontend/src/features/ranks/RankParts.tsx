@@ -71,7 +71,7 @@ function SeasonInfo({ endsAt, now }: { endsAt: string; now: Date }) {
     return (
       <span
         role="timer"
-        // The last minute in seconds: "0 óra 0 perc" would say nothing is left (like R2 at exactly 24 hours).
+        // The last minute in seconds: "0 óra 0 perc" would say nothing is left.
         aria-label={`Még ${hours + minutes > 0 ? `${hours} óra ${minutes} perc` : `${seconds} másodperc`} vásárolható`}
         className="inline-flex items-center gap-1.5 text-[13px] font-bold text-primary"
       >

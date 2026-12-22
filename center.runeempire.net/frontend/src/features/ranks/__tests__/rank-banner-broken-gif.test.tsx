@@ -11,8 +11,8 @@ import { beforeEach, expect, it } from 'vitest'
 
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { account, statsWith } from '@/test/shopper'
 
-const account = { uuid: '00000000-0000-0000-0000-000000000011', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const GIF = 'Dragon rang animációja'
 
 let gifUrl: string
@@ -28,7 +28,7 @@ beforeEach(() => {
         data: [{ group: 'dragon', name: 'Dragon', details: 'Szöveg.', gif_url: gifUrl, prefix_url: null, season_ends_at: null, color: null, prices: [{ days: 30, runes: 1000 }] }],
       },
     }),
-    'GET /me/stats': () => ({ status: 200, data: { data: { runes: 6000, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] } } }),
+    'GET /me/stats': () => ({ status: 200, data: { data: statsWith(6000) } }),
     'GET /me/ranks': () => ({ status: 200, data: { data: [] } }),
   })
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

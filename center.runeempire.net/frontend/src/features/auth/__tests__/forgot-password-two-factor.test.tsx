@@ -4,29 +4,21 @@
  * also asks the authenticator code.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
-import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
+import { fillNewPassword, reachNewPassword, resetCodeSent } from '@/test/authForms'
+import { installFakeBackend, type Handler } from '@/test/fakeBackend'
 
 const WRONG = 'Hibás kód. Írd be az app mostani kódját.'
-
-function codeSent(email: string): Reply {
-  const now = Date.now()
-  return {
-    status: 202,
-    headers: { date: new Date(now).toUTCString() },
-    data: { data: { email, expires_at: new Date(now + 15 * 60_000).toISOString(), resend_at: new Date(now + 600_000).toISOString() } },
-  }
-}
 
 function backend(twoFactorRequired: boolean, reset: Handler = () => ({ status: 200, data: { data: { username: 'Steve_01' } } })) {
   const bodies: unknown[] = []
   const calls = installFakeBackend({
-    'POST /auth/password/forgot': (config) => codeSent((JSON.parse(config.data as string) as { email: string }).email),
+    'POST /auth/password/forgot': (config) => resetCodeSent((JSON.parse(config.data as string) as { email: string }).email),
     'POST /auth/password/forgot/verify': () => ({ status: 200, data: { data: { two_factor_required: twoFactorRequired } } }),
     'POST /auth/password/reset': (config) => {
       bodies.push(JSON.parse(config.data as string))
@@ -45,14 +37,9 @@ function backend(twoFactorRequired: boolean, reset: Handler = () => ({ status: 2
   return { calls, bodies }
 }
 
-const panel = () => within(screen.getByRole('region', { name: 'Elfelejtett jelszó' }))
-
 async function reachPasswordStep() {
-  fireEvent.change(panel().getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.click(panel().getByRole('button', { name: 'Kód küldése' }))
-  fireEvent.change(await panel().findByLabelText('Kód az e-mailből'), { target: { value: '123456' } })
-  fireEvent.change(await screen.findByLabelText('Új jelszó'), { target: { value: 'uj-jelszo-2026' } })
-  fireEvent.change(screen.getByLabelText('Új jelszó újra'), { target: { value: 'uj-jelszo-2026' } })
+  await reachNewPassword()
+  fillNewPassword()
 }
 
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'Jelszó mentése' }))

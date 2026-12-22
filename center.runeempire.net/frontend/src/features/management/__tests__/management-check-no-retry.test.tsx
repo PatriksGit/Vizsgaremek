@@ -12,20 +12,10 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
-import type { Account } from '@/features/auth/api'
 import { queryClient } from '@/queryClient'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { MANAGER } from '@/test/manager'
 import { toastMock } from '@/test/toastMock'
-
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
 
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace: vi.fn(), assign: vi.fn() })
@@ -38,12 +28,12 @@ afterEach(() => {
 
 function tapWith(me: Reply) {
   const calls = installFakeBackend({
-    'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }),
+    'GET /auth/me': () => ({ status: 200, data: { data: MANAGER } }),
     'GET /management/me': () => me,
     // The account menu's peek stays unanswered: these tests are about the frame's and the menu's own asks.
     'GET /management/me?peek=1': () => new Promise<never>(() => {}),
   })
-  queryClient.setQueryData(['account'], ACCOUNT)
+  queryClient.setQueryData(['account'], MANAGER)
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/beallitasok']}>

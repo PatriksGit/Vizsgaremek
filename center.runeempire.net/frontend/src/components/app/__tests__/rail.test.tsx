@@ -13,6 +13,7 @@ import { focusRing } from '@/components/app/interactive'
 import { Rail, RailLogo } from '@/components/app/Rail'
 import { RailGroup, RailLink, RailMenu, railMenuRow } from '@/components/app/railItems'
 import { isActive, isNavGroup, NAV, type NavGroupItem, type NavLinkItem } from '@/config/nav'
+import { settle } from '@/test/settle'
 
 const RANKS: NavLinkItem = { label: 'Rangok', icon: faHatWizard, to: '/rangok' }
 
@@ -26,7 +27,7 @@ function hasFocusRing(element: Element | null) {
 
 /** Lets a hover delay (the tooltip's 300 ms, a menu's own) run out. */
 async function waitPastHoverDelay() {
-  await act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+  await settle(400)
 }
 
 /** The rail's items, marked by the address as the frames will mark them. */

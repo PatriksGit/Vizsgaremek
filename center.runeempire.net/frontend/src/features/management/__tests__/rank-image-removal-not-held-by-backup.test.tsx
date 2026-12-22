@@ -3,13 +3,12 @@
  * the stored image is read back before its removal, without a time limit: on a connection that hangs the tile stayed
  * locked and the removal never left, without a word.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { RANK as STORED, renderRankPages } from '@/test/managementRankPages'
+import { settle } from '@/test/settle'
 
 afterEach(() => {
   cleanup()
@@ -17,21 +16,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const RANK = {
-  group: 'archmage',
-  name: 'Archmage',
-  details: 'Repülés',
-  gif_url: '/old.gif' as string | null,
-  prefix_url: null,
-  prices: [{ days: 30, runes: 500 }],
-  season_ends_at: null,
-  color: null,
-  weight: 20,
-  season_ends_on: null,
-  own_color: null,
-  luckperms_color: null,
-  holders: 3,
-}
+const RANK: typeof STORED = { ...STORED, gif_url: '/old.gif' }
 
 /** Presses the GIF's "Eltávolítás" while its re-read answers as `fetchImage` does; gives back the requests sent. */
 async function requestsOfRemoval(fetchImage: typeof fetch) {
@@ -40,17 +25,9 @@ async function requestsOfRemoval(fetchImage: typeof fetch) {
     'GET /management/ranks/archmage': () => ({ status: 200, data: { data: RANK } }),
     'DELETE /management/ranks/archmage/gif': () => ({ status: 200, data: { data: { ...RANK, gif_url: null } } }),
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/gazdasag/rangok/archmage']}>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages()
   fireEvent.click(await screen.findByRole('button', { name: 'Eltávolítás: GIF' }))
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  await settle(50)
   return calls
 }
 

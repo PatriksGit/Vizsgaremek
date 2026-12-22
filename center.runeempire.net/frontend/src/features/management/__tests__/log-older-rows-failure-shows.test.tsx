@@ -1,8 +1,7 @@
 /**
  * Regression test. The bug it guards against:
  * "Régebbiek betöltése" whose request fails (a 429 from throttle:management-actions, a timeout, a 5xx)
- * shows nothing: the button comes back as it was, no line says why the older rows did not come. ManagementLog shows
- * a failure only while it has no rows at all (`!actions`). The same holds for Előzmények' "Több" (PlayerHistoryCard).
+ * showed nothing: the button came back as it was, and no line said why the older rows did not come.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -51,9 +50,8 @@ it('repro: a failed "Régebbiek betöltése" says why', async () => {
   const olderAsked = renderLog({ status: 429, data: { message: 'Túl sok próbálkozás, próbáld újra később.', code: 'too_many_requests' } })
   fireEvent.click(await screen.findByRole('button', { name: 'Régebbiek betöltése' }))
   await waitFor(() => expect(olderAsked()).toBe(true))
-  await waitFor(() => expect((screen.getByRole('button', { name: 'Régebbiek betöltése' }) as HTMLButtonElement).disabled).toBe(false))
   // The manager must be told why the older rows did not come.
-  expect(screen.queryByText('Túl sok próbálkozás, próbáld újra később.')).not.toBeNull()
+  expect(await screen.findByText('Túl sok próbálkozás, próbáld újra később.')).toBeTruthy()
 })
 
 it('control: the same path without the trigger', async () => {

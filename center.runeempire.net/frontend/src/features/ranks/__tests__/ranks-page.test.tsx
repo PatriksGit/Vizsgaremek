@@ -1,6 +1,6 @@
 /**
  * The rank shop (owner's design, Claude Design "Asztali – Rangok"): the ranks
- * come from GET /api/ranks (the database), "Mit kapsz?" shows each rank's
+ * come from GET /api/ranks (the database), "Tudj meg többet a rangról" shows each rank's
  * Markdown text, and GET /api/me/ranks says what the player has of each. Buying
  * itself: rank-purchase.test.tsx.
  */
@@ -12,8 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MyStats } from '@/features/home/api'
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { getMock } from '@/test/getMock'
-
-const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
+import { account } from '@/test/shopper'
 
 /** 2026-11-16 13:00 in Budapest; the seasonal rank sells until 2026-12-27 00:00 Budapest. */
 const NOW = new Date('2026-11-16T12:00:00Z')
@@ -128,7 +127,7 @@ describe('the rank cards', { timeout: 15_000 }, () => {
   /**
    * The cards were too empty (owner, 2026-11-17): the name in the rank's in-game
    * colour and how it looks on the player in game (the rank's prefix image from
-   * the database, then their name). The perks stay in "Mit kapsz?" only.
+   * the database, then their name). The perks stay in the details popup only.
    */
   it('a card shows the rank colour and how it looks on the player, not the perks', async () => {
     backend(statsWith(null))
@@ -365,7 +364,7 @@ describe('the rank cards', { timeout: 15_000 }, () => {
   })
 })
 
-describe('the "Mit kapsz?" dialog', { timeout: 15_000 }, () => {
+describe('the details popup', { timeout: 15_000 }, () => {
   it('shows the rank text as one document, and leads to buying', async () => {
     backend(statsWith(null))
     renderPage()

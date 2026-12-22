@@ -14,7 +14,8 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { expect, it, vi } from 'vitest'
 
-const ACCOUNT = { uuid: 'u-1', username: 'steve_01', display_name: 'Steve_01', registered_at: '2026-01-01T00:00:00Z' }
+import { ACCOUNT } from '@/test/account'
+import { settle } from '@/test/settle'
 
 async function renderApp() {
   // The flag lives in queries.ts: every test gets fresh modules, as a fresh page load would.
@@ -72,7 +73,7 @@ async function renderApp() {
       await waitFor(() => expect(calls.filter((call) => call === 'GET /auth/me')).toHaveLength(before + 1))
       return async (reply: Reply) => {
         release(reply)
-        await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+        await settle(0)
       }
     },
   }

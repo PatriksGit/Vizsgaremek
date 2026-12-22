@@ -3,28 +3,19 @@
  * ways it stranded the player, left a password behind, or spent a code guess.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { toast } from 'sonner'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
+import { askResetCode, fillNewPassword, reachNewPassword, resetCodeSent } from '@/test/authForms'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
 
 const RIGHT_CODE = '123456'
 const COOLDOWN = 'Erre az e-mail-címre nemrég küldtünk kódot, próbáld újra kicsit később.'
-
-function codeSent(email: string, resendInSeconds = 600): Reply {
-  const now = Date.now()
-  return {
-    status: 202,
-    headers: { date: new Date(now).toUTCString() },
-    data: {
-      data: { email, expires_at: new Date(now + 15 * 60_000).toISOString(), resend_at: new Date(now + resendInSeconds * 1000).toISOString() },
-    },
-  }
-}
 
 const emailOf = (config: Parameters<Handler>[0]) => (JSON.parse(config.data as string) as { email: string }).email
 
@@ -42,7 +33,7 @@ const cooldown429 = (seconds: number): Reply => ({
 
 function backend(routes: Record<string, Handler> = {}) {
   return installFakeBackend({
-    'POST /auth/password/forgot': (config) => codeSent(emailOf(config)),
+    'POST /auth/password/forgot': (config) => resetCodeSent(emailOf(config)),
     'POST /auth/password/forgot/verify': verify,
     'POST /auth/password/reset': () => ({ status: 200, data: { data: { username: 'Steve_01' } } }),
     'GET /auth/me': () => ({ status: 200, data: { data: null } }),
@@ -64,23 +55,11 @@ function renderPanel(queryClient = new QueryClient()) {
 const count = (calls: string[], key: string) => calls.filter((call) => call === key).length
 const codeInput = () => screen.getByLabelText('Kód az e-mailből') as HTMLInputElement
 
-async function sendEmail(email = 'steve@example.com') {
-  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: email } })
-  fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
-  return screen.findByLabelText('Kód az e-mailből')
-}
-
 const typeCode = (code: string) => fireEvent.change(codeInput(), { target: { value: code } })
 
-async function toPasswordStep() {
-  await sendEmail()
-  typeCode(RIGHT_CODE)
-  return screen.findByLabelText('Új jelszó')
-}
-
 async function saveNewPassword() {
-  fireEvent.change(await toPasswordStep(), { target: { value: 'uj-jelszo-2026' } })
-  fireEvent.change(screen.getByLabelText('Új jelszó újra'), { target: { value: 'uj-jelszo-2026' } })
+  await reachNewPassword()
+  fillNewPassword()
   fireEvent.click(screen.getByRole('button', { name: 'Jelszó mentése' }))
 }
 
@@ -106,7 +85,7 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
   it('after a wrong code the focus is back in the code field', async () => {
     backend()
     renderPanel()
-    await sendEmail()
+    await askResetCode()
     typeCode('654321')
     // A browser drops the focus from the field while it is disabled for the check (jsdom does not).
     ;(document.activeElement as HTMLElement | null)?.blur()
@@ -118,11 +97,11 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
   it('Enter in the locked e-mail field at the password step changes nothing', async () => {
     backend()
     renderPanel()
-    await toPasswordStep()
+    await reachNewPassword()
 
     fireEvent.submit(screen.getByLabelText('E-mail-cím').closest('form')!)
     // handleSubmit validates asynchronously: give it time to act before looking.
-    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    await settle(50)
 
     expect(screen.getByLabelText('Új jelszó')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Kód ellenőrzése/ })).toBeNull()
@@ -158,12 +137,12 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
     const calls = backend({
       'POST /auth/password/forgot': (config) => {
         forgotCalls += 1
-        const reply = codeSent(emailOf(config), -2)
+        const reply = resetCodeSent(emailOf(config), -2)
         return forgotCalls === 1 ? reply : new Promise<Reply>((resolve) => (releaseResend = () => resolve(reply)))
       },
     })
     renderPanel()
-    await sendEmail()
+    await askResetCode()
     fireEvent.click(await screen.findByRole('button', { name: 'Új kódot kérek' }))
     await waitFor(() => expect(count(calls, 'POST /auth/password/forgot')).toBe(2))
 
@@ -179,11 +158,11 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
     backend({
       'POST /auth/password/forgot': (config) => {
         forgotCalls += 1
-        return forgotCalls === 1 ? codeSent(emailOf(config), -2) : cooldown429(300)
+        return forgotCalls === 1 ? resetCodeSent(emailOf(config), -2) : cooldown429(300)
       },
     })
     renderPanel()
-    await sendEmail()
+    await askResetCode()
     fireEvent.click(await screen.findByRole('button', { name: 'Új kódot kérek' }))
 
     expect(await screen.findByRole('button', { name: /Új kód (300|299) mp múlva/ })).toBeTruthy()
@@ -191,7 +170,6 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
 
   it('a failing account check after the reset does not keep the old account, nor hang the button', async () => {
     const queryClient = new QueryClient()
-    queryClient.setQueryData(['account'], { uuid: 'u-1', username: 'steve_01', display_name: 'Steve_01', registered_at: null })
     let meCalls = 0
     backend({
       // The first check fails at once; any refetch after it hangs (a backend gone quiet).
@@ -201,7 +179,11 @@ describe('the forgotten password panel', { timeout: 15_000 }, () => {
       },
     })
     renderPanel(queryClient)
-    await saveNewPassword()
+    await reachNewPassword()
+    // The right code logged this tab out; the account is back when another tab still had it and this one asked again.
+    queryClient.setQueryData(['account'], { uuid: 'u-1', username: 'steve_01', display_name: 'Steve_01', registered_at: null })
+    fillNewPassword()
+    fireEvent.click(screen.getByRole('button', { name: 'Jelszó mentése' }))
 
     expect(await screen.findByText('Megváltozott a jelszavad, most már beléphetsz.')).toBeTruthy()
     expect(queryClient.getQueryData(['account'])).toBeNull()

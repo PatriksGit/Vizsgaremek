@@ -4,42 +4,23 @@
  * (lib/toastError: one error toast at a time), not pile a second one on it.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { toast } from 'sonner'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { PlayerAccountCard } from '@/features/management/players/PlayerAccountCard'
-import type { ManagementPlayer } from '@/features/management/players/playersApi'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { STEVE } from '@/test/managementPlayer'
+import { settle } from '@/test/settle'
 
 afterEach(() => {
   toast.dismiss()
   cleanup()
 })
 
-const STEVE: ManagementPlayer = {
-  name: 'Steve',
-  uuid: '1a2b3c4d-0000-0000-0000-000000000000',
-  email: 'steve@example.com',
-  registered_at: '2026-10-11T08:00:00Z',
-  registered_ip: '1.2.3.4',
-  last_login_at: null,
-  last_ip: null,
-  two_factor_enabled: true,
-  locked: false,
-  lock: null,
-  protected: false,
-  online: true,
-  rank: null,
-  shop_rank: null,
-  runes: 0,
-  punishments: [],
-  same_ip_accounts: [],
-  unavailable: [],
-  answeredAt: Date.now(),
-}
+const PLAYER = { ...STEVE, answeredAt: Date.now() }
 
 function show() {
   installFakeBackend({
@@ -51,14 +32,12 @@ function show() {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <PlayerAccountCard player={STEVE} />
+        <PlayerAccountCard player={PLAYER} />
         <Toaster />
       </MemoryRouter>
     </QueryClientProvider>,
   )
 }
-
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
 
 it('repro: a copy that fails twice says it once', async () => {
   Object.defineProperty(navigator, 'clipboard', {
@@ -69,7 +48,7 @@ it('repro: a copy that fails twice says it once', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'UUID másolása' }))
   await waitFor(() => expect(screen.getAllByText('A másolás nem sikerült.')).toHaveLength(1))
   fireEvent.click(screen.getByRole('button', { name: 'UUID másolása' }))
-  await settle()
+  await settle(50)
   expect(screen.getAllByText('A másolás nem sikerült.')).toHaveLength(1)
 })
 
@@ -80,7 +59,7 @@ it('control: a 2FA switch-off that fails twice says it once', async () => {
     const confirm = await screen.findByRole('alertdialog')
     fireEvent.click([...confirm.querySelectorAll('button')].find((button) => button.textContent === 'Kikapcsolás')!)
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-    await settle()
+    await settle(50)
   }
   expect(screen.getAllByText('Az adatbázis most nem érhető el.')).toHaveLength(1)
 })

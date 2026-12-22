@@ -12,29 +12,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import { AppLayout } from '@/features/app/AppLayout'
-import type { Account } from '@/features/auth/api'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/signIn/RequireManager'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 import { leaveManagement } from '@/test/managementMenu'
-
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'boss',
-  display_name: 'Boss',
-  email: 'boss@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
+import { grantFor, MANAGER, SIGNED_OUT, signedIn } from '@/test/manager'
 
 const GRANT = { signed_in: true, email: 'boss@example.com', expires_at: '2026-11-26T12:30:00Z' }
-
-const signedIn = (minutes = 30): Reply => ({
-  status: 200,
-  data: { data: { signed_in: true, email: 'boss@example.com', expires_at: new Date(Date.now() + minutes * 60_000).toISOString() } },
-})
-const SIGNED_OUT: Reply = { status: 200, data: { data: { signed_in: false } } }
 
 const replace = vi.fn()
 const assign = vi.fn()
@@ -56,15 +40,15 @@ const unanswered = () => new Promise<Reply>(() => {})
 function renderAt(path: string, me: unknown = undefined, peek: () => Reply | Promise<Reply> = unanswered) {
   meAnswer = { status: 200, data: { data: GRANT } }
   const calls = installFakeBackend({
-    'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }),
+    'GET /auth/me': () => ({ status: 200, data: { data: MANAGER } }),
     'GET /management/me': () => meAnswer,
     'GET /management/me?peek=1': () => peek(),
     'POST /management/logout': () => ({ status: 204 }),
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
+  client.setQueryData(['account'], MANAGER)
   // What the sign-in's /me answer leaves in the presence (managementMeQuery).
-  if (me !== undefined) client.setQueryData(['management', 'presence', ACCOUNT.uuid], me)
+  if (me !== undefined) client.setQueryData(['management', 'presence', MANAGER.uuid], me)
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
@@ -136,14 +120,6 @@ it('the account menu keeps Management beside Management kilépés while signed i
   expect(screen.getByRole('menuitem', { name: 'Management' }).getAttribute('href')).toBe('/management')
 })
 
-it('the menu row reads the cache only', async () => {
-  const { calls } = renderAt('/')
-  await openMenu()
-
-  expect(logoutRow()).toBeNull()
-  expect(calls).not.toContain('GET /management/me')
-})
-
 it('the frame\'s logout from a tool page goes home, not to Google', async () => {
   const { calls } = renderAt('/management/naplo')
   await frameShown()
@@ -191,9 +167,9 @@ it('every /management/me observer carries retry false, so no re-check ever retri
   // The app's default (src/queryClient.ts) retries 5xx and network errors; this test client's own default would hide it.
   client.setDefaultOptions({ queries: { retry: 2 } })
   // Re-render the page alone (a new account object), as a mutation's state change would.
-  await act(async () => client.setQueryData(['account'], { ...ACCOUNT, email: 'boss2@example.com' }))
+  await act(async () => client.setQueryData(['account'], { ...MANAGER, email: 'boss2@example.com' }))
 
-  const query = client.getQueryCache().find({ queryKey: ['management', 'me', ACCOUNT.uuid] })
+  const query = client.getQueryCache().find({ queryKey: ['management', 'me', MANAGER.uuid] })
   expect(query?.options.retry).toBe(false)
 })
 
@@ -224,7 +200,7 @@ it('the row only peeks', async () => {
 
 it('asks again (by peek) once the grant runs out, and hides the row when it did', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
-  let peek = () => signedIn(1)
+  let peek = () => grantFor(1)
   const { calls } = renderAt('/', undefined, () => peek())
   await openMenu()
   await waitFor(() => expect(logoutRow()).not.toBeNull())
@@ -257,7 +233,7 @@ it('a lapse hides the row even after the frame answered (the newest answer wins)
 
 it('a failed peek stops asking and hides the row, also over an older frame answer', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
-  let peek = () => signedIn(1)
+  let peek = () => grantFor(1)
   const { calls } = renderAt('/', { ...GRANT, expires_at: new Date(Date.now() + 60_000).toISOString() }, () => peek())
   await openMenu()
   await waitFor(() => expect(logoutRow()).not.toBeNull())

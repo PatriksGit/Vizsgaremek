@@ -4,30 +4,12 @@
  * its long sentence under the half-width tile and grew the card; Mentés and Létrehozás say the same failure in the
  * toast (owner, 2026-12-18: an error about no field is a toast, it must not distort the form).
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { RANK, renderRankPages } from '@/test/managementRankPages'
 import { toastMock } from '@/test/toastMock'
-
-const RANK = {
-  group: 'archmage',
-  name: 'Archmage',
-  details: 'Repülés',
-  gif_url: null,
-  prefix_url: null,
-  prices: [{ days: 30, runes: 500 }],
-  season_ends_at: null,
-  color: null,
-  weight: 20,
-  season_ends_on: null,
-  own_color: null,
-  luckperms_color: null,
-  holders: 3,
-}
 
 /** Uploads a GIF that the backend answers with `reply`; what stands under the tile, and what the toast said. */
 async function failedUpload(reply: Reply) {
@@ -35,15 +17,7 @@ async function failedUpload(reply: Reply) {
     'GET /management/ranks/archmage': () => ({ status: 200, data: { data: RANK } }),
     'POST /management/ranks/archmage/gif': () => reply,
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/gazdasag/rangok/archmage']}>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages()
   const file = new File([new Uint8Array(1024)], 'banner.gif', { type: 'image/gif' })
   fireEvent.change(await screen.findByLabelText('GIF fájl'), { target: { files: [file] } })
   await waitFor(() => expect(calls).toContain('POST /management/ranks/archmage/gif'))

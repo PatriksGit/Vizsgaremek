@@ -3,85 +3,14 @@
  * "Több" pressed while Előzmények is asked again after a staff action cancels that refetch: the new entry does
  * not appear.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
-import { managementPlayerPage } from '@/config/nav'
 import type { ManagementAction } from '@/features/management/log/logApi'
-import { ManagementPlayerPage } from '@/features/management/players/ManagementPlayerPage'
-import type { ManagementPlayerResponse } from '@/features/management/players/playersApi'
-import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
+import type { Reply } from '@/test/fakeBackend'
+import { askRuneChange, confirmButton, held, ok, playerLoaded, renderPlayerPage, STEVE } from '@/test/managementPlayer'
+import { settle } from '@/test/settle'
 import '@/test/toastMock'
-
-const STEVE: ManagementPlayerResponse = {
-  name: 'Steve',
-  uuid: '1a2b3c4d-0000-0000-0000-000000000000',
-  email: 'steve@example.com',
-  registered_at: '2026-10-11T08:00:00Z',
-  registered_ip: '1.2.3.4',
-  last_login_at: '2026-11-25T18:30:00Z',
-  last_ip: '5.6.7.8',
-  two_factor_enabled: true,
-  locked: false,
-  lock: null,
-  protected: false,
-  online: true,
-  rank: null,
-  shop_rank: null,
-  runes: 12500,
-  punishments: [],
-  same_ip_accounts: [],
-  unavailable: [],
-}
-
-const ok = (player: ManagementPlayerResponse): Reply => ({ status: 200, data: { data: player } })
-const settle = () => act(() => new Promise((done) => setTimeout(done, 20)))
-
-/** An answer the test lets go when it wants to. */
-function held() {
-  let release: (reply: Reply) => void = () => {}
-  const reply = new Promise<Reply>((resolve) => {
-    release = resolve
-  })
-  return { reply, release }
-}
-
-function renderPage(routes: Record<string, Handler>) {
-  const calls = installFakeBackend({
-    'GET /management/players/Steve': () => ok(STEVE),
-    'GET /management/actions': () => ({ status: 200, data: { data: [], meta: { next_cursor: null } } }),
-    'GET /ranks': () => ({ status: 200, data: { data: [] } }),
-    ...routes,
-  })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/management/jatekosok', managementPlayerPage('Steve')]}>
-        <Routes>
-          <Route path="management/jatekosok/:name" element={<ManagementPlayerPage />} />
-          <Route path="management/jatekosok" element={<h1>Lista</h1>} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
-  return { calls, client }
-}
-
-const loaded = () => screen.findByRole('heading', { level: 2, name: 'Fiók' })
-
-/** The pen, the form, "Tovább", up to the open confirm. */
-async function askChange(direction: 'Jóváírás' | 'Levonás' = 'Jóváírás', amount = '500') {
-  fireEvent.click(screen.getByRole('button', { name: 'Rúna módosítása' }))
-  const popup = await screen.findByRole('dialog', { name: 'Rúna módosítása' })
-  fireEvent.click(within(popup).getByRole('radio', { name: direction }))
-  fireEvent.change(within(popup).getByRole('textbox', { name: 'Összeg' }), { target: { value: amount } })
-  fireEvent.change(within(popup).getByRole('textbox', { name: 'Indok' }), { target: { value: 'Event' } })
-  fireEvent.click(within(popup).getByRole('button', { name: 'Tovább' }))
-  return popup
-}
-const confirmButton = async (name: string) => within(await screen.findByRole('alertdialog')).getByRole('button', { name })
 
 const action = (id: number): ManagementAction => ({
   id,
@@ -97,26 +26,26 @@ const page = (ids: number[], next: string | null): Reply => ({ status: 200, data
 async function changeThenMore(during: boolean) {
   const refetch = held()
   let firstPages = 0
-  renderPage({
+  renderPlayerPage({
     'POST /management/players/Steve/runes': () => ok({ ...STEVE, runes: 12503 }),
     'GET /management/actions': (config) => {
       if ((config.params as { cursor?: string }).cursor) return page([1], null)
       return ++firstPages === 1 ? page([2], 'older') : refetch.reply
     },
   })
-  await loaded()
+  await playerLoaded()
   await screen.findByText('+2 · Event')
-  await askChange('Jóváírás', '3')
+  await askRuneChange('Jóváírás', '3')
   fireEvent.click(await confirmButton('Jóváírás'))
   await waitFor(() => expect(firstPages).toBe(2))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   if (during) fireEvent.click(screen.getByRole('button', { name: 'Több' }))
-  await settle()
+  await settle(50)
   refetch.release(page([3, 2], 'older'))
-  await settle()
+  await settle(50)
   const more = screen.queryByRole('button', { name: 'Több' })
   if (more) fireEvent.click(more)
-  await settle()
+  await settle(50)
 }
 
 it('"Több" during a refetch does not lose the new entry', async () => {

@@ -4,9 +4,10 @@
  * answer says the setup expired. useCodeForm ends an opening only when `active` changes, not when the page goes, so the
  * dialog that is gone asks for another secret and tells the player on another page to scan a QR code that is nowhere.
  */
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 
+import { openApp } from '@/test/app'
 import type { Reply } from '@/test/fakeBackend'
 import { toastMock } from '@/test/toastMock'
 
@@ -34,18 +35,12 @@ const SETUP = 'POST /auth/two-factor/setup'
 const EXPIRED: Reply = { status: 422, data: { message: 'A bekapcsolás lejárt.', code: 'auth.two_factor_expired' } }
 
 async function sendACode() {
-  // App holds the query client and the router as module singletons: a fresh copy per test.
-  vi.resetModules()
-  const { installFakeBackend } = await import('@/test/fakeBackend')
   let release: (reply: Reply) => void = () => {}
-  const calls = installFakeBackend({
+  const calls = await openApp({
     'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }),
     [SETUP]: () => ({ status: 200, data: { data: { secret: SECRET, otpauth_url: 'otpauth://totp/x' } } }),
     'POST /auth/two-factor/enable': () => new Promise<Reply>((resolve) => (release = resolve)),
   })
-  window.history.pushState({}, '', '/')
-  const { default: App } = await import('@/App')
-  render(<App />)
   fireEvent.click(await screen.findByRole('link', { name: 'Beállítások' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Bekapcsolás' }))
   const dialog = await screen.findByRole('dialog')

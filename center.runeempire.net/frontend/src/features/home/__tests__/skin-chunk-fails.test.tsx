@@ -9,15 +9,15 @@
  * Kiváltó test: the SkinViewer3D module fails to load. Control test: it
  * loads (a component that draws nothing, as in rank-colours.test.tsx).
  *
- * Harness only: matchMedia and ResizeObserver stubs (jsdom has neither); the
- * root route's errorElement is App.tsx's (<ErrorPage />).
+ * The root route's errorElement is App.tsx's (<ErrorPage />).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { ErrorPage } from '@/components/ErrorPage'
+import { settle } from '@/test/settle'
 
 const getMock = vi.hoisted(() => vi.fn())
 
@@ -34,18 +34,6 @@ const account = {
 }
 
 beforeEach(() => {
-  window.matchMedia = ((query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener() {},
-    removeEventListener() {},
-  })) as unknown as typeof window.matchMedia
-  globalThis.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver
-
   getMock.mockImplementation(async (url: string) => {
     if (url === '/auth/me') return { data: { data: account } }
     if (url === '/me/friends') return { data: { data: [] } }
@@ -87,7 +75,7 @@ async function renderOverview() {
 
   await waitFor(() => expect(getMock).toHaveBeenCalledWith('/me/stats'))
   // Let the lazy import settle and the stats arrive.
-  await act(() => new Promise((resolve) => setTimeout(resolve, 300)))
+  await settle(300)
 
   return {
     errorPage: screen.queryByText('Valami hiba történt') !== null,

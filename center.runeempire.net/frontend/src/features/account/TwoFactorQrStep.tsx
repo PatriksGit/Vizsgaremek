@@ -78,7 +78,7 @@ export function TwoFactorQrStep({ setup }: { setup: TwoFactorSetupRequest }) {
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             {/* On the phone itself the app opens the otpauth:// address directly. */}
             {data ? (
-              <a href={data.otpauthUrl} className={cn(buttonVariants({ size: 'pill' }), 'md:hidden')}>
+              <a href={data.otpauthUrl} className={cn(buttonVariants({ size: 'pill' }), 'h-auto px-2 text-center whitespace-normal md:hidden')}>
                 <FontAwesomeIcon icon={faMobileScreen} aria-hidden="true" />
                 Megnyitás az alkalmazásban
               </a>

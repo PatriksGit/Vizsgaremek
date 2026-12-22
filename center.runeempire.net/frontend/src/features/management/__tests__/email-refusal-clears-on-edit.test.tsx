@@ -9,20 +9,11 @@ import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
 import { PlayerAccountCard } from '@/features/management/players/PlayerAccountCard'
-import type { ManagementPlayer } from '@/features/management/players/playersApi'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { STEVE } from '@/test/managementPlayer'
 
 const TAKEN = 'Ez az e-mail-cím már foglalt.'
-const STEVE = {
-  name: 'Steve',
-  uuid: '1a2b3c4d-0000-0000-0000-000000000000',
-  email: 'steve@example.com',
-  registered_at: null,
-  last_login_at: null,
-  two_factor_enabled: false,
-  protected: false,
-  answeredAt: Date.parse('2026-12-18T12:00:00Z'),
-} as ManagementPlayer
+const PLAYER = { ...STEVE, answeredAt: Date.parse('2026-12-18T12:00:00Z') }
 
 async function refusedThenTyped(next: string | null) {
   installFakeBackend({
@@ -34,7 +25,7 @@ async function refusedThenTyped(next: string | null) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <PlayerAccountCard player={STEVE} />
+        <PlayerAccountCard player={PLAYER} />
       </MemoryRouter>
     </QueryClientProvider>,
   )

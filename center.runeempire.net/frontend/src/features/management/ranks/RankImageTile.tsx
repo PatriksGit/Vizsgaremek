@@ -58,8 +58,8 @@ type ImageTileProps = {
  * One image of the Képek card (artboards RangSzerkeszto, UjRang; 2026-12-03 restyle): the label with "nem kötelező",
  * then a 162 px tile, filled or empty. Empty: a dashed button "GIF kiválasztása" that opens the file picker. Filled: the image, the whole
  * tile a button that picks a replacement ("Csere: GIF"), and the text button "Eltávolítás" in its corner (named after
- * removeLabel) that removes it. No drag-and-drop. It is a sibling of the tile's button, never inside it. After
- * either one the focus is on the tile's button.
+ * removeLabel) that removes it: a sibling of the tile's button, never inside it. After either one the focus is on the
+ * tile's button. No drag-and-drop.
  */
 export function ImageTile({ part, image, caption, busy = null, error, onPick, onRemove }: ImageTileProps) {
   const { title, accept, inputLabel, pickLabel, replaceLabel, removeLabel } = TILE_TEXTS[part]

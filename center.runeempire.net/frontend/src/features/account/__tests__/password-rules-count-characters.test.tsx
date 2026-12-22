@@ -7,9 +7,10 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
+import { ACCOUNT } from '@/test/account'
 import { installFakeBackend } from '@/test/fakeBackend'
 
-import { ACCOUNT, renderSettings } from './settingsPage'
+import { renderSettings } from './settingsPage'
 
 function renderPage() {
   installFakeBackend({ 'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }) })

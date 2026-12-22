@@ -12,7 +12,8 @@ const mayNotImport = (folders) => ({
     {
       patterns: [
         {
-          group: folders.flatMap((folder) => [`@/${folder}/*`, `@/${folder}/**`]),
+          // By the folder's name alone, so a relative path (../../features/...) is caught like the @/ one.
+          group: folders.map((folder) => `**/${folder}/**`),
           message: 'Imports go one way: lib, config <- hooks <- components <- features <- App (README, Layout).',
         },
       ],
@@ -53,11 +54,14 @@ export default defineConfig([
       'no-restricted-syntax': [
         'error',
         {
-          selector: "MemberExpression[object.name='Intl'][property.name='DateTimeFormat']",
+          selector:
+            "MemberExpression[object.name='Intl'][property.name='DateTimeFormat'], CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]",
           message: "Dates are written by lib/budapest.ts: the server's days, one look.",
         },
         {
-          selector: 'Literal[value=/^\\u002F(beallitasok|runak|rangok|jatekosok)(\\u002F|$)/]',
+          // Written out ('/rangok') or built (`/rangok/${group}`).
+          selector:
+            ':matches(Literal[value=/^\\u002F(beallitasok|runak|rangok|jatekosok)(\\u002F|$)/], TemplateElement:first-child[value.raw=/^\\u002F(beallitasok|runak|rangok|jatekosok)(\\u002F|$)/])',
           message: 'The pages\' addresses are in config/nav.ts (PAGES).',
         },
       ],

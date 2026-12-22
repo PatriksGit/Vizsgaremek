@@ -4,42 +4,21 @@
  * showed the join hint to an old player or hid it from a new one. They count against the server's moment, the stats'
  * Date header (answeredAt), like the week.
  *
- * Fakes only the edges: the API (getMock, answering with a Date header) and the clock.
+ * Fakes only the edges: the API (answering with a Date header) and the clock.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { HomePage } from '@/features/home/HomePage'
-import { getMock } from '@/test/getMock'
+import { renderAt, serve } from '@/test/overview'
 
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
 /** Wednesday 18 November 2026, 12:00 in Budapest: the server's moment. */
 const SERVER_NOW = new Date('2026-11-18T11:00:00Z')
 
-const stats = {
-  runes: 0,
-  playtime: { total_seconds: 0, week: [0, 0, 0, 0, 0, 0, 0] },
-  streak: { current: 0, best: 0, week: ['missed', 'missed', 'pending', 'future', 'future', 'future', 'future'] },
-  rank: { group: 'default', name: 'Játékos', expires_at: null, color: null },
-  punishment: null,
-  unavailable: [],
-}
-
-let registeredAt = ''
-
 beforeEach(() => {
   vi.stubEnv('TZ', 'Europe/Budapest')
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
-  const headers = { date: SERVER_NOW.toUTCString() }
-  getMock.mockImplementation(async (url: string) => {
-    const account = { uuid: '00000000-0000-0000-0000-000000000081', username: 'newbie', display_name: 'Newbie', registered_at: registeredAt }
-    if (url === '/auth/me') return { data: { data: account }, headers }
-    if (url === '/me/stats') return { data: { data: stats }, headers }
-    if (url === '/me/friends') return { data: { data: [] }, headers }
-    throw new Error(`unexpected GET ${url}`)
-  })
 })
 
 afterEach(() => {
@@ -49,13 +28,10 @@ afterEach(() => {
 
 /** The overview of an account made at `registered`, with the browser's clock at `clock`: is the join hint there, and the greeting. */
 async function overview(registered: string, clock: Date) {
-  registeredAt = registered
+  const account = { uuid: 'u-newbie', username: 'newbie', display_name: 'Newbie', registered_at: registered }
+  serve({ '/auth/me': account }, { date: SERVER_NOW.toUTCString() })
   vi.setSystemTime(clock)
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <HomePage />
-    </QueryClientProvider>,
-  )
+  renderAt('/')
   await act(() => vi.advanceTimersByTimeAsync(100))
   return {
     // The JoinCard is the region labelled by its title, #join-title.

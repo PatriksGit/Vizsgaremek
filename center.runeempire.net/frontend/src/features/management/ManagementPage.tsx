@@ -5,7 +5,7 @@ import { BackLink } from '@/components/app/BackLink'
 import { Notice } from '@/components/app/Notice'
 import { PAGES } from '@/config/nav'
 import { site } from '@/config/site'
-import { GOOGLE_REDIRECT_URL, useManagementMe } from '@/features/management/signIn/api'
+import { BACK_TO_CENTER_LABEL, GOOGLE_REDIRECT_URL, useManagementMe } from '@/features/management/signIn/api'
 import { toastSignInError } from '@/features/management/signIn/signInErrors'
 import { formMessage } from '@/lib/api'
 import { enterAfter } from '@/lib/motion'
@@ -121,7 +121,7 @@ function FailedCard({ error }: { error: unknown }) {
       </div>
       {/* No app menu here: the one way on, back to the website. */}
       <BackLink to={PAGES.home} className="min-h-11 self-center px-2 max-md:my-0">
-        Vissza a Centerbe
+        {BACK_TO_CENTER_LABEL}
       </BackLink>
     </div>
   )

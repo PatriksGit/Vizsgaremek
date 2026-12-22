@@ -4,7 +4,7 @@
  * says two equal passwords differ.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -13,6 +13,7 @@ import { PasswordRow } from '@/features/account/PasswordRow'
 import { ForgotNewPasswordStep } from '@/features/auth/ForgotNewPasswordStep'
 import { RegisterForm } from '@/features/auth/RegisterForm'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
 
 const DIFFER = 'A két jelszó nem egyezik.'
 
@@ -69,19 +70,18 @@ describe.each(forms)('$name', ({ first, again, submit, start }) => {
     press(submit)
     await screen.findByText(DIFFER)
   }
-  const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
 
   it('the first field corrected, nothing says they differ', async () => {
     await submitDifferent()
     type(first, 'jelszo-2026')
-    await settled()
+    await settle(50)
     expect(screen.queryByText(DIFFER)).toBeNull()
   })
 
   it('the second field corrected, nothing says they differ', async () => {
     await submitDifferent()
     type(again, 'jelszo-2062')
-    await settled()
+    await settle(50)
     expect(screen.queryByText(DIFFER)).toBeNull()
   })
 })

@@ -12,13 +12,12 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { MyStats } from '@/features/home/api'
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { getMock } from '@/test/getMock'
+import { account, statsWith } from '@/test/shopper'
 
-const account = { uuid: '00000000-0000-0000-0000-000000000011', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const NOW = new Date('2026-11-16T12:00:00Z')
-const stats: MyStats = { runes: 50000, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] }
+const stats = statsWith(50000)
 
 const rank = (group: string, name: string, prices: { days: number; runes: number }[]) => ({
   group,
@@ -85,7 +84,7 @@ async function refocusAfterAMinute() {
 const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s/g, ' ') ?? ''
 
 describe('a dialog whose rank a refetch takes off sale', { timeout: 15_000 }, () => {
-  it('repro: the closing "Mit kapsz?" dialog still shows the rank', async () => {
+  it('repro: the closing details popup still shows the rank', async () => {
     renderPage()
     await screen.findByRole('heading', { name: 'Mage' })
     fireEvent.click(screen.getByRole('button', { name: 'Tudj meg többet a rangról: Mage' }))

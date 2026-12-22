@@ -5,11 +5,13 @@
  * (the browser's Back from it to the forgotten password panel), the card
  * still shows that code step: no name, no password field.
  */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import type { Handler, Reply } from '@/test/fakeBackend'
+import { openApp } from '@/test/app'
+import { fillNewPassword, reachNewPassword, resetCodeSent } from '@/test/authForms'
+import type { Handler } from '@/test/fakeBackend'
 
 vi.mock('@/features/app/AppLayout', async () => {
   const { Outlet } = await import('react-router')
@@ -22,31 +24,15 @@ afterEach(() => {
   cleanup()
 })
 
-function codeSent(email: string): Reply {
-  const now = Date.now()
-  return {
-    status: 202,
-    headers: { date: new Date(now).toUTCString() },
-    data: {
-      data: { email, expires_at: new Date(now + 15 * 60_000).toISOString(), resend_at: new Date(now + 600_000).toISOString() },
-    },
-  }
-}
-
 async function renderApp() {
-  vi.resetModules()
-  const { installFakeBackend } = await import('@/test/fakeBackend')
   const routes: Record<string, Handler> = {
     'GET /auth/me': () => ({ status: 200, data: { data: null } }),
     'POST /auth/login': () => ({ status: 202, data: { data: { two_factor_required: true } } }),
-    'POST /auth/password/forgot': (config) => codeSent((JSON.parse(config.data as string) as { email: string }).email),
+    'POST /auth/password/forgot': (config) => resetCodeSent((JSON.parse(config.data as string) as { email: string }).email),
     'POST /auth/password/forgot/verify': () => ({ status: 200, data: { data: { two_factor_required: false } } }),
     'POST /auth/password/reset': () => ({ status: 200, data: { data: { username: 'Steve_01' } } }),
   }
-  installFakeBackend(routes)
-  window.history.pushState({}, '', '/forgot-password')
-  const { default: App } = await import('@/App')
-  render(<App />)
+  await openApp(routes, '/forgot-password')
 }
 
 /** The login slide is the one that is not inert. */
@@ -60,11 +46,8 @@ const forgotPanel = () => within(screen.getByRole('region', { name: 'Elfelejtett
 
 async function resetPassword() {
   await waitFor(() => expect(screen.getByRole('region', { name: 'Elfelejtett jelszó' }).closest('[inert]')).toBeNull())
-  fireEvent.change(forgotPanel().getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.click(forgotPanel().getByRole('button', { name: 'Kód küldése' }))
-  fireEvent.change(await forgotPanel().findByLabelText('Kód az e-mailből'), { target: { value: '123456' } })
-  fireEvent.change(await forgotPanel().findByLabelText('Új jelszó'), { target: { value: 'uj-jelszo-2026' } })
-  fireEvent.change(forgotPanel().getByLabelText('Új jelszó újra'), { target: { value: 'uj-jelszo-2026' } })
+  await reachNewPassword(forgotPanel())
+  fillNewPassword(forgotPanel())
   fireEvent.click(forgotPanel().getByRole('button', { name: 'Jelszó mentése' }))
   await waitFor(() => expect(window.location.pathname).toBe('/login'))
 }

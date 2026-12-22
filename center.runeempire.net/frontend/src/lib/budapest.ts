@@ -180,6 +180,9 @@ export function calendarMonthLong(month: string) {
 /** Every count on the site (runes, players, Discord members): "12 500". */
 export const countFormat = new Intl.NumberFormat('hu-HU')
 
+/** Hours with at most one decimal ("2,5"). */
+export const hoursFormat = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 1 })
+
 /** An amount that came or went: "+500", "−12 000", with a true minus. */
 export function signedCount(amount: number) {
   return `${amount < 0 ? '−' : '+'}${countFormat.format(Math.abs(amount))}`

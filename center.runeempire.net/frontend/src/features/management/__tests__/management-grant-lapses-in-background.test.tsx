@@ -10,19 +10,10 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
-import type { Account } from '@/features/auth/api'
 import { stopSignInWatch } from '@/features/management/signIn/popupSignIn'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { MANAGER } from '@/test/manager'
 
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'boss',
-  display_name: 'Boss',
-  email: 'boss@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
 const MINUTE = 60_000
 
 const open = vi.fn()
@@ -49,15 +40,15 @@ async function afterTheGrantRanOut(inBackground: boolean) {
   const expires = Date.now() + 30 * MINUTE
   const me = () => ({
     status: 200,
-    data: { data: Date.now() <= expires ? { signed_in: true, email: ACCOUNT.email, expires_at: new Date(expires).toISOString() } : { signed_in: false } },
+    data: { data: Date.now() <= expires ? { signed_in: true, email: MANAGER.email, expires_at: new Date(expires).toISOString() } : { signed_in: false } },
   })
   const calls = installFakeBackend({
-    'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }),
+    'GET /auth/me': () => ({ status: 200, data: { data: MANAGER } }),
     'GET /management/me': me,
     'GET /management/me?peek=1': me,
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
+  client.setQueryData(['account'], MANAGER)
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/beallitasok']}>

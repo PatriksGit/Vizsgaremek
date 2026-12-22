@@ -4,13 +4,12 @@
  * a choice that was taken back is written over another manager's new date, and a changed date is dropped without a word
  * when another manager made the rank sell all year meanwhile. The same for the colour.
  */
-import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { focusManager } from '@tanstack/react-query'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { RANK, renderRankPages } from '@/test/managementRankPages'
 import { toastMock } from '@/test/toastMock'
 
 afterEach(() => {
@@ -19,20 +18,6 @@ afterEach(() => {
 })
 
 type Stored = { season_ends_on: string | null; own_color: string | null }
-const RANK = {
-  group: 'archmage',
-  name: 'Archmage',
-  details: 'Repülés',
-  gif_url: null,
-  prefix_url: null,
-  prices: [{ days: 30, runes: 500 }],
-  season_ends_at: null,
-  color: null,
-  weight: 20,
-  luckperms_color: null,
-  holders: 3,
-}
-
 /** Opens the editor over `before`; `typing` is done; another manager stores `meanwhile`; then the description is saved. */
 async function saved(before: Stored, typing: () => void, meanwhile: Partial<Stored>) {
   const server = { rank: { ...RANK, ...before }, body: null as null | { season_ends_on: string | null; color: string | null } }
@@ -43,15 +28,7 @@ async function saved(before: Stored, typing: () => void, meanwhile: Partial<Stor
       return { status: 200, data: { data: server.rank } }
     },
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/gazdasag/rangok/archmage']}>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages()
   await screen.findByLabelText('Név')
   typing()
   server.rank = { ...server.rank, ...meanwhile, name: 'Archmage II' }

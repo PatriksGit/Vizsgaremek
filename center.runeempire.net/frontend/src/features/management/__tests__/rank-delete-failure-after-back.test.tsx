@@ -3,30 +3,14 @@
  * the manager confirms the delete and goes Back before the answer: a delete that failed says nothing (Mentés, an
  * upload and Létrehozás all still toast after leaving).
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { useNavigate } from 'react-router'
 import { expect, it } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { RANK, renderRankPages } from '@/test/managementRankPages'
+import { settle } from '@/test/settle'
 import { toastMock } from '@/test/toastMock'
-
-const RANK = {
-  group: 'archmage',
-  name: 'Archmage',
-  details: 'Repülés',
-  gif_url: null,
-  prefix_url: null,
-  prices: [{ days: 30, runes: 500 }],
-  season_ends_at: null,
-  color: null,
-  weight: 20,
-  season_ends_on: null,
-  own_color: null,
-  luckperms_color: null,
-  holders: 3,
-}
 
 /** Stands for the browser's own Back button, which the open dialog cannot lock. */
 function BrowserBack() {
@@ -43,17 +27,7 @@ async function failedDelete(back: boolean) {
         release = () => resolve({ status: 503, data: { message: 'A LuckPerms most nem érhető el.', code: 'luckperms' } })
       }),
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/gazdasag', '/management/gazdasag/rangok/archmage']}>
-        <BrowserBack />
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-          <Route path="management/gazdasag" element={<h1>Rangok listája</h1>} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages({ at: ['/management/gazdasag', '/management/gazdasag/rangok/archmage'], beside: <BrowserBack /> })
   fireEvent.click(await screen.findByRole('button', { name: 'Rang törlése' }))
   fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Törlés' }))
   await waitFor(() => expect(calls).toContain('DELETE /management/ranks/archmage'))
@@ -62,7 +36,7 @@ async function failedDelete(back: boolean) {
     await screen.findByRole('heading', { name: 'Rangok listája' })
   }
   await act(async () => release())
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+  await settle(20)
   return toastMock.error.mock.calls.map(([text]) => text as string)
 }
 

@@ -10,12 +10,13 @@ import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
+import { fillRegistration, registrationSent } from '@/test/authForms'
 import { watchErrorToast } from '@/test/errorToast'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 // VerifyRegistration::takenMeanwhile() and RegisterRequest's unique name.
 const TAKEN_MEANWHILE = 'Ez a név vagy e-mail-cím időközben foglalt lett. Ha most regisztráltál, próbálj belépni, különben regisztrálj újra.'
-const NAME_TAKEN = 'Ez a név már foglalt.'
+const NAME_TAKEN = 'Ezt a játékosnevet már regisztrálták.'
 
 const refusal = (key: string, message: string): Reply => ({
   status: 422,
@@ -29,11 +30,7 @@ async function refusedAndBack() {
     'POST /auth/register': (config) => {
       const { display_name, email } = JSON.parse(config.data as string) as { display_name: string; email: string }
       if (taken && display_name === 'Steve_01') return refusal('display_name', NAME_TAKEN)
-      return {
-        status: 202,
-        headers: { date: new Date().toUTCString() },
-        data: { data: { email, expires_at: new Date(Date.now() + 15 * 60_000).toISOString() } },
-      }
+      return registrationSent(email)
     },
     'POST /auth/register/verify': () => {
       taken = true
@@ -47,11 +44,7 @@ async function refusedAndBack() {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
-  fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
-  for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
+  fillRegistration()
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
 
   const errorToast = watchErrorToast()

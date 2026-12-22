@@ -1,22 +1,21 @@
 /**
  * The error page (owner, 2026-11-17, like Pterodactyl's): when the session check only fails,
  * the site shows the status code large on top, one line of what happened, and how to reach
- * us. No retry button: refreshing the page asks again. A dropped connection has no code.
+ * us. No retry button: refreshing the page asks again. No answer has no code, and only a
+ * dropped connection sends the player to their own connection, a timeout does not.
  */
-import { render, screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import { AxiosError } from 'axios'
 import { describe, expect, it, vi } from 'vitest'
 
+import { openApp } from '@/test/app'
 import type { Reply } from '@/test/fakeBackend'
 
-/** The whole app on a backend whose session check answers `me`, a fresh copy per test. */
-async function renderAppWithMe(me: () => Reply) {
-  vi.resetModules()
-  const { installFakeBackend } = await import('@/test/fakeBackend')
-  installFakeBackend({ 'GET /auth/me': me })
-  window.history.pushState({}, '', '/')
-  const { default: App } = await import('@/App')
-  render(<App />)
+/** The whole app on a backend whose session check answers `me`, a fresh copy per test; returns that copy's focus manager. */
+async function renderAppWithMe(me: () => Reply | Promise<Reply>) {
+  await openApp({ 'GET /auth/me': me })
+  const { focusManager } = await import('@tanstack/react-query')
+  return focusManager
 }
 
 // The whole app renders here: give it the whole-app timeout (frontend CLAUDE.md, Tests).
@@ -43,7 +42,38 @@ describe('the error page', { timeout: 15_000 }, () => {
     })
 
     expect(await screen.findByRole('heading', { name: 'Nem sikerült csatlakozni' })).toBeTruthy()
+    expect(screen.getByText(/internetkapcsolatod/)).toBeTruthy()
     expect(screen.queryByText(/Hibakód/)).toBeNull()
+  })
+
+  it('a check that timed out blames the server, not the connection', async () => {
+    await renderAppWithMe(() => {
+      // What axios throws when `timeout` passes (clarifyTimeoutError): no response at all.
+      throw new AxiosError('timeout of 15000ms exceeded', AxiosError.ETIMEDOUT)
+    })
+
+    expect(await screen.findByRole('heading', { name: 'A szerver nem válaszolt időben' })).toBeTruthy()
+    expect(screen.queryByText(/internetkapcsolatod/)).toBeNull()
+  })
+
+  // TanStack clears `error` when a query without data asks again: the page then fell back to "Valami hiba történt".
+  it('keeps what it says while the check is asked again (the player comes back to the tab)', async () => {
+    let calls = 0
+    const focusManager = await renderAppWithMe(() => {
+      calls += 1
+      // The second check never gets an answer: a backend that is down answers slowly.
+      return calls === 1 ? { status: 503 } : new Promise<Reply>(() => {})
+    })
+    await screen.findByRole('heading', { name: 'A szerver most nem érhető el' })
+
+    act(() => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+    await vi.waitFor(() => expect(calls).toBe(2))
+
+    expect(screen.getByRole('heading', { name: 'A szerver most nem érhető el' })).toBeTruthy()
+    expect(screen.getByText('Hibakód: 503')).toBeTruthy()
   })
 
   it('offers Discord, and no retry button (a page refresh asks again)', async () => {

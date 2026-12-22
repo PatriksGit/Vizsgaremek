@@ -9,6 +9,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
 
 // The frame is not on this path; the overview keeps only its real stats query and a link to the settings.
 vi.mock('@/features/app/AppLayout', async () => {
@@ -54,8 +55,6 @@ function backend() {
 const answerOldStatsWith401 = () =>
   act(async () => releaseFirstStats!({ status: 401, data: { message: 'Ehhez be kell jelentkezned.' } }))
 
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 300)))
-
 async function logOutFromTheSettings() {
   fireEvent.click(await screen.findByRole('link', { name: 'Beállítások' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Kijelentkezés' }))
@@ -83,7 +82,7 @@ describe('switching accounts while an old request is still on its way', { timeou
     await logOutFromTheSettings()
     await logInAsB()
     await answerOldStatsWith401()
-    await settle()
+    await settle(300)
 
     expect(window.location.pathname).toBe('/')
     expect(screen.queryByText(/ÁTTEKINTÉS/)).not.toBeNull()

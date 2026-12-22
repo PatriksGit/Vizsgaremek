@@ -4,13 +4,11 @@
  * turned on its side crosses md: the open confirm vanished, and a delete on its way left the manager on the deleted
  * rank's page.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { RANK, renderRankPages } from '@/test/managementRankPages'
 import { toastMock } from '@/test/toastMock'
 
 const listeners = new Set<() => void>()
@@ -41,22 +39,6 @@ function turn() {
   })
 }
 
-const RANK = {
-  group: 'archmage',
-  name: 'Archmage',
-  details: 'Repülés',
-  gif_url: null,
-  prefix_url: null,
-  prices: [{ days: 30, runes: 500 }],
-  season_ends_at: null,
-  color: null,
-  weight: 20,
-  season_ends_on: null,
-  own_color: null,
-  luckperms_color: null,
-  holders: 3,
-}
-
 async function openConfirm() {
   let release: () => void = () => {}
   const calls = installFakeBackend({
@@ -66,16 +48,7 @@ async function openConfirm() {
         release = () => resolve({ status: 204 })
       }),
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/gazdasag/rangok/archmage']}>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-          <Route path="management/gazdasag" element={<h1>Rangok listája</h1>} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages()
   fireEvent.click(await screen.findByRole('button', { name: 'Rang törlése' }))
   await screen.findByRole('alertdialog')
   return { calls, release: () => act(async () => release()) }

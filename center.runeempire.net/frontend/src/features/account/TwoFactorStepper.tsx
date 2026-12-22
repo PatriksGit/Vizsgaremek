@@ -15,7 +15,8 @@ const STEPS: { step: Step; label: string }[] = [
 /** Where the player is in the setup: done steps get a check, the open one is gold. */
 export function TwoFactorStepper({ current }: { current: Step }) {
   return (
-    <ol aria-label="Lépések" className="flex items-center gap-2">
+    // Wraps: with large browser text the three steps are wider than a phone's popup.
+    <ol aria-label="Lépések" className="flex flex-wrap items-center gap-2">
       {STEPS.map(({ step, label }, index) => {
         const done = step < current
         const active = step === current

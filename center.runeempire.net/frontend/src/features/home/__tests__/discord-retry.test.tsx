@@ -1,9 +1,7 @@
 /**
- * Regression test. The bug it guards against: after a failed first load the Discord card offers "Újrapróbálás",
- * whose code shows "Próbálkozás…" (disabled, spinning) while it fetches. In TanStack Query v5 a
- * refetch of an errored query without data is `pending` again, so the card swaps the whole
- * button for the member skeleton: the clicked button leaves the page, focus falls to <body>,
- * and "Próbálkozás…" never shows.
+ * Regression test. The bug it guards against: a refetch of a failed query without data is pending again (TanStack Query v5),
+ * so while the Discord card tried again the pressed "Újrapróbálás" gave way to the member skeleton and the focus fell to
+ * <body>.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'

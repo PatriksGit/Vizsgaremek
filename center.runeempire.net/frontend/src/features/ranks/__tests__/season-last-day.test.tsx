@@ -1,20 +1,18 @@
 /**
- * Regression test. The bug it guards against: a seasonal rank with exactly 24 hours left shows the countdown
- * "Még 00:00:00" (aria "Még 0 óra 0 perc vásárolható"): SeasonInfo switches
- * to the countdown at left <= DAY_MS, but timeLeft puts the whole day into
- * `days`, which the countdown does not show.
+ * Regression tests. A seasonal rank still on sale never says that no time is left. It did twice: with exactly 24 hours
+ * left the countdown showed "Még 00:00:00", and in the last minute its screen-reader name dropped the seconds ("Még 0 óra
+ * 0 perc vásárolható").
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { MyStats } from '@/features/home/api'
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { getMock } from '@/test/getMock'
+import { account, statsWith } from '@/test/shopper'
 
-const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
-const stats: MyStats = { runes: 50000, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] }
+const stats = statsWith(50000)
 
 /** RankResource sends whole seconds (toIso8601ZuluString). */
 const SEASON_END = new Date('2026-12-26T23:00:00Z')
@@ -61,7 +59,7 @@ async function cardAt(now: Date) {
   return screen.findByRole('article')
 }
 
-describe('a seasonal rank with one day left', { timeout: 15_000 }, () => {
+describe('a seasonal rank on its last day', { timeout: 15_000 }, () => {
   it('exactly 24 hours left does not show "Még 00:00:00"', async () => {
     const card = await cardAt(new Date(SEASON_END.getTime() - DAY_MS))
 
@@ -75,5 +73,18 @@ describe('a seasonal rank with one day left', { timeout: 15_000 }, () => {
 
     expect(timer.getAttribute('aria-label')).toBe('Még 23 óra 59 perc vásárolható')
     expect(timer.textContent).toContain('23:59:59')
+  })
+
+  it('two hours left reads its hours and minutes', async () => {
+    const card = await cardAt(new Date(SEASON_END.getTime() - 2 * 3_600_000))
+
+    expect(within(card).getByRole('timer').getAttribute('aria-label')).toBe('Még 2 óra 0 perc vásárolható')
+  })
+
+  it('45 seconds left is read out in seconds, not as 0 hours 0 minutes', async () => {
+    const card = await cardAt(new Date(SEASON_END.getTime() - 45_000))
+
+    expect(card.textContent).toContain('00:00:45') // the visible countdown
+    expect(within(card).getByRole('timer').getAttribute('aria-label')).toBe('Még 45 másodperc vásárolható')
   })
 })

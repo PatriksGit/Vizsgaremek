@@ -30,7 +30,7 @@ function DialogX({ className }: { className?: string }) {
       aria-label="Bezárás"
       title="Bezárás"
       className={cn(
-        "grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-raised hover:text-foreground",
+        "grid size-11 shrink-0 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-raised hover:text-foreground",
         focusRing,
         className
       )}

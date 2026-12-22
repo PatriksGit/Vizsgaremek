@@ -41,11 +41,11 @@ export function TwoFactorDisableDialog({ open, onClose }: { open: boolean; onClo
     >
       {/* grid-cols-1 (minmax(0,1fr)), like the setup popup: with large browser text the widest child widened the column past
           the popup, and the code boxes and Kikapcsolás were cut on the right. */}
-      <AlertDialogContent className="grid-cols-1 p-6 text-left sm:max-w-109">
+      <AlertDialogContent className="grid-cols-1 px-[min(1.5rem,7.5vw)] py-6 text-left sm:max-w-109">
         <form onSubmit={(event) => void submitCode(event)} noValidate className="flex flex-col gap-7">
           <AlertDialogTitle>Kétlépcsős azonosítás kikapcsolása</AlertDialogTitle>
           <Notice tone="warn">
-            <AlertDialogDescription className="text-pretty text-foreground">
+            <AlertDialogDescription className="text-pretty wrap-anywhere text-foreground">
               Kikapcsolás után a fiókodat csak a jelszó védi. A megerősítéshez add meg a hitelesítő alkalmazásban látható kódot.
             </AlertDialogDescription>
           </Notice>
@@ -61,7 +61,7 @@ export function TwoFactorDisableDialog({ open, onClose }: { open: boolean; onClo
             <AlertDialogCancel variant="outline" size="pill">
               Mégse
             </AlertDialogCancel>
-            <Button type="submit" size="pill" disabled={isSubmitting} className="bg-danger text-background hover:bg-danger/85">
+            <Button type="submit" size="pill" disabled={isSubmitting} className="bg-danger px-[min(1.25rem,6.25vw)] text-background hover:bg-danger/85">
               <ButtonLabel text="Kikapcsolás" busyText="Kikapcsolás…" busy={isSubmitting} />
             </Button>
           </div>

@@ -62,3 +62,28 @@ describe('ApiError carries the backend error code', () => {
     expect(error.details).toEqual({})
   })
 })
+
+/** Cloudflare's pages: HTML, no code or message of ours. The player still reads what happened and what to do. */
+describe('ApiError for an answer that is not from our backend', () => {
+  const blocked = (headers: Record<string, string>): Reply => ({ status: 429, data: '<html>Error 1015 You are being rate limited</html>', headers })
+
+  it('a 429 says there were too many requests and how long to wait', async () => {
+    expect((await failureOf(blocked({ 'retry-after': '30' }))).message).toBe('Túl sok kérés érkezett. Próbáld újra 30 másodperc múlva.')
+    expect((await failureOf(blocked({}))).message).toBe('Túl sok kérés érkezett. Várj egy kicsit, aztán próbáld újra.')
+  })
+
+  it('a 429 of our backend keeps its own text', async () => {
+    const error = await failureOf({ status: 429, data: { message: 'Túl sok próbálkozás.', code: 'too_many_requests' }, headers: { 'retry-after': '60' } })
+
+    expect(error.message).toBe('Túl sok próbálkozás.')
+  })
+
+  // Under Attack mode: a script's request cannot pass the check, only a page load can, so "try again later" would mislead.
+  it('a challenge says to refresh the page, a 403 of our backend keeps its own text', async () => {
+    const challenge = await failureOf({ status: 403, data: '<title>Just a moment...</title>', headers: { 'cf-mitigated': 'challenge' } })
+    const ours = await failureOf({ status: 403, data: { message: 'A bejelentkezés csak a weboldalról lehetséges.', code: 'auth.website_only' } })
+
+    expect(challenge.message).toBe('A biztonsági ellenőrzés lejárt. Frissítsd az oldalt, aztán próbáld újra.')
+    expect(ours.message).toBe('A bejelentkezés csak a weboldalról lehetséges.')
+  })
+})

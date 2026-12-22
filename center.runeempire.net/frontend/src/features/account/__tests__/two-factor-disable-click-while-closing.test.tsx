@@ -6,9 +6,10 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 
+import { ACCOUNT } from '@/test/account'
 import { installFakeBackend } from '@/test/fakeBackend'
 
-import { ACCOUNT, renderSettings, twoFactorCard } from './settingsPage'
+import { renderSettings, twoFactorCard } from './settingsPage'
 
 // jsdom plays no animations; one that never ends keeps the closing popup on screen, as a browser does for a moment.
 beforeAll(() => {

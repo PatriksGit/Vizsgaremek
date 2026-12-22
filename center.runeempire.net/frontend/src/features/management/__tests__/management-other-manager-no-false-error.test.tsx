@@ -2,31 +2,16 @@
  * Regression test. The bug it guards against:
  * another manager logs in from another tab: Management opened from the menu shows a false error until the answer.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
-import { ManagementPage } from '@/features/management/ManagementPage'
-import { RequireManager } from '@/features/management/signIn/RequireManager'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { MANAGER, signedIn } from '@/test/manager'
 
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'boss',
-  display_name: 'Boss',
-  email: 'boss@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
-const OTHER: Account = { ...ACCOUNT, uuid: 'u-2', username: 'chief', display_name: 'Chief' }
-const signedIn = (): Reply => ({
-  status: 200,
-  data: { data: { signed_in: true, email: 'boss@example.com', expires_at: new Date(Date.now() + 30 * 60_000).toISOString() } },
-})
+import { renderWebsite } from './signInPages'
+
+const OTHER: Account = { ...MANAGER, uuid: 'u-2', username: 'chief', display_name: 'Chief' }
 
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace: vi.fn(), assign: vi.fn() })
@@ -39,7 +24,7 @@ afterEach(() => {
 
 function renderAt(path: string) {
   const server = {
-    account: ACCOUNT,
+    account: MANAGER,
     me: signedIn as () => Reply | Promise<Reply>,
     logout: (() => ({ status: 204 })) as () => Reply | Promise<Reply>,
   }
@@ -49,23 +34,7 @@ function renderAt(path: string) {
     'GET /management/me?peek=1': signedIn,
     'POST /management/logout': () => server.logout(),
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route element={<AppLayout />}>
-            <Route index element={<h1>Főoldal</h1>} />
-            <Route path="*" element={<h1>Másik oldal</h1>} />
-          </Route>
-          <Route path="management" element={<RequireManager><ManagementPage /></RequireManager>}>
-            <Route index element={<p>Áttekintés oldal</p>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderWebsite(path)
   return { server, calls }
 }
 

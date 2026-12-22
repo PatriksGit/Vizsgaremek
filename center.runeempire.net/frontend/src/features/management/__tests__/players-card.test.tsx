@@ -1,8 +1,6 @@
 /**
  * The Áttekintés' "Játékosok" card (2026-12-06 polish): the two linked numbers (registered, online with its share) and
  * the two-panel monthly registrations chart, one labelled image with a screen-reader list of the months beside it.
- *
- * Harness only: stubs for matchMedia and ResizeObserver (jsdom has neither).
  */
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'

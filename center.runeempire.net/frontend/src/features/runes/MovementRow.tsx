@@ -109,5 +109,5 @@ export function MovementRow({ movement: { kind, amount, balance_before: before, 
 function DeliveryPill({ status }: { status: 'pending' | 'delivered' | 'failed' }) {
   if (status === 'delivered') return <Pill tone="ok">Megkaptad</Pill>
   if (status === 'failed') return <Pill className="bg-danger/12 text-danger">Sikertelen</Pill>
-  return <Pill tone="quiet" className="whitespace-nowrap">Hamarosan megkapod</Pill>
+  return <Pill tone="quiet">Hamarosan megkapod</Pill>
 }

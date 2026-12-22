@@ -3,48 +3,15 @@
  * hostile friend names and rank colours, the streak's "Ma" across time zones, and a punishment
  * ending after the year 9999. Each `it` is one case.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { DiscordCard } from '@/features/home/DiscordCard'
 import { FriendsCard } from '@/features/home/FriendsCard'
-import { HomePage } from '@/features/home/HomePage'
 import { OWN_WORDING } from '@/features/home/wording'
-import { getMock } from '@/test/getMock'
+import { quietStats, renderAt, serve } from '@/test/overview'
 
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
-
-const account = { uuid: '00000000-0000-0000-0000-000000000079', username: 'hostile', display_name: 'Hostile', registered_at: '2026-01-01T10:00:00Z' }
-
-const stats = {
-  runes: 0,
-  playtime: { total_seconds: 0, week: [0, 0, 0, 0, 0, 0, 0] },
-  streak: { current: 0, best: 0, week: ['missed', 'missed', 'missed', 'missed', 'missed', 'missed', 'pending'] },
-  rank: { group: 'default', name: 'Játékos', expires_at: null, color: null },
-  punishment: null,
-  unavailable: [],
-}
-
-function serve(overrides: Record<string, unknown>) {
-  getMock.mockImplementation(async (url: string) => {
-    if (url === '/auth/me') return { data: { data: account } }
-    if (url in overrides) return { data: { data: overrides[url] } }
-    if (url === '/me/stats') return { data: { data: stats } }
-    if (url === '/me/friends') return { data: { data: [] } }
-    if (url === '/discord-widget') throw new Error('down')
-    throw new Error(`unexpected GET ${url}`)
-  })
-}
-
-function renderWithClient(node: React.ReactNode) {
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter>{node}</MemoryRouter>
-    </QueryClientProvider>,
-  )
-}
 
 afterEach(() => {
   cleanup()
@@ -54,7 +21,7 @@ afterEach(() => {
 
 it('the Discord button leads to our own address, never to an invite the widget names', async () => {
   serve({ '/discord-widget': { presence_count: 0, instant_invite: 'javascript:alert(document.cookie)', channels: [], members: [] } })
-  renderWithClient(<DiscordCard />)
+  renderAt('/')
   await screen.findByText('Most senki sincs fent.')
   const link = screen.getByRole('link', { name: /Csatlakozás a Discordhoz/ })
   expect(link.getAttribute('href')).toBe('https://dc.runeempire.net')
@@ -102,8 +69,8 @@ for (const [zone, instant, today] of [
     vi.stubEnv('TZ', zone)
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(instant))
-    serve({})
-    renderWithClient(<HomePage />)
+    serve()
+    renderAt('/')
     const streak = screen.getByRole('list', { name: 'Napi sorozat ezen a héten' })
     await waitFor(() => expect(streak.getAttribute('aria-busy')).toBe('false'))
     const text = within(streak).getByText('Ma').closest('li')?.querySelector('.sr-only')?.textContent
@@ -112,8 +79,8 @@ for (const [zone, instant, today] of [
 }
 
 it('a punishment ending after the year 9999 (Carbon writes "10000-...") shows a dash, not NaN', async () => {
-  serve({ '/me/stats': { ...stats, punishment: { kind: 'ban', until: '10000-01-01T00:00:00+00:00', issued_at: '2026-11-14T10:00:00+00:00', issued_by: 'Admin', reason: 'x' } } })
-  renderWithClient(<HomePage />)
+  serve({ '/me/stats': quietStats({ punishment: { kind: 'ban', until: '10000-01-01T00:00:00+00:00', issued_at: '2026-11-14T10:00:00+00:00', issued_by: 'Admin', reason: 'x' } }) })
+  renderAt('/')
   const card = (await screen.findByText('Büntetésed')).closest('li') as HTMLElement
   await waitFor(() => expect(within(card).getByRole('button').textContent).toContain('—'))
   expect(within(card).getByRole('button').textContent).not.toContain('NaN')

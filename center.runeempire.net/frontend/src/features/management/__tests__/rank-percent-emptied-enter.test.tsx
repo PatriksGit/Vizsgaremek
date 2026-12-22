@@ -3,33 +3,14 @@
  * the % field emptied with Backspace passes through "1", which fills the 1 % price; Enter there saves that
  * price, because the stored one only comes back when the field is left.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { RANK as STORED, renderRankPages } from '@/test/managementRankPages'
 import { toastMock } from '@/test/toastMock'
 
-const RANK = {
-  group: 'archmage',
-  name: 'Archmage',
-  details: 'Repülés',
-  gif_url: null,
-  prefix_url: null,
-  prices: [
-    { days: 30, runes: 500 },
-    { days: 90, runes: 1300 },
-  ],
-  season_ends_at: null,
-  color: null,
-  weight: 20,
-  season_ends_on: null,
-  own_color: null,
-  luckperms_color: null,
-  holders: 3,
-}
+const RANK = { ...STORED, prices: [{ days: 30, runes: 500 }, { days: 90, runes: 1300 }] }
 
 /** Two Backspaces in the 90-day row's % field (13), then the save: with Enter in the field, or after leaving it. */
 async function savedPrice(leaveFirst: boolean) {
@@ -41,15 +22,7 @@ async function savedPrice(leaveFirst: boolean) {
       return { status: 200, data: { data: stored } }
     },
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/gazdasag/rangok/archmage']}>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages()
   const percent = (await screen.findByLabelText('2. időtartam kedvezménye')) as HTMLInputElement
   expect(percent.value).toBe('13')
   act(() => percent.focus())

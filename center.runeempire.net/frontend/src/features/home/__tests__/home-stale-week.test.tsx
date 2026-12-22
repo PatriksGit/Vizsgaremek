@@ -4,41 +4,24 @@
  * numbers are for. A failed 60 s refresh after a good load keeps the last numbers (the rule),
  * so across Budapest midnight last week's boxes and minutes appear under the new week's dates.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { HomePage } from '@/features/home/HomePage'
-import { getMock } from '@/test/getMock'
+import { quietStats, renderAt, serve } from '@/test/overview'
 
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
-const account = { uuid: '00000000-0000-0000-0000-000000000078', username: 'weekuser', display_name: 'WeekUser', registered_at: '2026-01-01T10:00:00Z' }
-
 /** The week of Monday 2026-11-09 as FindPlayerActivity answers on Sunday 15 November. */
-const lastWeek = {
-  runes: 0,
+const lastWeek = quietStats({
   // 60 + 30 + 120 + 10 minutes.
   playtime: { total_seconds: 36000, week: [3600, 0, 1800, 0, 0, 7200, 600] },
   streak: { current: 2, best: 3, week: ['done', 'missed', 'done', 'missed', 'missed', 'done', 'done'] },
-  rank: { group: 'default', name: 'Játékos', expires_at: null, color: null },
-  punishment: null,
-  unavailable: [],
-}
-
-let backendUp = true
+})
 
 beforeEach(() => {
   vi.stubEnv('TZ', 'Europe/Budapest')
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
-  backendUp = true
-  getMock.mockImplementation(async (url: string) => {
-    if (url === '/auth/me') return { data: { data: account } }
-    if (!backendUp) throw new Error('backend down')
-    if (url === '/me/stats') return { data: { data: lastWeek } }
-    if (url === '/me/friends') return { data: { data: [] } }
-    throw new Error(`unexpected GET ${url}`)
-  })
+  serve({ '/me/stats': lastWeek })
 })
 
 afterEach(() => {
@@ -58,15 +41,14 @@ function readWeek() {
 /** Loads the overview at `loadAt`, then lets the backend fail and the 60 s refresh (with its one retry) run. */
 async function weekAfterFailedRefresh(loadAt: string) {
   vi.setSystemTime(new Date(loadAt))
-  const client = new QueryClient()
-  render(
-    <QueryClientProvider client={client}>
-      <HomePage />
-    </QueryClientProvider>,
-  )
+  renderAt('/')
   await act(() => vi.advanceTimersByTimeAsync(100))
   const before = readWeek()
-  backendUp = false
+  serve({
+    '/me/stats': () => {
+      throw new Error('backend down')
+    },
+  })
   await act(() => vi.advanceTimersByTimeAsync(65_000))
   return { before, after: readWeek() }
 }

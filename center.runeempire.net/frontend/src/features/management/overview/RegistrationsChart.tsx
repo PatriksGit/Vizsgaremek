@@ -6,7 +6,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { calendarMonthLong, calendarMonthShort, countFormat } from '@/lib/budapest'
 import { cn } from '@/lib/utils'
 
-type Month = { month: string; new: number; total: number }
+import type { ManagementOverview } from './overviewApi'
+
+type Month = ManagementOverview['players']['by_month'][number]
 
 /** One series per panel, both in the site gold (the panels' labels name them: no legend needed). */
 const chartConfig = { total: { color: 'var(--primary)' }, new: { color: 'var(--primary)' } } satisfies ChartConfig

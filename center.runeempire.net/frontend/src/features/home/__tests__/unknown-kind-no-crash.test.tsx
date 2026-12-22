@@ -13,40 +13,21 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { ErrorPage } from '@/components/ErrorPage'
+import type { MyStats } from '@/features/home/api'
 import { HomePage } from '@/features/home/HomePage'
-import { getMock } from '@/test/getMock'
+import { quietStats, serve } from '@/test/overview'
 
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
 
-const account = { uuid: '00000000-0000-0000-0000-0000000000b4', username: 'kinds', display_name: 'Kinds', registered_at: '2026-01-01T10:00:00Z' }
-
-const stats = (more: Record<string, unknown>) => ({
-  runes: 100,
-  playtime: { total_seconds: 0, week: [0, 0, 0, 0, 0, 0, 0] },
-  streak: { current: 1, best: 1, week: ['done', 'done', 'done', 'done', 'done', 'done', 'pending'] },
-  rank: { group: 'default', name: 'Játékos', expires_at: null, color: null },
-  punishment: null,
-  unavailable: [],
-  ...more,
-})
-
-const punishment = (kind: string) => ({ kind, until: null, issued_at: '2026-12-01T10:00:00Z', issued_by: 'Runamester', reason: 'Káromkodás' })
-
-function serve(more: Record<string, unknown>) {
-  getMock.mockImplementation(async (url: string) => {
-    if (url === '/auth/me') return { data: { data: account } }
-    if (url === '/me/stats') return { data: { data: stats(more) }, headers: {} }
-    if (url === '/me/friends') return { data: { data: [] } }
-    if (url === '/discord-widget') return { data: { data: { presence_count: 0, instant_invite: null, members: [] } } }
-    throw new Error(`unexpected GET ${url}`)
-  })
-}
+const punishment = (kind: string) => ({ kind, until: null, issued_at: '2026-12-01T10:00:00Z', issued_by: 'Runamester', reason: 'Káromkodás' }) as MyStats['punishment']
 
 /** Until the stats answered: the overview with its streak record, or the error page that replaced it. */
 const settled = () =>
   waitFor(() => expect(screen.queryByText('Valami hiba történt') ?? screen.queryByText('Rekord: 1 nap')).toBeTruthy())
 
-function renderOverview() {
+/** The overview with these stats, under App.tsx's errorElement. */
+function renderOverview(change: Partial<MyStats>) {
+  serve({ '/me/stats': quietStats({ streak: { current: 1, best: 1, week: ['done', 'done', 'done', 'done', 'done', 'done', 'pending'] }, ...change }) })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter([{ path: '/', element: <HomePage />, errorElement: <ErrorPage /> }])
   render(
@@ -66,8 +47,7 @@ afterEach(() => {
 })
 
 it('repro: an unknown punishment kind still shows the overview and the punishment', async () => {
-  serve({ punishment: punishment('warn') })
-  renderOverview()
+  renderOverview({ punishment: punishment('warn') })
   await settled()
   expect(screen.queryByText('Valami hiba történt')).toBeNull()
   expect(screen.getByText('Büntetésed')).toBeTruthy()
@@ -75,16 +55,14 @@ it('repro: an unknown punishment kind still shows the overview and the punishmen
 })
 
 it('repro2: an unknown streak day still shows the overview', async () => {
-  serve({ streak: { current: 1, best: 1, week: ['done', 'frozen', 'done', 'done', 'done', 'done', 'pending'] } })
-  renderOverview()
+  renderOverview({ streak: { current: 1, best: 1, week: ['done', 'frozen' as 'done', 'done', 'done', 'done', 'done', 'pending'] } })
   await settled()
   expect(screen.queryByText('Valami hiba történt')).toBeNull()
   expect(screen.getByRole('list', { name: 'Napi sorozat ezen a héten' })).toBeTruthy()
 })
 
 it('control: a known punishment and streak show as before', async () => {
-  serve({ punishment: punishment('mute') })
-  renderOverview()
+  renderOverview({ punishment: punishment('mute') })
   await settled()
   expect(screen.queryByText('Valami hiba történt')).toBeNull()
   expect(screen.getByText('Büntetésed')).toBeTruthy()

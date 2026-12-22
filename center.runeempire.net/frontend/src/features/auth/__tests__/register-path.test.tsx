@@ -4,8 +4,10 @@
  * AuthPage picks the form by an exact string compare, so the registration
  * link shows the login form.
  */
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+
+import { openApp } from '@/test/app'
 
 // The logged-in frame and the overview are not on this path.
 vi.mock('@/features/app/AppLayout', async () => {
@@ -15,13 +17,7 @@ vi.mock('@/features/app/AppLayout', async () => {
 vi.mock('@/features/home/HomePage', () => ({ HomePage: () => <p>ÁTTEKINTÉS</p> }))
 
 async function openAsGuest(path: string) {
-  // App keeps the router, the query client and the axios client as module singletons.
-  vi.resetModules()
-  const { installFakeBackend } = await import('@/test/fakeBackend')
-  installFakeBackend({ 'GET /auth/me': () => ({ status: 200, data: { data: null } }) })
-  window.history.pushState({}, '', path)
-  const { default: App } = await import('@/App')
-  render(<App />)
+  await openApp({ 'GET /auth/me': () => ({ status: 200, data: { data: null } }) }, path)
   await screen.findByLabelText('Jelszó újra')
 }
 

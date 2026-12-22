@@ -2,10 +2,10 @@
  * Regression test.
  * The app's rule (src/queryClient.ts): "Any request answered with 401 means the session is
  * gone: forget the account, and the guards send the player to login". It lives in the Query and
- * Mutation caches, but PasswordRow (changePassword) and both 2FA code dialogs (enableTwoFactor,
- * disableTwoFactor) call the API directly, so their 401 (the session ended meanwhile: e.g. a password
- * change on another device ends every other session) only puts "Ehhez be kell jelentkezned." on the
- * form and leaves the player on a page that still shows them logged in.
+ * Mutation caches: when the password form and both 2FA code dialogs called the API directly, their
+ * 401 (the session ended meanwhile: e.g. a password change on another device ends every other
+ * session) only put "Ehhez be kell jelentkezned." on the form and left the player on a page that
+ * still shows them logged in.
  * Uses the app's own queryClient.
  */
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -16,10 +16,11 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { AccountPage } from '@/features/account/AccountPage'
 import { RequireAccount } from '@/features/auth/guards'
 import { queryClient } from '@/queryClient'
+import { ACCOUNT } from '@/test/account'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 import { toastMock } from '@/test/toastMock'
-import { ACCOUNT } from './settingsPage'
+import { fillAndSave, SECRET } from './settingsPage'
 
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url: string) => `data:image/png;base64,${btoa(url)}`) } }))
 
@@ -30,7 +31,6 @@ afterEach(() => {
   queryClient.clear()
 })
 
-const SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
 const SETUP: Reply = { status: 200, data: { data: { secret: SECRET, otpauth_url: `otpauth://totp/RuneEmpire:Steve_01?secret=${SECRET}` } } }
 
 function renderPage(password: Reply = GONE, { account = ACCOUNT, setup = GONE }: { account?: typeof ACCOUNT; setup?: Reply } = {}) {
@@ -54,14 +54,9 @@ function renderPage(password: Reply = GONE, { account = ACCOUNT, setup = GONE }:
   )
 }
 
-const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } })
-
 function changePassword() {
   fireEvent.click(screen.getByRole('button', { name: 'Jelszó módosítása' }))
-  type('Jelenlegi jelszó', 'regi-jelszo')
-  type('Új jelszó', 'uj-jelszo-1')
-  type('Új jelszó újra', 'uj-jelszo-1')
-  fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
+  fillAndSave()
 }
 
 it('repro: a 401 on the password change forgets the account, like every other request', async () => {

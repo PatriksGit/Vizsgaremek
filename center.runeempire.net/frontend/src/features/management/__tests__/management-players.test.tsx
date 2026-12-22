@@ -12,6 +12,7 @@ import { ManagementPlayersPage } from '@/features/management/players/ManagementP
 import type { PlayerRow } from '@/features/management/players/playersApi'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import { matchOnly, PHONE, TABLET } from '@/test/media'
+import { settle } from '@/test/settle'
 
 const RANKS = [
   { group: 'caster', name: 'Caster' },
@@ -105,7 +106,6 @@ const address = () => screen.getByTestId('address').textContent
 const box = () => screen.getByRole('searchbox', { name: 'Keresés' }) as HTMLInputElement
 const select = (name: string) => screen.getByRole('combobox', { name }) as HTMLSelectElement
 const rowOf = (name: string) => screen.getByRole('link', { name }).closest('tr')!
-const pause = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)))
 
 it('lists the players with masked e-mail, rank tag, 2FA and state', async () => {
   renderPage(() => page([CLAUDE, PATRIK, FRESH]))
@@ -189,7 +189,7 @@ it('one letter asks without q', async () => {
   fireEvent.change(box(), { target: { value: 'p' } })
 
   await waitFor(() => expect(address()).toBe('?q=p'))
-  await pause(50)
+  await settle(50)
   expect(requests.every((params) => !('q' in params))).toBe(true)
   expect(screen.getByRole('link', { name: 'PatrikT' })).toBeTruthy()
 })
@@ -203,7 +203,7 @@ it('an accented text asks nothing and says why', async () => {
 
   expect(await screen.findByText('Csak ékezet nélküli betűk, számok és jelek kereshetők.')).toBeTruthy()
   await waitFor(() => expect(address()).toBe('?q=p%C3%A1trik'))
-  await pause(300)
+  await settle(300)
   expect(requests.length).toBe(asked)
 })
 
@@ -340,7 +340,7 @@ it('a kept answer of another filter never moves the page by its total', async ()
   fireEvent.change(select('2FA'), { target: { value: 'be' } })
 
   await waitFor(() => expect(requests.at(-1)).toEqual({ '2fa': 'be' }))
-  await pause(50)
+  await settle(50)
   expect(address()).toBe('?2fa=be')
   expect(requests).not.toContainEqual({ '2fa': 'be', oldal: 3 })
 })
@@ -564,7 +564,7 @@ it('the box follows an address change it did not write', async () => {
   fireEvent.click(screen.getByRole('link', { name: 'Játékosok menü' }))
 
   await waitFor(() => expect(box().value).toBe(''))
-  await pause(300)
+  await settle(300)
   expect(address()).toBe('')
 })
 

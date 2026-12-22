@@ -1,9 +1,11 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 import { ExternalLink } from '@/components/app/ExternalLink'
+import { focusRing } from '@/components/app/interactive'
 import { SiteLink } from '@/components/app/SiteLink'
 import { Logo } from '@/components/Logo'
 import { site } from '@/config/site'
+import { cn } from '@/lib/utils'
 
 /** The guest pages' footer. `keepsPage`: its links to our own pages open in a new tab (under a form being filled in). */
 export function SiteFooter({ keepsPage = false }: { keepsPage?: boolean }) {
@@ -20,7 +22,10 @@ export function SiteFooter({ keepsPage = false }: { keepsPage?: boolean }) {
               <li key={link.label}>
                 <ExternalLink
                   href={link.href}
-                  className="grid size-10 place-items-center rounded-lg border border-white/10 bg-white/3 text-muted-foreground outline-none transition-colors hover:border-primary/40 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50 max-md:size-11"
+                  className={cn(
+                    'grid size-10 place-items-center rounded-lg border border-white/10 bg-white/3 text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary max-md:size-11',
+                    focusRing,
+                  )}
                 >
                   <FontAwesomeIcon icon={link.icon} className="size-4" aria-hidden="true" />
                   <span className="sr-only">{link.label}</span>
@@ -39,7 +44,10 @@ export function SiteFooter({ keepsPage = false }: { keepsPage?: boolean }) {
                   <SiteLink
                     href={link.href}
                     newTab={keepsPage}
-                    className="group inline-flex items-center gap-2.5 rounded-sm py-2 outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-11"
+                    className={cn(
+                      'group inline-flex items-center gap-2.5 rounded-sm py-2 transition-colors hover:text-foreground max-md:min-h-11',
+                      focusRing,
+                    )}
                   >
                     <FontAwesomeIcon
                       icon={link.icon}

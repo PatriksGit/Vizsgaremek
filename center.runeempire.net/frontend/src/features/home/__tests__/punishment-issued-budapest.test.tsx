@@ -1,7 +1,6 @@
 /**
  * Regression test: the punishment card writes its end day as a Budapest day
- * (shortDate), but the details' "Kapta" in the BROWSER's zone (PunishmentCard's dateTime has no
- * timeZone). A banned player whose browser is in New York reads that the ban was given the
+ * (shortDate), but wrote the details' "Kapta" in the BROWSER's zone. A banned player whose browser is in New York reads that the ban was given the
  * day before the one the game, the staff and the card's own end date count in.
  *
  * Fakes only the edge: the API (vi.mock('@/lib/api')); the browser zone with vi.stubEnv('TZ').

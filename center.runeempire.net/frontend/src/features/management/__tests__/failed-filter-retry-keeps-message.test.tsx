@@ -4,7 +4,7 @@
  * "Újrapróbálás" must stay with its message until the answer, not give way to the previous filter's rows.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 import { ManagementLogPage } from '@/features/management/log/ManagementLogPage'
 import { ManagementPlayersPage } from '@/features/management/players/ManagementPlayersPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
 
 const PLAYER = {
   name: 'Steve',
@@ -77,7 +78,7 @@ async function retryStays(failed: string, calls: () => number) {
   const before = calls()
   fireEvent.click(screen.getByRole('button', { name: 'Újrapróbálás' }))
   await waitFor(() => expect(calls()).toBe(before + 1))
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+  await settle(20)
   expect(screen.queryByRole('alert')?.textContent).toBe(failed)
   expect(screen.getByRole('button', { name: 'Újrapróbálás' }).getAttribute('aria-disabled')).toBe('true')
   expect(screen.queryByRole('button', { name: 'Szűrők törlése' })).toBeNull()

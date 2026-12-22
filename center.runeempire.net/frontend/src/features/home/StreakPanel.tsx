@@ -52,9 +52,9 @@ export function StreakPanel({ streak, text, asOf, className }: StreakPanelProps)
 
   return (
     <div className={cn('flex flex-col gap-3', className)}>
-      {/* Wraps: with large browser text the nowrap record no longer fits beside the count and widened the box past the card. */}
+      {/* Both wrap: with large browser text the nowrap words no longer fit beside each other and ran out of the card. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <span className="flex items-center gap-2.5 md:gap-3">
+        <span className="flex flex-wrap items-center gap-x-2.5 md:gap-x-3">
           <span aria-hidden="true" className="grid size-9.5 place-items-center rounded-[10px] bg-primary/10 md:size-11 md:rounded-[12px]">
             <Flame className="size-5 text-primary md:size-5.5" />
           </span>
@@ -78,7 +78,7 @@ export function StreakPanel({ streak, text, asOf, className }: StreakPanelProps)
         {streak && <span className="text-xs whitespace-nowrap text-faint">Rekord: {dayCount(streak.best)}</span>}
       </div>
 
-      <ol aria-label="Napi sorozat ezen a héten" aria-busy={streak === undefined} className="grid grid-cols-7 gap-1.25 max-[359px]:gap-0.75 md:gap-1.5">
+      <ol aria-label="Napi sorozat ezen a héten" aria-busy={streak === undefined} className="grid grid-cols-7 gap-1.25 max-[359px]:gap-0.75 @max-[10.5rem]:gap-0.5 md:gap-1.5">
         {dates.map((date, index) => {
           const status = streak?.week[index]
           const today = index === todayIndex

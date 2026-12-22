@@ -17,14 +17,15 @@ import { cn } from '@/lib/utils'
  */
 export function JoinCard() {
   return (
-    // A container: with large browser text on a phone the command and the button may break instead of widening the page.
+    // A container: with large browser text on a phone the text goes under the icon, and the command and the button may break,
+    // instead of widening the page.
     <Panel
       as="section"
       aria-labelledby="join-title"
       className="content-in @container flex flex-col gap-4 max-md:p-5 lg:flex-row lg:items-center lg:justify-between"
       style={enterAfter(500)}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3 @max-[12rem]:flex-col">
         <IconBadge icon={faGamepad} />
         <div className="min-w-0">
           <CardTitle id="join-title">Így csatlakozol a szerverhez</CardTitle>
@@ -40,7 +41,7 @@ export function JoinCard() {
         <ExternalLink
           href={site.discordInviteUrl}
           // cn, not buttonVariants' className: only tailwind-merge lets the Discord hover beat the outline's hover:bg-muted.
-          className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 max-w-full rounded-xl border-discord/40 px-4 font-extrabold hover:bg-discord/15 @max-[16rem]:h-auto @max-[16rem]:whitespace-normal')}
+          className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 max-w-full rounded-xl border-discord/40 px-4 font-extrabold hover:bg-discord/15 @max-[16rem]:h-auto @max-[16rem]:whitespace-normal @max-[12rem]:flex-wrap @max-[12rem]:px-2')}
         >
           <FontAwesomeIcon icon={faDiscord} className="text-discord" aria-hidden="true" />
           Csatlakozás a Discordhoz

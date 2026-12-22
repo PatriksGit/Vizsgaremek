@@ -2,6 +2,7 @@ import { faDiscord } from '@fortawesome/free-brands-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 import { ExternalLink } from '@/components/app/ExternalLink'
+import { focusRing } from '@/components/app/interactive'
 import { LoadError } from '@/components/app/LoadError'
 import { CardTitle, Panel } from '@/components/app/Panel'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -76,7 +77,12 @@ export function DiscordCard({ className }: { className?: string }) {
 
       <ExternalLink
         href={site.discordInviteUrl}
-        className="mt-auto flex h-11 items-center justify-center gap-2 rounded-xl bg-discord font-extrabold text-white transition-colors outline-none hover:bg-discord-hover focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+        // Grows and wraps with large browser text: at a fixed height the words stood out of the button.
+        className={cn(
+          'mt-auto flex min-h-11 flex-wrap items-center justify-center gap-x-2 rounded-xl bg-discord px-1 py-1.5 text-center font-extrabold text-white transition-colors hover:bg-discord-hover',
+          focusRing,
+          'focus-visible:ring-offset-2 focus-visible:ring-offset-card',
+        )}
       >
         <FontAwesomeIcon icon={faDiscord} className="size-4.5" aria-hidden="true" />
         Csatlakozás a Discordhoz

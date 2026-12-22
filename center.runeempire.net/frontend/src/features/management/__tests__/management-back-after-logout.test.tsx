@@ -1,35 +1,19 @@
 /**
  * After "Management kilépés", the browser's Back to an earlier /management entry within
- * 5 s of the last check showed the ended dashboard ("Bejelentkezve: ...") again, with no new check.
+ * 5 s of the last check showed the ended dashboard again, with no new check.
  * The cached signed_in: true answer was still fresh, so freshOnArrival trusted it.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { AppLayout } from '@/features/app/AppLayout'
-import type { Account } from '@/features/auth/api'
-import { ManagementPage } from '@/features/management/ManagementPage'
-import { RequireManager } from '@/features/management/signIn/RequireManager'
 import { installFakeBackend } from '@/test/fakeBackend'
 import { leaveManagement } from '@/test/managementMenu'
+import { MANAGER, SIGNED_OUT, signedIn } from '@/test/manager'
 
-/** The Management frame's own menu: there while signed in. */
+import { HomeWithBack } from './HomeWithBack'
+import { frame, renderWebsite } from './signInPages'
+
 const frameNav = () => screen.findByRole('navigation', { name: 'Management' })
-const frame = () => screen.queryByRole('navigation', { name: 'Management' })
-
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
-const SIGNED_OUT = { status: 200, data: { data: { signed_in: false } } }
-const SIGNED_IN = { status: 200, data: { data: { signed_in: true, email: 'admin@example.com', expires_at: '2026-11-23T12:30:00Z' } } }
 
 const replace = vi.fn()
 beforeEach(() => {
@@ -40,53 +24,19 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function Home() {
-  const navigate = useNavigate()
-  return (
-    <>
-      <h1>Főoldal</h1>
-      <button onClick={() => navigate(-1)}>Böngésző Vissza</button>
-    </>
-  )
-}
-
 function renderApp() {
-  let signedIn = true
+  let granted = true
   const calls = installFakeBackend({
-    'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }),
-    'GET /management/me': () => (signedIn ? SIGNED_IN : SIGNED_OUT),
+    'GET /auth/me': () => ({ status: 200, data: { data: MANAGER } }),
+    'GET /management/me': () => (granted ? signedIn() : SIGNED_OUT),
     // The account menu's peek stays unanswered: these tests are about the frame's and the menu's own asks.
     'GET /management/me?peek=1': () => new Promise<never>(() => {}),
     'POST /management/logout': () => {
-      signedIn = false
+      granted = false
       return { status: 204 }
     },
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/']}>
-        <Routes>
-          <Route element={<AppLayout />}>
-            <Route index element={<Home />} />
-          </Route>
-          {/* Management beside the app's layout, as in App.tsx: its own frame. */}
-          <Route
-            path="management"
-            element={
-              <RequireManager>
-                <ManagementPage />
-              </RequireManager>
-            }
-          >
-            <Route index element={<p>Áttekintés oldal</p>} />
-            <Route path="jatekosok" element={<p>Játékosok oldal</p>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderWebsite('/', { home: <HomeWithBack /> })
   return calls
 }
 
@@ -117,10 +67,9 @@ it('Back right after Kilépés does not show the ended management dashboard', as
   const calls = renderApp()
   await openTwiceThenLogOut()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Böngésző Vissza' }))
-  // Gives the old dashboard 1 s to show (the app's findBy waits up to 3 s: src/test/setup.ts).
-  await screen.findByRole('heading', { name: 'Management', level: 1 }, { timeout: 1000 }).catch(() => null)
-  await wait(50)
+  fireEvent.click(screen.getByRole('button', { name: 'Vissza (böngésző)' }))
+  // Time for the old dashboard to show.
+  await wait(300)
 
   // The grant was dropped at the server: the page must ask again (and go to Google), not show the old answer.
   expect(frame()).toBeNull()
@@ -132,7 +81,7 @@ it('control: Back after the 5 s fresh window asks again and goes to Google', { t
   await openTwiceThenLogOut()
   await wait(5_500)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Böngésző Vissza' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Vissza (böngésző)' }))
 
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/api/management/google/redirect'))
   expect(frame()).toBeNull()

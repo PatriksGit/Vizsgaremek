@@ -158,6 +158,8 @@ it('typing on narrows the list at once, before the answer comes', async () => {
 
   type('pat')
   expect(shownNames()).toEqual(['PatrikT', 'PatrikT2'])
+  // Not counted aloud yet: only the search's own answer knows how many match.
+  expect(screen.queryByRole('status')).toBeNull()
 
   await waitFor(() => expect(searches()).toEqual(['pa', 'pat']))
   release()

@@ -3,33 +3,17 @@
  * the GIF and the prefix upload at the same time. The GIF's answer, written before the prefix was stored,
  * arrives last and takes the stored prefix off the page. Ten forced rounds.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { RANK, renderRankPages } from '@/test/managementRankPages'
+import { settle } from '@/test/settle'
 import { toastMock } from '@/test/toastMock'
 
 // jsdom has no canvas: the prefix needs no trim here.
 vi.mock('@/features/management/ranks/trimTransparent', () => ({ trimmedPng: async (file: File) => file }))
 
-const RANK = {
-  group: 'archmage',
-  name: 'Archmage',
-  details: 'Repülés',
-  gif_url: null as string | null,
-  prefix_url: null as string | null,
-  prices: [{ days: 30, runes: 500 }],
-  season_ends_at: null,
-  color: null,
-  weight: 20,
-  season_ends_on: null,
-  own_color: null,
-  luckperms_color: null,
-  holders: 3,
-}
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 
 /** Both images uploaded at once; answers whether the page shows both stored images at the end. */
@@ -47,15 +31,7 @@ async function bothShown(gifAnswersLast: boolean) {
     'POST /management/ranks/archmage/gif': upload('gif', '/new.gif'),
     'POST /management/ranks/archmage/prefix': upload('prefix', '/new.png'),
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/gazdasag/rangok/archmage']}>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages()
   fireEvent.change(await screen.findByLabelText('GIF fájl'), {
     target: { files: [new File([new Uint8Array(9)], 'new.gif', { type: 'image/gif' })] },
   })
@@ -69,7 +45,7 @@ async function bothShown(gifAnswersLast: boolean) {
     const text = part === 'gif' ? 'GIF feltöltve.' : 'Prefix kép feltöltve.'
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith(text))
   }
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+  await settle(20)
   expect(stored).toMatchObject({ gif_url: '/new.gif', prefix_url: '/new.png' })
   const shown = screen.queryByAltText('Archmage GIF') !== null && screen.queryByAltText('Archmage prefix kép') !== null
   cleanup()

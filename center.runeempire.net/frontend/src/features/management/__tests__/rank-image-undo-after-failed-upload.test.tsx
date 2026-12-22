@@ -3,13 +3,12 @@
  * after a GIF is removed, an upload that fails (the undo's own, or a new file the server refuses) takes "Visszavonás"
  * away: nothing was put in the removed GIF's place, yet it can never be put back.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { RANK as STORED, renderRankPages } from '@/test/managementRankPages'
+import { settle } from '@/test/settle'
 
 type Toast = { text: string; id?: string; onAutoClose?: () => void; action?: { label: string; onClick: () => void } }
 /** The toasts on the screen, as sonner keeps them: an id shows once, dismiss takes it away. */
@@ -36,21 +35,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const RANK = {
-  group: 'archmage',
-  name: 'Archmage',
-  details: 'Repülés',
-  gif_url: '/old.gif' as string | null,
-  prefix_url: null,
-  prices: [{ days: 30, runes: 500 }],
-  season_ends_at: null,
-  color: null,
-  weight: 20,
-  season_ends_on: null,
-  own_color: null,
-  luckperms_color: null,
-  holders: 3,
-}
+const RANK: typeof STORED = { ...STORED, gif_url: '/old.gif' }
 const LINE = 'A GIF oldalai 64 és 2048 képpont közöttiek lehetnek.'
 const REFUSED: Reply = { status: 422, data: { message: LINE, code: 'validation_failed', errors: { gif: [LINE] } } }
 const DOWN: Reply = { status: 503, data: {} }
@@ -76,15 +61,7 @@ async function removeGif(failures: Reply[]) {
       return { status: 200, data: { data: stored } }
     },
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/gazdasag/rangok/archmage']}>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages()
   fireEvent.click(await screen.findByRole('button', { name: 'Eltávolítás: GIF' }))
   await waitFor(() => expect(toasts.up.map(({ text }) => text)).toContain('GIF eltávolítva.'))
   return () => stored.gif_url
@@ -97,7 +74,7 @@ async function pressUndo() {
     undo?.action?.onClick()
     toasts.up = toasts.up.filter((toast) => toast !== undo)
   })
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+  await settle(20)
 }
 
 it('an undo whose upload fails can be pressed again', async () => {

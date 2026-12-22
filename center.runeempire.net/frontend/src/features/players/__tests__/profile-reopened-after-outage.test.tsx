@@ -3,39 +3,24 @@
  * a profile opened while the backend was down for a moment, left, and opened again: the backend answers by then,
  * but nothing is asked, so the page shows only dashes for a minute more; each new visit starts that minute again.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { QueryClient } from '@tanstack/react-query'
+import { act, cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { PlayerProfilePage } from '@/features/players/PlayerProfilePage'
 import { ApiError } from '@/lib/api'
-import { getMock } from '@/test/getMock'
+import { quietStats, renderAt, serve } from '@/test/overview'
 
 vi.mock('@/features/home/SkinViewer3D', () => ({ default: () => null }))
-
-const stats = {
-  name: 'PatrikT',
-  registered_at: '2026-01-01T10:00:00Z',
-  runes: 1234,
-  playtime: { total_seconds: 7200, week: [0, 0, 0, 0, 0, 0, 0] },
-  streak: { current: 3, best: 5, week: ['done', 'done', 'pending', 'future', 'future', 'future', 'future'] },
-  rank: { group: 'default', name: 'Játékos', expires_at: null, color: null },
-  punishment: null,
-  unavailable: [],
-}
 
 let down = false
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
-  getMock.mockReset()
-  getMock.mockImplementation((url: string) => {
-    if (url === '/discord-widget') return Promise.reject(new Error('down'))
-    if (down) return Promise.reject(new ApiError(503, 'A szerver most nem érhető el, próbáld újra később.'))
-    if (url === '/players/PatrikT/friends') return Promise.resolve({ data: { data: [] } })
-    if (url === '/players/PatrikT/stats') return Promise.resolve({ data: { data: stats } })
-    return Promise.reject(new Error(`unexpected GET ${url}`))
+  serve({
+    '/players/PatrikT/stats': () => {
+      if (down) throw new ApiError(503, 'A szerver most nem érhető el, próbáld újra később.')
+      return { ...quietStats({ runes: 1234 }), name: 'PatrikT', registered_at: '2026-01-01T10:00:00Z' }
+    },
   })
 })
 
@@ -46,15 +31,7 @@ afterEach(() => {
 
 /** One visit of the profile, `seconds` long. */
 async function visit(client: QueryClient, seconds: number) {
-  const page = render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/jatekosok/PatrikT']}>
-        <Routes>
-          <Route path="jatekosok/:name" element={<PlayerProfilePage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  const page = renderAt('/jatekosok/PatrikT', client)
   await act(() => vi.advanceTimersByTimeAsync(seconds * 1000))
   return page
 }

@@ -3,33 +3,15 @@
  * the backend sorts the durations, so a saved row can move; the focus is put back by the row's old place
  * and lands in another duration's price, where the next typed digit goes.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { RANK as STORED, renderRankPages } from '@/test/managementRankPages'
+import { settle } from '@/test/settle'
 import { toastMock } from '@/test/toastMock'
 
-const RANK = {
-  group: 'archmage',
-  name: 'Archmage',
-  details: 'Repülés',
-  gif_url: null,
-  prefix_url: null,
-  prices: [
-    { days: 30, runes: 500 },
-    { days: 90, runes: 1300 },
-  ],
-  season_ends_at: null,
-  color: null,
-  weight: 20,
-  season_ends_on: null,
-  own_color: null,
-  luckperms_color: null,
-  holders: 3,
-}
+const RANK = { ...STORED, prices: [{ days: 30, runes: 500 }, { days: 90, runes: 1300 }] }
 const input = (label: string) => screen.getByLabelText(label) as HTMLInputElement
 const type = (label: string, value: string) => fireEvent.change(input(label), { target: { value } })
 
@@ -54,15 +36,7 @@ async function pricesAfterTheMissingZero(days: number) {
       return { status: 200, data: { data: stored } }
     },
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/gazdasag/rangok/archmage']}>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages()
   await screen.findByLabelText('Név')
   fireEvent.click(screen.getByRole('button', { name: 'Időtartam' }))
   type('3. időtartam napja', String(days))
@@ -74,7 +48,7 @@ async function pricesAfterTheMissingZero(days: number) {
     fireEvent.submit(document.activeElement!.closest('form') ?? document.querySelector('form')!)
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledTimes(time))
     await screen.findByRole('button', { name: 'Mentés' })
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    await settle(20)
   }
   await save(1)
   key('0')

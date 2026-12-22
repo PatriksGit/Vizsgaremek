@@ -52,16 +52,16 @@ export function useUnanswered<Write extends { id: string }>(kind: 'purchases' | 
   const send = async (write: Write, again: boolean, request: () => Promise<unknown>): Promise<'made' | 'unknown' | ApiError> => {
     const tries = triesOf(write.id) + 1
     keep([...others(write.id), { ...write, sentAt: Date.now(), tries }])
+    let refusal: ApiError | null = null
     try {
       await request()
     } catch (error) {
       if (!isRefusal(error, again, BUSY_CODE[kind])) return 'unknown'
-      // One sent after it (the player left and came back meanwhile) may have been made, so it stays.
-      if (tries === triesOf(write.id)) keep(others(write.id))
-      return error
+      refusal = error
     }
-    keep(others(write.id))
-    return 'made'
+    // One sent after it (the player left and came back meanwhile) may end unknown, and is then sent once more: it stays.
+    if (tries === triesOf(write.id)) keep(others(write.id))
+    return refusal ?? 'made'
   }
   return { writes: data.filter(isRecent), send }
 }

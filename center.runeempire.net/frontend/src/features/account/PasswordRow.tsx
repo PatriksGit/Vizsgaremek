@@ -35,7 +35,7 @@ export function PasswordRow({ username }: { username: string }) {
       description="Ezzel a jelszóval lépsz be a szerverre is."
       action={
         !open && (
-          <Button ref={toggle} variant="outline" size="pill" onClick={() => setOpen(true)} className="max-sm:w-full">
+          <Button ref={toggle} variant="outline" size="pill" onClick={() => setOpen(true)}>
             Jelszó módosítása
           </Button>
         )

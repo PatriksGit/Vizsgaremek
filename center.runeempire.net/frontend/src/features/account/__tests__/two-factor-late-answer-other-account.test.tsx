@@ -4,10 +4,12 @@
  * check, and setAccount cancels queries, not mutations): B's Beállítások said "Bekapcsolva" while B's
  * 2FA is off, until the next /auth/me.
  */
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 
+import { openApp } from '@/test/app'
 import type { Reply } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
 
 vi.mock('@/features/app/AppLayout', async () => {
   const { Outlet } = await import('react-router')
@@ -25,21 +27,15 @@ const A = { ...base, uuid: 'u-a', username: 'steve_01', display_name: 'Steve_01'
 const B = { ...base, uuid: 'u-b', username: 'alex_02', display_name: 'Alex_02', two_factor_enabled: false }
 
 async function start() {
-  // App holds the query client, the router and the axios client as module singletons: a fresh copy per test.
-  vi.resetModules()
-  const { installFakeBackend } = await import('@/test/fakeBackend')
   let release: (reply: Reply) => void = () => {}
-  installFakeBackend({
+  await openApp({
     'GET /auth/me': () => ({ status: 200, data: { data: A } }),
     'POST /auth/two-factor/setup': () => ({ status: 200, data: { data: { secret: SECRET, otpauth_url: `otpauth://totp/x?secret=${SECRET}` } } }),
     // A's code check is slow: the server answers when the test says.
     'POST /auth/two-factor/enable': () => new Promise<Reply>((resolve) => (release = resolve)),
     'POST /auth/logout': () => ({ status: 204 }),
     'POST /auth/login': () => ({ status: 200, data: { data: B } }),
-  })
-  window.history.pushState({}, '', '/beallitasok')
-  const { default: App } = await import('@/App')
-  render(<App />)
+  }, '/beallitasok')
   await screen.findByRole('region', { name: 'Kétlépcsős azonosítás', hidden: true })
   return { answerEnable: () => act(async () => release({ status: 204 })) }
 }
@@ -69,14 +65,12 @@ async function switchToB() {
   await screen.findByText('Alex_02')
 }
 
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 200)))
-
 it('A\'s late switch-on does not mark B\'s 2FA as on', { timeout: 15_000 }, async () => {
   const { answerEnable } = await start()
   await aSendsACodeThenCloses()
   await switchToB()
   await answerEnable()
-  await settle()
+  await settle(200)
 
   expect(card().queryByText('Kikapcsolva')).not.toBeNull()
 })
@@ -85,7 +79,7 @@ it('control: A\'s switch-on answered before the switch leaves B\'s own state', {
   const { answerEnable } = await start()
   await aSendsACodeThenCloses()
   await answerEnable()
-  await settle()
+  await settle(200)
   await switchToB()
 
   expect(card().queryByText('Kikapcsolva')).not.toBeNull()

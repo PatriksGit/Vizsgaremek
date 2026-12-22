@@ -2,9 +2,11 @@
  * Regression test. The bug it guards against:
  * the player logs out and in as another account in a second tab, and comes back to this one within a minute.
  * This tab keeps the first account's name and balance (useAccount's staleTime), while its transfer is paid by the second.
+ * A tab switch fires `visibilitychange`; a click back from a window beside this one only `focus` (this one was visible
+ * all along).
  */
 import { QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, it } from 'vitest'
 
@@ -12,6 +14,7 @@ import { useAccount } from '@/features/auth/queries'
 import { TransferPage } from '@/features/runes/TransferPage'
 import { queryClient } from '@/queryClient'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
 
 type Name = 'Alice' | 'Bob'
 let session: Name
@@ -52,11 +55,16 @@ beforeEach(async () => {
   await screen.findByText(/1000 rúna/)
 })
 
-/** Leaves the tab and comes back: what the browser fires on a tab switch. */
-async function backToThisTab() {
-  fireEvent(window, new Event('visibilitychange'))
+/** What the browser fires on each way back to this page. */
+const WAYS_BACK: [string, () => Event][] = [
+  ['from another tab', () => new Event('visibilitychange')],
+  ['from a window beside it', () => new FocusEvent('focus')],
+]
+
+async function comeBack(event: Event) {
+  fireEvent(window, event)
   // Every answer of the fake backend is in by then.
-  await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+  await settle(100)
 }
 
 /** Sends 100 runes to Steve; answers who the page said was paying, and from what balance it counted. */
@@ -73,17 +81,17 @@ async function send() {
   return shown
 }
 
-it('the account shown on the page is the one that pays', async () => {
+it.each(WAYS_BACK)('back %s, the account shown on the page is the one that pays', async (_way, event) => {
   session = 'Bob'
-  await backToThisTab()
+  await comeBack(event())
 
   const shown = await send()
   const paid = runes.Bob === 4900 ? 'Bob' : 'Alice'
   expect(`Belépve: ${paid}`).toBe(shown)
 })
 
-it('no other login meanwhile, the shown account pays', async () => {
-  await backToThisTab()
+it.each(WAYS_BACK)('back %s with no other login meanwhile, the shown account pays', async (_way, event) => {
+  await comeBack(event())
 
   const shown = await send()
   const paid = runes.Bob === 4900 ? 'Bob' : 'Alice'

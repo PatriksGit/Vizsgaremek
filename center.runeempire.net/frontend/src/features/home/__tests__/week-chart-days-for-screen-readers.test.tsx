@@ -2,8 +2,6 @@
  * Regression test: the week chart's daily minutes were only in its
  * mouse tooltip. The chart is one labelled image (role="img", the week's total), so a screen reader and a keyboard
  * reached no single day. A screen-reader list beside it names each day up to today, like the chart draws them.
- *
- * Harness only: stubs for matchMedia and ResizeObserver (jsdom has neither).
  */
 import { render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'

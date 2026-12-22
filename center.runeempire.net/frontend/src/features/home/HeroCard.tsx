@@ -48,7 +48,7 @@ export function HeroCard({
     <Panel
       as="section"
       aria-label={label}
-      className="card-rise relative isolate flex flex-wrap items-center justify-between gap-4 overflow-hidden p-5 md:p-6 xl:min-h-57.5 xl:gap-6"
+      className="@container card-rise relative isolate flex flex-wrap items-center justify-between gap-4 overflow-hidden p-5 md:p-6 xl:min-h-57.5 xl:gap-6"
     >
       {/* In a layer of its own: a bare <picture> (its <source>) would take a slot in the row and push the name inwards. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20">
@@ -63,7 +63,11 @@ export function HeroCard({
         className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-background/65 via-background/50 to-background/85 xl:bg-linear-to-r xl:from-background/90 xl:via-background/20 xl:via-60% xl:to-background/30"
       />
 
-      <div className="content-in flex min-w-0 flex-[1_1_0] flex-col gap-1 md:gap-2 xl:max-w-md xl:flex-none" style={enterAfter(400)}>
+      {/* With large browser text on a phone the words do not fit beside the figure: it goes under them. */}
+      <div
+        className="content-in flex min-w-0 flex-[1_1_0] flex-col gap-1 @max-[10.5rem]:basis-full md:gap-2 xl:max-w-md xl:flex-none"
+        style={enterAfter(400)}
+      >
         <p className="text-[0.8125rem] font-semibold text-soft">{greeting}</p>
         {/* A Minecraft name is one word: never broken mid-word ("ClaudeTes / zt"), it shrinks to the column. */}
         <h1 className="font-heading text-4xl leading-[1.05] font-bold tracking-tight text-foreground md:text-[3.25rem]">
@@ -74,7 +78,7 @@ export function HeroCard({
           <>
             {/* Phones: a plain line. */}
             <p className="text-xs text-soft md:hidden">
-              Csatlakozott: <strong className="whitespace-nowrap text-foreground">{joined}</strong>
+              Csatlakozott: <strong className="whitespace-nowrap text-foreground @max-[10.5rem]:whitespace-normal">{joined}</strong>
             </p>
             {/* At most one break, between the label and the date (a narrow column at 768 px), and it grows with it. */}
             <Pill tone="neutral" className="mt-2 hidden min-h-7 self-start py-1 font-semibold md:inline-flex">
@@ -93,7 +97,7 @@ export function HeroCard({
         streak={streak}
         text={streakText}
         asOf={asOf}
-        className="content-in basis-full rounded-xl border border-line bg-background/82 p-4 backdrop-blur-sm max-[359px]:p-3 xl:shrink-0 xl:basis-96"
+        className="content-in basis-full rounded-xl border border-line bg-background/82 p-4 backdrop-blur-sm max-[359px]:p-3 @max-[10.5rem]:px-2 xl:shrink-0 xl:basis-96"
       />
     </Panel>
   )

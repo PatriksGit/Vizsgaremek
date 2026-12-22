@@ -12,6 +12,7 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { MANAGEMENT_PAGES } from '@/config/nav'
 import { ManagementNewRankPage } from '@/features/management/ranks/ManagementNewRankPage'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
 import { toastMock } from '@/test/toastMock'
 
 // jsdom has no canvas: only the canvas half of the trim is faked, the pure trimTransparent stays real.
@@ -60,6 +61,9 @@ const created = (group: string): Reply => ({
       color: null,
       weight: null,
       season_ends_on: null,
+      own_color: null,
+      luckperms_color: null,
+      holders: 0,
     },
   },
 })
@@ -162,7 +166,7 @@ it('a rank can be created without a GIF', async () => {
   expect(screen.queryByText('Válassz egy GIF-et.')).toBeNull()
 })
 
-it('on the create page the X clears the picked file', async () => {
+it('on the create page Eltávolítás clears the picked file', async () => {
   let body: FormData | undefined
   trimMock.mockResolvedValue(png())
   renderPage((config) => {
@@ -193,7 +197,7 @@ it('on the create page the X clears the picked file', async () => {
   expect((body?.get('prefix') as File).name).toBe('prefix.png')
 })
 
-it('a slow prefix check cannot bring back a pick the X cleared', async () => {
+it('a slow prefix check cannot bring back a pick Eltávolítás cleared', async () => {
   let finish: (file: File) => void = () => {}
   trimMock.mockImplementation(() => new Promise<File>((resolve) => (finish = resolve)))
   renderPage(() => created('vip'))
@@ -206,7 +210,7 @@ it('a slow prefix check cannot bring back a pick the X cleared', async () => {
   await waitFor(() => expect(trimMock).toHaveBeenCalledTimes(2))
   fireEvent.click(screen.getByRole('button', { name: 'Eltávolítás: prefix kép' }))
   await act(async () => finish(png()))
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+  await settle(20)
 
   expect(screen.queryByText('prefix.png')).toBeNull()
   expect(screen.getByRole('button', { name: 'Prefix kép kiválasztása' })).toBeTruthy()
@@ -237,7 +241,7 @@ it('a refused group shows the backend reason and the next try sends the same fil
   expect((bodies[1].get('prefix') as File).name).toBe('prefix.png')
 })
 
-it('a refused GIF shows under its picker, not in the form error line', async () => {
+it('a refused GIF shows under its picker, not in a toast too', async () => {
   renderPage(() => ({ status: 422, data: { message: 'A GIF hibás.', errors: { gif: ['A GIF nem olvasható.'] } } }))
   fillText()
   pick('GIF fájl', gif())
@@ -246,13 +250,12 @@ it('a refused GIF shows under its picker, not in the form error line', async () 
 
   const picker = screen.getByRole('region', { name: 'GIF' })
   expect(await within(picker).findByText('A GIF nem olvasható.')).toBeTruthy()
-  // Once on the page: the form's own error line does not repeat it.
   expect(screen.getAllByText('A GIF nem olvasható.')).toHaveLength(1)
-  expect(screen.queryByText('A GIF hibás.')).toBeNull()
+  expect(toastMock.error).not.toHaveBeenCalled()
   expect(screen.getByText('banner.gif')).toBeTruthy()
 })
 
-it('a refused prefix shows under its picker, not in the form error line', async () => {
+it('a refused prefix shows under its picker, not in a toast too', async () => {
   trimMock.mockResolvedValue(png())
   renderPage(() => ({ status: 422, data: { message: 'A prefix hibás.', errors: { prefix: ['A prefix nem olvasható.'] } } }))
   fillText()
@@ -264,7 +267,7 @@ it('a refused prefix shows under its picker, not in the form error line', async 
   const picker = screen.getByRole('region', { name: 'Prefix kép' })
   expect(await within(picker).findByText('A prefix nem olvasható.')).toBeTruthy()
   expect(screen.getAllByText('A prefix nem olvasható.')).toHaveLength(1)
-  expect(screen.queryByText('A prefix hibás.')).toBeNull()
+  expect(toastMock.error).not.toHaveBeenCalled()
   expect(screen.getByText('prefix.png')).toBeTruthy()
 })
 
@@ -335,9 +338,9 @@ it('a double click creates once', async () => {
   fireEvent.submit(form)
   fireEvent.submit(form)
   // Validation is async: give a second submit every chance to get through.
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  await settle(50)
   fireEvent.submit(form)
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  await settle(50)
 
   expect(posts).toBe(1)
 })
@@ -416,7 +419,7 @@ it('a late answer does not navigate after the manager left', async () => {
   fireEvent.click(screen.getByRole('link', { name: 'Ugrás a Naplóra' }))
   expect(await screen.findByText('at /management/naplo')).toBeTruthy()
   await act(async () => release(created('vip')))
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  await settle(50)
 
   // The rank was made (the toast says so), but the manager stays where they went.
   expect(toastMock.success).toHaveBeenCalledWith('Rang létrehozva.')
@@ -510,6 +513,21 @@ it('typing a price shows the real percent', () => {
   expect(input('2. időtartam kedvezménye').value).toBe('17')
 })
 
+it('removing the shortest row shows the real percent against the new shortest one', () => {
+  renderPage(() => created('vip'))
+  type('1. időtartam ára rúnában', '1000')
+  type('2. időtartam ára rúnában', '2610')
+  fireEvent.click(screen.getByRole('button', { name: 'Időtartam' }))
+  type('3. időtartam napja', '180')
+  type('3. időtartam kedvezménye', '20')
+  expect(input('3. időtartam ára rúnában').value).toBe('4800')
+
+  fireEvent.click(screen.getByRole('button', { name: '1. időtartam törlése' }))
+  // 2610 / 90 nap vs 4800 / 180 nap: 8% cheaper a day.
+  expect(input('2. időtartam ára rúnában').value).toBe('4800')
+  expect(input('2. időtartam kedvezménye').value).toBe('8')
+})
+
 it('the shortest row has no percent field', () => {
   renderPage(() => created('vip'))
 
@@ -551,7 +569,7 @@ it('a backend error on prices.1.days shows under the second row', async () => {
 
   const row = screen.getByRole('group', { name: '2. időtartam' })
   expect(await within(row).findByText('Ez az időtartam már szerepel.')).toBeTruthy()
-  // Once on the page: not repeated in the form's error line.
+  // Once on the page: not repeated in another line.
   expect(screen.getAllByText('Ez az időtartam már szerepel.')).toHaveLength(1)
   expect(input('2. időtartam napja').getAttribute('aria-invalid')).toBe('true')
 })

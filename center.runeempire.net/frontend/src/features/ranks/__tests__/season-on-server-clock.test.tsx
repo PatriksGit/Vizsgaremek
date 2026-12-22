@@ -10,9 +10,9 @@ import { expect, it } from 'vitest'
 
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { account, statsWith } from '@/test/shopper'
 
 const DAY = 86_400_000
-const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 
 /** The server's clock is this far behind the device's; the season ends in five days by the server's. */
 function openShop(deviceAheadMs: number) {
@@ -25,7 +25,7 @@ function openShop(deviceAheadMs: number) {
   installFakeBackend({
     'GET /auth/me': () => ({ status: 200, headers, data: { data: account } }),
     'GET /ranks': () => ({ status: 200, headers, data: { data: [dragon] } }),
-    'GET /me/stats': () => ({ status: 200, headers, data: { data: { runes: 5000, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] } } }),
+    'GET /me/stats': () => ({ status: 200, headers, data: { data: statsWith(5000) } }),
     'GET /me/ranks': () => ({ status: 200, headers, data: { data: [] } }),
   })
   render(

@@ -14,9 +14,8 @@ import { expect, it } from 'vitest'
 
 import { GuestOnly } from '@/features/auth/guards'
 import { useFromState } from '@/features/auth/fromState'
+import { ACCOUNT } from '@/test/account'
 import { installFakeBackend } from '@/test/fakeBackend'
-
-const ACCOUNT = { uuid: 'u-1', username: 'steve_01', display_name: 'Steve_01', registered_at: '2026-01-01T00:00:00Z' }
 
 function ShowFrom() {
   return <p>FROM {JSON.stringify(useFromState())}</p>

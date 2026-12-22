@@ -9,27 +9,17 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { expect, it } from 'vitest'
 
-import type { Account } from '@/features/auth/api'
 import { RequireAccount } from '@/features/auth/guards'
 import { ManagementPage } from '@/features/management/ManagementPage'
 import { RequireManager } from '@/features/management/signIn/RequireManager'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { MANAGER } from '@/test/manager'
 import { toastMock } from '@/test/toastMock'
-
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'boss',
-  display_name: 'Boss',
-  email: 'boss@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
 
 /** The full-page return from Google (a phone): the app starts on the address the backend redirected to. */
 async function landOnRefusal(canManage: boolean) {
   const calls = installFakeBackend({
-    'GET /auth/me': () => ({ status: 200, data: { data: { ...ACCOUNT, can_manage: canManage } } }),
+    'GET /auth/me': () => ({ status: 200, data: { data: { ...MANAGER, can_manage: canManage } } }),
   })
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

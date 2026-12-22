@@ -7,7 +7,7 @@ import { rankColor } from '@/components/app/rankColor'
 import type { ProfileBack } from '@/features/players/links'
 
 import { useChanged } from '@/hooks/useChanged'
-import { countFormat, shortDate } from '@/lib/budapest'
+import { countFormat, hoursFormat, shortDate } from '@/lib/budapest'
 import type { Answered } from '@/lib/resource'
 import { cn } from '@/lib/utils'
 
@@ -20,9 +20,6 @@ import { PlaytimeCard } from './PlaytimeCard'
 import { PunishmentCard } from './PunishmentCard'
 import { StatCard } from './StatCard'
 import type { DashboardWording } from './wording'
-
-/** Hours with at most one decimal ("2,5"). */
-const hoursFormat = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 1 })
 
 /** The part of a query result the dashboard reads. */
 type Loaded<T> = { data?: T; isFetched: boolean }

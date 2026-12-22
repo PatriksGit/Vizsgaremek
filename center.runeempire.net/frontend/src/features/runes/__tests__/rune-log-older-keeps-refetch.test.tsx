@@ -11,8 +11,8 @@ import { expect, it } from 'vitest'
 import type { RuneMovement } from '@/features/runes/api'
 import { RuneLogPage } from '@/features/runes/RuneLogPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { account, statsWith } from '@/test/shopper'
 
-const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const credit = (id: string, at: string): RuneMovement => ({ id, kind: 'credit', amount: 200, balance_before: 800, balance_after: 1000, by: null, rank: null, at })
 const sent: RuneMovement = { ...credit('new', '2026-12-18T10:00:00Z'), kind: 'sent', amount: -800, balance_before: 1000, balance_after: 200, by: 'Steve' }
 const page = (data: RuneMovement[], next: string | null): Reply => ({ status: 200, data: { data, meta: { next_cursor: next } } })
@@ -24,7 +24,7 @@ async function comeBackAfterATransfer() {
   let hold = Promise.resolve()
   installFakeBackend({
     'GET /auth/me': () => ({ status: 200, data: { data: account } }),
-    'GET /me/stats': () => ({ status: 200, data: { data: { runes: 200, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] } } }),
+    'GET /me/stats': () => ({ status: 200, data: { data: statsWith(200) } }),
     'GET /me/rune-log': async (config) => {
       if ((config.params as { cursor?: string }).cursor) return page([credit('0', '2026-12-16T10:00:00Z')], null)
       await hold

@@ -2,13 +2,14 @@
  * The Áttekintés' "Játékosok országonként" card: the map (lazy, desktop only), the list, the strip and the highlight.
  * The map chunk's failure has its own file (countries-map-chunk-fails.test.tsx): lazy() caches per module.
  */
-import { act, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
 import { countryName } from '@/features/management/overview/countries'
 import { CountriesCard } from '@/features/management/overview/CountriesCard'
 import type { ManagementOverview } from '@/features/management/overview/overviewApi'
 import { matchOnly, PHONE } from '@/test/media'
+import { settle } from '@/test/settle'
 
 type Countries = ManagementOverview['countries']
 
@@ -35,9 +36,6 @@ const WITH_MALTA: Countries = {
 /** The paragraph whose whole text is `text` (the highlight's name is bold, so the sentence spans several nodes). */
 const paragraph = (text: string) => screen.queryByText((_, element) => element?.tagName === 'P' && element.textContent === text)
 
-/** Lets the lazy map chunk settle. */
-const flush = () => act(() => new Promise((resolve) => setTimeout(resolve, 100)))
-
 it('shows the strip and the highlight', async () => {
   render(<CountriesCard countries={SMALL} />)
 
@@ -48,7 +46,7 @@ it('shows the strip and the highlight', async () => {
   const joined = screen.getByText('+5 új (30 nap)')
   expect(joined.className).toContain('text-ok')
   expect(paragraph('Az elmúlt 30 nap legtöbb regisztrációja: Magyarország.')).toBeTruthy()
-  await flush()
+  await settle(100)
 })
 
 it('without a 30-day top the highlight says so', async () => {
@@ -58,7 +56,7 @@ it('without a 30-day top the highlight says so', async () => {
   expect(screen.queryByText(/legtöbb regisztrációja/)).toBeNull()
   // At zero the new count is muted, like the 7-day line.
   expect(screen.getByText('+0 új (30 nap)').className).not.toContain('text-ok')
-  await flush()
+  await settle(100)
 })
 
 it('no known country shows the empty map beside the empty state, without a legend, strip or highlight', async () => {
@@ -82,7 +80,7 @@ it('no known country on a phone shows only the empty state', async () => {
   const restore = matchOnly(PHONE)
   try {
     render(<CountriesCard countries={{ known: [], unknown: 14, last_30_days: { registrations: 2, top: null } }} />)
-    await flush()
+    await settle(100)
 
     expect(screen.queryByRole('img')).toBeNull()
     expect(document.querySelector('[data-map]')).toBeNull()
@@ -131,7 +129,7 @@ it('phones get no map', async () => {
   const restore = matchOnly(PHONE)
   try {
     render(<CountriesCard countries={WITH_MALTA} />)
-    await flush()
+    await settle(100)
 
     expect(screen.queryByRole('img')).toBeNull()
     expect(document.querySelector('[data-map]')).toBeNull()

@@ -3,8 +3,11 @@
  * logged-in visitor may open it too: the settings page will link here for a
  * forgotten current password.
  */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+
+import { ACCOUNT } from '@/test/account'
+import { openApp } from '@/test/app'
 
 // The logged-in frame and the overview are not on this path.
 vi.mock('@/features/app/AppLayout', async () => {
@@ -13,16 +16,8 @@ vi.mock('@/features/app/AppLayout', async () => {
 })
 vi.mock('@/features/home/HomePage', () => ({ HomePage: () => <p>FŐOLDAL</p> }))
 
-const ACCOUNT = { uuid: 'u-1', username: 'steve_01', display_name: 'Steve_01', registered_at: '2026-01-01T00:00:00Z' }
-
 async function open(path: string, account: typeof ACCOUNT | null = null) {
-  // App keeps the router, the query client and the axios client as module singletons.
-  vi.resetModules()
-  const { installFakeBackend } = await import('@/test/fakeBackend')
-  installFakeBackend({ 'GET /auth/me': () => ({ status: 200, data: { data: account } }) })
-  window.history.pushState({}, '', path)
-  const { default: App } = await import('@/App')
-  render(<App />)
+  await openApp({ 'GET /auth/me': () => ({ status: 200, data: { data: account } }) }, path)
 }
 
 /** The forgot panel is the one the visitor can use (the others wait off to the side, inert). */

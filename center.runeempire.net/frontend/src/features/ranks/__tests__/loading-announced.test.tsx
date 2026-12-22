@@ -1,15 +1,14 @@
 /**
  * Regression test. The bug it guards against: components/ui/skeleton.tsx is aria-hidden (a project
- * customisation) on the promise that "the card says 'betöltés…' once"
- * (frontend CLAUDE.md, Loading and missing data). Two places that show
- * skeletons do not: the rank shop's BalanceBar ("Egyenleged" + a hidden
+ * customisation) on the promise that "the card says 'betöltés…' once".
+ * Two places that show skeletons did not: the rank shop's BalanceBar ("Egyenleged" + a hidden
  * skeleton) and the overview's StreakPanel (its count and day boxes). While
  * the stats load, a screen reader hears the label and then nothing.
  *
  * Happens when: a screen-reader user opens /rangok or / while GET /api/me/stats is still loading.
  *
  * The shop half enters at RanksPage with GET /api/me/stats held pending; the
- * streak half renders StreakPanel as HomePage.tsx:51 -> HeroCard.tsx:62 pass
+ * streak half renders StreakPanel as the home page's HeroCard passes
  * it while the stats load (streak undefined).
  */
 import { faCoins } from '@fortawesome/free-solid-svg-icons'
@@ -23,8 +22,8 @@ import { StreakPanel } from '@/features/home/StreakPanel'
 import { OWN_WORDING } from '@/features/home/wording'
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { getMock } from '@/test/getMock'
+import { account } from '@/test/shopper'
 
-const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const RANKS = [
   { group: 'mage', name: 'Mage', details: 'Egy rang.', gif_url: null, prefix_url: null, prices: [{ days: 30, runes: 1000 }], season_ends_at: null, color: null },
 ]

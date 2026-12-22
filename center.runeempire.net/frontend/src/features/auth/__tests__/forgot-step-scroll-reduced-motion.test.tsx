@@ -4,11 +4,12 @@
  * with an animation; the rest of the site asks first (PlayerPunishments, useCountUp, SkinViewer3D).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
+import { askResetCode, resetCodeSent } from '@/test/authForms'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 afterEach(() => {
@@ -29,17 +30,7 @@ async function scrollOfCodeStep(reducedMotion: boolean) {
   )
   const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {})
   installFakeBackend({
-    'POST /auth/password/forgot': () => ({
-      status: 202,
-      headers: { date: new Date().toUTCString() },
-      data: {
-        data: {
-          email: 'steve@example.com',
-          expires_at: new Date(Date.now() + 900_000).toISOString(),
-          resend_at: new Date(Date.now() + 600_000).toISOString(),
-        },
-      },
-    }),
+    'POST /auth/password/forgot': () => resetCodeSent(),
   })
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -48,9 +39,7 @@ async function scrollOfCodeStep(reducedMotion: boolean) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
-  await screen.findByLabelText('Kód az e-mailből')
+  await askResetCode()
   return scroll.mock.calls.at(-1)?.[0]
 }
 

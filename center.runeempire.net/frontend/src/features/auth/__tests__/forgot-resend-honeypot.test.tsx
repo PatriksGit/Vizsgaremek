@@ -10,6 +10,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
+import { resetCodeSent } from '@/test/authForms'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 function backend() {
@@ -18,12 +19,8 @@ function backend() {
     'POST /auth/password/forgot': (config) => {
       const body = JSON.parse(config.data as string) as Record<string, unknown>
       bodies.push(body)
-      const now = Date.now()
-      // resend_at is the end of the cooldown; here already over, as if the bot waited it out.
-      return {
-        status: 202,
-        data: { data: { email: body.email, expires_at: new Date(now + 15 * 60_000).toISOString(), resend_at: new Date(now).toISOString() } },
-      }
+      // The cooldown is already over, as if the bot waited it out.
+      return resetCodeSent('victim@example.com', -2)
     },
   })
   return bodies

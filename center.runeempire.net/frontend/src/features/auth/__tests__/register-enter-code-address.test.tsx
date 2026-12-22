@@ -11,6 +11,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
+import { fillRegistration } from '@/test/authForms'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const COOLDOWN = 'Erre az e-mail-címre nemrég küldtünk kódot, próbáld újra kicsit később.'
@@ -33,7 +34,7 @@ function backend() {
       if (email === MAILED_TO && code === RIGHT_CODE) {
         return { status: 201, data: { data: { uuid: 'u', username: 'steve_01', display_name: 'Steve_01', registered_at: null } } }
       }
-      return { status: 422, data: { message: INVALID, code: 'auth.invalid_code', errors: { code: [INVALID] } } }
+      return { status: 422, data: { message: INVALID, code: 'validation_failed', errors: { code: [INVALID] } } }
     },
   })
   return verified
@@ -47,16 +48,6 @@ function renderRegisterForm() {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-}
-
-function fillDetails(email: string) {
-  fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: email } })
-  fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
-  fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
-  for (const box of screen.getAllByRole('checkbox')) {
-    if (box.getAttribute('aria-checked') !== 'true') fireEvent.click(box)
-  }
 }
 
 async function enterMailedCode(verified: string[]) {
@@ -74,7 +65,7 @@ describe('registration "Írd be" after the cooldown', { timeout: 15_000 }, () =>
   it('"Írd be" is gone once the address is edited', async () => {
     const verified = backend()
     renderRegisterForm()
-    fillDetails(MAILED_TO)
+    fillRegistration({ email: MAILED_TO })
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
     await screen.findByRole('button', { name: 'Írd be' })
 
@@ -89,7 +80,7 @@ describe('registration "Írd be" after the cooldown', { timeout: 15_000 }, () =>
   it('"Írd be" opens the code step for the address the code went to', async () => {
     const verified = backend()
     renderRegisterForm()
-    fillDetails(MAILED_TO)
+    fillRegistration({ email: MAILED_TO })
     fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
     await screen.findByRole('button', { name: 'Írd be' })
 

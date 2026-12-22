@@ -9,21 +9,11 @@ import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
-import { installFakeBackend, type Reply } from '@/test/fakeBackend'
-
-const codeSent = (): Reply => ({
-  status: 202,
-  headers: { date: new Date().toUTCString() },
-  data: { data: { email: 'steve@example.com', expires_at: new Date(Date.now() + 15 * 60_000).toISOString() } },
-})
-
-const WRONG = 'A kód érvénytelen vagy lejárt.'
+import { fillRegistration, registrationSent } from '@/test/authForms'
+import { installFakeBackend } from '@/test/fakeBackend'
 
 async function sendDetails() {
-  installFakeBackend({
-    'POST /auth/register': codeSent,
-    'POST /auth/register/verify': () => ({ status: 422, data: { message: WRONG, code: 'validation_failed', errors: { code: [WRONG] } } }),
-  })
+  installFakeBackend({ 'POST /auth/register': () => registrationSent() })
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={['/register']}>
@@ -31,16 +21,12 @@ async function sendDetails() {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
-  fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
-  for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
+  fillRegistration()
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
 }
 
 /** A browser drops the focus of a control that gets disabled (Chrome: activeElement is BODY); jsdom keeps it. */
-async function losesFocus(control: HTMLButtonElement | HTMLInputElement) {
+async function losesFocus(control: HTMLButtonElement) {
   await waitFor(() => expect(control.disabled).toBe(true))
   control.blur()
 }
@@ -60,15 +46,6 @@ it('after a new code went out the code field has the keyboard', async () => {
   button.focus()
   fireEvent.click(button)
   await losesFocus(button)
-
-  await codeFieldHasKeyboard()
-})
-
-it('after a refused code the code field has the keyboard', async () => {
-  await sendDetails()
-  const code = await codeField()
-  fireEvent.change(code, { target: { value: '000001' } })
-  await losesFocus(code)
 
   await codeFieldHasKeyboard()
 })

@@ -11,20 +11,10 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
-import type { Account } from '@/features/auth/api'
 import { RequireAccount } from '@/features/auth/guards'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { MANAGER } from '@/test/manager'
 import { toastMock } from '@/test/toastMock'
-
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
 
 beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace: vi.fn(), assign: vi.fn() })
@@ -37,7 +27,7 @@ afterEach(() => {
 function renderSettings() {
   let release: (() => void) | null = null
   const calls = installFakeBackend({
-    'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }),
+    'GET /auth/me': () => ({ status: 200, data: { data: MANAGER } }),
     // A slow server: the check answers only when the test says so.
     'GET /management/me': () =>
       new Promise<Reply>((resolve) => (release = () => resolve({ status: 200, data: { data: { signed_in: false } } }))),
@@ -46,7 +36,7 @@ function renderSettings() {
     'POST /auth/logout': () => ({ status: 204 }),
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
+  client.setQueryData(['account'], MANAGER)
   render(
     <QueryClientProvider client={client}>
       {/* Behind the guard like in the app: after the logout it leaves the page instead of rendering it without an account. */}

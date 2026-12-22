@@ -4,47 +4,17 @@
  * mb_strlen) in characters. A 40-character name with emoji (80 units) is refused in the browser with "Név legfeljebb
  * 64 karakter lehet." although the backend takes it: the rank cannot be saved at all.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { RANK, renderRankPages } from '@/test/managementRankPages'
 import { toastMock } from '@/test/toastMock'
-
-const ARCHMAGE = {
-  group: 'archmage',
-  name: 'Archmage',
-  details: '## Globális\n- Repülés',
-  gif_url: null,
-  prefix_url: null,
-  prices: [
-    { days: 30, runes: 500 },
-    { days: 90, runes: 1300 },
-  ],
-  season_ends_at: null,
-  color: '#9B7BFF',
-  weight: 20,
-  season_ends_on: null,
-  own_color: null,
-  luckperms_color: '#9B7BFF',
-  holders: 3,
-}
-const ACCOUNT = {
-  uuid: '00000000-0000-0000-0000-000000000042',
-  username: 'tester',
-  display_name: 'Tester',
-  email: null,
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: null,
-}
 
 function renderPage() {
   const sent: Array<{ name: string }> = []
   installFakeBackend({
-    'GET /management/ranks/archmage': () => ({ status: 200, data: { data: ARCHMAGE } }),
+    'GET /management/ranks/archmage': () => ({ status: 200, data: { data: RANK } }),
     'PUT /management/ranks/archmage': (config): Reply => {
       const body = JSON.parse(config.data as string) as { name: string }
       sent.push(body)
@@ -52,20 +22,10 @@ function renderPage() {
       if ([...body.name].length > 64) {
         return { status: 422, data: { message: 'x', errors: { name: ['Név legfeljebb 64 karakter lehet.'] } } }
       }
-      return { status: 200, data: { data: { ...ARCHMAGE, name: body.name } } }
+      return { status: 200, data: { data: { ...RANK, name: body.name } } }
     },
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/management/gazdasag/rangok/archmage']}>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages()
   return sent
 }
 

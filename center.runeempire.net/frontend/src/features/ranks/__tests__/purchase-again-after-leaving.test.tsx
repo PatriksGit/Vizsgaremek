@@ -12,8 +12,9 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { settle } from '@/test/settle'
+import { account, statsWith } from '@/test/shopper'
 
-const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
 const UNKNOWN = /^Nem biztos, hogy a vásárlás sikerült/
 const PRICE = 2000
 
@@ -44,7 +45,7 @@ beforeEach(() => {
         data: [{ group: 'dragon', name: 'Dragon', details: 'Szöveg.', gif_url: null, prefix_url: null, season_ends_at: null, color: null, prices: [{ days: 30, runes: PRICE }] }],
       },
     }),
-    'GET /me/stats': () => ({ status: 200, data: { data: { runes, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] } } }),
+    'GET /me/stats': () => ({ status: 200, data: { data: statsWith(runes) } }),
     'GET /me/ranks': () => ({
       status: 200,
       data: { data: [{ group: 'dragon', expires_at: new Date(Date.now() + 10 * 86_400_000).toISOString(), permanent: false, pending: false, pending_permanent: false }] },
@@ -87,15 +88,13 @@ async function openPopup() {
   return screen.findByRole('alertdialog')
 }
 const press = (name: string) => fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name }))
-/** The refetches the answer started are in. */
-const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 100)))
 
 async function buyWithALostAnswer() {
   await screen.findByText(/^5000 rúna$/, { selector: 'section span' })
   await openPopup()
   press('Igen')
   expect((await screen.findByRole('alert')).textContent).toMatch(UNKNOWN)
-  await settled()
+  await settle(100)
   press('Mégse')
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
 }

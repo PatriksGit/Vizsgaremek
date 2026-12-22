@@ -8,12 +8,11 @@ import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
+import { resetCodeSent } from '@/test/authForms'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
-const sent = (): Reply => ({
-  status: 202,
-  data: { data: { email: 'steve@example.com', expires_at: new Date(Date.now() + 900_000).toISOString(), resend_at: new Date().toISOString() } },
-})
+/** The cooldown is already over, so a new code may be asked for at once. */
+const sent = () => resetCodeSent('steve@example.com', -2)
 
 /** Opens the code step, presses "Új kódot kérek" and waits for the answer. */
 async function resend(answer: Reply) {

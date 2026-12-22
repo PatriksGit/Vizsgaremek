@@ -3,18 +3,13 @@
  * Mentés and Elvetés got the `disabled` attribute under the keyboard focus (while the save runs, and once nothing is
  * left to take back), and the browser dropped the focus onto the page.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { RANK as STORED, renderRankPages } from '@/test/managementRankPages'
 
-const RANK = {
-  group: 'sage', name: 'Sage', details: 'Repülés', gif_url: null, prefix_url: null, prices: [{ days: 30, runes: 500 }],
-  season_ends_at: null, color: null, weight: 20, season_ends_on: null, own_color: null, luckperms_color: null, holders: 3,
-}
+const RANK = { ...STORED, group: 'sage', name: 'Sage' }
 
 /** The edit page with a changed name, its save never answered; gives back the requests made. */
 async function renderChanged() {
@@ -22,15 +17,7 @@ async function renderChanged() {
     'GET /management/ranks/sage': () => ({ status: 200, data: { data: RANK } }),
     'PUT /management/ranks/sage': () => new Promise(() => {}),
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/gazdasag/rangok/sage']}>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages({ at: ['/management/gazdasag/rangok/sage'] })
   fireEvent.change(await screen.findByLabelText('Név'), { target: { value: 'Sage II' } })
   return calls
 }

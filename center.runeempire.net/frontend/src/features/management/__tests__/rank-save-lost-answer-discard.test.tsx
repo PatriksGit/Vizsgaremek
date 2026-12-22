@@ -3,30 +3,14 @@
  * the save is stored but its answer is lost (a 504). The page never asks what is stored, so Elvetés shows
  * the old price as the saved one while the shop sells for the mistyped one.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
-import { ManagementRankPage } from '@/features/management/ranks/ManagementRankPage'
 import { installFakeBackend } from '@/test/fakeBackend'
+import { RANK, renderRankPages } from '@/test/managementRankPages'
+import { settle } from '@/test/settle'
 import { toastMock } from '@/test/toastMock'
 
-const RANK = {
-  group: 'archmage',
-  name: 'Archmage',
-  details: 'Repülés',
-  gif_url: null,
-  prefix_url: null,
-  prices: [{ days: 30, runes: 500 }],
-  season_ends_at: null,
-  color: null,
-  weight: 20,
-  season_ends_on: null,
-  own_color: null,
-  luckperms_color: null,
-  holders: 3,
-}
 const price = () => screen.getByLabelText('1. időtartam ára rúnában') as HTMLInputElement
 
 /** The mistyped 5 is saved, the answer is a 504, then Elvetés: the price the page calls saved, and the stored one. */
@@ -40,20 +24,12 @@ async function shownAndStored(reachesTheServer: boolean) {
       return { status: 504 }
     },
   })
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/management/gazdasag/rangok/archmage']}>
-        <Routes>
-          <Route path="management/gazdasag/rangok/:group" element={<ManagementRankPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderRankPages()
   await screen.findByLabelText('Név')
   fireEvent.change(price(), { target: { value: '5' } })
   fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
   await waitFor(() => expect(toastMock.error).toHaveBeenCalled())
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+  await settle(20)
   fireEvent.click(screen.getByRole('button', { name: 'Elvetés' }))
   await waitFor(() => expect(screen.queryByText('Nem mentett változások')).toBeNull())
   return { shown: Number(price().value), stored: stored.prices[0].runes }

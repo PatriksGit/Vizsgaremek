@@ -4,24 +4,20 @@
  * the server ask for the code, and the player saw nothing: the button came back and every press failed silently.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
 import { Toaster } from '@/components/ui/sonner'
 import { ForgotPasswordForm } from '@/features/auth/ForgotPasswordForm'
+import { fillNewPassword, reachNewPassword, resetCodeSent } from '@/test/authForms'
 import { installFakeBackend, type Handler } from '@/test/fakeBackend'
 
 const ASKED = 'Add meg a hitelesítő alkalmazásban látható kódot.'
 
 function backend(reset: Handler) {
-  const now = Date.now()
   installFakeBackend({
-    'POST /auth/password/forgot': () => ({
-      status: 202,
-      headers: { date: new Date(now).toUTCString() },
-      data: { data: { email: 'steve@example.com', expires_at: new Date(now + 900_000).toISOString(), resend_at: new Date(now + 600_000).toISOString() } },
-    }),
+    'POST /auth/password/forgot': () => resetCodeSent(),
     // The code checked out while the account had no 2FA yet.
     'POST /auth/password/forgot/verify': () => ({ status: 200, data: { data: { two_factor_required: false } } }),
     'POST /auth/password/reset': reset,
@@ -38,12 +34,8 @@ function backend(reset: Handler) {
 }
 
 async function saveNewPassword() {
-  const panel = within(screen.getByRole('region', { name: 'Elfelejtett jelszó' }))
-  fireEvent.change(panel.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.click(panel.getByRole('button', { name: 'Kód küldése' }))
-  fireEvent.change(await panel.findByLabelText('Kód az e-mailből'), { target: { value: '123456' } })
-  fireEvent.change(await screen.findByLabelText('Új jelszó'), { target: { value: 'uj-jelszo-2026' } })
-  fireEvent.change(screen.getByLabelText('Új jelszó újra'), { target: { value: 'uj-jelszo-2026' } })
+  await reachNewPassword()
+  fillNewPassword()
   fireEvent.click(screen.getByRole('button', { name: 'Jelszó mentése' }))
 }
 

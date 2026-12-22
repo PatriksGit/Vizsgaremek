@@ -1,6 +1,8 @@
 /** The overview's players-by-country helpers: Hungarian country names, the top-N fold and the map's fill steps. */
 
-export type CountryRow = { code: string; count: number }
+import type { ManagementOverview } from './overviewApi'
+
+export type CountryRow = ManagementOverview['countries']['known'][number]
 
 const regionNames = new Intl.DisplayNames('hu', { type: 'region' })
 

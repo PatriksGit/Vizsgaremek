@@ -3,13 +3,11 @@
  * more". The visible card says "Még 999+ játékos"; the screen-reader status added the 30 listed to the capped count and
  * read an exact "1030 találat", however many players really match.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { fireEvent, screen } from '@testing-library/react'
 import { beforeEach, expect, it } from 'vitest'
 
-import { PlayersPage } from '@/features/players/PlayersPage'
 import { getMock } from '@/test/getMock'
+import { renderAt } from '@/test/overview'
 
 const thirty = Array.from({ length: 30 }, (_, index) => ({ name: `Pa${String(index).padStart(2, '0')}` }))
 
@@ -21,15 +19,7 @@ function serve(more: number) {
 }
 
 async function search() {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={['/jatekosok']}>
-        <Routes>
-          <Route path="jatekosok" element={<PlayersPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderAt('/jatekosok')
   fireEvent.change(screen.getByRole('searchbox', { name: 'Játékosnév' }), { target: { value: 'pa' } })
   await screen.findByRole('list', { name: 'Találatok' })
   return screen.getAllByRole('status').map((status) => status.textContent?.replace(/\s/g, ' '))

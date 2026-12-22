@@ -55,7 +55,7 @@ export function ManagementNewRankPage() {
       const { gif: gifError, prefix: prefixError, ...rest } = failure.fieldErrors
       gif.setError(gifError ?? null)
       prefix.setError(prefixError ?? null)
-      // A file error alone is shown under its picker; repeating it in the form's error line would be noise.
+      // A file error alone is shown under its picker; repeating it in a toast would be noise.
       if (Object.keys(rest).length > 0 || (!gifError && !prefixError)) {
         applyApiError(new ApiError(failure.status, failure.message, rest, { code: failure.code }), form.setError, rankErrorFields(values))
       }

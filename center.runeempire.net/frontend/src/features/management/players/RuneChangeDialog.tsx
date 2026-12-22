@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
 import { fieldLabelClass, hintClass } from '@/components/app/fieldText'
@@ -18,7 +18,7 @@ import { toastMessage } from '@/lib/toastError'
 import { cn } from '@/lib/utils'
 
 import { useChangePlayerRunes, type ManagementPlayer, type RuneChange } from './playersApi'
-import { balanceAfter, checkRuneChange, MAX_AMOUNT, MAX_REASON, refusal, UNKNOWN_OUTCOME, type RuneChangeErrors } from './runeChange'
+import { balanceAfter, checkRuneChange, MAX_AMOUNT, MAX_REASON, outcomeUnknown, refusal, type RuneChangeErrors } from './runeChange'
 
 /** The two relative changes; there is no "set to" on purpose (the RunePoints contract: never an absolute value). */
 const CHANGES: { value: RuneChange['change']; label: string }[] = [
@@ -65,16 +65,7 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
   // was asked with: the page's own may already hold the change while the confirm is open.
   const [asked, setAsked] = useState<{ sent: RuneChange; balance: number | null } | null>(null)
   const [confirming, setConfirming] = useState(false)
-  // The newest answer when a change's outcome became unknown: until a newer one comes, its balance may be out of date.
-  // The answer itself is compared, not its answeredAt: that counts whole seconds, and two answers may share one.
-  const [lostAfter, setLostAfter] = useState<ManagementPlayer | null>(null)
-  const outdated = lostAfter === player
-  const balance = outdated ? null : player.runes
-  // The newest answer, read when a send fails: a return to the tab may have asked the player again while it was on its way.
-  const newest = useRef(player)
-  useEffect(() => {
-    newest.current = player
-  }, [player])
+  const balance = player.runesOutdated ? null : player.runes
   const here = useHere()
   const reasonCount = characters(reasonText.trim())
   const debit = asked?.sent.change === 'debit'
@@ -105,8 +96,7 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
     } catch (failure) {
       setConfirming(false)
       const found = refusal(failure)
-      const lost = found.form === UNKNOWN_OUTCOME
-      if (lost) setLostAfter(newest.current)
+      const lost = outcomeUnknown(failure)
       // Only "maybe it went through" stays in the popup, in sight until the manager has looked; a plain refusal (429, a
       // manager's account) is a toast like everywhere, and moves nothing.
       setErrors(lost ? found : { ...found, form: undefined })
@@ -166,7 +156,7 @@ function RuneChangeForm({ player, onDone }: { player: ManagementPlayer; onDone: 
             </div>
             {player.runes !== null && (
               <p id={balanceId} className={cn(hintClass, 'tabular-nums')}>
-                {outdated ? (
+                {player.runesOutdated ? (
                   `A módosítás előtt ${countFormat.format(player.runes)} rúnája volt, azóta nem jött friss adat: töltsd újra az oldalt.`
                 ) : (
                   <>

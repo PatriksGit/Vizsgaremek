@@ -6,17 +6,18 @@
  * Uses the app's own queryClient.
  */
 import { QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, it } from 'vitest'
 
 import { AccountPage } from '@/features/account/AccountPage'
 import { RequireAccount } from '@/features/auth/guards'
 import { queryClient } from '@/queryClient'
+import { ACCOUNT } from '@/test/account'
 import { installFakeBackend } from '@/test/fakeBackend'
 
 import { toastMock } from '@/test/toastMock'
-import { ACCOUNT } from './settingsPage'
+import { openAndSavePassword } from './settingsPage'
 
 afterEach(() => {
   cleanup()
@@ -61,17 +62,6 @@ function renderPage() {
   return { meCalls, finishChange: () => act(() => finishChange()) }
 }
 
-const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } })
-
-async function pressSave() {
-  fireEvent.click(screen.getByRole('button', { name: 'Jelszó módosítása' }))
-  type('Jelenlegi jelszó', 'regi-jelszo')
-  type('Új jelszó', 'uj-jelszo-1')
-  type('Új jelszó újra', 'uj-jelszo-1')
-  fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
-  await screen.findByRole('button', { name: 'Mentés…' })
-}
-
 /** After the change, every answer is in. */
 async function settle() {
   await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Megváltozott a jelszavad. A többi eszközödről kijelentkeztettünk.'))
@@ -80,7 +70,7 @@ async function settle() {
 
 it('a return to the tab during Mentés keeps the player on the page after the change', async () => {
   const backend = renderPage()
-  await pressSave()
+  await openAndSavePassword()
   // Away and back while the change is on its way: the account is asked again.
   await act(async () => void window.dispatchEvent(new Event('visibilitychange')))
   await backend.finishChange()
@@ -92,7 +82,7 @@ it('a return to the tab during Mentés keeps the player on the page after the ch
 
 it('nothing asked during Mentés: the player stays on the page', async () => {
   const backend = renderPage()
-  await pressSave()
+  await openAndSavePassword()
   await backend.finishChange()
   await settle()
 

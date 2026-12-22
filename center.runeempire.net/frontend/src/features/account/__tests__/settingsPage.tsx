@@ -3,17 +3,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 
 import { AccountPage } from '@/features/account/AccountPage'
-
-/** The player of the Beállítások tests; a test that needs 2FA on spreads it. */
-export const ACCOUNT = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: false,
-  registered_at: '2026-01-01T00:00:00Z',
-}
+import { ACCOUNT } from '@/test/account'
+import { openApp } from '@/test/app'
+import type { Handler } from '@/test/fakeBackend'
 
 /** Shows Beállítások to this player, over the fake backend the test has installed. */
 export function renderSettings(account: object = ACCOUNT) {
@@ -27,6 +19,29 @@ export function renderSettings(account: object = ACCOUNT) {
     </QueryClientProvider>,
   )
   return client
+}
+
+/** The whole app on Beállítások over these answers, the password form open: for what happens beyond the page. */
+export async function openPasswordFormInApp(routes: Record<string, Handler>) {
+  await openApp({ 'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }), ...routes }, '/beallitasok')
+  fireEvent.click(await screen.findByRole('button', { name: 'Jelszó módosítása' }))
+}
+
+export const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+/** Fills the open password form and presses Mentés. */
+export function fillAndSave(current = 'regi-jelszo', next = 'uj-jelszo-1') {
+  type('Jelenlegi jelszó', current)
+  type('Új jelszó', next)
+  type('Új jelszó újra', next)
+  fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
+}
+
+/** Opens the password form and saves a change: it is on its way when this resolves. */
+export async function openAndSavePassword() {
+  fireEvent.click(screen.getByRole('button', { name: 'Jelszó módosítása' }))
+  fillAndSave()
+  await screen.findByRole('button', { name: 'Mentés…' })
 }
 
 /** The 2FA row, found only while no popup covers the page. */

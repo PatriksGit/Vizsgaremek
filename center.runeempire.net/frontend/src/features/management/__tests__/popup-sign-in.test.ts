@@ -22,40 +22,12 @@ import {
 } from '@/features/management/signIn/popupSignIn'
 import { bootPopupWindow } from '@/features/management/signIn/popupWindow'
 
-const ORIGIN = 'http://localhost:5173'
+import { FakeChannel } from './fakeChannel'
 
-class FakeChannel {
-  static all: FakeChannel[] = []
-  closed = false
-  posted: unknown[] = []
-  private listeners = new Set<(event: MessageEvent) => void>()
-  name: string
-  constructor(name: string) {
-    this.name = name
-    FakeChannel.all.push(this)
-  }
-  postMessage(data: unknown) {
-    this.posted.push(data)
-  }
-  addEventListener(_type: string, listener: (event: MessageEvent) => void) {
-    this.listeners.add(listener)
-  }
-  removeEventListener(_type: string, listener: (event: MessageEvent) => void) {
-    this.listeners.delete(listener)
-  }
-  close() {
-    this.closed = true
-    this.listeners.clear()
-  }
-  deliver(data: unknown) {
-    for (const listener of [...this.listeners]) listener({ data } as MessageEvent)
-  }
-}
+const ORIGIN = 'http://localhost:5173'
 
 /** Every message the popup's landing posted, over all channels. */
 const posted = () => FakeChannel.all.flatMap((channel) => channel.posted)
-/** Deliver a message to every open channel, like the browser does for the watcher's. */
-const deliver = (data: unknown) => FakeChannel.all.forEach((channel) => channel.deliver(data))
 
 const replace = vi.fn()
 function stubLocation(pathname: string, search = '', hash = '') {
@@ -173,11 +145,11 @@ it('the watch pauses queries until its own message', () => {
   watchSignInPopup('w1', { onMessage, onFocus: vi.fn() })
   expect(onlineManager.isOnline()).toBe(false)
 
-  deliver(result('other'))
+  FakeChannel.deliver(result('other'))
   expect(onlineManager.isOnline()).toBe(false)
   expect(onMessage).not.toHaveBeenCalled()
 
-  deliver(result('w1'))
+  FakeChannel.deliver(result('w1'))
   expect(onlineManager.isOnline()).toBe(true)
   expect(onMessage).toHaveBeenCalledWith(result('w1'))
   expect(FakeChannel.all[0].closed).toBe(true)
@@ -229,13 +201,13 @@ it('the pause ends after five minutes, the watch after fifteen', () => {
   expect(onlineManager.isOnline()).toBe(true)
   window.dispatchEvent(new Event('blur'))
   expect(onlineManager.isOnline()).toBe(true)
-  deliver(result('w1'))
+  FakeChannel.deliver(result('w1'))
   expect(onMessage).toHaveBeenCalledTimes(1)
 
   const late = vi.fn()
   watchSignInPopup('w2', { onMessage: late, onFocus: vi.fn() })
   vi.advanceTimersByTime(POPUP_WATCH_LIMIT_MS)
-  deliver(result('w2'))
+  FakeChannel.deliver(result('w2'))
   expect(late).not.toHaveBeenCalled()
   expect(onlineManager.isOnline()).toBe(true)
 })
@@ -247,7 +219,7 @@ it('a message after stop is ignored', () => {
 
   stop()
   stop()
-  deliver(result('w1'))
+  FakeChannel.deliver(result('w1'))
   window.dispatchEvent(new Event('focus'))
 
   expect(onMessage).not.toHaveBeenCalled()
@@ -261,9 +233,9 @@ it('a second watch stops the first', () => {
   watchSignInPopup('w1', first)
   watchSignInPopup('w2', second)
 
-  deliver(result('w1'))
+  FakeChannel.deliver(result('w1'))
   window.dispatchEvent(new Event('focus'))
-  deliver(result('w2'))
+  FakeChannel.deliver(result('w2'))
 
   expect(first.onMessage).not.toHaveBeenCalled()
   expect(first.onFocus).not.toHaveBeenCalled()

@@ -12,8 +12,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { TransferPage } from '@/features/runes/TransferPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
-
-const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
+import { account, statsWith } from '@/test/shopper'
 
 let runes: number
 let ids: string[]
@@ -39,7 +38,7 @@ beforeEach(() => {
   land = () => move(ids[0])
   installFakeBackend({
     'GET /auth/me': () => ({ status: 200, data: { data: account } }),
-    'GET /me/stats': () => ({ status: 200, data: { data: { runes, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] } } }),
+    'GET /me/stats': () => ({ status: 200, data: { data: statsWith(runes) } }),
     'GET /players': () => ({ status: 200, data: { data: [{ name: 'Steve' }], meta: { more: 0 } } }),
     'POST /me/rune-transfers': (config): Reply | Promise<Reply> => {
       ids.push((JSON.parse(config.data as string) as { transfer_id: string }).transfer_id)

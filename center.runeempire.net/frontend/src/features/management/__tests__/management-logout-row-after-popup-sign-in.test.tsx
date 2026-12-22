@@ -3,47 +3,24 @@
  * the manager signs in through the popup, leaves Management and stays on the website. The presence's own answer is
  * still the page load's "no", so nothing asks again when the grant runs out: "Management kilépés" stays in the menu.
  */
-import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { onlineManager } from '@tanstack/react-query'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { AppLayout } from '@/features/app/AppLayout'
-import type { Account } from '@/features/auth/api'
-import { ManagementPage } from '@/features/management/ManagementPage'
 import { stopSignInWatch } from '@/features/management/signIn/popupSignIn'
-import { RequireManager } from '@/features/management/signIn/RequireManager'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 import { openManagerMenu } from '@/test/managementMenu'
+import { MANAGER } from '@/test/manager'
 
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'boss',
-  display_name: 'Boss',
-  email: 'boss@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
+import { FakeChannel } from './fakeChannel'
+import { renderWebsite } from './signInPages'
+
 const GRANT_MS = 30 * 60_000
-
-class FakeChannel {
-  static listeners = new Set<(event: MessageEvent) => void>()
-  private own: ((event: MessageEvent) => void)[] = []
-  addEventListener(_type: string, listener: (event: MessageEvent) => void) {
-    this.own.push(listener)
-    FakeChannel.listeners.add(listener)
-  }
-  postMessage() {}
-  close() {
-    this.own.forEach((listener) => FakeChannel.listeners.delete(listener))
-  }
-}
 
 const open = vi.fn()
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
-  FakeChannel.listeners.clear()
+  FakeChannel.all = []
   vi.stubGlobal('BroadcastChannel', FakeChannel)
   vi.stubGlobal('open', open)
   vi.stubGlobal('location', { ...window.location, replace: vi.fn(), assign: vi.fn() })
@@ -70,29 +47,14 @@ function renderHome(signedInAtLoad: boolean) {
     },
   })
   const calls = installFakeBackend({
-    'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }),
+    'GET /auth/me': () => ({ status: 200, data: { data: MANAGER } }),
     'GET /management/me': () => {
       if (grant.until > Date.now()) grant.until = Date.now() + GRANT_MS
       return reply()
     },
     'GET /management/me?peek=1': reply,
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/']}>
-        <Routes>
-          <Route element={<AppLayout />}>
-            <Route index element={<h1>Főoldal</h1>} />
-          </Route>
-          <Route path="management" element={<RequireManager><ManagementPage /></RequireManager>}>
-            <Route index element={<p>Áttekintés oldal</p>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderWebsite('/')
   return { calls, grant }
 }
 
@@ -125,9 +87,7 @@ it('after a popup sign-in the Kilépés row goes when the grant runs out', { tim
   // Google said yes: the popup reports, the tab asks /me.
   grant.until = Date.now() + GRANT_MS
   const id = String(open.mock.calls[0][0]).split('#')[1]
-  await act(async () => {
-    for (const listener of [...FakeChannel.listeners]) listener({ data: { id, path: '/management', error: null, email: null } } as MessageEvent)
-  })
+  await act(async () => FakeChannel.deliver({ id, path: '/management', error: null, email: null }))
   await backToTheWebsite()
   await openMenu()
   expect(logoutRow()).not.toBeNull()

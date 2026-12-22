@@ -9,20 +9,15 @@ import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
 
 import { RegisterForm } from '@/features/auth/RegisterForm'
+import { fillRegistration, registrationSent } from '@/test/authForms'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
 const NAME_HELD = 'Ez a név már regisztráció alatt áll.'
 const nameHeld: Reply = { status: 422, data: { message: NAME_HELD, code: 'validation_failed', errors: { display_name: [NAME_HELD] } } }
 
-const codeSent = (): Reply => ({
-  status: 202,
-  headers: { date: new Date().toUTCString() },
-  data: { data: { email: 'steve@example.com', expires_at: new Date(Date.now() + 15 * 60_000).toISOString() } },
-})
-
 /** Opens the form and sends the details; the replies answer the first send, then the resend. */
 async function sendDetails(...replies: Reply[]) {
-  installFakeBackend({ 'POST /auth/register': () => replies.shift() ?? codeSent() })
+  installFakeBackend({ 'POST /auth/register': () => replies.shift() ?? registrationSent() })
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={['/register']}>
@@ -30,11 +25,7 @@ async function sendDetails(...replies: Reply[]) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  fireEvent.change(screen.getByLabelText('Játékosnév'), { target: { value: 'Steve_01' } })
-  fireEvent.change(screen.getByLabelText('E-mail-cím'), { target: { value: 'steve@example.com' } })
-  fireEvent.change(screen.getByLabelText('Jelszó'), { target: { value: 'jelszo-2026' } })
-  fireEvent.change(screen.getByLabelText('Jelszó újra'), { target: { value: 'jelszo-2026' } })
-  for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
+  fillRegistration()
   fireEvent.click(screen.getByRole('button', { name: 'Kód küldése' }))
 }
 
@@ -48,7 +39,7 @@ async function resend() {
 }
 
 it('a detail refused at the resend: the field to fix has the keyboard', async () => {
-  await sendDetails(codeSent(), nameHeld)
+  await sendDetails(registrationSent(), nameHeld)
   await resend()
 
   await screen.findByText(NAME_HELD)

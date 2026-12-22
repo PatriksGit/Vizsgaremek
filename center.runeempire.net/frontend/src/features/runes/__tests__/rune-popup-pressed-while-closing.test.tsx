@@ -13,8 +13,8 @@ import { Toaster } from '@/components/ui/sonner'
 import { RanksPage } from '@/features/ranks/RanksPage'
 import { TransferPage } from '@/features/runes/TransferPage'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
-
-const account = { uuid: '00000000-0000-0000-0000-000000000009', username: 'shopper', display_name: 'Shopper', registered_at: '2026-01-01T10:00:00Z' }
+import { settle } from '@/test/settle'
+import { account, statsWith } from '@/test/shopper'
 
 let runes: number
 let requests: number
@@ -39,7 +39,7 @@ beforeEach(() => {
   }
   installFakeBackend({
     'GET /auth/me': () => ({ status: 200, data: { data: account } }),
-    'GET /me/stats': () => ({ status: 200, data: { data: { runes, playtime: null, streak: null, rank: null, punishment: null, unavailable: [] } } }),
+    'GET /me/stats': () => ({ status: 200, data: { data: statsWith(runes) } }),
     'GET /me/ranks': () => ({ status: 200, data: { data: [] } }),
     'GET /ranks': () => ({
       status: 200,
@@ -94,8 +94,6 @@ async function sendRunes() {
 const press = async (name: string) => fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name }))
 /** The popup is on its way out: Base UI marks it so. */
 const closing = () => waitFor(() => expect(screen.getByRole('alertdialog').hasAttribute('data-closed')).toBe(true))
-/** Whatever the last press started is in. */
-const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 100)))
 
 const popups: [string, () => Promise<void>][] = [
   ['a purchase', buyARank],
@@ -107,7 +105,7 @@ it.each(popups)('Igen right after Mégse spends nothing: %s', async (_, ask) => 
   await press('Mégse')
   await closing()
   await press('Igen')
-  await settled()
+  await settle(100)
 
   expect(runes).toBe(1000)
 })
@@ -117,7 +115,7 @@ it.each(popups)('Igen pressed again once the answer is in sends nothing more: %s
   await press('Igen')
   await closing()
   await press('Igen')
-  await settled()
+  await settle(100)
 
   expect(requests).toBe(1)
   expect(runes).toBe(900)
@@ -129,12 +127,12 @@ it('a double press whose second answer is lost does not swallow the next purchas
   await press('Igen')
   await closing()
   await press('Igen')
-  await settled()
+  await settle(100)
   await act(async () => faded())
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   await askForTheRank()
   await press('Igen')
-  await settled()
+  await settle(100)
 
   expect(runes).toBe(800)
 })

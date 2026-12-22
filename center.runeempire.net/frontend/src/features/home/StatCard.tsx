@@ -35,8 +35,9 @@ export function StatCard({ label, icon, value, unit, children, fit = true, delay
     <Panel
       as="li"
       className={cn(
+        // A container: see StatIcon.
         // The label and the value in the same two rows on every card of a row, what is under them (a pill) in its own, full width.
-        'content-in grid grid-cols-[minmax(0,1fr)_auto] content-start items-center gap-x-3.5 gap-y-1.5 px-5 py-4 md:gap-y-2.5 md:px-6 md:py-6.25',
+        'content-in @container grid grid-cols-[minmax(0,1fr)_auto] content-start items-center gap-x-3.5 gap-y-1.5 px-5 py-4 md:gap-y-2.5 md:px-6 md:py-6.25',
         className,
       )}
       style={enterAfter(delay)}
@@ -74,12 +75,15 @@ export function StatCard({ label, icon, value, unit, children, fit = true, delay
   )
 }
 
-/** The same quiet tile on every card: colour is kept for the values that carry a status. */
+/**
+ * The same quiet tile on every card: colour is kept for the values that carry a status. Gone where large browser text on a
+ * phone leaves the label no room beside it.
+ */
 function StatIcon({ icon }: { icon: IconDefinition }) {
   return (
     <span
       aria-hidden="true"
-      className={cn('col-start-2 row-span-2 row-start-1 grid size-11 shrink-0 place-items-center rounded-[10px] md:size-13 md:rounded-[14px]', quietTileLook)}
+      className={cn('col-start-2 row-span-2 row-start-1 grid size-11 shrink-0 place-items-center rounded-[10px] @max-[10rem]:hidden md:size-13 md:rounded-[14px]', quietTileLook)}
     >
       <FontAwesomeIcon icon={icon} className="size-5 md:size-5.75" />
     </span>

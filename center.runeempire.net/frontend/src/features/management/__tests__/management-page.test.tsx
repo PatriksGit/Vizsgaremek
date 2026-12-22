@@ -5,39 +5,18 @@
  * signed-out /management forwards there at once, and a failed sign-in (?error=)
  * toasts the reason and goes home.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { AccountPage } from '@/features/account/AccountPage'
-import { AppLayout } from '@/features/app/AppLayout'
 import type { Account } from '@/features/auth/api'
-import { ManagementPage } from '@/features/management/ManagementPage'
-import { RequireManager } from '@/features/management/signIn/RequireManager'
 import { installFakeBackend, type Handler, type Reply } from '@/test/fakeBackend'
 import { leaveManagement } from '@/test/managementMenu'
+import { MANAGER, SIGNED_OUT, signedIn } from '@/test/manager'
 import { toastMock } from '@/test/toastMock'
 
-/** Signed in: the Management frame with its own menu. */
-async function frameShown() {
-  const nav = await screen.findByRole('navigation', { name: 'Management' })
-  expect(within(nav).getByRole('link', { name: 'Áttekintés' })).toBeTruthy()
-}
-
-const frame = () => screen.queryByRole('navigation', { name: 'Management' })
+import { frame, frameShown, renderWebsite } from './signInPages'
 
 const GOOGLE = '/api/management/google/redirect'
-
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
 
 // The page leaves the SPA with location.replace / assign: jsdom cannot navigate, so every test gets stubs.
 const replace = vi.fn()
@@ -51,9 +30,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const SIGNED_OUT = { status: 200, data: { data: { signed_in: false } } }
-const SIGNED_IN = { status: 200, data: { data: { signed_in: true, email: 'admin@example.com', expires_at: '2026-11-23T12:30:00Z' } } }
-
 let lastCalls: string[] = []
 const meCalls = () => lastCalls.filter((call) => call === 'GET /management/me').length
 
@@ -65,37 +41,13 @@ function renderAt(path: string, account: Account, me: Handler = () => SIGNED_OUT
     'GET /management/me?peek=1': () => new Promise<Reply>(() => {}),
     'POST /management/logout': logout,
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], account)
   lastCalls = calls
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route element={<AppLayout />}>
-            <Route index element={<h1>Főoldal</h1>} />
-            <Route path="beallitasok" element={<AccountPage />} />
-          </Route>
-          {/* Management beside the app's layout, as in App.tsx: its own frame. */}
-          <Route
-            path="management"
-            element={
-              <RequireManager>
-                <ManagementPage />
-              </RequireManager>
-            }
-          >
-            <Route index element={<p>Áttekintés oldal</p>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  renderWebsite(path, { account })
   return calls
 }
 
 it('the Management menu item checks first: a live grant opens the dashboard inside the app, only with can_manage', async () => {
-  renderAt('/', ACCOUNT, () => SIGNED_IN)
+  renderAt('/', MANAGER, signedIn)
   fireEvent.click(await screen.findByRole('button', { name: 'Fiók menü' }))
   const item = await screen.findByRole('menuitem', { name: 'Management' })
   expect(item.getAttribute('href')).toBe('/management')
@@ -105,14 +57,14 @@ it('the Management menu item checks first: a live grant opens the dashboard insi
   expect(replace).not.toHaveBeenCalled()
   cleanup()
 
-  renderAt('/', { ...ACCOUNT, can_manage: false })
+  renderAt('/', { ...MANAGER, can_manage: false })
   fireEvent.click(await screen.findByRole('button', { name: 'Fiók menü' }))
   await screen.findByRole('menuitem', { name: 'Beállítások' })
   expect(screen.queryByRole('menuitem', { name: 'Management' })).toBeNull()
 })
 
 it('without a live grant the menu item goes straight to Google: the management page never starts loading', async () => {
-  const calls = renderAt('/', ACCOUNT, () => SIGNED_OUT)
+  const calls = renderAt('/', MANAGER, () => SIGNED_OUT)
   fireEvent.click(await screen.findByRole('button', { name: 'Fiók menü' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Management' }))
   await waitFor(() => expect(assign).toHaveBeenCalledWith(GOOGLE))
@@ -122,20 +74,20 @@ it('without a live grant the menu item goes straight to Google: the management p
 })
 
 it('the settings page has a Management row linking to /management, only with can_manage', async () => {
-  renderAt('/beallitasok', ACCOUNT)
+  renderAt('/beallitasok', MANAGER)
   const link = await screen.findByRole('link', { name: 'Megnyitás' })
   expect(link.getAttribute('href')).toBe('/management')
   fireEvent.click(link)
   await waitFor(() => expect(assign).toHaveBeenCalledWith(GOOGLE))
   cleanup()
 
-  renderAt('/beallitasok', { ...ACCOUNT, can_manage: false })
+  renderAt('/beallitasok', { ...MANAGER, can_manage: false })
   await screen.findByRole('heading', { level: 1, name: 'Beállítások' })
   expect(screen.queryByRole('link', { name: 'Megnyitás' })).toBeNull()
 })
 
 it('/management without can_manage goes home', async () => {
-  const calls = renderAt('/management', { ...ACCOUNT, can_manage: false })
+  const calls = renderAt('/management', { ...MANAGER, can_manage: false })
   expect(await screen.findByRole('heading', { name: 'Főoldal' })).toBeTruthy()
   expect(calls).not.toContain('GET /management/me')
   expect(document.querySelector('[data-quiet]')).toBeNull()
@@ -144,7 +96,7 @@ it('/management without can_manage goes home', async () => {
 // A failure without a management code shows the app's usual, exact message.
 it('a failed check names a management code by its own text, anything else by the app\'s usual message', async () => {
   const failedWith = async (reply: Reply) => {
-    renderAt('/management', ACCOUNT, () => reply)
+    renderAt('/management', MANAGER, () => reply)
     const text = (await screen.findByRole('alert')).textContent
     cleanup()
     return text
@@ -158,7 +110,7 @@ it('a failed check names a management code by its own text, anything else by the
 })
 
 it('signed out without an error forwards to the Google redirect at once, with no login card', async () => {
-  renderAt('/management', ACCOUNT)
+  renderAt('/management', MANAGER)
   await waitFor(() => expect(replace).toHaveBeenCalledWith(GOOGLE))
   expect(replace).toHaveBeenCalledTimes(1)
   expect(screen.getByRole('status').textContent).toBe('Átirányítás a Google-belépéshez…')
@@ -178,38 +130,38 @@ async function expectToastAndHome(text: string, description?: string) {
 }
 
 it('a failed sign-in toasts the reason and goes home, with no error page and no redirect', async () => {
-  renderAt('/management?error=management.google_failed', ACCOUNT)
+  renderAt('/management?error=management.google_failed', MANAGER)
   await expectToastAndHome('A Google-belépés most nem sikerült, próbáld újra.')
   expect(screen.queryByText('Management belépés')).toBeNull()
 })
 
 it('an unknown or empty error code toasts the generic text, never the raw parameter', async () => {
-  renderAt('/management?error=<script>', ACCOUNT)
+  renderAt('/management?error=<script>', MANAGER)
   await expectToastAndHome('A belépés nem sikerült.')
   cleanup()
   vi.clearAllMocks()
 
-  renderAt('/management?error=', ACCOUNT)
+  renderAt('/management?error=', MANAGER)
   await expectToastAndHome('A belépés nem sikerült.')
 })
 
 it('the throttle error uses the backend text', async () => {
-  renderAt('/management?error=too_many_requests', ACCOUNT)
+  renderAt('/management?error=too_many_requests', MANAGER)
   await expectToastAndHome('Túl sok próbálkozás, próbáld újra később.')
 })
 
 it('not_allowed names the address Google returned, but only when it is an address', async () => {
-  renderAt('/management?error=management.not_allowed&email=stranger%40example.com', ACCOUNT)
+  renderAt('/management?error=management.not_allowed&email=stranger%40example.com', MANAGER)
   await expectToastAndHome('Ez az e-mail-cím nem jogosult a belépésre.', 'Ezzel a címmel próbáltad: stranger@example.com')
   cleanup()
   vi.clearAllMocks()
 
-  renderAt('/management?error=management.not_allowed&email=Hívj%20fel%20a%20%2B36...', ACCOUNT)
+  renderAt('/management?error=management.not_allowed&email=Hívj%20fel%20a%20%2B36...', MANAGER)
   await expectToastAndHome('Ez az e-mail-cím nem jogosult a belépésre.')
 })
 
 it("signed in shows the Management frame; the frame's Kilépés calls the logout and goes home, not to Google", async () => {
-  const calls = renderAt('/management', ACCOUNT, () => SIGNED_IN)
+  const calls = renderAt('/management', MANAGER, signedIn)
   await frameShown()
 
   await leaveManagement()
@@ -221,9 +173,9 @@ it("signed in shows the Management frame; the frame's Kilépés calls the logout
 })
 
 it('after Kilépés, opening Management again never shows the old dashboard before going to Google', async () => {
-  let signedIn = true
-  renderAt('/management', ACCOUNT, () => (signedIn ? SIGNED_IN : SIGNED_OUT), () => {
-    signedIn = false
+  let granted = true
+  renderAt('/management', MANAGER, () => (granted ? signedIn() : SIGNED_OUT), () => {
+    granted = false
     return { status: 204 }
   })
   await leaveManagement()
@@ -239,7 +191,7 @@ it('after Kilépés, opening Management again never shows the old dashboard befo
 })
 
 it('a failed logout toasts the error and stays signed in', async () => {
-  renderAt('/management', ACCOUNT, () => SIGNED_IN, () => ({ status: 500, data: { message: 'Hiba történt.' } }))
+  renderAt('/management', MANAGER, signedIn, () => ({ status: 500, data: { message: 'Hiba történt.' } }))
   await leaveManagement()
   await waitFor(() => expect(toastMock.error).toHaveBeenCalled())
   expect(frame()).not.toBeNull()

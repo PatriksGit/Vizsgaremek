@@ -3,7 +3,7 @@
  * day, with a search box and an action filter held in the address (?q=&muvelet=); 25 at a time by cursor.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { InternalAxiosRequestConfig } from 'axios'
 import { Link, MemoryRouter, useLocation } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -12,6 +12,7 @@ import type { ManagementAction } from '@/features/management/log/logApi'
 import { ManagementLogPage } from '@/features/management/log/ManagementLogPage'
 import { installFakeBackend, type Handler } from '@/test/fakeBackend'
 import { matchOnly, PHONE, TABLET } from '@/test/media'
+import { settle } from '@/test/settle'
 
 afterEach(() => {
   cleanup()
@@ -59,7 +60,6 @@ function AddressProbe() {
 const address = () => screen.getByTestId('address').textContent
 const box = () => screen.getByRole('searchbox', { name: 'Keresés a naplóban' }) as HTMLInputElement
 const select = () => screen.getByRole('combobox', { name: 'Művelet' }) as HTMLSelectElement
-const pause = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)))
 const answer = (...rows: ManagementAction[]) => () => ({ status: 200, data: { data: rows, meta: { next_cursor: null } } })
 const NOW_HEADER = { date: 'Thu, 03 Dec 2026 12:00:00 GMT' }
 const shopRank = (group: string, name: string) => ({
@@ -160,7 +160,7 @@ it('searches the typed text as it is', async () => {
   await screen.findByRole('listitem')
 
   fireEvent.change(box(), { target: { value: 'a_b%' } })
-  await pause(300)
+  await settle(300)
 
   await waitFor(() => expect(requests.at(-1)).toEqual({ q: 'a_b%' }))
   expect(address()).toBe('?q=a_b%25')
@@ -416,7 +416,7 @@ it('clearing also drops text typed a moment ago, before it reached the address',
   const clear = await screen.findByRole('button', { name: 'Szűrők törlése' })
   fireEvent.change(box(), { target: { value: 'senki' } })
   fireEvent.click(clear)
-  await pause(400)
+  await settle(400)
   expect(address()).toBe('')
   expect(box().value).toBe('')
 })

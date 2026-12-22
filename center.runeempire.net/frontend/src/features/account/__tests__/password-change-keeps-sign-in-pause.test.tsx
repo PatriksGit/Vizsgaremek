@@ -7,7 +7,7 @@
  * Uses the app's own queryClient.
  */
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, it } from 'vitest'
 
@@ -15,10 +15,11 @@ import { AccountPage } from '@/features/account/AccountPage'
 import { RequireAccount } from '@/features/auth/guards'
 import { stopSignInWatch, watchSignInPopup } from '@/features/management/signIn/popupSignIn'
 import { queryClient } from '@/queryClient'
+import { ACCOUNT } from '@/test/account'
 import { installFakeBackend } from '@/test/fakeBackend'
 import { toastMock } from '@/test/toastMock'
 
-import { ACCOUNT } from './settingsPage'
+import { openAndSavePassword } from './settingsPage'
 
 afterEach(() => {
   stopSignInWatch()
@@ -46,16 +47,9 @@ function renderPage() {
   return { finishChange: () => act(() => finishChange()) }
 }
 
-const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } })
-
 it('a sign-in popup opened during Mentés keeps its pause after the change', async () => {
   const backend = renderPage()
-  fireEvent.click(screen.getByRole('button', { name: 'Jelszó módosítása' }))
-  type('Jelenlegi jelszó', 'regi-jelszo')
-  type('Új jelszó', 'uj-jelszo-1')
-  type('Új jelszó újra', 'uj-jelszo-1')
-  fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
-  await screen.findByRole('button', { name: 'Mentés…' })
+  await openAndSavePassword()
 
   // On a desktop the account menu's Management opens the popup and starts its watch (useOpenManagement).
   watchSignInPopup('watch-1', { onMessage() {}, onFocus() {} })
@@ -67,12 +61,7 @@ it('a sign-in popup opened during Mentés keeps its pause after the change', asy
 
 it('without a popup the queries go on after the change', async () => {
   const backend = renderPage()
-  fireEvent.click(screen.getByRole('button', { name: 'Jelszó módosítása' }))
-  type('Jelenlegi jelszó', 'regi-jelszo')
-  type('Új jelszó', 'uj-jelszo-1')
-  type('Új jelszó újra', 'uj-jelszo-1')
-  fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
-  await screen.findByRole('button', { name: 'Mentés…' })
+  await openAndSavePassword()
   expect(onlineManager.isOnline()).toBe(false)
 
   await backend.finishChange()
@@ -88,12 +77,7 @@ it('a popup closed by hand before Mentés does not keep the queries paused after
   await act(async () => void window.dispatchEvent(new Event('focus')))
   expect(onlineManager.isOnline()).toBe(true)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Jelszó módosítása' }))
-  type('Jelenlegi jelszó', 'regi-jelszo')
-  type('Új jelszó', 'uj-jelszo-1')
-  type('Új jelszó újra', 'uj-jelszo-1')
-  fireEvent.click(screen.getByRole('button', { name: 'Mentés' }))
-  await screen.findByRole('button', { name: 'Mentés…' })
+  await openAndSavePassword()
   await backend.finishChange()
   await waitFor(() => expect(toastMock.success).toHaveBeenCalled())
 

@@ -7,29 +7,14 @@
  * player was on by then.
  * Uses a data router (createMemoryRouter) like the app's createBrowserRouter.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { AccountPage } from '@/features/account/AccountPage'
-import type { Account } from '@/features/auth/api'
-import { ManagementPage } from '@/features/management/ManagementPage'
-import { RequireManager } from '@/features/management/signIn/RequireManager'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
+import { MANAGER, SIGNED_OUT, signedIn } from '@/test/manager'
 import { toastMock } from '@/test/toastMock'
 
-const ACCOUNT: Account = {
-  uuid: 'u-1',
-  username: 'steve_01',
-  display_name: 'Steve_01',
-  email: 'steve@example.com',
-  two_factor_enabled: false,
-  can_manage: true,
-  registered_at: '2026-01-01T00:00:00Z',
-}
-const SIGNED_IN: Reply = { status: 200, data: { data: { signed_in: true, email: 'admin@example.com', expires_at: '2026-11-23T12:30:00Z' } } }
-const SIGNED_OUT: Reply = { status: 200, data: { data: { signed_in: false } } }
+import { renderSettings } from './signInPages'
 
 const SERVER_ERROR: Reply = { status: 500, data: { message: 'Szerverhiba.' } }
 
@@ -42,36 +27,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function renderSettings(me: Reply) {
+function openSettings(me: Reply) {
   let release: (() => void) | null = null
   installFakeBackend({
-    'GET /auth/me': () => ({ status: 200, data: { data: ACCOUNT } }),
+    'GET /auth/me': () => ({ status: 200, data: { data: MANAGER } }),
     // A slow server: the test decides when the check answers.
     'GET /management/me': () => new Promise<Reply>((resolve) => (release = () => resolve(me))),
     // The account menu's peek stays unanswered: these tests are about the frame's and the menu's own asks.
     'GET /management/me?peek=1': () => new Promise<never>(() => {}),
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['account'], ACCOUNT)
-  const router = createMemoryRouter(
-    [
-      {
-        element: <Outlet />,
-        children: [
-          { index: true, element: <h1>Főoldal</h1> },
-          { path: 'beallitasok', element: <AccountPage /> },
-          // Without the app's layout, as in App.tsx: Management has its own frame.
-          { path: 'management', element: <RequireManager><ManagementPage /></RequireManager>, children: [{ index: true, element: <p>Áttekintés oldal</p> }] },
-        ],
-      },
-    ],
-    { initialEntries: ['/beallitasok'] },
-  )
-  render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  )
+  const { router } = renderSettings(<h1>Főoldal</h1>)
   return {
     router,
     answer: async () => {
@@ -82,7 +47,7 @@ function renderSettings(me: Reply) {
 }
 
 async function tapThenLeave(me: Reply, leave: boolean) {
-  const { router, answer } = renderSettings(me)
+  const { router, answer } = openSettings(me)
   fireEvent.click(await screen.findByRole('link', { name: 'Megnyitás' }))
   // The player changes their mind and opens the overview from the menu.
   if (leave) await act(() => router.navigate('/'))
@@ -92,7 +57,7 @@ async function tapThenLeave(me: Reply, leave: boolean) {
 }
 
 it('repro: a late "signed in" answer does not pull the player back from the page they went to', async () => {
-  const router = await tapThenLeave(SIGNED_IN, true)
+  const router = await tapThenLeave(signedIn(), true)
   expect(router.state.location.pathname).toBe('/')
 })
 
@@ -102,7 +67,7 @@ it('repro: a late "signed out" answer does not send the player off to Google fro
 })
 
 it('control: staying on the page, the answer opens /management', async () => {
-  const router = await tapThenLeave(SIGNED_IN, false)
+  const router = await tapThenLeave(signedIn(), false)
   expect(router.state.location.pathname).toBe('/management')
 })
 

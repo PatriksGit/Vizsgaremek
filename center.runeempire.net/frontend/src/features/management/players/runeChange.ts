@@ -41,6 +41,9 @@ export function refusal(failure: unknown): RuneChangeErrors {
   return { form: failure.message }
 }
 
+/** Whether the change may stand although it failed (refusal says which failures). */
+export const outcomeUnknown = (failure: unknown) => refusal(failure).form === UNKNOWN_OUTCOME
+
 /**
  * The popup's own check at "Tovább", before any request: the change as it would be sent, or what is wrong under which
  * field. A debit larger than the known `balance` is refused here (the backend checks it again); equal is allowed (it

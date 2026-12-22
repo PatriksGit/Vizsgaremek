@@ -7,9 +7,10 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
+import { ACCOUNT as STEVE } from '@/test/account'
 import { installFakeBackend, type Reply } from '@/test/fakeBackend'
 
-import { ACCOUNT as STEVE, renderSettings, twoFactorCard } from './settingsPage'
+import { renderSettings, twoFactorCard } from './settingsPage'
 
 const WRONG = 'Hibás kód. Írd be az app mostani kódját.'
 const ACCOUNT = { ...STEVE, two_factor_enabled: true }
