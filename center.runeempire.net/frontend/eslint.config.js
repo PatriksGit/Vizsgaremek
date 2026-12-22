@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import js from '@eslint/js'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
@@ -19,6 +20,45 @@ const mayNotImport = (folders) => ({
       ],
     },
   ],
+})
+
+/**
+ * Which other features a feature may use. A new folder starts with none: a new link between two features is a decision,
+ * and what several of them need usually belongs in components/app, hooks or lib.
+ */
+const MAY_USE = {
+  account: ['auth', 'management'],
+  app: ['auth', 'management'],
+  auth: ['home', 'legal'],
+  home: ['auth', 'players'],
+  legal: [],
+  management: ['auth', 'players', 'ranks'],
+  players: ['auth', 'home'],
+  ranks: ['auth', 'home', 'runes'],
+  runes: ['auth', 'home', 'players', 'ranks'],
+}
+
+const features = readdirSync(new URL('./src/features', import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+
+/** `../` is refused as well: it would leave the feature's folder unseen (inside management a file may go one folder up). */
+const onlyItsFeatures = (feature) => ({
+  files: [`src/features/${feature}/**`],
+  ignores: tests,
+  rules: {
+    '@typescript-eslint/no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          {
+            regex: `features/(?!(${[feature, ...(MAY_USE[feature] ?? [])].join('|')})(/|$))|^${feature === 'management' ? '\\.\\./' : ''}\\.\\./`,
+            message: `features/${feature} may not use this feature: share the code (components/app, hooks, lib), or add the link to MAY_USE in eslint.config.js.`,
+          },
+        ],
+      },
+    ],
+  },
 })
 
 const tests = ['src/**/__tests__/**', 'src/test/**']
@@ -47,6 +87,7 @@ export default defineConfig([
   { files: ['src/lib/**', 'src/config/**'], ignores: tests, rules: mayNotImport(['hooks', 'components', 'features']) },
   { files: ['src/hooks/**'], ignores: tests, rules: mayNotImport(['components', 'features']) },
   { files: ['src/components/**'], ignores: tests, rules: mayNotImport(['features']) },
+  ...features.map(onlyItsFeatures),
   {
     files: ['src/**/*.{ts,tsx}'],
     ignores: [...tests, 'src/lib/budapest.ts', 'src/config/nav.ts'],

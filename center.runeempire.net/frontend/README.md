@@ -70,12 +70,14 @@ src/
   components/
     ui/                shadcn components (generated, lightly customised)
     app/               the site's own shared pieces (Panel, PlayerHead, EmptyState, LoadError, ...)
-  test/                test helpers (a fake backend for axios)
+  test/                test helpers: a fake backend for axios, the whole app at an address (app.tsx), signed-in players
+                       and managers, forms filled in
 ```
 
 Imports go one way: `lib`, `config` <- `hooks` <- `components` <- `features` <- `App.tsx`. ESLint
 stops the other direction, a date formatter outside `lib/budapest.ts`, and the player pages' addresses
-(/beallitasok, /runak, /rangok, /jatekosok) written by hand.
+(/beallitasok, /runak, /rangok, /jatekosok) written by hand. Which feature may use which other one is the `MAY_USE`
+table in `eslint.config.js`; a new feature starts with none.
 
 Tests sit next to the code in `__tests__` folders, all of management's in `features/management/__tests__`. They render the real
 components and fake only the API, so they read like what a player does:
